@@ -7,7 +7,7 @@ Kotlin Multiplatform + Compose Multiplatform.
 |---|---|---|
 | Android | Móvil de los padres (Android 15) | APK, enviado por WhatsApp |
 | Windows | PC de los padres | Instalador MSI |
-| Linux | Desarrollo | `./gradlew run` |
+| Linux | Desarrollo | `./gradlew :desktopApp:run` |
 
 ## Por qué
 - Un solo código para los tres destinos, con Kotlin e IntelliJ, que ya conoces.
@@ -97,20 +97,20 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - Comprobar con el móvil real de los padres (o un emulador con API 35) antes de dar el APK por bueno.
 
 ## Compilación (todo local)
-- Linux: desarrollo y pruebas con `./gradlew run` y `./gradlew test`.
+- Linux: desarrollo y pruebas con `./gradlew :desktopApp:run` y `./gradlew test`.
 - Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
 - Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.
 
 ## Estructura de módulos
 AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plugin de aplicación Android. La plantilla del asistente de JetBrains (kmp.jetbrains.com) ya genera la estructura correcta; hay que partir de ella.
-- `core`: **Kotlin puro, sin UI.** Como Android y escritorio son ambos JVM, puede ser un módulo `kotlin("jvm")` normal, sin Kotlin Multiplatform. Se decide en la Fase 1.
+- `core`: **Kotlin puro, sin UI.** Como Android y escritorio son ambos JVM, puede ser un módulo `kotlin("jvm")` normal, sin Kotlin Multiplatform. Decidido: módulo JVM puro; se crea en la Fase 2.
   - Modelo (Tablero, Pieza, Casilla).
   - Movimientos legales.
   - BFS (mínimo de jugadas y solución paso a paso).
   - Generador de partidas con semilla.
   - Notación y guardado (JSON).
   - Tests JUnit.
-- Módulo compartido de interfaz (Compose Multiplatform): pantallas, tableros y estado.
+- `shared`: módulo de interfaz (Compose Multiplatform): pantallas, tableros y estado.
 - `androidApp`: el módulo de aplicación Android.
 - `desktopApp`: la aplicación de escritorio (o equivalente de la plantilla).
 
@@ -126,7 +126,6 @@ AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plu
 
 ## Pendiente de decidir
 - Versión exacta de AGP 9.5.x (la última parche en el momento de crear el proyecto).
-- Si `core` es un módulo JVM puro o Kotlin Multiplatform.
 - Si la Fase 1 confirma o no la combinación principal (si no, pasa al plan B).
 
 ## Fuentes

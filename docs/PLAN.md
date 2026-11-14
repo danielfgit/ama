@@ -4,9 +4,9 @@ Reglas en `GUIA.md`, tecnología en `TECNOLOGIA.md`.
 Cada fase termina con algo que se puede probar.
 
 ## Fase 1 — Proyecto base
-- Proyecto Gradle KMP con módulos `core` y `composeApp`.
-- Hola mundo funcionando en Linux y en un Android (emulador o móvil).
-- **Listo cuando:** `./gradlew run` abre una ventana y el APK se instala en el móvil.
+- Proyecto Gradle KMP con el módulo `shared`. El módulo `core` se crea en la fase 2.
+- Hola mundo funcionando en Linux y en el móvil Android.
+- **Listo cuando:** `./gradlew :desktopApp:run` abre una ventana y el APK se instala en el móvil.
 
 ## Fase 2 — Reglas en `core`
 - Modelo: Tablero, Pieza, Casilla.

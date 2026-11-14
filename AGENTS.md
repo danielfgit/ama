@@ -25,7 +25,7 @@ Read these before changing anything. They are written in Spanish.
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
 - In `core`, use the Kotlin standard library instead of Java classes whenever there is an alternative (for example `kotlin.random.Random(seed)` instead of `java.util.Random`), so the code could move to Kotlin Multiplatform with very few changes.
-- UI lives in the Compose module. Platform-specific code (file dialogs, share intent) goes in `androidMain`/`desktopMain` via `expect/actual`.
+- UI lives in the `shared` module (Compose). Platform-specific code (file dialogs, share intent) goes in `androidMain`/`desktopMain` via `expect/actual`.
 - The whole game is deterministic from a seed (pieces, colour, the 7 challenges). Player moves must never influence generation.
 - Keep it small: no dependency injection, no database, no Spring.
 

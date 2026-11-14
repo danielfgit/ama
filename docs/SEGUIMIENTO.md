@@ -1,0 +1,239 @@
+# AMA — Seguimiento del plan
+
+Última actualización: 15-11-2026
+Plan: `docs/PLAN.md`. Reglas: `docs/GUIA.md`. Tecnología: `docs/TECNOLOGIA.md`.
+
+Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
+
+## Estado general
+
+| Fase | Nombre | Estado | Referencia |
+|---|---|---|---|
+| 1 | Proyecto base | Parcial | — |
+| 2 | Reglas en `core` | Sin empezar | — |
+| 3 | Solver | Sin empezar | — |
+| 4 | Generador de partidas | Sin empezar | — |
+| 5 | Guardado y notación | Sin empezar | — |
+| 6 | Pantalla de juego | Sin empezar | — |
+| 7 | Partida completa | Sin empezar | — |
+| 8 | Empaquetado y prueba con los padres | Sin empezar | — |
+| 9 | Instrucciones para el usuario | Sin empezar | — |
+
+---
+
+## Fase 1 — Proyecto base
+
+**Listo cuando:** `./gradlew :desktopApp:run` abre una ventana y el APK se instala en el móvil.
+
+**Estado:** Parcial
+
+**Hecho**
+- [x] Proyecto KMP creado desde la plantilla de JetBrains (`93df91b`).
+- [x] Gradle 9.9.1 y AGP 9.5.1 (`fbe63e5`, `76b1681`).
+- [x] `:androidApp:assembleDebug` genera el APK (`tmp/build5.log`).
+- [x] `:desktopApp:compileKotlin` compila.
+- [x] `:desktopApp:run` abre la ventana (comprobado a mano, según `TECNOLOGIA.md`).
+- [x] El APK se instala y arranca en un emulador API 35.
+- [x] Decidido: `core` es un módulo JVM puro, sin Kotlin Multiplatform.
+
+**Pendiente**
+- [ ] Instalar el APK en el móvil real de los padres.
+- [ ] Confirmar la combinación de versiones con un build real en Windows (MSI).
+
+**Decisiones**
+- El módulo `shared` hace el papel de `composeApp`. Se mantiene el nombre de la plantilla.
+- El módulo `core` se crea en la fase 2, no en la fase 1.
+- El arranque de escritorio es `./gradlew :desktopApp:run`. Se acepta en lugar de `./gradlew run`.
+- El emulador no basta para cerrar la fase 1. Hace falta instalar el APK en el móvil real.
+- La fase 2 empieza aunque la fase 1 sigue en estado Parcial. Los pendientes de la fase 1 se cierran después.
+
+**Documentación actualizada**
+- [x] `composeApp` cambiado por `shared` en `PLAN.md`, `TECNOLOGIA.md` y `AGENTS.md`.
+- [x] `./gradlew run` cambiado por `./gradlew :desktopApp:run` en `PLAN.md` y `TECNOLOGIA.md`.
+- [x] `TECNOLOGIA.md`: "JVM puro o KMP" quitado de "Pendiente de decidir".
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 2 — Reglas en `core`
+
+**Listo cuando:** los tests de cada pieza en tableros de ejemplo pasan.
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] Crear el módulo `core` (JVM puro, Kotlin estándar, sin UI).
+- [ ] Modelo: Tablero, Pieza, Casilla.
+- [ ] Movimientos legales de K, Q, R, B y N.
+- [ ] Bloqueo de las piezas deslizantes (Q, R, B).
+- [ ] Ausencia de capturas.
+- [ ] Tests en `core` que citen cada regla de `GUIA.md`.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 3 — Solver
+
+**Listo cuando:** el ejemplo de `notas/AMA.txt` se resuelve y el mínimo cuadra con una comprobación a mano.
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] BFS desde una posición hasta el reto, con mínimo de jugadas.
+- [ ] Solución paso a paso.
+- [ ] Piezas iguales tratadas como intercambiables.
+- [ ] Comprobación a mano del ejemplo de `notas/AMA.txt`.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 4 — Generador de partidas
+
+**Listo cuando:** la misma semilla da siempre la misma partida, y todos los retos tienen solución y mínimo dentro de su rango.
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] Elegir 5 piezas (respetando los máximos) y el color, a partir de una semilla.
+- [ ] Generar los 7 retos encadenados, con dificultad creciente.
+- [ ] Verificar cada reto con el solver.
+- [ ] Test de determinismo con la misma semilla.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 5 — Guardado y notación
+
+**Listo cuando:** guardar y cargar devuelve exactamente la misma partida.
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] Serialización JSON de la partida.
+- [ ] Notación larga de coordenadas.
+- [ ] Notación algebraica para mostrar.
+- [ ] Test de ida y vuelta (guardar, cargar, comparar).
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 6 — Pantalla de juego
+
+**Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] Dos tableros con símbolos Unicode.
+- [ ] Tocar y tocar, arrastrar, casillas legales resaltadas.
+- [ ] Contador de movimientos.
+- [ ] Mensaje de felicitación al resolver.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 7 — Partida completa
+
+**Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] Encadenar los 7 retos, con resumen final y total.
+- [ ] Guardar, cargar y salir con aviso.
+- [ ] Enviar la partida (Compartir en Android, fichero en escritorio).
+- [ ] Deshacer y resolver paso a paso.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 8 — Empaquetado y prueba con los padres
+
+**Listo cuando:** ambos pueden instalar y jugar sin ayuda.
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] APK firmado (clave fuera del repositorio).
+- [ ] MSI en el PC Windows.
+- [ ] Ajustar tamaños, contraste y textos con los padres.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Fase 9 — Instrucciones para el usuario
+
+**Estado:** Sin empezar
+
+**Pendiente**
+- [ ] Redactar las instrucciones a partir de `GUIA.md`.
+- [ ] Añadir capturas.
+- [ ] Usar lenguaje sencillo y letra grande.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
+
+---
+
+## Después
+
+Mejoras del apartado 10 de `GUIA.md`, por orden de prioridad.
+
+**Comentarios, decisiones y divergencias**
+
+> _(hueco libre)_
+>
+>
+>
