@@ -24,5 +24,10 @@ tmp/
 .DS_Store
 .kotlin/
 
+# Android / KMP extras
+.cxx/
+.externalNativeBuild/
+captures/
+
 # Mis Ficheros temporales de agentes
 notas/

@@ -22,13 +22,15 @@ Read only what the task needs:
 - `notas/`: the author's personal notes. Do not edit, and do not treat as specification.
 
 ## Stack
-- Kotlin, Compose Multiplatform and Gradle. The versions are in `docs/TECNOLOGIA.md`. Do not repeat a version in another document.
+- Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
 - Always use `./gradlew`, never a system Gradle.
-- Gradle runs on JDK 25 (`org.gradle.java.home` in the user's `~/.gradle/gradle.properties`, never in the repo).
+- Upgrade Gradle and AGP one at a time, with a build after each.
+- Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. Until then, run Gradle with `JAVA_HOME` set for that command only.
+- The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All modules compile with an explicit `jvmTarget = 17`. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Handle edge-to-edge insets.
 - No CI, no servers. Everything is built locally.
-- The version combination is unverified until Phase 1 produces a real build. If it fails, use plan B in `docs/TECNOLOGIA.md`.
+- If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
