@@ -10,7 +10,7 @@ Read these before changing anything. They are written in Spanish.
 - `docs/GUIA.md`: game rules. **The rules document wins over the code.** Change the document first, then the code.
 - `docs/TECNOLOGIA.md`: stack, pinned versions, JDK/bytecode policy, module layout.
 - `docs/PLAN.md`: phased build plan. Work one phase at a time.
-- `notas/`: the author's personal notes. Do not edit, and do not treat as specification.
+- `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user.
 
 ## Stack (see docs/TECNOLOGIA.md for details and status)
 - Kotlin 2.4.21, Compose Multiplatform 1.12.2, Gradle via Gradle Wrapper (always `./gradlew`, never a system Gradle). Gradle 9.9.1 and AGP 9.5.1 (verified building; above the range Kotlin 2.4.21 documents as tested).
@@ -24,6 +24,7 @@ Read these before changing anything. They are written in Spanish.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
+- In `core`, use the Kotlin standard library instead of Java classes whenever there is an alternative (for example `kotlin.random.Random(seed)` instead of `java.util.Random`), so the code could move to Kotlin Multiplatform with very few changes.
 - UI lives in the Compose module. Platform-specific code (file dialogs, share intent) goes in `androidMain`/`desktopMain` via `expect/actual`.
 - The whole game is deterministic from a seed (pieces, colour, the 7 challenges). Player moves must never influence generation.
 - Keep it small: no dependency injection, no database, no Spring.
@@ -42,10 +43,11 @@ Read these before changing anything. They are written in Spanish.
 ## Workspace boundaries
 - **Do not create, modify or delete any file outside this workspace** (the repository root). That applies to Claude Code and to any other harness or agent. In particular, do not work in `/tmp` or in any other folder outside the workspace.
 - Scratch and intermediate files go in `tmp/` at the repository root (git-ignored). Do not use a harness-provided scratchpad outside the workspace.
-- Inside the workspace you are authorized to create, edit and delete whatever the task needs, without asking first. Exceptions: `notas/` (see above) and `.git/` internals.
+- Inside the workspace you are authorized to create, edit and delete whatever the task needs, without asking first. Exceptions: `notas/` (edit only when the user asks, see above) and `.git/` internals.
 - Files the user manages by hand are not the agent's to touch: `~/.gradle/gradle.properties`, the JDK installations and the Android SDK. Tell the user what to change instead. Caches that Gradle itself writes (for example `~/.gradle/caches`) are produced by the tool, not by the agent.
 
 ## Language
-- Talk to the user in Spanish.
+- Talk to the user in Spanish. Answer in clear, technical Spanish: short sentences (maximum 20 words), active voice, one term for each concept, no ambiguity, no idioms and no unnecessary synonyms.
+- When the user asks for English, answer in English following ASD-STE100 (Simplified Technical English): approved simple vocabulary, one meaning per word, short sentences (maximum 20 words), active voice, and no ambiguous words or idioms.
 - User-facing documents (`docs/`, in-game text, user instructions) are in Spanish.
 - Code, identifiers, commit messages and this file are in English.
