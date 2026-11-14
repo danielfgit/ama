@@ -32,16 +32,17 @@ Compila con la plantilla del asistente de JetBrains (kmp.jetbrains.com), con est
 | Pieza | Versión en uso |
 |---|---|
 | Kotlin | 2.4.21 |
-| Gradle (wrapper) | 9.5.1 |
+| Gradle (wrapper) | 9.9.1 |
 | AGP | 9.1.1 |
 | Compose Multiplatform | 1.12.2 |
 | JDK que ejecuta Gradle | Temurin 25.0.4.1 |
 | `compileSdk` / `targetSdk` / `minSdk` | 37 / 35 / 26 |
 | `jvmTarget` | 17 |
 
-- **Verificado con un build real:** `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.5.1 y AGP 9.1.1 sobre JDK 25.
+- **Verificado con un build real:** `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.5.1 y AGP 9.1.1 sobre JDK 25, y también tras subir a Gradle 9.9.1 (con AGP 9.1.1 todavía). Gradle 9.9.1 emite un aviso de funciones obsoletas (incompatibles con Gradle 10), sin errores.
 - **`compileSdk` es 37, no 36:** las librerías de AndroidX y Compose que usa la plantilla exigen compilar contra la API 37. Esto no cambia la compatibilidad con Android 15, que depende de `targetSdk` y `minSdk`.
-- **Pendiente:** subir a Gradle 9.9.1 y a AGP 9.5.x, comprobando el build después de cada subida.
+- **Pendiente:** subir AGP a 9.5.x y comprobar el build.
+- **Subir el wrapper con checksum:** `./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum <sha>`. El checksum se descarga de `https://services.gradle.org/distributions/gradle-X-bin.zip.sha256`. Sin él, el comando falla porque el fichero ya lleva uno.
 - **No verificado aún:** el MSI en Windows y el APK en un móvil real.
 
 ### Qué está verificado y qué no
