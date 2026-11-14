@@ -1,0 +1,79 @@
+# AMA — Ajedrez Maestro y Aprendiz · Reglas del juego
+
+Juego de puzles de ajedrez en tablero 3x3, regalo para los padres del autor.
+Este documento es la fuente de verdad de las **reglas**. De aquí salen los tests del `core` y, al final, las instrucciones para el usuario.
+La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
+
+## 1. Tablero
+- 3x3. Columnas a–c, filas 1–3. `a1` abajo a la izquierda.
+- Dos tableros en pantalla: **Reto** (fijo, solo se mira) y **Juego** (interactivo).
+
+## 2. Piezas
+- Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones en la v1.**
+- Máximo por tipo: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos.
+- Cada partida usa **5 piezas elegidas al azar** y **las mismas durante los 7 retos**.
+- Todas las piezas son del mismo color. El color se elige al azar por partida (solo estético) y más adelante será configurable por jugador.
+
+## 3. Movimientos
+- Movimiento oficial de cada pieza (rey 1 casilla, dama/torre/alfil deslizan, caballo salta en L).
+- Las piezas deslizantes no pueden saltar sobre otras. El caballo sí.
+- **No hay capturas**: no se puede mover a una casilla ocupada.
+- No existen jaque, turnos ni "rey en peligro".
+- El jugador mueve una pieza cada vez. Cada movimiento suma 1.
+
+## 4. Retos
+- Un reto es una disposición de las 5 piezas en el tablero.
+- Objetivo: dejar el tablero de Juego igual que el de Reto. Dos torres (o dos alfiles/caballos) son intercambiables.
+- El jugador intenta hacerlo con el menor número de movimientos.
+- Al conseguirlo: se anuncia, se felicita, se suman sus movimientos al total y se enseña cuántos eran el mínimo.
+- **La partida solo avanza al resolver el reto.** No se puede saltar ni abandonar. Si el jugador se atasca, puede pedir al juego que lo resuelva paso a paso (ver mejoras).
+- **Encadenado:** el Juego del reto siguiente empieza donde terminó el anterior, que es igual al Reto resuelto. El nuevo Reto es otra disposición de las mismas piezas.
+- La partida son **7 retos** (configurable en una mejora).
+
+## 5. Generación de retos
+- Cada reto se comprueba con un BFS: tiene solución y se conoce el mínimo de jugadas.
+- Hay retos cortos: **algunas piezas pueden empezar ya en su sitio**. El Juego nunca empieza igual que el Reto, así que el mínimo es de **1 jugada o más**.
+- Dificultad creciente: el mínimo de jugadas sube a lo largo de la partida. Valores iniciales, configurables:
+
+  | Reto | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+  |---|---|---|---|---|---|---|---|
+  | Mínimo de jugadas | 2–3 | 2–4 | 3–5 | 4–6 | 4–7 | 5–8 | 6–9 |
+
+  Se ajustarán tras generar muestras reales. Con 5 piezas en 9 casillas el espacio es pequeño, así que el BFS es instantáneo.
+- Toda la partida es **determinista a partir de una semilla** (piezas, color y los 7 retos). Los movimientos del jugador no influyen, porque el Juego siempre acaba igual que el Reto. Con la semilla se resuelven el multijugador y el envío de partidas.
+
+## 6. Interacción
+- Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
+- Casillas ilegales: no pasa nada y se muestra un aviso breve.
+- **Deshacer**: restaura la posición anterior y **resta** esa jugada del contador. Queda constancia en el historial.
+
+## 7. Puntuación
+- Total = suma de movimientos de los 7 retos (menos es mejor). Se guarda también el mínimo posible de cada reto.
+- Se registra el tiempo por reto aunque no haya límite.
+
+## 8. Guardar y salir
+- Guardar y cargar partida. Al salir se ofrece guardar.
+- Una partida guardada contiene: semilla, reto actual, tablero de juego, movimientos por reto, tiempos y total.
+- Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
+  - Android: menú Compartir.
+  - Escritorio: guardar y abrir fichero.
+
+## 9. Notación
+- Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
+- Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. Se podrá mostrar también la algebraica estándar (`Dc2`).
+- Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
+
+## 10. Mejoras (después de la v1)
+1. Deshacer (si queda fuera de la v1).
+2. Pedir al juego que resuelva el reto paso a paso (el BFS ya lo permite). Importante, porque no se puede saltar un reto.
+3. Mostrar el mínimo de jugadas del reto en curso.
+4. Tiempo máximo por reto (2 min; si se agota termina la partida) y configuración de tiempo y número de retos.
+5. Guardar y cargar varias partidas.
+6. Visualizar partidas guardadas y repetir sus movimientos.
+7. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
+8. Gráficos bonitos en lugar de símbolos Unicode.
+9. Peones como variante (con movimiento adelante y atrás).
+
+## 11. Pendiente de confirmar
+- Valores de la tabla de dificultad: se ajustan con muestras reales.
+- Tamaño de las casillas y las piezas para personas mayores: probar con ellos.

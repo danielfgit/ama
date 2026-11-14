@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+
+# Android
+local.properties
+*.apk
+*.aab
+
+# Claves de firma y secretos
+*.jks
+*.keystore
+keystore.properties
+
+# Ficheros temporales de agentes
+tmp/
+
+# Sistema
+.DS_Store
+.kotlin/
+
+# Mis Ficheros temporales de agentes
+notas/

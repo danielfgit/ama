@@ -1,0 +1,116 @@
+# AMA — Tecnología
+
+## Decisión
+Kotlin Multiplatform + Compose Multiplatform.
+
+| Destino | Plataforma | Salida |
+|---|---|---|
+| Android | Móvil de los padres (Android 15) | APK, enviado por WhatsApp |
+| Windows | PC de los padres | Instalador MSI |
+| Linux | Desarrollo | `./gradlew run` |
+
+## Por qué
+- Un solo código para los tres destinos, con Kotlin e IntelliJ, que ya conoces.
+- Sin CI ni servidores: todo se compila en local.
+- Compose unifica ratón y dedo.
+- Los símbolos Unicode funcionan ya, y los gráficos bonitos se añaden luego sin tocar la lógica.
+
+## Versiones (estado a 14-11-2026)
+
+| Pieza | Versión | Estado |
+|---|---|---|
+| Kotlin (plugin Gradle) | **2.4.21** | Es la última estable. |
+| Gradle (con Gradle Wrapper) | **9.9.1** | Parche de seguridad de 9.9.0. **Fuera del rango que Kotlin da por probado** (ver abajo). |
+| JDK | **25** (Temurin) | Solo para ejecutar Gradle y empaquetar. El bytecode va a Java 17 (ver abajo). |
+| Android Gradle Plugin (AGP) | **9.5.x** | Pide Gradle ≥ 9.6.0, JDK ≥ 17 y soporta hasta API 37. |
+| Compose Multiplatform | **1.12.2** | Última estable. Sin fila explícita para Kotlin 2.4.21 (ver abajo). |
+| Android | `compileSdk` 36, `targetSdk` 35, `minSdk` 26 | Ver sección Android 15. |
+
+### Qué está verificado y qué no
+- **Verificado en la documentación oficial**
+  - Kotlin 2.4.21 es la versión estable actual.
+  - AGP 9.5 acepta Gradle 9.9.1 (su mínimo es 9.6.0; es un suelo, no un techo).
+  - AGP 9.5 soporta hasta API 37, así que `compileSdk` 36 cabe.
+  - Compose Multiplatform en escritorio necesita JDK ≥ 17 para empaquetar. JDK 25 lo cumple.
+- **No verificado: Gradle 9.9.1 con Kotlin 2.4.21.** La tabla de Kotlin lista para 2.4.20–2.4.21 Gradle 7.6.3–9.7.0 y AGP 8.5.2–9.3.1. Gradle 9.9.1 y AGP 9.5 quedan por encima. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos de deprecación o funciones que no funcionen. No hay ninguna incompatibilidad documentada, pero tampoco una garantía.
+- **No verificado: JDK 25.** Ninguna página oficial consultada dice "soporta JDK 25" para KGP, AGP o Compose. Lo único que hay es un arreglo de AGP 9.5 para un aviso con JDK 25. El umbral documentado es JDK 17, que JDK 25 supera.
+- **No verificado: Compose Multiplatform 1.12.2 con Kotlin 2.4.21.** JetBrains dice que la última versión de Compose es siempre compatible con la última de Kotlin. El plugin del compilador de Compose debe tener la misma versión que Kotlin (2.4.21).
+
+**Esta combinación se da por buena hasta que la Fase 1 la compruebe con un build real** (Linux, APK en el móvil y MSI en Windows).
+
+### Plan B si la Fase 1 falla
+Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
+- Gradle **9.7.0** (el máximo probado).
+- AGP **9.3.1** (el máximo probado). Comprobar su Gradle mínimo antes de fijarlo.
+- JDK **21** (el que ya tienes instalado) si JDK 25 da problemas.
+- Compose Multiplatform: la última estable que compile con Kotlin 2.4.21, o bajar Kotlin a la versión que ese Compose use.
+
+## JDK 25 y bytecode
+- Gradle se ejecuta con JDK 25 y el compilador de Kotlin corre sobre ese mismo JDK.
+- **No usar `kotlin { jvmToolchain(25) }`.** Hace que el `jvmTarget` por defecto sea 25 y Android no puede cargar ese bytecode.
+- Todos los módulos compilan con **`jvmTarget = 17`** de forma explícita. El código común lo usan Android (con límite en Java 17) y escritorio, así que manda el más bajo.
+- El escritorio puede llevar dentro un runtime JDK 25 (lo añade `jpackage`), y ejecuta sin problema bytecode 17.
+- **JDK 25 en Linux (verificado):** `/opt/java/adoptium/jdk-25.0.4.1+1` (Temurin 25.0.4.1). `JAVA_HOME` sigue apuntando a `/java/jdk-21`, que no se toca.
+- Gradle usará el JDK 25 con `org.gradle.java.home=/opt/java/adoptium/jdk-25.0.4.1+1` en `~/.gradle/gradle.properties` (fuera del repo, porque la ruta es de esta máquina). En Windows el JDK 25 lo gestiona el usuario: lo tendrá en el `PATH`, y este plan no toca `JAVA_HOME` allí.
+- **Android SDK (pendiente en Linux, hoy no hay `ANDROID_HOME` ni `adb`).** Kotlin solo genera bytecode JVM. Para fabricar el APK hace falta el SDK de Android:
+  - `android.jar` de la plataforma, contra el que compila el código que usa `Activity` y demás.
+  - Build-tools: `d8` (convierte a formato dex), `aapt2` (recursos) y `apksigner` (firma).
+  - `adb` (platform-tools) para instalar en el móvil.
+  - Basta con las herramientas de línea de comandos (`cmdline-tools`) y `sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"`. No hace falta Android Studio.
+  - Sin el SDK solo se puede construir la versión de escritorio. Las fases 2 a 5 (`core`) tampoco lo necesitan.
+
+## Gradle Wrapper
+- El wrapper va en el repo: `gradlew`, `gradlew.bat` y `gradle/wrapper/`.
+- Fijar versión: `./gradlew wrapper --gradle-version 9.9.1`. Debe quedar en `gradle-wrapper.properties` como `distributionUrl=...gradle-9.9.1-bin.zip`.
+- Siempre se usa `./gradlew` (o `gradlew.bat` en Windows). Nunca un Gradle instalado en el sistema.
+- Versiones de plugins en un catálogo `gradle/libs.versions.toml`, para tenerlas todas en un sitio.
+
+## Android 15 (API 35)
+- Un móvil con Android 15 ejecuta cualquier app con `minSdk` ≤ 35. Hay margen.
+- `minSdk` 26 (Android 8): cubre móviles antiguos por si los padres cambian de teléfono, y Compose pide 21 como mínimo.
+- `targetSdk` 35: el de Android 15. No hay Play Store, así que ninguna obligación de subirlo.
+- `compileSdk` 36 (AGP 9.5 admite hasta 37).
+- Efectos de `targetSdk` 35 que hay que tener en cuenta en la UI:
+  - Android 15 fuerza **edge-to-edge**: la app se dibuja bajo las barras del sistema, así que hay que respetar los *insets*. Si no, el tablero puede quedar tapado.
+  - Android 15 puede usar páginas de memoria de 16 KB. El proyecto no lleva código nativo propio, así que no debería afectar.
+- Comprobar con el móvil real de los padres (o un emulador con API 35) antes de dar el APK por bueno.
+
+## Compilación (todo local)
+- Linux: desarrollo y pruebas con `./gradlew run` y `./gradlew test`.
+- Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
+- Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.
+
+## Estructura de módulos
+AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plugin de aplicación Android. La plantilla del asistente de JetBrains (kmp.jetbrains.com) ya genera la estructura correcta; hay que partir de ella.
+- `core`: **Kotlin puro, sin UI.** Como Android y escritorio son ambos JVM, puede ser un módulo `kotlin("jvm")` normal, sin Kotlin Multiplatform. Se decide en la Fase 1.
+  - Modelo (Tablero, Pieza, Casilla).
+  - Movimientos legales.
+  - BFS (mínimo de jugadas y solución paso a paso).
+  - Generador de partidas con semilla.
+  - Notación y guardado (JSON).
+  - Tests JUnit.
+- Módulo compartido de interfaz (Compose Multiplatform): pantallas, tableros y estado.
+- `androidApp`: el módulo de aplicación Android.
+- `desktopApp`: la aplicación de escritorio (o equivalente de la plantilla).
+
+## Específico por plataforma
+- **Guardar y cargar ficheros:** diálogo de ficheros en escritorio; almacenamiento privado de la app en Android.
+- **Enviar partida:** Android usa el menú Compartir (share intent); escritorio guarda un fichero o copia el texto.
+
+## Librerías previstas
+- `kotlinx-serialization` (JSON).
+- `kotlinx-coroutines` (temporizador).
+- Pruebas: JUnit, más `kotlin-test`.
+- Sin inyección de dependencias, Spring ni base de datos. El proyecto es pequeño.
+
+## Pendiente de decidir
+- Versión exacta de AGP 9.5.x (la última parche en el momento de crear el proyecto).
+- Si `core` es un módulo JVM puro o Kotlin Multiplatform.
+- Si la Fase 1 confirma o no la combinación principal (si no, pasa al plan B).
+
+## Fuentes
+- [Compatibilidad de Kotlin con Gradle, AGP y JDK](https://kotlinlang.org/docs/gradle-configure-project.html)
+- [Android Gradle plugin 9.5 (requisitos)](https://developer.android.com/build/releases/agp-9-5-0-release-notes)
+- [Compose Multiplatform: compatibilidad y versiones](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html)
+- [Guía de compatibilidad de Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
+- [Gradle 9.9.0: guía de actualización](https://docs.gradle.org/9.9.0/userguide/upgrading_version_9.html)
