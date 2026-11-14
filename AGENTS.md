@@ -13,12 +13,14 @@ Read these before changing anything. They are written in Spanish.
 - `notas/`: the author's personal notes. Do not edit, and do not treat as specification.
 
 ## Stack (see docs/TECNOLOGIA.md for details and status)
-- Kotlin 2.4.21, Gradle 9.9.1 via Gradle Wrapper (always `./gradlew`, never a system Gradle), AGP 9.5.x, Compose Multiplatform 1.12.2.
-- Gradle runs on JDK 25 (`org.gradle.java.home` in the user's `~/.gradle/gradle.properties`, never in the repo).
+- Kotlin 2.4.21, Compose Multiplatform 1.12.2, Gradle via Gradle Wrapper (always `./gradlew`, never a system Gradle). Currently Gradle 9.5.1 and AGP 9.1.1 (the generated template, verified building). Target: Gradle 9.9.1 and AGP 9.5.x, upgraded one at a time with a build after each.
+- Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. Until then, run Gradle with `JAVA_HOME` set for that command only.
+- The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All modules compile with an explicit `jvmTarget = 17`. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
-- Android: `minSdk` 26, `targetSdk` 35, `compileSdk` 36. Handle edge-to-edge insets.
+- Android: `minSdk` 26, `targetSdk` 35, `compileSdk` 37. Handle edge-to-edge insets.
 - No CI, no servers. Everything is built locally.
-- The version combination is unverified until Phase 1 produces a real build. If it fails, use plan B in `docs/TECNOLOGIA.md`.
+- `compileSdk` is 37 because the template's AndroidX/Compose libraries require it; it does not affect Android 15 compatibility.
+- If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.

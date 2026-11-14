@@ -24,13 +24,31 @@ Kotlin Multiplatform + Compose Multiplatform.
 | JDK | **25** (Temurin) | Solo para ejecutar Gradle y empaquetar. El bytecode va a Java 17 (ver abajo). |
 | Android Gradle Plugin (AGP) | **9.5.x** | Pide Gradle ≥ 9.6.0, JDK ≥ 17 y soporta hasta API 37. |
 | Compose Multiplatform | **1.12.2** | Última estable. Sin fila explícita para Kotlin 2.4.21 (ver abajo). |
-| Android | `compileSdk` 36, `targetSdk` 35, `minSdk` 26 | Ver sección Android 15. |
+| Android | `compileSdk` 37, `targetSdk` 35, `minSdk` 26 | Ver sección Android 15. |
+
+### Estado real del proyecto (15-11-2026)
+Compila con la plantilla del asistente de JetBrains (kmp.jetbrains.com), con estas versiones:
+
+| Pieza | Versión en uso |
+|---|---|
+| Kotlin | 2.4.21 |
+| Gradle (wrapper) | 9.5.1 |
+| AGP | 9.1.1 |
+| Compose Multiplatform | 1.12.2 |
+| JDK que ejecuta Gradle | Temurin 25.0.4.1 |
+| `compileSdk` / `targetSdk` / `minSdk` | 37 / 35 / 26 |
+| `jvmTarget` | 17 |
+
+- **Verificado con un build real:** `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.5.1 y AGP 9.1.1 sobre JDK 25.
+- **`compileSdk` es 37, no 36:** las librerías de AndroidX y Compose que usa la plantilla exigen compilar contra la API 37. Esto no cambia la compatibilidad con Android 15, que depende de `targetSdk` y `minSdk`.
+- **Pendiente:** subir a Gradle 9.9.1 y a AGP 9.5.x, comprobando el build después de cada subida.
+- **No verificado aún:** el MSI en Windows y el APK en un móvil real.
 
 ### Qué está verificado y qué no
 - **Verificado en la documentación oficial**
   - Kotlin 2.4.21 es la versión estable actual.
   - AGP 9.5 acepta Gradle 9.9.1 (su mínimo es 9.6.0; es un suelo, no un techo).
-  - AGP 9.5 soporta hasta API 37, así que `compileSdk` 36 cabe.
+  - AGP 9.5 soporta hasta API 37, que es lo que pide la plantilla.
   - Compose Multiplatform en escritorio necesita JDK ≥ 17 para empaquetar. JDK 25 lo cumple.
 - **No verificado: Gradle 9.9.1 con Kotlin 2.4.21.** La tabla de Kotlin lista para 2.4.20–2.4.21 Gradle 7.6.3–9.7.0 y AGP 8.5.2–9.3.1. Gradle 9.9.1 y AGP 9.5 quedan por encima. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos de deprecación o funciones que no funcionen. No hay ninguna incompatibilidad documentada, pero tampoco una garantía.
 - **No verificado: JDK 25.** Ninguna página oficial consultada dice "soporta JDK 25" para KGP, AGP o Compose. Lo único que hay es un arreglo de AGP 9.5 para un aviso con JDK 25. El umbral documentado es JDK 17, que JDK 25 supera.
@@ -69,7 +87,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - Un móvil con Android 15 ejecuta cualquier app con `minSdk` ≤ 35. Hay margen.
 - `minSdk` 26 (Android 8): cubre móviles antiguos por si los padres cambian de teléfono, y Compose pide 21 como mínimo.
 - `targetSdk` 35: el de Android 15. No hay Play Store, así que ninguna obligación de subirlo.
-- `compileSdk` 36 (AGP 9.5 admite hasta 37).
+- `compileSdk` 37: lo exigen las librerías de la plantilla (AndroidX y Compose). AGP 9.5 admite hasta 37.
 - Efectos de `targetSdk` 35 que hay que tener en cuenta en la UI:
   - Android 15 fuerza **edge-to-edge**: la app se dibuja bajo las barras del sistema, así que hay que respetar los *insets*. Si no, el tablero puede quedar tapado.
   - Android 15 puede usar páginas de memoria de 16 KB. El proyecto no lleva código nativo propio, así que no debería afectar.
