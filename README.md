@@ -1,0 +1,12 @@
+# AMA — Ajedrez Maestro y Aprendiz
+
+Juego de puzles de ajedrez en un tablero 3x3, para Android, Windows y Linux. Hecho con Kotlin Multiplatform y Compose Multiplatform.
+
+## Documentación
+- [Reglas del juego](docs/GUIA.md)
+- [Tecnología y versiones](docs/TECNOLOGIA.md)
+- [Plan de construcción](docs/PLAN.md)
+
+## Estructura
+- `docs/`: documentación del proyecto.
+- `notas/`: notas personales del autor (no forman parte del juego).
