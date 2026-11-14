@@ -24,7 +24,6 @@ Read only what the task needs:
 ## Stack
 - Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
 - Always use `./gradlew`, never a system Gradle.
-- Upgrade Gradle and AGP one at a time, with a build after each.
 - Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. Until then, run Gradle with `JAVA_HOME` set for that command only.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All modules compile with an explicit `jvmTarget = 17`. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
