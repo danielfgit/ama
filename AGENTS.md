@@ -13,7 +13,7 @@ Read these before changing anything. They are written in Spanish.
 - `notas/`: the author's personal notes. Do not edit, and do not treat as specification.
 
 ## Stack (see docs/TECNOLOGIA.md for details and status)
-- Kotlin 2.4.21, Compose Multiplatform 1.12.2, Gradle via Gradle Wrapper (always `./gradlew`, never a system Gradle). Currently Gradle 9.9.1 and AGP 9.1.1 (verified building). Target: AGP 9.5.x, with a build after the upgrade.
+- Kotlin 2.4.21, Compose Multiplatform 1.12.2, Gradle via Gradle Wrapper (always `./gradlew`, never a system Gradle). Gradle 9.9.1 and AGP 9.5.1 (verified building; above the range Kotlin 2.4.21 documents as tested).
 - Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. Until then, run Gradle with `JAVA_HOME` set for that command only.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All modules compile with an explicit `jvmTarget = 17`. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
