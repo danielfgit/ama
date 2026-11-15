@@ -4,18 +4,7 @@ package app.zor.ama.core
  * Immutable 3x3 board: a map from square to piece type. No captures, no check, no turns (GUIA.md section 3).
  * Identical pieces are interchangeable because only the type is stored.
  */
-class Board private constructor(pieces: Map<Square, PieceType>) {
-
-    // Defensive copy: the board stays immutable even if the caller keeps a mutable map.
-    private val pieces: Map<Square, PieceType> = pieces.toMap()
-
-    init {
-        // GUIA.md section 2: at most 5 pieces, and a maximum per type.
-        require(this.pieces.size <= MAX_PIECES) { "Too many pieces: ${this.pieces.size} (maximum $MAX_PIECES)" }
-        for ((type, list) in this.pieces.values.groupBy { it }) {
-            require(list.size <= type.maxPerGame) { "Too many ${type.letter}: ${list.size} (maximum ${type.maxPerGame})" }
-        }
-    }
+class Board private constructor(private val pieces: Map<Square, PieceType>) {
 
     val occupied: Map<Square, PieceType> get() = pieces.toMap()
 
@@ -38,8 +27,27 @@ class Board private constructor(pieces: Map<Square, PieceType>) {
     /** Returns a new board with the piece moved. Throws if the move is not legal. */
     fun move(from: Square, to: Square): Board {
         require(to in legalMoves(from)) { "Illegal move: $from-$to" }
-        val type = pieces.getValue(from)
-        return Board(pieces - from + (to to type))
+        return moved(from, to, pieces.getValue(from))
+    }
+
+    /**
+     * Every board reachable with one legal move (GUIA.md section 3). For the BFS solver:
+     * computes each piece's moves once and skips the validation that [move] repeats.
+     */
+    fun successors(): List<Board> {
+        val result = ArrayList<Board>()
+        for ((from, type) in pieces) {
+            for (to in legalMoves(from)) result += moved(from, to, type)
+        }
+        return result
+    }
+
+    // A legal move keeps the piece count and types, so no new validation is needed.
+    private fun moved(from: Square, to: Square, type: PieceType): Board {
+        val next = HashMap(pieces)
+        next.remove(from)
+        next[to] = type
+        return Board(next)
     }
 
     private fun jumps(from: Square, steps: List<Pair<Int, Int>>): Set<Square> =
@@ -79,7 +87,14 @@ class Board private constructor(pieces: Map<Square, PieceType>) {
         private fun squareOrNull(col: Int, row: Int): Square? =
             if (col in 0 until Square.SIZE && row in 0 until Square.SIZE) Square(col, row) else null
 
-        fun of(pieces: Map<Square, PieceType>): Board = Board(pieces)
+        /** Validates the piece limits (GUIA.md section 2), then copies the map so the board stays immutable. */
+        fun of(pieces: Map<Square, PieceType>): Board {
+            require(pieces.size <= MAX_PIECES) { "Too many pieces: ${pieces.size} (maximum $MAX_PIECES)" }
+            for ((type, list) in pieces.values.groupBy { it }) {
+                require(list.size <= type.maxPerGame) { "Too many ${type.letter}: ${list.size} (maximum ${type.maxPerGame})" }
+            }
+            return Board(pieces.toMap())
+        }
 
         /** Parses "Ta1 Ca2 Ab2 Db3 Rc1" (Spanish letters, GUIA.md section 9). */
         fun parse(text: String): Board {
@@ -100,7 +115,7 @@ class Board private constructor(pieces: Map<Square, PieceType>) {
                 }
                 require(map.put(square, PieceType.fromLetter(letter)) == null) { "Square used twice: $square" }
             }
-            return Board(map)
+            return of(map)
         }
     }
 }

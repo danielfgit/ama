@@ -136,4 +136,25 @@ class BoardTest {
         val e = assertFailsWith<IllegalArgumentException> { board("Td4") }
         assertTrue("'Td4'" in e.message!!, e.message)
     }
+
+    @Test
+    fun `GUIA 3 successors lists one board per legal move of every piece`() {
+        val b = board("Ta1 Cc1 Rb3")
+        val expected = Square.ALL.flatMap { from -> b.legalMoves(from).map { to -> b.move(from, to) } }
+        assertEquals(expected.size, b.successors().size)
+        assertEquals(expected.toSet(), b.successors().toSet())
+    }
+
+    @Test
+    fun `GUIA 3 successors is empty when no piece can move`() {
+        assertEquals(emptyList(), board("Ta1").successors().filter { it == board("Ta1") })
+        assertTrue(Board.of(emptyMap()).successors().isEmpty())
+    }
+
+    @Test
+    fun `GUIA 3 successors leave the original board unchanged`() {
+        val b = board("Ta1 Rc3")
+        b.successors()
+        assertEquals(board("Ta1 Rc3"), b)
+    }
 }
