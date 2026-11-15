@@ -111,4 +111,29 @@ class BoardTest {
         assertTrue(b.isEmpty(sq("b2")))
         assertEquals(board("Ta1"), b)
     }
+
+    @Test
+    fun `GUIA 9 parse explains lowercase piece letter`() {
+        val e = assertFailsWith<IllegalArgumentException> { board("ta1") }
+        assertTrue("uppercase" in e.message!!, e.message)
+    }
+
+    @Test
+    fun `GUIA 9 parse explains uppercase column`() {
+        val e = assertFailsWith<IllegalArgumentException> { board("TA1") }
+        assertTrue("lowercase" in e.message!!, e.message)
+    }
+
+    @Test
+    fun `GUIA 9 parse explains the expected format for a wrong token`() {
+        val e = assertFailsWith<IllegalArgumentException> { board("T a1") }
+        assertTrue("Ta1" in e.message!! && "'T'" in e.message!!, e.message)
+        assertTrue("Ta1" in assertFailsWith<IllegalArgumentException> { board("Ta10") }.message!!)
+    }
+
+    @Test
+    fun `GUIA 9 parse names the token with an invalid square`() {
+        val e = assertFailsWith<IllegalArgumentException> { board("Td4") }
+        assertTrue("'Td4'" in e.message!!, e.message)
+    }
 }
