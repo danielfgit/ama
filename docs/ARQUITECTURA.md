@@ -152,7 +152,7 @@ No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el 
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
 - **Mapa en lugar de matriz 3x3.** Con 5 piezas en 9 casillas, el mapa es corto y su igualdad es directa.
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
-- **Sin dependencias en `core`.** Solo la biblioteca estándar (más `kotlin-test` y JUnit en los tests).
+- **Sin dependencias en `core`.** Solo la biblioteca estándar (más `kotlin-test` y JUnit 5 en los tests).
 
 ## 10. Lo que falta (según `PLAN.md`)
 - Fase 5: guardado JSON y notación.
