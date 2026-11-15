@@ -56,10 +56,14 @@ class BoardTest {
     }
 
     @Test
-    fun `GUIA 3 no check, king may move next to an enemy-style attack`() {
-        // No check rule: the king moves to b1 even though the rook on a1... would "attack" it.
-        val b = board("Rc1 Ta1")
-        assertEquals(squares("b1", "b2", "c2"), b.legalMoves(sq("c1")))
+    fun `GUIA 3 no check, king may step onto squares the queen attacks`() {
+        // There are no enemy pieces and no check. The queen on a1 attacks b1 and b2.
+        // The king on c1 may still move to both squares.
+        val b = board("Rc1 Da1")
+        val attacked = b.legalMoves(sq("a1")) // squares the queen reaches
+        val kingMoves = b.legalMoves(sq("c1"))
+        assertEquals(squares("b1", "b2"), attacked.intersect(kingMoves))
+        assertEquals(squares("b1", "b2", "c2"), kingMoves)
     }
 
     @Test
@@ -156,5 +160,21 @@ class BoardTest {
         val b = board("Ta1 Rc3")
         b.successors()
         assertEquals(board("Ta1 Rc3"), b)
+    }
+
+    @Test
+    fun `GUIA 9 toString uses the notation order of the example`() {
+        assertEquals("Ta1 Ca2 Ab2 Db3 Rc1", board("Rc1 Db3 Ab2 Ca2 Ta1").toString())
+    }
+
+    @Test
+    fun `GUIA 9 parse and toString round trip`() {
+        for (text in listOf("Ta1 Ca2 Ab2 Db3 Rc1", "Ta1 Tb1 Ac3 Aa3 Rb2", "Ca1 Cb1 Tc3 Aa3 Db2", "Rb2")) {
+            val b = board(text)
+            assertEquals(b, board(b.toString()))
+            assertEquals(b.toString(), board(b.toString()).toString())
+        }
+        assertEquals("", Board.of(emptyMap()).toString())
+        assertEquals(Board.of(emptyMap()), board(""))
     }
 }
