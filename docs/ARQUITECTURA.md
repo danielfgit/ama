@@ -80,9 +80,9 @@ El solver está en el mismo paquete (el módulo es pequeño). Generador, notaci�
 - `Board.of` comprueba estos máximos y el límite de 5 piezas (`Board.MAX_PIECES`). Lanza `IllegalArgumentException` si no se cumplen.
 
 ### `Board`: el tablero
-- Clase inmutable. Guarda las 9 casillas en un solo `Int`: 3 bits por casilla, índice `fila * 3 + columna`, 0 = vacía y `ordinal + 1` = pieza.
+- Clase inmutable. Guarda las 9 casillas en un solo `Int` (ver "Codificación compacta del tablero" más abajo).
 - La API sigue siendo la de un mapa de casilla a tipo de pieza (`pieceAt`, `occupied`). El `Int` es un detalle interno.
-- Los movimientos salen de tablas de rayos calculadas una vez. El orden de los sucesores no cambia: casillas de a1 a c3 y, para cada pieza, sus direcciones en orden fijo.
+- Los movimientos salen de una tabla de rayos calculada una vez (ver sección 6).
 - Constructor privado. Se crea con `Board.parse("Ta1 Ca2 Ab2 Db3 Rc1")` o con `Board.of(mapa)`.
 
 Operaciones:
@@ -96,6 +96,64 @@ Operaciones:
 | `move(from, to)` | Devuelve **un tablero nuevo** con la pieza movida. Lanza `IllegalArgumentException` si el movimiento es ilegal. |
 | `successors()` | Lista de todos los tableros que se alcanzan con un movimiento legal. Es lo que usa el BFS: calcula los movimientos una vez y no repite la validación. El orden depende solo del valor del tablero. |
 | `successorsWithMoves()` | Igual que `successors()`, pero cada tablero va con el `Move` que lo produce. Mismo orden. Lo usa el solver para reconstruir la solución. |
+
+### Codificación compacta del tablero
+Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo `Int`, llamado `code`. Los dos describen el mismo tablero.
+
+**Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es el orden de `Square.ALL`.
+
+| | a | b | c |
+|---|---|---|---|
+| fila 3 | 6 | 7 | 8 |
+| fila 2 | 3 | 4 | 5 |
+| fila 1 | 0 | 1 | 2 |
+
+**Valor de casilla.** Cada casilla ocupa 3 bits del `Int`. La casilla de índice `i` usa los bits `3i` a `3i+2`.
+
+| Valor | Significado |
+|---|---|
+| 0 | Casilla vacía |
+| 1 | Rey (`R`) |
+| 2 | Dama (`D`) |
+| 3 | Torre (`T`) |
+| 4 | Alfil (`A`) |
+| 5 | Caballo (`C`) |
+
+El valor de una pieza es `PieceType.ordinal + 1`. El 0 queda libre para "vacía". Se usan 27 de los 32 bits.
+
+**Equivalencia con el mapa.**
+
+| Mapa antiguo | `Int` |
+|---|---|
+| casilla ausente del mapa | valor 0 en esa casilla |
+| `a1 → ROOK` | `3` en los bits 0–2 |
+| `b2 → KNIGHT` | `5` en los bits 12–14 (b2 tiene índice 4) |
+| `{a1: ROOK, b2: KNIGHT}` (`Ta1 Cb2`) | `3 + (5 << 12) = 20483` |
+| tablero vacío | `0` |
+
+**Operaciones.**
+- Leer la casilla `i`: `(code >>> 3i) & 7`.
+- Mover de `from` a `to`: borrar los 3 bits de `from` y escribir el valor en `to`. Es `(code & ~(7 << 3·from)) | (valor << 3·to)`. No se copia ningún mapa.
+- `occupied` recorre las 9 casillas y construye un mapa nuevo. Es una copia, como antes.
+
+**Un tablero, un `Int`.** Cada tablero tiene una sola codificación: las casillas vacías valen 0 y no hay orden de inserción. Por eso `equals` compara los dos `Int` y `hashCode` es el propio `Int`. Dos torres siguen siendo intercambiables, porque el `Int` solo dice "hay una torre en `a1`".
+
+**Por qué se cambió.** El BFS visita hasta 7 560 tableros por llamada, y cada partida hace 7 llamadas. Con el mapa, cada tablero costaba entre 8 y 35 µs por tres motivos principales:
+- Cada sucesor copiaba el `HashMap` entero.
+- `hashCode` recorría las 5 entradas en cada llamada.
+- `legalMoves` creaba un `Set` nuevo por pieza, y los saltos del rey y del caballo creaban además listas intermedias.
+
+Con el `Int`, un sucesor es una operación de bits y un objeto `Board` pequeño. Medido en el PC (JDK 25, Linux):
+
+| Medida | Mapa | `Int` + rayos |
+|---|---|---|
+| BFS sobre los 5 tableros de `PerformanceTest` | 225–255 ms | 9–13 ms |
+| Generar 5 partidas | unos 2 s | unos 52 ms |
+| `./gradlew :core:test` (suma de tests) | 47 s | 1,5 s |
+
+Falta medir el tiempo en el móvil. Los datos completos están en `notas/INFORME-TESTS.md`.
+
+**Restricción.** El orden de los sucesores no puede cambiar. El BFS descubre los tableros en ese orden y el generador elige por índice. Si el orden cambia, la misma semilla da otra partida y falla el test golden de la semilla 1. `BoardTest` fija el orden con un ejemplo.
 
 ## 5. Cómo se identifican las piezas
 **Las piezas no tienen identidad.** No existe un objeto "la torre 1". El tablero solo sabe "en `a1` hay una torre".
@@ -120,6 +178,29 @@ Dos familias, en `Board.legalMoves`:
   - Dama: las 8.
 
 No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el rey puede ir a cualquier casilla vacía vecina.
+
+### Tabla de rayos
+Las dos familias comparten una estructura: el **rayo**.
+
+- Un **rayo** es la lista ordenada de casillas que se alcanzan desde un origen en una dirección. Va de la casilla más cercana a la más lejana.
+- La **tabla de rayos** es `RAYS[tipo de pieza][casilla de origen]`. Da la lista de rayos de esa pieza en esa casilla, en un orden fijo de direcciones.
+- Se calcula una sola vez, cuando se carga la clase `Board`: 5 tipos por 9 casillas. Solo contiene casillas dentro del tablero. Un rayo vacío se descarta.
+
+Ejemplos (índices de casilla):
+
+| Pieza y origen | Rayos | Explicación |
+|---|---|---|
+| Torre en `a1` (0) | `[1, 2]`, `[3, 6]` | Este: `b1`, `c1`. Norte: `a2`, `a3`. Oeste y sur quedan fuera y se descartan. |
+| Caballo en `b3` (7) | `[2]`, `[0]` | Dos saltos válidos: `c1` y `a1`. Cada salto es un rayo de una casilla. |
+
+**Uso.** Para generar los movimientos de la pieza en `from`, se recorre cada rayo de la casilla más cercana a la más lejana:
+- Si la casilla está vacía, es un movimiento legal.
+- Si está ocupada, el recorrido de ese rayo se detiene. La casilla ocupada no se incluye (no hay capturas) ni las que quedan detrás.
+- Los saltos del rey y del caballo son rayos de longitud 1. Por eso una pieza intermedia no les afecta.
+
+**Orden.** El orden de los rayos es el de las listas de direcciones del código: ortogonales (este, oeste, norte, sur), diagonales `(1,1)`, `(1,-1)`, `(-1,1)`, `(-1,-1)`, y los 8 saltos del caballo. Los sucesores salen por casilla de origen, de `a1` a `c3`.
+
+**Por qué.** Antes, cada llamada calculaba las coordenadas de cada casilla, comprobaba si estaba dentro del tablero y creaba un `Set`. Ahora las casillas válidas se calculan una vez y el recorrido solo mira el `Int`.
 
 ## 7. El solver
 - `Solver.solve(inicio, reto)` devuelve una `Solution` más corta, o `null` si el reto no se alcanza.
@@ -147,11 +228,11 @@ No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el 
 - `GameGeneratorTest` y `SeededRandomTest` comprueban el generador, con una partida dorada de la semilla 1 y valores de referencia de SplitMix64.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.
-- Se ejecutan con `./gradlew :core:test`. Hay 81 tests.
+- Se ejecutan con `./gradlew :core:test`. Hay 98 tests.
 
 ## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
-- **Mapa en lugar de matriz 3x3.** Con 5 piezas en 9 casillas, el mapa es corto y su igualdad es directa.
+- **Un `Int` en lugar de un mapa o una matriz 3x3.** La API sigue siendo la de un mapa. Por dentro, 9 casillas de 3 bits caben en un `Int`: la igualdad y el hash son directos y un movimiento no copia nada. La razón y las medidas están en "Codificación compacta del tablero".
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
 - **Sin dependencias en `core`.** Solo la biblioteca estándar (más `kotlin-test` y JUnit 5 en los tests).
 
