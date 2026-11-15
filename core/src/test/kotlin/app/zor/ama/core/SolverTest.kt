@@ -42,8 +42,10 @@ class SolverTest {
         assertEquals(exampleTarget, replay(exampleStart, sequence))
     }
 
+    // Solver contract, not a GUIA rule: GUIA.md section 5 says a challenge never starts solved.
+    // The generator (phase 4) must reject 0-move challenges.
     @Test
-    fun `GUIA 5 start equal to target needs 0 moves`() {
+    fun `solver returns 0 moves when start equals target`() {
         assertEquals(Solution(emptyList()), Solver.solve(exampleStart, exampleStart))
     }
 
@@ -59,6 +61,16 @@ class SolverTest {
     }
 
     @Test
+    fun `GUIA 4 the search uses interchangeable pieces to find a shorter path`() {
+        // On a 3x3 board the knight moves on the cycle a1-b3-c1-a2-c3-b1-a3-c2, so knights cannot pass each other.
+        // The knight on b3 is already on a target square. If it had to stay there, the knight on a1 would need
+        // the long way round to c1 (6 moves). Because knights are interchangeable, the b3 knight goes to c1
+        // and the a1 knight takes its place: 2 moves.
+        val solution = Solver.solve(board("Ca1 Cb3"), board("Cb3 Cc1"))
+        assertEquals(Solution(moves("b3-c1", "a1-b3")), solution)
+    }
+
+    @Test
     fun `GUIA 5 unreachable target returns null`() {
         // A bishop never changes square colour.
         assertNull(Solver.solve(board("Aa1 Rc3"), board("Ab1 Rc3")))
@@ -68,7 +80,10 @@ class SolverTest {
 
     @Test
     fun `GUIA 5 solver is deterministic`() {
-        assertEquals(Solver.solve(exampleStart, exampleTarget), Solver.solve(exampleStart, exampleTarget))
+        // A fixed expected list, not two calls in one JVM: it also catches differences between runs and devices,
+        // for example if move order starts to depend on hash iteration order.
+        val expected = moves("a1-b3", "b3-c1", "a2-b3", "c2-a2", "a2-a1", "c1-a2", "b1-c1", "c3-b2")
+        assertEquals(Solution(expected), Solver.solve(exampleStart, exampleTarget))
     }
 
     @Test
