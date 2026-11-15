@@ -85,9 +85,20 @@ class Board private constructor(pieces: Map<Square, PieceType>) {
         fun parse(text: String): Board {
             val map = mutableMapOf<Square, PieceType>()
             for (token in text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }) {
-                require(token.length == 3) { "Invalid piece: '$token'" }
-                val square = Square.parse(token.substring(1))
-                require(map.put(square, PieceType.fromLetter(token[0])) == null) { "Square used twice: $square" }
+                require(token.length == 3) { "Invalid piece: '$token'. Expected a letter and a square, for example 'Ta1'" }
+                val letter = token[0]
+                require(PieceType.entries.none { it.letter == letter.uppercaseChar() } || letter.isUpperCase()) {
+                    "Invalid piece: '$token'. The piece letter must be uppercase, for example 'Ta1'"
+                }
+                require(token[1].isLowerCase() || token[1] !in 'A'..'Z') {
+                    "Invalid piece: '$token'. The column must be lowercase, for example 'Ta1'"
+                }
+                val square = try {
+                    Square.parse(token.substring(1))
+                } catch (e: IllegalArgumentException) {
+                    throw IllegalArgumentException("Invalid piece: '$token'. The square must be a1 to c3", e)
+                }
+                require(map.put(square, PieceType.fromLetter(letter)) == null) { "Square used twice: $square" }
             }
             return Board(map)
         }
