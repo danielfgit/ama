@@ -127,6 +127,13 @@ class BoardTest {
     }
 
     @Test
+    fun `GUIA 9 parse accepts any Unicode space between pieces`() {
+        // Non-breaking space, as in text pasted from WhatsApp or email, plus tab and newline.
+        assertEquals(board("Ta1 Ca2 Ab2"), board("Ta1\u00A0Ca2\tAb2\n"))
+        assertEquals(board("Ta1 Ca2"), board("\u00A0Ta1\u2007Ca2\u202F"))
+    }
+
+    @Test
     fun `GUIA 9 parse explains lowercase piece letter`() {
         val e = assertFailsWith<IllegalArgumentException> { board("ta1") }
         assertTrue("uppercase" in e.message!!, e.message)

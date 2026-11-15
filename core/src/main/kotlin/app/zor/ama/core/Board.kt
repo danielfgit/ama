@@ -104,7 +104,9 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
         /** Parses "Ta1 Ca2 Ab2 Db3 Rc1" (Spanish letters, GUIA.md section 9). */
         fun parse(text: String): Board {
             val map = mutableMapOf<Square, PieceType>()
-            for (token in text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+            // Treat every Unicode space (for example the non-breaking space of a pasted message) as a separator.
+            val tokens = text.map { if (it.isWhitespace()) ' ' else it }.joinToString("").split(' ').filter { it.isNotEmpty() }
+            for (token in tokens) {
                 require(token.length == 3) { "Invalid piece: '$token'. Expected a letter and a square, for example 'Ta1'" }
                 val letter = token[0]
                 require(!letter.isLowerCase() || PieceType.entries.none { it.letter == letter.uppercaseChar() }) {
