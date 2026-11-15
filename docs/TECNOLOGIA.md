@@ -134,10 +134,10 @@ Requisitos para `Board`:
 - `Board.occupied` crea una copia en cada llamada. Dentro del BFS conviene usar `pieceAt` y `legalMoves`, que no copian.
 - `Board.successors()` devuelve todos los tableros que se alcanzan con un movimiento. El BFS debe usarlo en lugar de llamar a `legalMoves` y `move`. Calcula los movimientos una vez y no repite la validación. `Board.successorsWithMoves()` da además el `Move` de cada tablero; lo usa el solver.
 - `Solver.levels(inicio)` es el BFS completo: devuelve los tableros agrupados por mínimo de jugadas. Lo usa el generador de la Fase 4. `Solver.levels(inicio, maxDepth)` se detiene en ese nivel y devuelve lo mismo que `levels(inicio).take(maxDepth + 1)`. El generador lo llama con el final del rango del reto.
-- Dentro de `Board`, el estado es un `Int` compacto y los movimientos usan tablas de rayos (fase 5b). Si se cambia, el orden de los sucesores debe quedar igual, o cambian las partidas de cada semilla.
+- Dentro de `Board`, el estado es un `Int` compacto (3 bits por casilla) y los movimientos usan una tabla de rayos (fase 5b). La codificación, la tabla y la razón del cambio están en `docs/ARQUITECTURA.md`. Si se cambia, el orden de los sucesores debe quedar igual, o cambian las partidas de cada semilla.
 - `Board.pieceCounts()` cuenta las piezas por tipo sin copiar el mapa.
 - Aleatorio: `core` usa `SeededRandom` (SplitMix64), no `kotlin.random.Random`, porque su algoritmo puede cambiar entre versiones de Kotlin.
-- Si el BFS resulta lento, hay que usar una representación más compacta del tablero.
+- El BFS ya usa la representación compacta. Si vuelve a ser lento, mide primero con `PerformanceTest`.
 
 ## Específico por plataforma
 - **Guardar y cargar ficheros:** diálogo de ficheros en escritorio; almacenamiento privado de la app en Android.
