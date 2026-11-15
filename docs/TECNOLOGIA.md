@@ -114,6 +114,25 @@ AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plu
 - `androidApp`: el módulo de aplicación Android.
 - `desktopApp`: la aplicación de escritorio (o equivalente de la plantilla).
 
+## BFS (búsqueda en anchura)
+BFS significa *Breadth-First Search*. El algoritmo explora todas las posiciones del puzzle por niveles.
+- Nivel 0: el tablero inicial.
+- Nivel 1: los tableros que se alcanzan con 1 movimiento. Nivel 2: con 2 movimientos, y así sucesivamente.
+- El algoritmo guarda los tableros ya vistos en un conjunto (`Set`). Así no repite posiciones.
+- Se detiene cuando encuentra el tablero objetivo.
+
+Uso en AMA (Fase 3, módulo `core`):
+- El primer nivel que contiene el objetivo da el **mínimo de movimientos**. `docs/GUIA.md` exige ese mínimo para cada reto.
+- Si el BFS agota todos los tableros sin encontrar el objetivo, el reto no tiene solución. El generador lo descarta.
+- El BFS también devuelve la solución paso a paso.
+- El espacio de búsqueda es pequeño (5 piezas en 9 casillas). El BFS termina casi al instante.
+
+Requisitos para `Board`:
+- `equals` y `hashCode` deben ser correctos y estables, porque los tableros vistos van en un `Set`.
+- `Board` es inmutable. `Board.move` devuelve un tablero nuevo.
+- `Board.occupied` copia el mapa en cada llamada. Dentro del BFS conviene usar `pieceAt` y `legalMoves`, que no copian.
+- `Board.move` calcula `legalMoves` otra vez al validar. Si el BFS resulta lento, hay que añadir un método de movimiento sin validación o una representación más compacta.
+
 ## Específico por plataforma
 - **Guardar y cargar ficheros:** diálogo de ficheros en escritorio; almacenamiento privado de la app en Android.
 - **Enviar partida:** Android usa el menú Compartir (share intent); escritorio guarda un fichero o copia el texto.
