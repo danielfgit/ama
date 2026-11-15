@@ -26,6 +26,8 @@ Hoy `shared` aún no depende de `core`. Esa dependencia se añade en la fase 6.
 | `androidApp` | Aplicación Android | `MainActivity`: abre `App()` de `shared`. Genera el APK. |
 | `desktopApp` | Aplicación de escritorio | `main()`: abre una ventana con `App()`. Genera el MSI. |
 
+Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. No forman parte del juego.
+
 ### Por qué `core` es JVM puro
 Android y escritorio ejecutan ambos código JVM. No hace falta Kotlin Multiplatform para `core`.
 Regla del proyecto: en `core` se usa la biblioteca estándar de Kotlin, no clases `java.*`. Así se podría mover a KMP con pocos cambios.
