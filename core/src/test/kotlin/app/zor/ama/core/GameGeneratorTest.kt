@@ -7,8 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class GameGeneratorTest {
-    private val seeds = (1L..60L).toList()
-    private val games by lazy { seeds.associateWith { GameGenerator.generate(it) } }
+    private val games get() = GAMES
 
     @Test
     fun `GUIA 2 a game has 5 pieces within the maxima and the same pieces in every challenge`() {
@@ -33,8 +32,11 @@ class GameGeneratorTest {
     }
 
     @Test
-    fun `GUIA 4 targets never repeat inside a game`() {
-        for ((seed, game) in games) assertEquals(7, game.challenges.map { it.target }.toSet().size, "seed $seed")
+    fun `GUIA 4 targets never repeat inside a game and never equal the first board`() {
+        for ((seed, game) in games) {
+            val boards = listOf(game.challenges.first().start) + game.challenges.map { it.target }
+            assertEquals(8, boards.toSet().size, "seed $seed")
+        }
     }
 
     @Test
@@ -109,14 +111,18 @@ class GameGeneratorTest {
     }
 
     private companion object {
+        // In the companion on purpose: JUnit 4 creates a new test instance for every test, so a `lazy` property
+        // of the class would generate the 60 games again in each test (about 23 s each).
+        val GAMES: Map<Long, Game> by lazy { (1L..60L).associateWith { GameGenerator.generate(it) } }
+
         val GOLDEN_SEED_1 = """DTACC BLACK
 1 Aa1 Da2 Tb1 Cb3 Cc3 -> Aa1 Da2 Tb3 Cc1 Cc3 min=2 range=2..3
 2 Aa1 Da2 Tb3 Cc1 Cc3 -> Ca2 Tb3 Cc1 Dc2 Ac3 min=3 range=2..4
-3 Ca2 Tb3 Cc1 Dc2 Ac3 -> Ca1 Tb1 Cb3 Dc2 Ac3 min=5 range=3..5
-4 Ca1 Tb1 Cb3 Dc2 Ac3 -> Ca2 Ta3 Db3 Cc2 Ac3 min=6 range=5..6
-5 Ca2 Ta3 Db3 Cc2 Ac3 -> Ca3 Db2 Tb3 Cc2 Ac3 min=7 range=6..7
-6 Ca3 Db2 Tb3 Cc2 Ac3 -> Ta1 Ca3 Db1 Ab2 Cc1 min=8 range=7..8
-7 Ta1 Ca3 Db1 Ab2 Cc1 -> Aa1 Da3 Tb2 Cb3 Cc3 min=8 range=8..9
+3 Ca2 Tb3 Cc1 Dc2 Ac3 -> Ca2 Ta3 Db2 Cb3 Ac1 min=5 range=3..5
+4 Ca2 Ta3 Db2 Cb3 Ac1 -> Ta2 Cb1 Db2 Ac1 Cc3 min=6 range=5..6
+5 Ta2 Cb1 Db2 Ac1 Cc3 -> Ca2 Ca3 Db3 Tc1 Ac3 min=7 range=6..7
+6 Ca2 Ca3 Db3 Tc1 Ac3 -> Ca1 Ca3 Db2 Ac1 Tc2 min=8 range=7..8
+7 Ca1 Ca3 Db2 Ac1 Tc2 -> Ca1 Da3 Tb2 Cb3 Ac3 min=8 range=8..9
 """.trimIndent() + "\n"
     }
 }

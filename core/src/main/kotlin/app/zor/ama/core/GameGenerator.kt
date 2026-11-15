@@ -49,7 +49,8 @@ object GameGenerator {
             squares[i] = squares[j].also { squares[j] = squares[i] }
         }
         var current = Board.of(pieces.indices.associate { squares[it] to pieces[it] })
-        val used = HashSet<Board>()
+        // The first board counts as used: no target repeats it (GUIA.md section 4).
+        val used = hashSetOf(current)
         val challenges = ArrayList<Challenge>()
         var previousMin = 0
         for ((index, table) in config.ranges.withIndex()) {
