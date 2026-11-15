@@ -184,14 +184,22 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 **Dato de partida (15-11-2026, 95 tests):** `GameGeneratorTest` 38,9 s, `PerformanceTest` 4,4 s, `SolverTest` 2,3 s. El resto, menos de 0,2 s. Total de Gradle: 47 s.
 
 **Pendiente**
-- [ ] Informe de tiempos por test y causa de los 39 s del generador.
+- [x] Informe de tiempos por test y causa de los 39 s del generador (`docs/INFORME-TESTS.md`).
 - [ ] Mejoras de rendimiento sin cambiar las partidas por semilla.
 - [ ] Tests lentos en una tarea aparte.
-- [ ] Migrar de JUnit 4 a JUnit 5 y documentar por qué había JUnit 4.
+- [x] Migrar de JUnit 4 a JUnit 5 y documentar por qué había JUnit 4.
 
 **Comentarios, decisiones y divergencias**
 
 > JUnit 4 llegó por `kotlin-test-junit`, el artefacto por defecto de la plantilla. Los tests solo importan `kotlin.test`.
+>
+> Migración a JUnit 5 (15-11-2026):
+> - JUnit 5.14.4 con `junit-bom`. `kotlin-test-junit5` 2.4.21 trae 5.10.1 por sí solo; el BOM alinea `api`, `engine` y `launcher`.
+> - `core`: `kotlin-test-junit5`, `junit-platform-launcher` en `testRuntimeOnly` y `useJUnitPlatform()`. Resultado: 96 tests, 0 fallos, sin `junit:junit` en el classpath.
+> - `shared`: `useJUnitPlatform()` en `jvmTest` y el mismo BOM. 2 tests correctos. `:androidApp:assembleDebug` y `:desktopApp:compileKotlin` siguen compilando.
+> - Android (`androidDeviceTest`, `androidHostTest`) sigue con JUnit 4. No hay tests ahí. Las entradas `junit`, `androidx-testExt-junit` y `espresso-core` del catálogo son restos de la plantilla y no se tocan.
+> - JUnit 6.x existe, pero no se usa: `kotlin-test-junit5` 2.4.21 está compilado contra 5.10.
+> - Tiempos de `GameGeneratorTest`: 39,8 s con JUnit 4; 48,8 s y 42,1 s con JUnit 5 (dos ejecuciones). La diferencia cabe en la variación entre ejecuciones. No se ha medido la varianza. La migración no se ha hecho para ganar velocidad.
 
 ---
 

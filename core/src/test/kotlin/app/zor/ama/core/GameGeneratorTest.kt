@@ -111,7 +111,7 @@ class GameGeneratorTest {
     }
 
     private companion object {
-        // In the companion on purpose: JUnit 4 creates a new test instance for every test, so a `lazy` property
+        // In the companion on purpose: JUnit creates a new test instance for every test, so a `lazy` property
         // of the class would generate the 60 games again in each test (about 23 s each).
         val GAMES: Map<Long, Game> by lazy { (1L..60L).associateWith { GameGenerator.generate(it) } }
 

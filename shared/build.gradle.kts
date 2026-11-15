@@ -46,6 +46,9 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmTest.dependencies {
+            implementation(project.dependencies.platform(libs.junit.bom))
+        }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
         }
@@ -54,4 +57,9 @@ kotlin {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+// Desktop (JVM) tests run on JUnit 5. Android host and device tests stay on JUnit 4 (AndroidJUnitRunner).
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    useJUnitPlatform()
 }
