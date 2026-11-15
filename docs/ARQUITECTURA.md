@@ -62,6 +62,9 @@ El solver está en el mismo paquete (el módulo es pequeño). Generador, notaci�
 | `GeneratorConfig` | `GeneratorConfig.kt` | Rangos de mínimo de jugadas de cada reto. `DEFAULT` es la tabla de `GUIA.md` apartado 5. |
 | `Challenge`, `Game` | `Game.kt` | Un reto (juego, reto, rango posible, mínimo) y una partida (semilla, piezas, color, retos). |
 | `GameGenerator` | `GameGenerator.kt` | `generate(semilla)` crea una partida completa. |
+| `Move.parse`, `toAlgebraic` | `Move.kt`, `Notation.kt` | Notación larga (`a1-c2`) y algebraica para mostrar (`Dc2`). |
+| `SavedGame`, `HistoryEntry` | `SavedGame.kt` | Progreso de una partida: semilla, rangos, reto actual, tablero, historial (con jugadas deshechas) y tiempos. |
+| `SaveFormat`, `SaveException` | `SaveFormat.kt` | `encode`/`decode` a JSON de texto. `restore` regenera la partida y comprueba el progreso. |
 
 ### `Square`: la casilla
 - `data class Square(col, row)`. Ambos van de 0 a 2.

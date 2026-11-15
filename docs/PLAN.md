@@ -28,6 +28,12 @@ Cada fase termina con algo que se puede probar.
 - Notación larga de coordenadas (y la algebraica para mostrar).
 - **Listo cuando:** guardar y cargar devuelve exactamente la misma partida.
 
+## Fase 5b — Rendimiento de los tests y tecnología de test
+- Análisis: tiempo por test, coste de Gradle frente al de los tests, y causa de los 40 s de `GameGeneratorTest`.
+- Mejoras: compartir partidas generadas entre tests, menos semillas en las propiedades, tests lentos en una tarea aparte. Las mismas partidas por semilla.
+- Migrar de JUnit 4 (llegó con `kotlin-test-junit`, el artefacto por defecto de la plantilla) a JUnit 5 (`kotlin-test-junit5` y `useJUnitPlatform()`).
+- **Listo cuando:** hay un informe de tiempos con causas, `./gradlew :core:test` corre con JUnit 5 con el mismo número de tests correctos, y la suite normal es más rápida.
+
 ## Fase 6 — Pantalla de juego
 - Dos tableros con símbolos Unicode.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos.

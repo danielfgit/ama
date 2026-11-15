@@ -13,7 +13,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
 | 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
-| 5 | Guardado y notación | Sin empezar | — |
+| 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
+| 5b | Rendimiento de los tests y tecnología de test | Sin empezar | — |
 | 6 | Pantalla de juego | Sin empezar | — |
 | 7 | Partida completa | Sin empezar | — |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
@@ -154,20 +155,43 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** guardar y cargar devuelve exactamente la misma partida.
 
-**Estado:** Sin empezar
+**Estado:** Hecha (rama `fase-5-guardado`). `:core:test`: 96 tests correctos.
 
-**Pendiente**
-- [ ] Serialización JSON de la partida.
-- [ ] Notación larga de coordenadas.
-- [ ] Notación algebraica para mostrar.
-- [ ] Test de ida y vuelta (guardar, cargar, comparar).
+**Hecho**
+- [x] Serialización JSON de la partida (`SaveFormat`, `SavedGame`).
+- [x] Notación larga de coordenadas (`Move.parse`).
+- [x] Notación algebraica para mostrar (`Move.toAlgebraic`).
+- [x] Test de ida y vuelta (guardar, cargar, comparar).
 
 **Comentarios, decisiones y divergencias**
 
-> _(hueco libre)_
->
->
->
+> - Se guardan la semilla, los rangos del generador y el progreso. Los retos se regeneran con la semilla.
+> - `restore` regenera la partida y comprueba el progreso: reproduce las jugadas de cada reto. Los retos completados deben llegar a su Reto. El actual debe llegar al tablero guardado. Si algo no cuadra, lanza `SaveException`.
+> - El fichero lleva `formatVersion` (hoy 1). Una versión desconocida da error.
+> - El total de movimientos no se guarda. Es una propiedad derivada del historial (`SavedGame.totalMoves`), para que nunca contradiga las jugadas. Diverge de la letra de `GUIA.md` apartado 8, que lista el total entre el contenido.
+> - Una jugada deshecha queda en el historial con `~` delante (`~a1-b3`) y no cuenta (`GUIA.md` apartado 6).
+> - Dependencia nueva: `kotlinx-serialization-json` 1.13.0 y su plugin (misma versión que Kotlin). Compila con Kotlin 2.4.21 y `jvmTarget` 17.
+> - Notación algebraica: letra y destino (`Dc2`). Si otra pieza igual llega a la misma casilla se añade la columna, o la fila si comparten columna, o la casilla entera.
+
+---
+
+## Fase 5b — Rendimiento de los tests y tecnología de test
+
+**Listo cuando:** hay un informe de tiempos con causas, `./gradlew :core:test` corre con JUnit 5 con el mismo número de tests correctos, y la suite normal es más rápida.
+
+**Estado:** Sin empezar
+
+**Dato de partida (15-11-2026, 95 tests):** `GameGeneratorTest` 38,9 s, `PerformanceTest` 4,4 s, `SolverTest` 2,3 s. El resto, menos de 0,2 s. Total de Gradle: 47 s.
+
+**Pendiente**
+- [ ] Informe de tiempos por test y causa de los 39 s del generador.
+- [ ] Mejoras de rendimiento sin cambiar las partidas por semilla.
+- [ ] Tests lentos en una tarea aparte.
+- [ ] Migrar de JUnit 4 a JUnit 5 y documentar por qué había JUnit 4.
+
+**Comentarios, decisiones y divergencias**
+
+> JUnit 4 llegó por `kotlin-test-junit`, el artefacto por defecto de la plantilla. Los tests solo importan `kotlin.test`.
 
 ---
 

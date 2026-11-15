@@ -142,7 +142,7 @@ Requisitos para `Board`:
 - **Enviar partida:** Android usa el menú Compartir (share intent); escritorio guarda un fichero o copia el texto.
 
 ## Librerías previstas
-- `kotlinx-serialization` (JSON).
+- `kotlinx-serialization` (JSON), en uso desde la fase 5 (1.13.0, módulo `core`).
 - `kotlinx-coroutines` (temporizador).
 - Pruebas: JUnit, más `kotlin-test`.
 - Sin inyección de dependencias, Spring ni base de datos. El proyecto es pequeño.
