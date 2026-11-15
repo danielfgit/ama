@@ -13,7 +13,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
 | 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
-| 5 | Guardado y notación | Sin empezar | — |
+| 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
+| 5b | Rendimiento de los tests y tecnología de test | En curso | `:core:test`: 98 tests correctos, suma de tests 1,5 s (antes 47 s) |
 | 6 | Pantalla de juego | Sin empezar | — |
 | 7 | Partida completa | Sin empezar | — |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
@@ -154,20 +155,53 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** guardar y cargar devuelve exactamente la misma partida.
 
-**Estado:** Sin empezar
+**Estado:** Hecha (rama `fase-5-guardado`). `:core:test`: 96 tests correctos.
 
-**Pendiente**
-- [ ] Serialización JSON de la partida.
-- [ ] Notación larga de coordenadas.
-- [ ] Notación algebraica para mostrar.
-- [ ] Test de ida y vuelta (guardar, cargar, comparar).
+**Hecho**
+- [x] Serialización JSON de la partida (`SaveFormat`, `SavedGame`).
+- [x] Notación larga de coordenadas (`Move.parse`).
+- [x] Notación algebraica para mostrar (`Move.toAlgebraic`).
+- [x] Test de ida y vuelta (guardar, cargar, comparar).
 
 **Comentarios, decisiones y divergencias**
 
-> _(hueco libre)_
+> - Se guardan la semilla, los rangos del generador y el progreso. Los retos se regeneran con la semilla.
+> - `restore` regenera la partida y comprueba el progreso: reproduce las jugadas de cada reto. Los retos completados deben llegar a su Reto. El actual debe llegar al tablero guardado. Si algo no cuadra, lanza `SaveException`.
+> - El fichero lleva `formatVersion` (hoy 1). Una versión desconocida da error.
+> - El total de movimientos no se guarda. Es una propiedad derivada del historial (`SavedGame.totalMoves`), para que nunca contradiga las jugadas. Diverge de la letra de `GUIA.md` apartado 8, que lista el total entre el contenido.
+> - Una jugada deshecha queda en el historial con `~` delante (`~a1-b3`) y no cuenta (`GUIA.md` apartado 6).
+> - Dependencia nueva: `kotlinx-serialization-json` 1.13.0 y su plugin (misma versión que Kotlin). Compila con Kotlin 2.4.21 y `jvmTarget` 17.
+> - Notación algebraica: letra y destino (`Dc2`). Si otra pieza igual llega a la misma casilla se añade la columna, o la fila si comparten columna, o la casilla entera.
+
+---
+
+## Fase 5b — Rendimiento de los tests y tecnología de test
+
+**Listo cuando:** hay un informe de tiempos con causas, `./gradlew :core:test` corre con JUnit 5 con el mismo número de tests correctos, y la suite normal es más rápida.
+
+**Estado:** En curso
+
+**Dato de partida (15-11-2026, 95 tests):** `GameGeneratorTest` 38,9 s, `PerformanceTest` 4,4 s, `SolverTest` 2,3 s. El resto, menos de 0,2 s. Total de Gradle: 47 s.
+
+**Pendiente**
+- [x] Informe de tiempos por test y causa de los 39 s del generador (`notas/INFORME-TESTS.md`).
+- [x] Mejoras de rendimiento sin cambiar las partidas por semilla: corte de profundidad en el BFS y `Board` compacto. Las 60 partidas de las semillas 1 a 60 salen idénticas.
+- [ ] No se hace: tests lentos en una tarea aparte (`quickTest`), y fixture compartido y en paralelo. Motivo: con las mejoras de la fase, la suite completa tarda unos 1,5 s de tests (unos 3 s en Gradle). El ahorro sería de 1 s o menos y añadiría complejidad. Si la suite vuelve a tardar mucho, se reabre este punto.
+- [x] Migrar de JUnit 4 a JUnit 5 y documentar por qué había JUnit 4.
+
+**Comentarios, decisiones y divergencias**
+
+> JUnit 4 llegó por `kotlin-test-junit`, el artefacto por defecto de la plantilla. Los tests solo importan `kotlin.test`.
 >
+> Optimización (15-11-2026): `Solver.levels(inicio, maxDepth)` y `Board` con un `Int` compacto. Detalle y tiempos en `notas/INFORME-TESTS.md`. Tests nuevos: corte de profundidad del BFS y orden fijo de los sucesores. El test del `hashCode` cambia sus valores literales porque el hash es ahora el `Int` compacto; sigue siendo estable entre ejecuciones.
 >
->
+> Migración a JUnit 5 (15-11-2026):
+> - JUnit 5.14.4 con `junit-bom`. `kotlin-test-junit5` 2.4.21 trae 5.10.1 por sí solo; el BOM alinea `api`, `engine` y `launcher`.
+> - `core`: `kotlin-test-junit5`, `junit-platform-launcher` en `testRuntimeOnly` y `useJUnitPlatform()`. Resultado: 96 tests, 0 fallos, sin `junit:junit` en el classpath.
+> - `shared`: `useJUnitPlatform()` en `jvmTest` y el mismo BOM. 2 tests correctos. `:androidApp:assembleDebug` y `:desktopApp:compileKotlin` siguen compilando.
+> - Android (`androidDeviceTest`, `androidHostTest`) sigue con JUnit 4. No hay tests ahí. Las entradas `junit`, `androidx-testExt-junit` y `espresso-core` del catálogo son restos de la plantilla y no se tocan.
+> - JUnit 6.x existe, pero no se usa: `kotlin-test-junit5` 2.4.21 está compilado contra 5.10.
+> - Tiempos de `GameGeneratorTest`: 39,8 s con JUnit 4; 48,8 s y 42,1 s con JUnit 5 (dos ejecuciones). La diferencia cabe en la variación entre ejecuciones. No se ha medido la varianza. La migración no se ha hecho para ganar velocidad.
 
 ---
 

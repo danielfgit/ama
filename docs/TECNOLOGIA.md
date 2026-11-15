@@ -38,6 +38,7 @@ Compila con la plantilla del asistente de JetBrains (kmp.jetbrains.com), con est
 | JDK que ejecuta Gradle | Temurin 25.0.4.1 |
 | `compileSdk` / `targetSdk` / `minSdk` | 37 / 35 / 26 |
 | `jvmTarget` | 17 |
+| JUnit (tests de `core` y de escritorio de `shared`) | 5.14.4, con `junit-bom` |
 
 - **Verificado con un build real:** `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.5.1 y AGP 9.1.1 sobre JDK 25, y también tras subir a Gradle 9.9.1 y a AGP 9.5.1. Gradle 9.9.1 emite un aviso de funciones obsoletas (incompatibles con Gradle 10), sin errores.
 - **`compileSdk` es 37, no 36:** las librerías de AndroidX y Compose que usa la plantilla exigen compilar contra la API 37. Esto no cambia la compatibilidad con Android 15, que depende de `targetSdk` y `minSdk`.
@@ -109,7 +110,7 @@ AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plu
   - BFS (mínimo de jugadas y solución paso a paso).
   - Generador de partidas con semilla.
   - Notación y guardado (JSON).
-  - Tests JUnit.
+  - Tests JUnit 5 (`kotlin-test-junit5`).
 - `shared`: módulo de interfaz (Compose Multiplatform): pantallas, tableros y estado.
 - `androidApp`: el módulo de aplicación Android.
 - `desktopApp`: la aplicación de escritorio (o equivalente de la plantilla).
@@ -130,21 +131,22 @@ Uso en AMA (Fase 3, módulo `core`):
 Requisitos para `Board`:
 - `equals` y `hashCode` deben ser correctos y estables, porque los tableros vistos van en un `Set`.
 - `Board` es inmutable. `Board.move` devuelve un tablero nuevo.
-- `Board.occupied` copia el mapa en cada llamada. Dentro del BFS conviene usar `pieceAt` y `legalMoves`, que no copian.
+- `Board.occupied` crea una copia en cada llamada. Dentro del BFS conviene usar `pieceAt` y `legalMoves`, que no copian.
 - `Board.successors()` devuelve todos los tableros que se alcanzan con un movimiento. El BFS debe usarlo en lugar de llamar a `legalMoves` y `move`. Calcula los movimientos una vez y no repite la validación. `Board.successorsWithMoves()` da además el `Move` de cada tablero; lo usa el solver.
-- `Solver.levels(inicio)` es el BFS completo: devuelve los tableros agrupados por mínimo de jugadas. Lo usa el generador de la Fase 4.
+- `Solver.levels(inicio)` es el BFS completo: devuelve los tableros agrupados por mínimo de jugadas. Lo usa el generador de la Fase 4. `Solver.levels(inicio, maxDepth)` se detiene en ese nivel y devuelve lo mismo que `levels(inicio).take(maxDepth + 1)`. El generador lo llama con el final del rango del reto.
+- Dentro de `Board`, el estado es un `Int` compacto (3 bits por casilla) y los movimientos usan una tabla de rayos (fase 5b). La codificación, la tabla y la razón del cambio están en `docs/ARQUITECTURA.md`. Si se cambia, el orden de los sucesores debe quedar igual, o cambian las partidas de cada semilla.
 - `Board.pieceCounts()` cuenta las piezas por tipo sin copiar el mapa.
 - Aleatorio: `core` usa `SeededRandom` (SplitMix64), no `kotlin.random.Random`, porque su algoritmo puede cambiar entre versiones de Kotlin.
-- Si el BFS resulta lento, hay que usar una representación más compacta del tablero.
+- El BFS ya usa la representación compacta. Si vuelve a ser lento, mide primero con `PerformanceTest`.
 
 ## Específico por plataforma
 - **Guardar y cargar ficheros:** diálogo de ficheros en escritorio; almacenamiento privado de la app en Android.
 - **Enviar partida:** Android usa el menú Compartir (share intent); escritorio guarda un fichero o copia el texto.
 
 ## Librerías previstas
-- `kotlinx-serialization` (JSON).
+- `kotlinx-serialization` (JSON), en uso desde la fase 5 (1.13.0, módulo `core`).
 - `kotlinx-coroutines` (temporizador).
-- Pruebas: JUnit, más `kotlin-test`.
+- Pruebas: JUnit 5.14.4 (con `junit-bom` y `useJUnitPlatform()`), más `kotlin-test`. Los tests de Android (`androidDeviceTest`, `androidHostTest`) siguen con JUnit 4, porque `AndroidJUnitRunner` no admite JUnit 5. Hoy no tienen tests.
 - Sin inyección de dependencias, Spring ni base de datos. El proyecto es pequeño.
 
 ## Pendiente de decidir

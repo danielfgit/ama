@@ -18,6 +18,7 @@ Read these before changing anything. They are written in Spanish.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All modules compile with an explicit `jvmTarget = 17`. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Android: `minSdk` 26, `targetSdk` 35, `compileSdk` 37. Handle edge-to-edge insets.
+- Tests run on JUnit 5.14.4 (`junit-bom`, `useJUnitPlatform()`) in `core` and in `shared` `jvmTest`. Write tests with `kotlin.test`. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 - No CI, no servers. Everything is built locally.
 - `compileSdk` is 37 because the template's AndroidX/Compose libraries require it; it does not affect Android 15 compatibility.
 - If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.

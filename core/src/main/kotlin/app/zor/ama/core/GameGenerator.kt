@@ -55,7 +55,8 @@ object GameGenerator {
         var previousMin = 0
         for ((index, table) in config.ranges.withIndex()) {
             val allowed = maxOf(table.first, previousMin)..table.last
-            val levels = Solver.levels(current)
+            // Only levels up to the end of the range are used, so the BFS stops there.
+            val levels = Solver.levels(current, table.last)
             val candidates = allowed.filter { it < levels.size }
                 .associateWith { d -> levels[d].filter { it !in used } }
                 .filterValues { it.isNotEmpty() }

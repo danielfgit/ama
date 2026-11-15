@@ -39,13 +39,17 @@ object Solver {
      * Full BFS from [start]: `levels[d]` holds the boards whose minimum number of moves is exactly `d`
      * (GUIA.md section 5). `levels[0]` is [start]. The order inside a level is the discovery order,
      * which depends only on Board.successors(), so it is the same on every run and device.
+     * With [maxDepth] the search stops after level `maxDepth`: the result equals `levels(start).take(maxDepth + 1)`
+     * and costs less because the deeper (usually largest) levels are never expanded.
      */
-    fun levels(start: Board): List<List<Board>> {
+    fun levels(start: Board, maxDepth: Int = Int.MAX_VALUE): List<List<Board>> {
+        require(maxDepth >= 0) { "maxDepth must be 0 or more: $maxDepth" }
         val seen = HashSet<Board>().apply { add(start) }
         val levels = ArrayList<List<Board>>()
         var current = listOf(start)
         while (current.isNotEmpty()) {
             levels += current
+            if (levels.size > maxDepth) break
             val next = ArrayList<Board>()
             for (board in current) for (successor in board.successors()) if (seen.add(successor)) next += successor
             current = next
