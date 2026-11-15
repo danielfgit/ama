@@ -106,14 +106,15 @@ class BoardTest {
 
     @Test
     fun `occupied map cannot be used to mutate the board`() {
-        val b = board("Ta1")
-        @Suppress("UNCHECKED_CAST")
-        val m = b.occupied as? MutableMap<Square, PieceType>
-        if (m != null) {
-            runCatching { m[sq("b2")] = PieceType.KING }
+        // Two pieces, and one board built by move(): a single-piece map would already be immutable by itself.
+        for (b in listOf(board("Ta1 Rc3"), board("Ta1 Rb3").move(sq("b3"), sq("c3")))) {
+            val before = b.toString()
+            @Suppress("UNCHECKED_CAST")
+            val m = b.occupied as? MutableMap<Square, PieceType>
+            if (m != null) m[sq("b2")] = PieceType.QUEEN
+            assertTrue(b.isEmpty(sq("b2")), "board mutated through occupied")
+            assertEquals(before, b.toString())
         }
-        assertTrue(b.isEmpty(sq("b2")))
-        assertEquals(board("Ta1"), b)
     }
 
     @Test
