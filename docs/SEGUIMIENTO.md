@@ -140,7 +140,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Comentarios, decisiones y divergencias**
 
-> - Decisiones: primer Juego al azar; generador propio SplitMix64; se sortea primero el mínimo de jugadas y después el tablero; el mínimo no baja; un Reto no repite ningún Reto anterior de la partida. Todo está en `GUIA.md` apartado 5.
+> - Decisiones: primer Juego al azar; generador propio SplitMix64; se sortea primero el mínimo de jugadas y después el tablero; el mínimo no baja; un Reto no repite ningún Reto anterior de la partida ni el primer Juego (corregido tras la revisión de código). Todo está en `GUIA.md` apartado 5.
 > - "Distancia" y "dificultad" son un solo concepto: el mínimo de jugadas.
 > - Modo debug: `Challenge` ya trae número, rango posible y mínimo. La interfaz se hace en las fases 6–7.
 > - Muestra de 60 semillas (retos 1 a 7, mínimo: nº de retos): reto 1 {2:34, 3:26}; reto 4 {4:9, 5:27, 6:24}; reto 7 {6:4, 7:17, 8:22, 9:17}. Todos los valores de cada rango salen. Con "el mínimo no baja" los valores bajos de cada rango salen menos. Tabla de `GUIA.md` sin cambios por ahora.

@@ -27,7 +27,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - El jugador intenta hacerlo con el menor número de movimientos.
 - Al conseguirlo: se anuncia, se felicita, se suman sus movimientos al total y se enseña cuántos eran el mínimo.
 - **La partida solo avanza al resolver el reto.** No se puede saltar ni abandonar. Si el jugador se atasca, puede pedir al juego que lo resuelva paso a paso (ver mejoras).
-- **Encadenado:** el Juego del reto siguiente empieza donde terminó el anterior, que es igual al Reto resuelto. El nuevo Reto es otra disposición de las mismas piezas y no repite ningún Reto anterior de la partida.
+- **Encadenado:** el Juego del reto siguiente empieza donde terminó el anterior, que es igual al Reto resuelto. El nuevo Reto es otra disposición de las mismas piezas y no repite ningún Reto anterior de la partida ni el primer Juego. Así la partida nunca vuelve a la posición con la que empezó.
 - **Primer Juego:** en el reto 1 no hay un reto anterior. El Juego empieza con las 5 piezas en 5 casillas al azar.
 - La partida son **7 retos** (configurable en una mejora).
 

@@ -130,7 +130,7 @@ No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el 
 - `GameGenerator.generate(seed, config)` usa un único `SeededRandom` en orden fijo: piezas, color, primer Juego y, por cada reto, el mínimo y el tablero.
 - Piezas: se elige una de las combinaciones válidas de 5 piezas (`pieceSets()`), todas con la misma probabilidad.
 - Primer Juego: las 5 piezas en 5 casillas al azar.
-- Cada reto: `Solver.levels(juego)` da los tableros por mínimo de jugadas. Se sortea el mínimo dentro del rango posible (rango de la tabla sin los valores menores que el mínimo anterior). Después se sortea un tablero de ese nivel que no sea un Reto anterior. Siempre se elige por índice en una lista, nunca recorriendo un `HashMap`.
+- Cada reto: `Solver.levels(juego)` da los tableros por mínimo de jugadas. Se sortea el mínimo dentro del rango posible (rango de la tabla sin los valores menores que el mínimo anterior). Después se sortea un tablero de ese nivel que no sea un Reto anterior ni el primer Juego. Siempre se elige por índice en una lista, nunca recorriendo un `HashMap`.
 - Si un intento no llega a 7 retos, se repite con otro primer Juego (máximo 1000 intentos).
 - Rendimiento: unos 0,4 s por partida en el PC de desarrollo.
 - Por qué un generador propio: el algoritmo de `kotlin.random.Random(seed)` puede cambiar con una versión de Kotlin. Entonces la misma semilla daría otra partida.
