@@ -31,6 +31,9 @@ Read only what the task needs:
 - No CI, no servers. Everything is built locally.
 - If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.
 
+### Tests
+- Write tests with `kotlin.test`. They run on JUnit 5. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
+
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
 - In `core`, use the Kotlin standard library instead of Java classes whenever there is an alternative (for example `kotlin.random.Random` instead of `java.util.Random`), so the code could move to Kotlin Multiplatform with very few changes.

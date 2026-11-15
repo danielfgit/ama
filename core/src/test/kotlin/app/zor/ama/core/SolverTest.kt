@@ -107,4 +107,15 @@ class SolverTest {
         assertEquals(levels.sumOf { it.size }, levels.flatten().toSet().size)
         for (d in listOf(1, 4, 8)) for (b in levels[d].take(20)) assertEquals(d, Solver.solve(exampleStart, b)?.minMoves)
     }
+
+    @Test
+    fun `GUIA 5 levels with maxDepth equal the first levels of the full search, in the same order`() {
+        for (start in listOf(exampleStart, board("Ta1 Tb1 Ac3 Aa3 Rb2"), board("Aa1 Ab1 Ca2 Cb2 Dc3"))) {
+            val full = Solver.levels(start)
+            for (k in listOf(0, 1, 3, 9, full.lastIndex, full.size + 5)) {
+                assertEquals(full.take(k + 1), Solver.levels(start, k), "start $start maxDepth $k")
+            }
+        }
+        assertFailsWith<IllegalArgumentException> { Solver.levels(exampleStart, -1) }
+    }
 }
