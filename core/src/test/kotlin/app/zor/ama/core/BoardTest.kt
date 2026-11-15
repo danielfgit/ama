@@ -117,6 +117,15 @@ class BoardTest {
     }
 
     @Test
+    fun `hashCode is stable between JVM runs`() {
+        // Literal values: they depend only on square coordinates and enum ordinals, never on identity hashes.
+        // Ta1: Square(0,0)=0 xor ROOK(2). Ta1 Cb2: plus Square(1,1)=32 xor KNIGHT(4).
+        assertEquals(2, board("Ta1").hashCode())
+        assertEquals(2 + 36, board("Ta1 Cb2").hashCode())
+        assertEquals(board("Cb2 Ta1").hashCode(), board("Ta1 Cb2").hashCode())
+    }
+
+    @Test
     fun `GUIA 9 parse explains lowercase piece letter`() {
         val e = assertFailsWith<IllegalArgumentException> { board("ta1") }
         assertTrue("uppercase" in e.message!!, e.message)

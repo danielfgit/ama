@@ -69,7 +69,10 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
 
     override fun equals(other: Any?): Boolean = other is Board && other.pieces == pieces
 
-    override fun hashCode(): Int = pieces.hashCode()
+    // Not pieces.hashCode(): enum hashCode is an identity hash that changes on every JVM run.
+    // Square is a data class of Ints and ordinal is fixed, so this value is the same on every run and device.
+    // Order-independent sum, like Map.hashCode().
+    override fun hashCode(): Int = pieces.entries.sumOf { (square, type) -> square.hashCode() xor type.ordinal }
 
     override fun toString(): String =
         pieces.entries.sortedWith(compareBy({ it.key.col }, { it.key.row }))
