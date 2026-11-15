@@ -116,6 +116,11 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 >   - El test de determinismo compara con la lista fija de jugadas del ejemplo. El BFS devuelve justo la secuencia comprobada a mano.
 >   - El `Move` se guarda al crear cada sucesor (`Board.successorsWithMoves()`). `Move` pasa a `Move.kt`.
 > - Pendiente para la fase 4 (de la misma revisión): BFS completo con distancia a cada tablero para el generador; `occupied` copia el mapa en `pieceCounts`; `PerformanceTest` tiene su propio bucle BFS y no mide `Solver`.
+> - Verificación independiente (`tools/solver-check/`). Un subagente escribió un solver en Python sin ver el código de `core`. Solo leyó `GUIA.md`.
+>   - Método distinto: recorre todos los tableros y repite la relajación de distancias (Bellman-Ford). Sin cola ni BFS. 12 autocomprobaciones de movimientos correctas.
+>   - 600 pares aleatorios con semilla fija (500 de 5 piezas, 100 de 2 a 4). Mínimos idénticos en los 600. Todas las soluciones del BFS son legales.
+>   - Distribución: 329 sin solución, 7 de 0 jugadas, máximo 11 jugadas.
+>   - Para la fase 4: el 55 % de los pares aleatorios no tiene solución. El generador debe elegir el reto entre los tableros alcanzables desde el inicio. El máximo (11) supera el rango más alto de la tabla (6–9).
 > - 65 tests en `core`, todos pasan.
 
 ---
