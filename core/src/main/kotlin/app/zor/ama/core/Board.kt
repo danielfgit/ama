@@ -16,11 +16,11 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
     fun legalMoves(from: Square): Set<Square> {
         val type = pieces[from] ?: return emptySet()
         return when (type) {
-            PieceType.KING -> jumps(from, KING_STEPS)
+            PieceType.KING -> jumps(from, ALL_DIRECTIONS)
             PieceType.KNIGHT -> jumps(from, KNIGHT_STEPS)
             PieceType.ROOK -> slides(from, ORTHOGONAL)
             PieceType.BISHOP -> slides(from, DIAGONAL)
-            PieceType.QUEEN -> slides(from, ORTHOGONAL + DIAGONAL)
+            PieceType.QUEEN -> slides(from, ALL_DIRECTIONS)
         }
     }
 
@@ -86,7 +86,7 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
 
         private val ORTHOGONAL = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         private val DIAGONAL = listOf(1 to 1, 1 to -1, -1 to 1, -1 to -1)
-        private val KING_STEPS = ORTHOGONAL + DIAGONAL
+        private val ALL_DIRECTIONS = ORTHOGONAL + DIAGONAL
         private val KNIGHT_STEPS = listOf(1 to 2, 2 to 1, -1 to 2, -2 to 1, 1 to -2, 2 to -1, -1 to -2, -2 to -1)
 
         private fun squareOrNull(col: Int, row: Int): Square? =
