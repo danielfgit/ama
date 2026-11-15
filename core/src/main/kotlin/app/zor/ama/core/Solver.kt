@@ -17,7 +17,7 @@ object Solver {
      * Throws if the boards do not have the same pieces: a challenge always uses the pieces of the game.
      */
     fun solve(start: Board, target: Board): Solution? {
-        require(pieceCounts(start) == pieceCounts(target)) { "Different pieces: $start / $target" }
+        require(start.pieceCounts() == target.pieceCounts()) { "Different pieces: $start / $target" }
         if (start == target) return Solution(emptyList())
 
         // Board -> (previous board, move that led here). The start has no entry; it is checked apart.
@@ -35,8 +35,23 @@ object Solver {
         return null
     }
 
-    private fun pieceCounts(board: Board): Map<PieceType, Int> =
-        board.occupied.values.groupingBy { it }.eachCount()
+    /**
+     * Full BFS from [start]: `levels[d]` holds the boards whose minimum number of moves is exactly `d`
+     * (GUIA.md section 5). `levels[0]` is [start]. The order inside a level is the discovery order,
+     * which depends only on Board.successors(), so it is the same on every run and device.
+     */
+    fun levels(start: Board): List<List<Board>> {
+        val seen = HashSet<Board>().apply { add(start) }
+        val levels = ArrayList<List<Board>>()
+        var current = listOf(start)
+        while (current.isNotEmpty()) {
+            levels += current
+            val next = ArrayList<Board>()
+            for (board in current) for (successor in board.successors()) if (seen.add(successor)) next += successor
+            current = next
+        }
+        return levels
+    }
 
     /** Walks back from [target] to the start, which has no parent entry. */
     private fun path(parent: Map<Board, Pair<Board, Move>>, target: Board): List<Move> {

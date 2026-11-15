@@ -11,13 +11,13 @@ The documents in `docs/` are in Spanish. `docs/GUIA.md` holds the game rules, an
 ### What to read for each task
 Read only what the task needs:
 - **Bug:** the code, its test, and the rule that they cite in `docs/GUIA.md`. If the code breaks the rule, correct the code. If the rule is wrong or missing, treat the task as a rule change.
-- **Feature or rule change:** the rule in `docs/GUIA.md` and the sections that it cites. Change the document first, then the code.
+- **Feature or rule change:** the rule in `docs/GUIA.md`, the sections that it cites, and the rows of `docs/ARQUITECTURA.md` for the classes that you touch. Change the document first, then the code.
 - **Code review:** the diff and the rules that it cites.
 - **Build or dependencies:** `docs/TECNOLOGIA.md`.
 - **New phase:** `docs/PLAN.md`. Work one phase at a time.
 
 ### How to read
-- Find the section first, then read only that section.
+- Find the section first, then read only that section. The code cites rules as "GUIA.md section N", and test names as "GUIA N".
 - Read more when a rule cites another rule, when two sources disagree, or when you are not sure. Do not guess a rule.
 - `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user.
 
@@ -33,7 +33,8 @@ Read only what the task needs:
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
-- In `core`, use the Kotlin standard library instead of Java classes whenever there is an alternative (for example `kotlin.random.Random(seed)` instead of `java.util.Random`), so the code could move to Kotlin Multiplatform with very few changes.
+- In `core`, use the Kotlin standard library instead of Java classes whenever there is an alternative (for example `kotlin.random.Random` instead of `java.util.Random`), so the code could move to Kotlin Multiplatform with very few changes.
+- Exception: seeded randomness in `core` uses `SeededRandom` (SplitMix64, `core/.../SeededRandom.kt`), not `kotlin.random.Random`. The algorithm of `kotlin.random.Random(seed)` may change between Kotlin versions, and then the same seed would give another game. Do not replace `SeededRandom` with it.
 - UI lives in the `shared` module (Compose). Platform-specific code (file dialogs, share intent) goes in `androidMain`/`desktopMain` via `expect/actual`.
 - The whole game is deterministic from a seed (pieces, colour, the 7 challenges). Player moves must never influence generation.
 - Keep it small: no dependency injection, no database, no Spring.
