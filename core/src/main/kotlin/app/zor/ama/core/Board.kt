@@ -33,10 +33,12 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
     /**
      * Every board reachable with one legal move (GUIA.md section 3). For the BFS solver:
      * computes each piece's moves once and skips the validation that [move] repeats.
+     * The order depends only on the board value (squares in [Square.ALL] order), not on how the board was built.
      */
     fun successors(): List<Board> {
         val result = ArrayList<Board>()
-        for ((from, type) in pieces) {
+        for (from in Square.ALL) {
+            val type = pieces[from] ?: continue
             for (to in legalMoves(from)) result += moved(from, to, type)
         }
         return result
