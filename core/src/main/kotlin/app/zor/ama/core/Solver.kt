@@ -1,0 +1,52 @@
+package app.zor.ama.core
+
+/** A shortest solution. Its size is the minimum number of moves (GUIA.md section 5). */
+data class Solution(val moves: List<Move>) {
+    val minMoves: Int get() = moves.size
+}
+
+/**
+ * Breadth-first search from a start board to a target board (GUIA.md section 5).
+ * Identical pieces are interchangeable because Board stores only the type per square (GUIA.md section 4).
+ * Deterministic: Board.successorsWithMoves() has a fixed order, so the same input always gives the same solution.
+ */
+object Solver {
+    /**
+     * Returns a shortest solution, or null if [target] cannot be reached.
+     * Returns 0 moves if [start] equals [target].
+     * Throws if the boards do not have the same pieces: a challenge always uses the pieces of the game.
+     */
+    fun solve(start: Board, target: Board): Solution? {
+        require(pieceCounts(start) == pieceCounts(target)) { "Different pieces: $start / $target" }
+        if (start == target) return Solution(emptyList())
+
+        // Board -> (previous board, move that led here). The start has no entry; it is checked apart.
+        val parent = HashMap<Board, Pair<Board, Move>>()
+        val queue = ArrayDeque<Board>().apply { add(start) }
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            for ((move, next) in current.successorsWithMoves()) {
+                if (next == start || next in parent) continue
+                parent[next] = current to move
+                if (next == target) return Solution(path(parent, target))
+                queue.add(next)
+            }
+        }
+        return null
+    }
+
+    private fun pieceCounts(board: Board): Map<PieceType, Int> =
+        board.occupied.values.groupingBy { it }.eachCount()
+
+    /** Walks back from [target] to the start, which has no parent entry. */
+    private fun path(parent: Map<Board, Pair<Board, Move>>, target: Board): List<Move> {
+        val moves = ArrayList<Move>()
+        var step = parent[target]
+        while (step != null) {
+            moves += step.second
+            step = parent[step.first]
+        }
+        moves.reverse()
+        return moves
+    }
+}

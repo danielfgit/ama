@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fase 2 hecha. Solo existe `core` con reglas. Lo demás es la plantilla de la fase 1.
+Estado: fase 3 hecha. Solo existe `core` con reglas y solver. Lo demás es la plantilla de la fase 1.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -21,10 +21,12 @@ Hoy `shared` aún no depende de `core`. Esa dependencia se añade en la fase 6.
 
 | Módulo | Tipo | Responsabilidad |
 |---|---|---|
-| `core` | Kotlin JVM puro | Reglas: tablero, piezas, movimientos. Después: solver, generador, notación, guardado. |
+| `core` | Kotlin JVM puro | Reglas: tablero, piezas, movimientos. Solver BFS. Después: generador, notación, guardado. |
 | `shared` | Kotlin Multiplatform + Compose | Pantallas, tableros dibujados, estado de la interfaz. |
 | `androidApp` | Aplicación Android | `MainActivity`: abre `App()` de `shared`. Genera el APK. |
 | `desktopApp` | Aplicación de escritorio | `main()`: abre una ventana con `App()`. Genera el MSI. |
+
+Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. No forman parte del juego.
 
 ### Por qué `core` es JVM puro
 Android y escritorio ejecutan ambos código JVM. No hace falta Kotlin Multiplatform para `core`.
@@ -39,9 +41,9 @@ Raíz: `app.zor.ama` (`zor` hace de "compañía", `ama` es el proyecto).
 | Paquete | Módulo | Contenido |
 |---|---|---|
 | `app.zor.ama` | `shared`, `androidApp`, `desktopApp` | Plantilla: `App`, `MainActivity`, `main`. |
-| `app.zor.ama.core` | `core` | Reglas del juego. |
+| `app.zor.ama.core` | `core` | Reglas del juego y solver. |
 
-Paquetes previstos en `core` (fases 3 a 5): solver, generador, notación y guardado. Se decidirán cuando lleguen.
+El solver está en el mismo paquete (el módulo es pequeño). Generador, notación y guardado (fases 4 y 5) se decidirán cuando lleguen.
 
 ## 4. El módulo `core`
 
@@ -52,6 +54,9 @@ Paquetes previstos en `core` (fases 3 a 5): solver, generador, notación y guard
 | `Square` | `Square.kt` | Una casilla del tablero 3x3. |
 | `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. |
 | `Board` | `Board.kt` | Posición de las piezas y movimientos legales. |
+| `Move` | `Move.kt` | Un movimiento `from → to`. `toString()` da la notación larga `a1-c2`. |
+| `Solution` | `Solver.kt` | Lista de movimientos más corta. `minMoves` es su longitud. |
+| `Solver` | `Solver.kt` | BFS desde un tablero hasta el reto. |
 
 ### `Square`: la casilla
 - `data class Square(col, row)`. Ambos van de 0 a 2.
@@ -81,6 +86,7 @@ Operaciones:
 | `legalMoves(from)` | Casillas vacías a las que puede ir la pieza de `from`. Vacío si `from` está vacía. |
 | `move(from, to)` | Devuelve **un tablero nuevo** con la pieza movida. Lanza `IllegalArgumentException` si el movimiento es ilegal. |
 | `successors()` | Lista de todos los tableros que se alcanzan con un movimiento legal. Es lo que usa el BFS: calcula los movimientos una vez y no repite la validación. El orden depende solo del valor del tablero. |
+| `successorsWithMoves()` | Igual que `successors()`, pero cada tablero va con el `Move` que lo produce. Mismo orden. Lo usa el solver para reconstruir la solución. |
 
 ## 5. Cómo se identifican las piezas
 **Las piezas no tienen identidad.** No existe un objeto "la torre 1". El tablero solo sabe "en `a1` hay una torre".
@@ -88,7 +94,7 @@ Operaciones:
 Consecuencias:
 - Dos torres son intercambiables sin hacer nada. Los tableros `Ta1 Tc3` y `Tc3 Ta1` son iguales.
 - Comparar el tablero de Juego con el de Reto es una comparación de mapas (`==`). Es lo que pide `GUIA.md` apartado 4.
-- El BFS de la fase 3 no necesita normalizar posiciones. Cada tablero distinto es un estado distinto.
+- El BFS (`Solver`) no necesita normalizar posiciones. Cada tablero distinto es un estado distinto.
 - `equals` y `hashCode` de `Board` usan el contenido del mapa. El `hashCode` es el mismo en cada ejecución de la JVM (usa el orden del enum, no su hash de identidad). Sirve como clave en un `Set` o `Map` (BFS).
 
 Coste: no se puede decir "esta torre se movió". Si la interfaz necesita animar una pieza concreta, usará el par `from → to` del movimiento, no una identidad.
@@ -106,22 +112,31 @@ Dos familias, en `Board.legalMoves`:
 
 No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el rey puede ir a cualquier casilla vacía vecina.
 
-## 7. Tests de `core`
+## 7. El solver
+- `Solver.solve(inicio, reto)` devuelve una `Solution` más corta, o `null` si el reto no se alcanza.
+- Lanza `IllegalArgumentException` si los dos tableros no tienen las mismas piezas.
+- Si inicio y reto son iguales, devuelve 0 movimientos.
+- BFS con una cola y un mapa `tablero → (tablero anterior, Move)`. Se para al encontrar el reto.
+- Reconstruye la solución recorriendo el mapa hacia atrás desde el reto. El `Move` se guarda al crear cada sucesor (`successorsWithMoves()`), así que no hay que deducirlo.
+- Es determinista: `successorsWithMoves()` tiene orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
+- Hay retos sin solución: un alfil no cambia de color y un caballo en `b2` no se mueve.
+
+## 8. Tests de `core`
 - Ubicación: `core/src/test/kotlin/app/zor/ama/core/`.
 - Un fichero por pieza (`KingMovesTest`…) y por regla (`BlockingTest`, `NoCapturesTest`, `BoardTest`, `SquareTest`).
+- `SolverTest` comprueba el solver, incluido el ejemplo de `notas/AMA.txt` (mínimo 8).
 - `PerformanceTest` mide el BFS sobre 5 tableros y fija una línea base de tiempo en esta máquina.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.
-- Se ejecutan con `./gradlew :core:test`. Hay 54 tests.
+- Se ejecutan con `./gradlew :core:test`. Hay 65 tests.
 
-## 8. Decisiones de diseño
+## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
 - **Mapa en lugar de matriz 3x3.** Con 5 piezas en 9 casillas, el mapa es corto y su igualdad es directa.
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
 - **Sin dependencias en `core`.** Solo la biblioteca estándar (más `kotlin-test` y JUnit en los tests).
 
-## 9. Lo que falta (según `PLAN.md`)
-- Fase 3: solver BFS.
+## 10. Lo que falta (según `PLAN.md`)
 - Fase 4: generador con semilla.
 - Fase 5: guardado JSON y notación.
 - Fase 6 y 7: interfaz en `shared`.

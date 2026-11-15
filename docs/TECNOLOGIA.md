@@ -131,7 +131,7 @@ Requisitos para `Board`:
 - `equals` y `hashCode` deben ser correctos y estables, porque los tableros vistos van en un `Set`.
 - `Board` es inmutable. `Board.move` devuelve un tablero nuevo.
 - `Board.occupied` copia el mapa en cada llamada. Dentro del BFS conviene usar `pieceAt` y `legalMoves`, que no copian.
-- `Board.successors()` devuelve todos los tableros que se alcanzan con un movimiento. El BFS debe usarlo en lugar de llamar a `legalMoves` y `move`. Calcula los movimientos una vez y no repite la validación.
+- `Board.successors()` devuelve todos los tableros que se alcanzan con un movimiento. El BFS debe usarlo en lugar de llamar a `legalMoves` y `move`. Calcula los movimientos una vez y no repite la validación. `Board.successorsWithMoves()` da además el `Move` de cada tablero; lo usa el solver.
 - Si el BFS resulta lento, hay que usar una representación más compacta del tablero.
 
 ## Específico por plataforma
