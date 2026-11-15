@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BoardTest {
     @Test
@@ -72,5 +73,42 @@ class BoardTest {
     fun `GUIA 9 letters are Spanish`() {
         assertEquals(listOf('R', 'D', 'T', 'A', 'C'),
             listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT).map { it.letter })
+    }
+
+    @Test
+    fun `GUIA 2 board rejects more pieces of a type than the maximum`() {
+        assertFailsWith<IllegalArgumentException> { board("Ta1 Tb1 Tc1") }
+        assertFailsWith<IllegalArgumentException> { board("Ra1 Rb1") }
+        assertFailsWith<IllegalArgumentException> { board("Da1 Db1") }
+        assertFailsWith<IllegalArgumentException> { board("Aa1 Ab1 Ac1") }
+        assertFailsWith<IllegalArgumentException> { board("Ca1 Cb1 Cc1") }
+        assertFailsWith<IllegalArgumentException> {
+            Board.of(mapOf(sq("a1") to PieceType.ROOK, sq("b1") to PieceType.ROOK, sq("c1") to PieceType.ROOK))
+        }
+    }
+
+    @Test
+    fun `GUIA 2 board accepts the maximum of every type`() {
+        assertEquals(2, board("Ta1 Tb1").occupied.size)
+        assertEquals(2, board("Aa1 Ab1").occupied.size)
+        assertEquals(2, board("Ca1 Cb1").occupied.size)
+    }
+
+    @Test
+    fun `GUIA 2 board rejects more than 5 pieces`() {
+        // 6 pieces: R D T T A C is legal per type but exceeds the game size.
+        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Ta2 Ab2 Cc2") }
+    }
+
+    @Test
+    fun `occupied map cannot be used to mutate the board`() {
+        val b = board("Ta1")
+        @Suppress("UNCHECKED_CAST")
+        val m = b.occupied as? MutableMap<Square, PieceType>
+        if (m != null) {
+            runCatching { m[sq("b2")] = PieceType.KING }
+        }
+        assertTrue(b.isEmpty(sq("b2")))
+        assertEquals(board("Ta1"), b)
     }
 }
