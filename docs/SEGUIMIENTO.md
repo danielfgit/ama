@@ -14,7 +14,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
 | 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
-| 5b | Rendimiento de los tests y tecnología de test | Sin empezar | — |
+| 5b | Rendimiento de los tests y tecnología de test | En curso | `:core:test`: 98 tests correctos, suma de tests 1,5 s (antes 47 s) |
 | 6 | Pantalla de juego | Sin empezar | — |
 | 7 | Partida completa | Sin empezar | — |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
@@ -179,19 +179,21 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** hay un informe de tiempos con causas, `./gradlew :core:test` corre con JUnit 5 con el mismo número de tests correctos, y la suite normal es más rápida.
 
-**Estado:** Sin empezar
+**Estado:** En curso
 
 **Dato de partida (15-11-2026, 95 tests):** `GameGeneratorTest` 38,9 s, `PerformanceTest` 4,4 s, `SolverTest` 2,3 s. El resto, menos de 0,2 s. Total de Gradle: 47 s.
 
 **Pendiente**
-- [x] Informe de tiempos por test y causa de los 39 s del generador (`docs/INFORME-TESTS.md`).
-- [ ] Mejoras de rendimiento sin cambiar las partidas por semilla.
-- [ ] Tests lentos en una tarea aparte.
+- [x] Informe de tiempos por test y causa de los 39 s del generador (`notas/INFORME-TESTS.md`).
+- [x] Mejoras de rendimiento sin cambiar las partidas por semilla: corte de profundidad en el BFS y `Board` compacto. Las 60 partidas de las semillas 1 a 60 salen idénticas.
+- [ ] No se hace: tests lentos en una tarea aparte (`quickTest`), y fixture compartido y en paralelo. Motivo: con las mejoras de la fase, la suite completa tarda unos 1,5 s de tests (unos 3 s en Gradle). El ahorro sería de 1 s o menos y añadiría complejidad. Si la suite vuelve a tardar mucho, se reabre este punto.
 - [x] Migrar de JUnit 4 a JUnit 5 y documentar por qué había JUnit 4.
 
 **Comentarios, decisiones y divergencias**
 
 > JUnit 4 llegó por `kotlin-test-junit`, el artefacto por defecto de la plantilla. Los tests solo importan `kotlin.test`.
+>
+> Optimización (15-11-2026): `Solver.levels(inicio, maxDepth)` y `Board` con un `Int` compacto. Detalle y tiempos en `notas/INFORME-TESTS.md`. Tests nuevos: corte de profundidad del BFS y orden fijo de los sucesores. El test del `hashCode` cambia sus valores literales porque el hash es ahora el `Int` compacto; sigue siendo estable entre ejecuciones.
 >
 > Migración a JUnit 5 (15-11-2026):
 > - JUnit 5.14.4 con `junit-bom`. `kotlin-test-junit5` 2.4.21 trae 5.10.1 por sí solo; el BOM alinea `api`, `engine` y `launcher`.

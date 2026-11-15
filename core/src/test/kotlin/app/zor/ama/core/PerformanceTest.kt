@@ -4,16 +4,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 
 /**
  * Performance baseline for the BFS state-space exploration (docs/TECNOLOGIA.md, section BFS).
  *
- * Baseline (Linux, JDK 25, 8 cores, 2026-11-15): exploring the 5 starting boards below visits
- * 12930 states in about 225-255 ms after warm-up. The limit is about 9 times the best measured time. It does not catch
- * small slowdowns. It catches large ones, for example copying the board on every call or an extra
- * level of nesting in successors().
+ * Baseline (Linux, JDK 25, 8 cores, 2026-11-15, after the compact Board of phase 5b): exploring the 5 starting
+ * boards below visits 12930 states in about 9-13 ms after warm-up (225-255 ms with the old HashMap board).
+ * The limit is about 12 times the best measured time. It does not catch small slowdowns. It catches large ones,
+ * for example copying the board on every call or an extra level of nesting in successors().
  *
  * Known limitation: the time assertion runs in the normal `./gradlew test`, so it depends on machine speed and load.
  * On a slower or busy machine it can fail without any code change. We accept this and assume that this machine
@@ -54,8 +54,8 @@ class PerformanceTest {
 
     private companion object {
         const val EXPECTED_STATES = 12930
-        val LIMIT = 2.seconds
-        // About 0.37 s per game on the baseline machine (about 2 s for 5 games), so the limit is about 8 times that.
-        val GENERATION_LIMIT = 15.seconds
+        val LIMIT = 150.milliseconds
+        // About 10 ms per game on the baseline machine (about 52 ms for 5 games), so the limit is about 10 times that.
+        val GENERATION_LIMIT = 500.milliseconds
     }
 }
