@@ -10,7 +10,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | Fase | Nombre | Estado | Referencia |
 |---|---|---|---|
 | 1 | Proyecto base | Parcial | — |
-| 2 | Reglas en `core` | Hecha | `:core:test`: 36 tests correctos |
+| 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
 | 3 | Solver | Sin empezar | — |
 | 4 | Generador de partidas | Sin empezar | — |
 | 5 | Guardado y notación | Sin empezar | — |
@@ -73,7 +73,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] Movimientos legales de K, Q, R, B y N.
 - [x] Bloqueo de las piezas deslizantes (Q, R, B); el caballo salta.
 - [x] Ausencia de capturas.
-- [x] Tests que citan `GUIA.md` (36 tests, todos correctos con `./gradlew :core:test`).
+- [x] Tests que citan `GUIA.md` (54 tests, todos correctos con `./gradlew :core:test`).
+- [x] Dos revisiones de código (`/code-review`): primero con Sonnet y después con Fable. Cada una detectó 4 problemas graves y 4 leves. Todos están corregidos.
 
 **Decisiones**
 - Paquete `app.zor.ama.core`. Para ello se movió todo el proyecto de `app.zor` a `app.zor.ama` (`namespace`, `applicationId`, `mainClass`, `packageName`). El APK se instala ahora como app nueva.
