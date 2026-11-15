@@ -160,8 +160,18 @@ class BoardTest {
 
     @Test
     fun `GUIA 3 successors is empty when no piece can move`() {
-        assertEquals(emptyList(), board("Ta1").successors().filter { it == board("Ta1") })
+        // A knight on the centre square has no jumps inside a 3x3 board.
+        assertTrue(board("Cb2").successors().isEmpty())
         assertTrue(Board.of(emptyMap()).successors().isEmpty())
+    }
+
+    @Test
+    fun `GUIA 3 successors skip a blocked piece`() {
+        // The rook on a1 is blocked by b1 and a2. Only the king and the knight give successors.
+        val b = board("Ta1 Rb1 Ca2")
+        assertTrue(b.legalMoves(sq("a1")).isEmpty())
+        val expected = b.legalMoves(sq("b1")).size + b.legalMoves(sq("a2")).size
+        assertEquals(expected, b.successors().size)
     }
 
     @Test
