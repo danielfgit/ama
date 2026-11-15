@@ -165,6 +165,16 @@ class BoardTest {
     }
 
     @Test
+    fun `successors order depends only on the board value`() {
+        val parsed = board("Ta1 Cb3 Rc2")
+        val viaMoves = board("Ta1 Cb3 Rc1").move(sq("c1"), sq("c2"))
+        val reversed = Board.of(linkedMapOf(sq("c2") to PieceType.KING, sq("b3") to PieceType.KNIGHT, sq("a1") to PieceType.ROOK))
+        assertEquals(parsed, viaMoves)
+        assertEquals(parsed.successors(), viaMoves.successors())
+        assertEquals(parsed.successors(), reversed.successors())
+    }
+
+    @Test
     fun `GUIA 3 successors leave the original board unchanged`() {
         val b = board("Ta1 Rc3")
         b.successors()
