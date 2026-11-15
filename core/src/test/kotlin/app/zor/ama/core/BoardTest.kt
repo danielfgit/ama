@@ -1,0 +1,76 @@
+package app.zor.ama.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+
+class BoardTest {
+    @Test
+    fun `GUIA 9 example challenge parses into 5 pieces`() {
+        val b = board("Ta1 Ca2 Ab2 Db3 Rc1")
+        assertEquals(PieceType.ROOK, b.pieceAt(sq("a1")))
+        assertEquals(PieceType.KNIGHT, b.pieceAt(sq("a2")))
+        assertEquals(PieceType.BISHOP, b.pieceAt(sq("b2")))
+        assertEquals(PieceType.QUEEN, b.pieceAt(sq("b3")))
+        assertEquals(PieceType.KING, b.pieceAt(sq("c1")))
+        assertNull(b.pieceAt(sq("c3")))
+    }
+
+    @Test
+    fun `GUIA 3 move returns a new board and leaves the original unchanged`() {
+        val before = board("Ta1 Rc3")
+        val after = before.move(sq("a1"), sq("a3"))
+        assertEquals(PieceType.ROOK, before.pieceAt(sq("a1")))
+        assertNull(after.pieceAt(sq("a1")))
+        assertEquals(PieceType.ROOK, after.pieceAt(sq("a3")))
+    }
+
+    @Test
+    fun `GUIA 3 illegal move is rejected`() {
+        assertFailsWith<IllegalArgumentException> { board("Ta1").move(sq("a1"), sq("b2")) }
+        assertFailsWith<IllegalArgumentException> { board("Ta1").move(sq("b1"), sq("b2")) }
+    }
+
+    @Test
+    fun `GUIA 4 boards with swapped identical pieces are equal`() {
+        // Two rooks are interchangeable: the board only records the type on each square.
+        assertEquals(board("Ta1 Tc3 Rb2"), board("Tc3 Ta1 Rb2"))
+        assertEquals(board("Ta1 Tc3 Rb2").hashCode(), board("Tc3 Ta1 Rb2").hashCode())
+    }
+
+    @Test
+    fun `GUIA 4 boards with different pieces differ`() {
+        assertNotEquals(board("Ta1 Rb2"), board("Aa1 Rb2"))
+    }
+
+    @Test
+    fun `GUIA 2 maximum pieces per type`() {
+        assertEquals(1, PieceType.KING.maxPerGame)
+        assertEquals(1, PieceType.QUEEN.maxPerGame)
+        assertEquals(2, PieceType.ROOK.maxPerGame)
+        assertEquals(2, PieceType.BISHOP.maxPerGame)
+        assertEquals(2, PieceType.KNIGHT.maxPerGame)
+    }
+
+    @Test
+    fun `GUIA 3 no check, king may move next to an enemy-style attack`() {
+        // No check rule: the king moves to b1 even though the rook on a1... would "attack" it.
+        val b = board("Rc1 Ta1")
+        assertEquals(squares("b1", "b2", "c2"), b.legalMoves(sq("c1")))
+    }
+
+    @Test
+    fun `GUIA 3 player can move any piece in any order, no turns`() {
+        val b = board("Ta1 Cc1")
+        val b2 = b.move(sq("a1"), sq("a2")).move(sq("a2"), sq("a3"))
+        assertEquals(PieceType.ROOK, b2.pieceAt(sq("a3")))
+    }
+
+    @Test
+    fun `GUIA 9 letters are Spanish`() {
+        assertEquals(listOf('R', 'D', 'T', 'A', 'C'),
+            listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT).map { it.letter })
+    }
+}
