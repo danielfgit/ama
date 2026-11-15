@@ -11,7 +11,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 |---|---|---|---|
 | 1 | Proyecto base | Parcial | — |
 | 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
-| 3 | Solver | Hecha | `:core:test`: 64 tests correctos |
+| 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
 | 4 | Generador de partidas | Sin empezar | — |
 | 5 | Guardado y notación | Sin empezar | — |
 | 6 | Pantalla de juego | Sin empezar | — |
@@ -93,7 +93,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** el ejemplo de `notas/AMA.txt` se resuelve y el mínimo cuadra con una comprobación a mano.
 
-**Estado:** Hecha (rama `fase-3-solver`, sin commit)
+**Estado:** Hecha (rama `fase-3-solver`, commit `acf18f0` más las correcciones de la revisión)
 
 **Pendiente**
 - [x] BFS desde una posición hasta el reto, con mínimo de jugadas.
@@ -109,7 +109,14 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 >   - Secuencia legal de 8: `a1-b3`, `b3-c1`, `a2-b3`, `c2-a2`, `a2-a1`, `c1-a2`, `b1-c1`, `c3-b2`.
 >   - Mínimo = 8. El BFS da 8 (`SolverTest`).
 > - Decisión: tableros con piezas distintas lanzan `IllegalArgumentException` (error de programación). Un reto inalcanzable devuelve `null`.
-> - 64 tests en `core`, todos pasan.
+> - Revisión de código (`/code-review`) tras el commit `acf18f0`. Corregido:
+>   - Este estado decía "sin commit".
+>   - Nuevo test de intercambiabilidad dentro del BFS: `Ca1 Cb3` → `Cb3 Cc1` en 2 jugadas (sin intercambio serían 6).
+>   - El test de 0 jugadas ya no cita GUIA 5: es contrato del solver. El generador (fase 4) debe rechazar retos de 0 jugadas.
+>   - El test de determinismo compara con la lista fija de jugadas del ejemplo. El BFS devuelve justo la secuencia comprobada a mano.
+>   - El `Move` se guarda al crear cada sucesor (`Board.successorsWithMoves()`). `Move` pasa a `Move.kt`.
+> - Pendiente para la fase 4 (de la misma revisión): BFS completo con distancia a cada tablero para el generador; `occupied` copia el mapa en `pieceCounts`; `PerformanceTest` tiene su propio bucle BFS y no mide `Solver`.
+> - 65 tests en `core`, todos pasan.
 
 ---
 
