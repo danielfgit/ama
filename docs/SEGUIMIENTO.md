@@ -146,7 +146,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 > - Muestra de 60 semillas (retos 1 a 7, mínimo: nº de retos): reto 1 {2:34, 3:26}; reto 4 {4:9, 5:27, 6:24}; reto 7 {6:4, 7:17, 8:22, 9:17}. Todos los valores de cada rango salen. Con "el mínimo no baja" los valores bajos de cada rango salen menos. Tabla de `GUIA.md` sin cambios por ahora.
 > - Rendimiento: unos 0,4 s por partida en el PC. En el móvil falta medirlo.
 > - Para la fase 5: el JSON debe guardar la configuración del generador o una versión. Sin ella la semilla no reproduce la partida si cambia la tabla.
-> - Pendiente de confirmar con el usuario: anotar en `AGENTS.md` la excepción de SplitMix64.
+> - La excepción de SplitMix64 ya está anotada en `AGENTS.md` (apartado "Architecture rules").
 
 ---
 
