@@ -4,9 +4,20 @@ package app.zor.ama.core
  * Immutable 3x3 board: a map from square to piece type. No captures, no check, no turns (GUIA.md section 3).
  * Identical pieces are interchangeable because only the type is stored.
  */
-class Board private constructor(private val pieces: Map<Square, PieceType>) {
+class Board private constructor(pieces: Map<Square, PieceType>) {
 
-    val occupied: Map<Square, PieceType> get() = pieces
+    // Defensive copy: the board stays immutable even if the caller keeps a mutable map.
+    private val pieces: Map<Square, PieceType> = pieces.toMap()
+
+    init {
+        // GUIA.md section 2: at most 5 pieces, and a maximum per type.
+        require(this.pieces.size <= MAX_PIECES) { "Too many pieces: ${this.pieces.size} (maximum $MAX_PIECES)" }
+        for ((type, list) in this.pieces.values.groupBy { it }) {
+            require(list.size <= type.maxPerGame) { "Too many ${type.letter}: ${list.size} (maximum ${type.maxPerGame})" }
+        }
+    }
+
+    val occupied: Map<Square, PieceType> get() = pieces.toMap()
 
     fun pieceAt(square: Square): PieceType? = pieces[square]
 
@@ -57,6 +68,9 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
             .joinToString(" ") { "${it.value.letter}${it.key}" }
 
     companion object {
+        /** GUIA.md section 2: every game uses 5 pieces. */
+        const val MAX_PIECES = 5
+
         private val ORTHOGONAL = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         private val DIAGONAL = listOf(1 to 1, 1 to -1, -1 to 1, -1 to -1)
         private val KING_STEPS = ORTHOGONAL + DIAGONAL
@@ -65,7 +79,7 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
         private fun squareOrNull(col: Int, row: Int): Square? =
             if (col in 0 until Square.SIZE && row in 0 until Square.SIZE) Square(col, row) else null
 
-        fun of(pieces: Map<Square, PieceType>): Board = Board(pieces.toMap())
+        fun of(pieces: Map<Square, PieceType>): Board = Board(pieces)
 
         /** Parses "Ta1 Ca2 Ab2 Db3 Rc1" (Spanish letters, GUIA.md section 9). */
         fun parse(text: String): Board {
