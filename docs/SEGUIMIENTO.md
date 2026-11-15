@@ -11,7 +11,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 |---|---|---|---|
 | 1 | Proyecto base | Parcial | — |
 | 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
-| 3 | Solver | Sin empezar | — |
+| 3 | Solver | Hecha | `:core:test`: 64 tests correctos |
 | 4 | Generador de partidas | Sin empezar | — |
 | 5 | Guardado y notación | Sin empezar | — |
 | 6 | Pantalla de juego | Sin empezar | — |
@@ -93,20 +93,23 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** el ejemplo de `notas/AMA.txt` se resuelve y el mínimo cuadra con una comprobación a mano.
 
-**Estado:** Sin empezar
+**Estado:** Hecha (rama `fase-3-solver`, sin commit)
 
 **Pendiente**
-- [ ] BFS desde una posición hasta el reto, con mínimo de jugadas.
-- [ ] Solución paso a paso.
-- [ ] Piezas iguales tratadas como intercambiables.
-- [ ] Comprobación a mano del ejemplo de `notas/AMA.txt`.
+- [x] BFS desde una posición hasta el reto, con mínimo de jugadas.
+- [x] Solución paso a paso.
+- [x] Piezas iguales tratadas como intercambiables.
+- [x] Comprobación a mano del ejemplo de `notas/AMA.txt`.
 
 **Comentarios, decisiones y divergencias**
 
-> _(hueco libre)_
->
->
->
+> - `Solver.solve(inicio, reto)` en `core/.../Solver.kt`. Devuelve `Solution` (lista de `Move`) o `null` si no hay solución.
+> - Comprobación a mano del ejemplo. Juego `Ca1 Da2 Rb1 Tc2 Ac3`, reto `Ta1 Ca2 Ab2 Db3 Rc1`.
+>   - Cota inferior: caballo a1→a2 necesita 3 (ciclo a1-b3-c1-a2-c3-b1-a3-c2). Torre c2→a1 necesita 2. Alfil, dama y rey, 1 cada uno. Total 8.
+>   - Secuencia legal de 8: `a1-b3`, `b3-c1`, `a2-b3`, `c2-a2`, `a2-a1`, `c1-a2`, `b1-c1`, `c3-b2`.
+>   - Mínimo = 8. El BFS da 8 (`SolverTest`).
+> - Decisión: tableros con piezas distintas lanzan `IllegalArgumentException` (error de programación). Un reto inalcanzable devuelve `null`.
+> - 64 tests en `core`, todos pasan.
 
 ---
 
