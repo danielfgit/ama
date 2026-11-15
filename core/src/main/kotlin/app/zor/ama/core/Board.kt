@@ -107,10 +107,10 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
             for (token in text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }) {
                 require(token.length == 3) { "Invalid piece: '$token'. Expected a letter and a square, for example 'Ta1'" }
                 val letter = token[0]
-                require(PieceType.entries.none { it.letter == letter.uppercaseChar() } || letter.isUpperCase()) {
+                require(!letter.isLowerCase() || PieceType.entries.none { it.letter == letter.uppercaseChar() }) {
                     "Invalid piece: '$token'. The piece letter must be uppercase, for example 'Ta1'"
                 }
-                require(token[1].isLowerCase() || token[1] !in 'A'..'Z') {
+                require(token[1] !in 'A'..'Z') {
                     "Invalid piece: '$token'. The column must be lowercase, for example 'Ta1'"
                 }
                 val square = try {
