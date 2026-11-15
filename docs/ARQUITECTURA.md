@@ -80,8 +80,9 @@ El solver está en el mismo paquete (el módulo es pequeño). Generador, notaci�
 - `Board.of` comprueba estos máximos y el límite de 5 piezas (`Board.MAX_PIECES`). Lanza `IllegalArgumentException` si no se cumplen.
 
 ### `Board`: el tablero
-- Clase inmutable. Guarda un `Map<Square, PieceType>`: qué tipo de pieza hay en cada casilla ocupada.
-- Las casillas vacías no están en el mapa.
+- Clase inmutable. Guarda las 9 casillas en un solo `Int`: 3 bits por casilla, índice `fila * 3 + columna`, 0 = vacía y `ordinal + 1` = pieza.
+- La API sigue siendo la de un mapa de casilla a tipo de pieza (`pieceAt`, `occupied`). El `Int` es un detalle interno.
+- Los movimientos salen de tablas de rayos calculadas una vez. El orden de los sucesores no cambia: casillas de a1 a c3 y, para cada pieza, sus direcciones en orden fijo.
 - Constructor privado. Se crea con `Board.parse("Ta1 Ca2 Ab2 Db3 Rc1")` o con `Board.of(mapa)`.
 
 Operaciones:
@@ -103,7 +104,7 @@ Consecuencias:
 - Dos torres son intercambiables sin hacer nada. Los tableros `Ta1 Tc3` y `Tc3 Ta1` son iguales.
 - Comparar el tablero de Juego con el de Reto es una comparación de mapas (`==`). Es lo que pide `GUIA.md` apartado 4.
 - El BFS (`Solver`) no necesita normalizar posiciones. Cada tablero distinto es un estado distinto.
-- `equals` y `hashCode` de `Board` usan el contenido del mapa. El `hashCode` es el mismo en cada ejecución de la JVM (usa el orden del enum, no su hash de identidad). Sirve como clave en un `Set` o `Map` (BFS).
+- `equals` y `hashCode` de `Board` usan el `Int` compacto. El `hashCode` es el mismo en cada ejecución de la JVM (usa el orden del enum, no su hash de identidad). Sirve como clave en un `Set` o `Map` (BFS).
 
 Coste: no se puede decir "esta torre se movió". Si la interfaz necesita animar una pieza concreta, usará el par `from → to` del movimiento, no una identidad.
 

@@ -120,9 +120,10 @@ class BoardTest {
     @Test
     fun `hashCode is stable between JVM runs`() {
         // Literal values: they depend only on square coordinates and enum ordinals, never on identity hashes.
-        // Ta1: Square(0,0)=0 xor ROOK(2). Ta1 Cb2: plus Square(1,1)=32 xor KNIGHT(4).
-        assertEquals(2, board("Ta1").hashCode())
-        assertEquals(2 + 36, board("Ta1 Cb2").hashCode())
+        // The hash is the packed board: 3 bits per square (index row * 3 + col), value = PieceType ordinal + 1.
+        // Ta1: square 0, ROOK(2) + 1 = 3. Ta1 Cb2: plus square 4 (shift 12), KNIGHT(4) + 1 = 5.
+        assertEquals(3, board("Ta1").hashCode())
+        assertEquals(3 + (5 shl 12), board("Ta1 Cb2").hashCode())
         assertEquals(board("Cb2 Ta1").hashCode(), board("Ta1 Cb2").hashCode())
     }
 
@@ -190,6 +191,20 @@ class BoardTest {
         assertEquals(parsed, viaMoves)
         assertEquals(parsed.successors(), viaMoves.successors())
         assertEquals(parsed.successors(), reversed.successors())
+    }
+
+    @Test
+    fun `successors come in a fixed order, squares a1 to c3 and then the directions of each piece`() {
+        // Rook on a1: east b1 c1, then north a2 a3. Knight on b3: only c1 is free (a1 is taken).
+        val expected = listOf("a1-b1", "a1-c1", "a1-a2", "a1-a3", "b3-c1")
+        assertEquals(expected, board("Ta1 Cb3").successorsWithMoves().map { it.first.toString() })
+        // The same order for the sets that legalMoves returns.
+        assertEquals(listOf("b1", "c1", "a2", "a3"), board("Ta1 Cb3").legalMoves(sq("a1")).map { it.toString() })
+        // Queen on b2: east, west, north, south, then the diagonals (1,1) (1,-1) (-1,1) (-1,-1).
+        assertEquals(
+            listOf("c2", "a2", "b3", "b1", "c3", "c1", "a3", "a1"),
+            board("Db2").legalMoves(sq("b2")).map { it.toString() },
+        )
     }
 
     @Test
