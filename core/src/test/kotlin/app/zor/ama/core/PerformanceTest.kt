@@ -14,6 +14,10 @@ import kotlin.time.measureTime
  * 12930 states in about 225-255 ms after warm-up. The limit is about 9 times the best measured time. It does not catch
  * small slowdowns. It catches large ones, for example copying the board on every call or an extra
  * level of nesting in successors().
+ *
+ * Known limitation: the time assertion runs in the normal `./gradlew test`, so it depends on machine speed and load.
+ * On a slower or busy machine it can fail without any code change. We accept this and assume that this machine
+ * is the baseline. If the test fails only on another machine, check the measured times before changing the code.
  */
 class PerformanceTest {
     private val starts = listOf(
