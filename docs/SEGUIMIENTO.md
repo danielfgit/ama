@@ -11,7 +11,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 |---|---|---|---|
 | 1 | Proyecto base | Parcial | — |
 | 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
-| 3 | Solver | Sin empezar | — |
+| 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
 | 4 | Generador de partidas | Sin empezar | — |
 | 5 | Guardado y notación | Sin empezar | — |
 | 6 | Pantalla de juego | Sin empezar | — |
@@ -93,20 +93,35 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** el ejemplo de `notas/AMA.txt` se resuelve y el mínimo cuadra con una comprobación a mano.
 
-**Estado:** Sin empezar
+**Estado:** Hecha (rama `fase-3-solver`, commit `acf18f0` más las correcciones de la revisión)
 
 **Pendiente**
-- [ ] BFS desde una posición hasta el reto, con mínimo de jugadas.
-- [ ] Solución paso a paso.
-- [ ] Piezas iguales tratadas como intercambiables.
-- [ ] Comprobación a mano del ejemplo de `notas/AMA.txt`.
+- [x] BFS desde una posición hasta el reto, con mínimo de jugadas.
+- [x] Solución paso a paso.
+- [x] Piezas iguales tratadas como intercambiables.
+- [x] Comprobación a mano del ejemplo de `notas/AMA.txt`.
 
 **Comentarios, decisiones y divergencias**
 
-> _(hueco libre)_
->
->
->
+> - `Solver.solve(inicio, reto)` en `core/.../Solver.kt`. Devuelve `Solution` (lista de `Move`) o `null` si no hay solución.
+> - Comprobación a mano del ejemplo. Juego `Ca1 Da2 Rb1 Tc2 Ac3`, reto `Ta1 Ca2 Ab2 Db3 Rc1`.
+>   - Cota inferior: caballo a1→a2 necesita 3 (ciclo a1-b3-c1-a2-c3-b1-a3-c2). Torre c2→a1 necesita 2. Alfil, dama y rey, 1 cada uno. Total 8.
+>   - Secuencia legal de 8: `a1-b3`, `b3-c1`, `a2-b3`, `c2-a2`, `a2-a1`, `c1-a2`, `b1-c1`, `c3-b2`.
+>   - Mínimo = 8. El BFS da 8 (`SolverTest`).
+> - Decisión: tableros con piezas distintas lanzan `IllegalArgumentException` (error de programación). Un reto inalcanzable devuelve `null`.
+> - Revisión de código (`/code-review`) tras el commit `acf18f0`. Corregido:
+>   - Este estado decía "sin commit".
+>   - Nuevo test de intercambiabilidad dentro del BFS: `Ca1 Cb3` → `Cb3 Cc1` en 2 jugadas (sin intercambio serían 6).
+>   - El test de 0 jugadas ya no cita GUIA 5: es contrato del solver. El generador (fase 4) debe rechazar retos de 0 jugadas.
+>   - El test de determinismo compara con la lista fija de jugadas del ejemplo. El BFS devuelve justo la secuencia comprobada a mano.
+>   - El `Move` se guarda al crear cada sucesor (`Board.successorsWithMoves()`). `Move` pasa a `Move.kt`.
+> - Pendiente para la fase 4 (de la misma revisión): BFS completo con distancia a cada tablero para el generador; `occupied` copia el mapa en `pieceCounts`; `PerformanceTest` tiene su propio bucle BFS y no mide `Solver`.
+> - Verificación independiente (`tools/solver-check/`). Un subagente escribió un solver en Python sin ver el código de `core`. Solo leyó `GUIA.md`.
+>   - Método distinto: recorre todos los tableros y repite la relajación de distancias (Bellman-Ford). Sin cola ni BFS. 12 autocomprobaciones de movimientos correctas.
+>   - 600 pares aleatorios con semilla fija (500 de 5 piezas, 100 de 2 a 4). Mínimos idénticos en los 600. Todas las soluciones del BFS son legales.
+>   - Distribución: 329 sin solución, 7 de 0 jugadas, máximo 11 jugadas.
+>   - Para la fase 4: el 55 % de los pares aleatorios no tiene solución. El generador debe elegir el reto entre los tableros alcanzables desde el inicio. El máximo (11) supera el rango más alto de la tabla (6–9).
+> - 65 tests en `core`, todos pasan.
 
 ---
 

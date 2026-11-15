@@ -37,11 +37,22 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
      */
     fun successors(): List<Board> {
         val result = ArrayList<Board>()
+        forEachSuccessor { _, _, next -> result += next }
+        return result
+    }
+
+    /** Like [successors], but each board comes with the move that produces it. Same order. For the solver path. */
+    fun successorsWithMoves(): List<Pair<Move, Board>> {
+        val result = ArrayList<Pair<Move, Board>>()
+        forEachSuccessor { from, to, next -> result += Move(from, to) to next }
+        return result
+    }
+
+    private inline fun forEachSuccessor(action: (from: Square, to: Square, next: Board) -> Unit) {
         for (from in Square.ALL) {
             val type = pieces[from] ?: continue
-            for (to in legalMoves(from)) result += moved(from, to, type)
+            for (to in legalMoves(from)) action(from, to, moved(from, to, type))
         }
-        return result
     }
 
     // A legal move keeps the piece count and types, so no new validation is needed.
