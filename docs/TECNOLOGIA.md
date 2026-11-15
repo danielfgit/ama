@@ -132,6 +132,9 @@ Requisitos para `Board`:
 - `Board` es inmutable. `Board.move` devuelve un tablero nuevo.
 - `Board.occupied` copia el mapa en cada llamada. Dentro del BFS conviene usar `pieceAt` y `legalMoves`, que no copian.
 - `Board.successors()` devuelve todos los tableros que se alcanzan con un movimiento. El BFS debe usarlo en lugar de llamar a `legalMoves` y `move`. Calcula los movimientos una vez y no repite la validación. `Board.successorsWithMoves()` da además el `Move` de cada tablero; lo usa el solver.
+- `Solver.levels(inicio)` es el BFS completo: devuelve los tableros agrupados por mínimo de jugadas. Lo usa el generador de la Fase 4.
+- `Board.pieceCounts()` cuenta las piezas por tipo sin copiar el mapa.
+- Aleatorio: `core` usa `SeededRandom` (SplitMix64), no `kotlin.random.Random`, porque su algoritmo puede cambiar entre versiones de Kotlin.
 - Si el BFS resulta lento, hay que usar una representación más compacta del tablero.
 
 ## Específico por plataforma

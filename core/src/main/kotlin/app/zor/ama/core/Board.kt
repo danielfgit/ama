@@ -8,6 +8,9 @@ class Board private constructor(private val pieces: Map<Square, PieceType>) {
 
     val occupied: Map<Square, PieceType> get() = pieces.toMap()
 
+    /** How many pieces of each type are on the board. Does not copy the map. */
+    fun pieceCounts(): Map<PieceType, Int> = pieces.values.groupingBy { it }.eachCount()
+
     fun pieceAt(square: Square): PieceType? = pieces[square]
 
     fun isEmpty(square: Square): Boolean = square !in pieces

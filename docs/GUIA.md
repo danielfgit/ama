@@ -27,11 +27,17 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - El jugador intenta hacerlo con el menor número de movimientos.
 - Al conseguirlo: se anuncia, se felicita, se suman sus movimientos al total y se enseña cuántos eran el mínimo.
 - **La partida solo avanza al resolver el reto.** No se puede saltar ni abandonar. Si el jugador se atasca, puede pedir al juego que lo resuelva paso a paso (ver mejoras).
-- **Encadenado:** el Juego del reto siguiente empieza donde terminó el anterior, que es igual al Reto resuelto. El nuevo Reto es otra disposición de las mismas piezas.
+- **Encadenado:** el Juego del reto siguiente empieza donde terminó el anterior, que es igual al Reto resuelto. El nuevo Reto es otra disposición de las mismas piezas y no repite ningún Reto anterior de la partida.
+- **Primer Juego:** en el reto 1 no hay un reto anterior. El Juego empieza con las 5 piezas en 5 casillas al azar.
 - La partida son **7 retos** (configurable en una mejora).
 
 ## 5. Generación de retos
+- **Mínimo de jugadas:** el menor número de movimientos para dejar el Juego igual que el Reto. Es la **dificultad** del reto: un reto de 6 jugadas es más difícil que uno de 3. No hay otra medida de dificultad.
 - Cada reto se comprueba con un BFS: tiene solución y se conoce el mínimo de jugadas.
+- **Cómo se calcula el mínimo:** el BFS ordena por niveles los tableros alcanzables desde el Juego. El nivel 0 es el Juego. El nivel 1 son los tableros a 1 movimiento, el nivel 2 los tableros nuevos a 2 movimientos, y así sucesivamente. El nivel de un tablero es su mínimo de jugadas.
+- **Cómo se elige el Reto:** el Reto es siempre un tablero alcanzable desde el Juego, así que siempre tiene solución. Se elige en dos pasos:
+  1. Se sortea el mínimo de jugadas dentro del rango posible del reto. Cada valor sale con la misma probabilidad.
+  2. Se sortea un tablero de ese nivel.
 - Hay retos cortos: **algunas piezas pueden empezar ya en su sitio**. El Juego nunca empieza igual que el Reto, así que el mínimo es de **1 jugada o más**.
 - Dificultad creciente: el mínimo de jugadas sube a lo largo de la partida. Valores iniciales, configurables:
 
@@ -39,13 +45,26 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   |---|---|---|---|---|---|---|---|
   | Mínimo de jugadas | 2–3 | 2–4 | 3–5 | 4–6 | 4–7 | 5–8 | 6–9 |
 
-  Se ajustarán tras generar muestras reales. Con 5 piezas en 9 casillas el espacio es pequeño, así que el BFS es instantáneo.
-- Toda la partida es **determinista a partir de una semilla** (piezas, color y los 7 retos). Los movimientos del jugador no influyen, porque el Juego siempre acaba igual que el Reto. Con la semilla se resuelven el multijugador y el envío de partidas.
+- **El mínimo nunca baja:** los rangos se solapan. El rango posible de un reto es su rango de la tabla, sin los valores menores que el mínimo del reto anterior. Nunca queda vacío, porque el máximo de cada rango sube. Ejemplo de una partida:
+
+  | Reto | Rango de la tabla | Rango posible | Mínimo que sale |
+  |---|---|---|---|
+  | 1 | 2–3 | 2–3 | 3 |
+  | 2 | 2–4 | 3–4 | 3 |
+  | 3 | 3–5 | 3–5 | 5 |
+  | 4 | 4–6 | 5–6 | 5 |
+  | 5 | 4–7 | 5–7 | 7 |
+  | 6 | 5–8 | 7–8 | 7 |
+  | 7 | 6–9 | 7–9 | 8 |
+
+  Los valores de la tabla se ajustarán tras generar muestras reales. Con 5 piezas en 9 casillas el espacio es pequeño, así que el BFS es instantáneo.
+- Toda la partida es **determinista a partir de una semilla** (piezas, color, primer Juego y los 7 retos). Los movimientos del jugador no influyen, porque el Juego siempre acaba igual que el Reto. Con la semilla se resuelven el multijugador y el envío de partidas.
 
 ## 6. Interacción
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
 - **Deshacer**: restaura la posición anterior y **resta** esa jugada del contador. Queda constancia en el historial.
+- **Modo debug:** la interfaz puede mostrar, para cada reto, el número de reto (1 a 7), su rango posible (por ejemplo 3–5, según el reto anterior) y el mínimo de jugadas que salió. Más adelante se decidirá si se usa como pista para el jugador.
 
 ## 7. Puntuación
 - Total = suma de movimientos de los 7 retos (menos es mejor). Se guarda también el mínimo posible de cada reto.

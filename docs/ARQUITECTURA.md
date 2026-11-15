@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fase 3 hecha. Solo existe `core` con reglas y solver. Lo demás es la plantilla de la fase 1.
+Estado: fase 4 hecha. Solo existe `core` con reglas, solver y generador. Lo demás es la plantilla de la fase 1.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -56,7 +56,12 @@ El solver está en el mismo paquete (el módulo es pequeño). Generador, notaci�
 | `Board` | `Board.kt` | Posición de las piezas y movimientos legales. |
 | `Move` | `Move.kt` | Un movimiento `from → to`. `toString()` da la notación larga `a1-c2`. |
 | `Solution` | `Solver.kt` | Lista de movimientos más corta. `minMoves` es su longitud. |
-| `Solver` | `Solver.kt` | BFS desde un tablero hasta el reto. |
+| `Solver` | `Solver.kt` | BFS desde un tablero hasta el reto (`solve`) y BFS completo por niveles (`levels`). |
+| `SeededRandom` | `SeededRandom.kt` | Generador aleatorio SplitMix64 con semilla. Propio, para que la semilla dé siempre la misma partida. |
+| `PieceColor` | `PieceColor.kt` | Color de las piezas de la partida (blanco o negro). |
+| `GeneratorConfig` | `GeneratorConfig.kt` | Rangos de mínimo de jugadas de cada reto. `DEFAULT` es la tabla de `GUIA.md` apartado 5. |
+| `Challenge`, `Game` | `Game.kt` | Un reto (juego, reto, rango posible, mínimo) y una partida (semilla, piezas, color, retos). |
+| `GameGenerator` | `GameGenerator.kt` | `generate(semilla)` crea una partida completa. |
 
 ### `Square`: la casilla
 - `data class Square(col, row)`. Ambos van de 0 a 2.
@@ -121,14 +126,24 @@ No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el 
 - Es determinista: `successorsWithMoves()` tiene orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
 - Hay retos sin solución: un alfil no cambia de color y un caballo en `b2` no se mueve.
 
+## 7b. El generador
+- `GameGenerator.generate(seed, config)` usa un único `SeededRandom` en orden fijo: piezas, color, primer Juego y, por cada reto, el mínimo y el tablero.
+- Piezas: se elige una de las combinaciones válidas de 5 piezas (`pieceSets()`), todas con la misma probabilidad.
+- Primer Juego: las 5 piezas en 5 casillas al azar.
+- Cada reto: `Solver.levels(juego)` da los tableros por mínimo de jugadas. Se sortea el mínimo dentro del rango posible (rango de la tabla sin los valores menores que el mínimo anterior). Después se sortea un tablero de ese nivel que no sea un Reto anterior. Siempre se elige por índice en una lista, nunca recorriendo un `HashMap`.
+- Si un intento no llega a 7 retos, se repite con otro primer Juego (máximo 1000 intentos).
+- Rendimiento: unos 0,4 s por partida en el PC de desarrollo.
+- Por qué un generador propio: el algoritmo de `kotlin.random.Random(seed)` puede cambiar con una versión de Kotlin. Entonces la misma semilla daría otra partida.
+
 ## 8. Tests de `core`
 - Ubicación: `core/src/test/kotlin/app/zor/ama/core/`.
 - Un fichero por pieza (`KingMovesTest`…) y por regla (`BlockingTest`, `NoCapturesTest`, `BoardTest`, `SquareTest`).
 - `SolverTest` comprueba el solver, incluido el ejemplo de `notas/AMA.txt` (mínimo 8).
-- `PerformanceTest` mide el BFS sobre 5 tableros y fija una línea base de tiempo en esta máquina.
+- `PerformanceTest` mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina.
+- `GameGeneratorTest` y `SeededRandomTest` comprueban el generador, con una partida dorada de la semilla 1 y valores de referencia de SplitMix64.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.
-- Se ejecutan con `./gradlew :core:test`. Hay 65 tests.
+- Se ejecutan con `./gradlew :core:test`. Hay 81 tests.
 
 ## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
@@ -137,6 +152,5 @@ No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el 
 - **Sin dependencias en `core`.** Solo la biblioteca estándar (más `kotlin-test` y JUnit en los tests).
 
 ## 10. Lo que falta (según `PLAN.md`)
-- Fase 4: generador con semilla.
 - Fase 5: guardado JSON y notación.
 - Fase 6 y 7: interfaz en `shared`.

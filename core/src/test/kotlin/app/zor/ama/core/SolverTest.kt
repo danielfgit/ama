@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SolverTest {
     // Example from notas/AMA.txt.
@@ -95,5 +96,15 @@ class SolverTest {
     @Test
     fun `GUIA 9 move is written in long coordinate notation`() {
         assertEquals("a1-c2", Move(sq("a1"), sq("c2")).toString())
+    }
+
+    @Test
+    fun `GUIA 5 levels give the minimum of every board and agree with solve`() {
+        val levels = Solver.levels(exampleStart)
+        assertEquals(listOf(exampleStart), levels[0])
+        assertTrue(exampleTarget in levels[8])
+        // Every board appears once, and levels[d] holds boards at exactly d moves.
+        assertEquals(levels.sumOf { it.size }, levels.flatten().toSet().size)
+        for (d in listOf(1, 4, 8)) for (b in levels[d].take(20)) assertEquals(d, Solver.solve(exampleStart, b)?.minMoves)
     }
 }

@@ -12,7 +12,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 1 | Proyecto base | Parcial | — |
 | 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
 | 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
-| 4 | Generador de partidas | Sin empezar | — |
+| 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
 | 5 | Guardado y notación | Sin empezar | — |
 | 6 | Pantalla de juego | Sin empezar | — |
 | 7 | Partida completa | Sin empezar | — |
@@ -129,20 +129,24 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** la misma semilla da siempre la misma partida, y todos los retos tienen solución y mínimo dentro de su rango.
 
-**Estado:** Sin empezar
+**Estado:** Hecha
 
-**Pendiente**
-- [ ] Elegir 5 piezas (respetando los máximos) y el color, a partir de una semilla.
-- [ ] Generar los 7 retos encadenados, con dificultad creciente.
-- [ ] Verificar cada reto con el solver.
-- [ ] Test de determinismo con la misma semilla.
+**Hecho**
+- [x] Elegir 5 piezas (respetando los máximos) y el color, a partir de una semilla.
+- [x] Generar los 7 retos encadenados, con dificultad creciente.
+- [x] Verificar cada reto con el solver.
+- [x] Test de determinismo con la misma semilla (partida dorada de la semilla 1).
+- [x] Mejoras de la fase 3: `Solver.levels` (6), `Board.pieceCounts` (7), `PerformanceTest` mide el solver (8).
 
 **Comentarios, decisiones y divergencias**
 
-> _(hueco libre)_
->
->
->
+> - Decisiones: primer Juego al azar; generador propio SplitMix64; se sortea primero el mínimo de jugadas y después el tablero; el mínimo no baja; un Reto no repite ningún Reto anterior de la partida. Todo está en `GUIA.md` apartado 5.
+> - "Distancia" y "dificultad" son un solo concepto: el mínimo de jugadas.
+> - Modo debug: `Challenge` ya trae número, rango posible y mínimo. La interfaz se hace en las fases 6–7.
+> - Muestra de 60 semillas (retos 1 a 7, mínimo: nº de retos): reto 1 {2:34, 3:26}; reto 4 {4:9, 5:27, 6:24}; reto 7 {6:4, 7:17, 8:22, 9:17}. Todos los valores de cada rango salen. Con "el mínimo no baja" los valores bajos de cada rango salen menos. Tabla de `GUIA.md` sin cambios por ahora.
+> - Rendimiento: unos 0,4 s por partida en el PC. En el móvil falta medirlo.
+> - Para la fase 5: el JSON debe guardar la configuración del generador o una versión. Sin ella la semilla no reproduce la partida si cambia la tabla.
+> - Pendiente de confirmar con el usuario: anotar en `AGENTS.md` la excepción de SplitMix64.
 
 ---
 

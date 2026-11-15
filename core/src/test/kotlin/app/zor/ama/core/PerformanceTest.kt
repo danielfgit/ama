@@ -42,19 +42,20 @@ class PerformanceTest {
         assertTrue(best < LIMIT, "BFS too slow: best of 3 runs was $best, limit is $LIMIT (times: $times)")
     }
 
-    private fun exploreAll(): Int = starts.sumOf { explore(it) }
+    // Measures the real Solver.levels, the BFS the generator uses.
+    private fun exploreAll(): Int = starts.sumOf { start -> Solver.levels(start).sumOf { it.size } }
 
-    private fun explore(start: Board): Int {
-        val seen = HashSet<Board>().apply { add(start) }
-        val queue = ArrayDeque<Board>().apply { add(start) }
-        while (queue.isNotEmpty()) {
-            for (next in queue.removeFirst().successors()) if (seen.add(next)) queue.add(next)
-        }
-        return seen.size
+    @Test
+    fun `generating 5 games stays within the time limit`() {
+        GameGenerator.generate(1000) // warm-up
+        val time = measureTime { for (seed in 1L..5L) GameGenerator.generate(seed) }
+        assertTrue(time < GENERATION_LIMIT, "Generating 5 games took $time, limit is $GENERATION_LIMIT")
     }
 
     private companion object {
         const val EXPECTED_STATES = 12930
         val LIMIT = 2.seconds
+        // About 0.37 s per game on the baseline machine (about 2 s for 5 games), so the limit is about 8 times that.
+        val GENERATION_LIMIT = 15.seconds
     }
 }
