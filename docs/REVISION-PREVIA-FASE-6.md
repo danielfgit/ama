@@ -5,6 +5,10 @@ Este documento recoge lo que encontró cada agente. No es una especificación. E
 
 Leyenda de confianza: **alta** = verificado leyendo código o ficheros. **media** = deducido con pruebas parciales. **baja** = hipótesis que hay que comprobar.
 
+Leyenda de gravedad (opinión mía, no de los agentes; corrígela si no coincide con tu criterio): **alta** = puede bloquear la fase 6 o la v1, romper guardados o semillas, o obligar a rehacer trabajo. **media** = causa errores confusos, esconde regresiones o contradice una regla del proyecto; barato de arreglar ahora. **baja** = limpieza, detalle menor o riesgo latente sin caso hoy.
+
+La gravedad es independiente de la confianza. Un hallazgo puede tener confianza alta y gravedad baja, o al revés. Las tablas "ya cubiertos por otro agente" (secciones 6.1 y 7.1) no tienen columna: la gravedad está en la tabla donde el hallazgo aparece primero.
+
 ## Informes completos
 
 Los informes de los buscadores A, C y E están guardados en el repositorio. Cada agente tiene dos ficheros:
@@ -64,62 +68,62 @@ Hallazgos adicionales de este agente:
 
 Son limpiezas. Ninguna cambia el comportamiento del juego.
 
-| Dónde | Hallazgo | Confianza |
-|---|---|---|
-| `GameGenerator.kt` | El sorteo de piezas está duplicado (`drawPieces` y `generate`). `forcedPieces` es un gancho solo de tests. `pieceSets()` se recalcula en cada llamada | Alta |
-| `SaveFormat.kt` | `catch (SaveException) { throw e }` no hace nada. El texto se parsea dos veces | Alta |
-| Tests (`GameGeneratorTest`, `BoardTest`, `SolverTest`) | Comentarios antiguos (23 s por partida). Un ayudante repite `Move.parse`. El mismo `fold` de `board.move` aparece tres veces | Alta |
-| `Board.parse` | Doble negación difícil de leer. Un `require` que modifica un mapa. Comentario de `of` desactualizado | Media |
-| `GameGenerator.attempt` | Mapa de candidatos que se copia a lista. Depende de que el mapa conserve el orden | Media |
-| `shared/build.gradle.kts` y `libs.versions.toml` | Restos de la plantilla: dependencias repetidas o sin uso, código `Greeting`, tres tests `1 + 2` | Media |
-| `docs/TECNOLOGIA.md` | Versiones y estado repetidos en varios documentos que ya no coinciden | Media |
-| `Notation.toAlgebraic` | La rama `else` no se puede alcanzar con las piezas de la v1 | Baja |
+| Dónde | Hallazgo | Confianza | Gravedad |
+|---|---|---|---|
+| `GameGenerator.kt` | El sorteo de piezas está duplicado (`drawPieces` y `generate`). `forcedPieces` es un gancho solo de tests. `pieceSets()` se recalcula en cada llamada | Alta | Baja |
+| `SaveFormat.kt` | `catch (SaveException) { throw e }` no hace nada. El texto se parsea dos veces | Alta | Baja |
+| Tests (`GameGeneratorTest`, `BoardTest`, `SolverTest`) | Comentarios antiguos (23 s por partida). Un ayudante repite `Move.parse`. El mismo `fold` de `board.move` aparece tres veces | Alta | Baja |
+| `Board.parse` | Doble negación difícil de leer. Un `require` que modifica un mapa. Comentario de `of` desactualizado | Media | Baja |
+| `GameGenerator.attempt` | Mapa de candidatos que se copia a lista. Depende de que el mapa conserve el orden | Media | Baja |
+| `shared/build.gradle.kts` y `libs.versions.toml` | Restos de la plantilla: dependencias repetidas o sin uso, código `Greeting`, tres tests `1 + 2` | Media | Baja |
+| `docs/TECNOLOGIA.md` | Versiones y estado repetidos en varios documentos que ya no coinciden | Media | Media |
+| `Notation.toAlgebraic` | La rama `else` no se puede alcanzar con las piezas de la v1 | Baja | Baja |
 
 ## 3. Buscador de convenciones y documentación
 
-| Dónde | Hallazgo | Confianza |
-|---|---|---|
-| `desktopApp/build.gradle.kts`, `shared/build.gradle.kts` (`jvm()`) | No fijan `jvmTarget`. Compilan al bytecode del JDK que ejecuta Gradle (versión 69 con JDK 25). Incumple la regla de `AGENTS.md`. `core` y Android sí están en 17 | Alta |
-| `docs/GUIA.md` §5, §7, §8 | El guardado real lleva `ranges` y no lleva total ni mínimos. La semilla sola no reproduce la partida. No se cambió primero el documento | Alta |
-| `AGENTS.md` | Cita `desktopMain`, pero el conjunto de fuentes se llama `jvmMain`. Falta `kotlinx-serialization` en la sección Stack | Alta |
-| `AGENTS.md`, `TECNOLOGIA.md` | Rutas de la máquina del autor en ficheros versionados, contra la regla de `AGENTS.md` | Media |
-| `docs/TECNOLOGIA.md` | Dice que el SDK de Android está pendiente. Recomienda la plataforma 36, pero `compileSdk` es 37. Deja la versión de AGP sin fijar. Se contradice sobre el BFS y los tests de Android | Alta |
-| `docs/ARQUITECTURA.md` | Describe la fase 4. Faltan generador, notación y guardado. Dice "sin dependencias" y 0,4 s por partida (real: unos 10 ms) | Alta |
-| `docs/SEGUIMIENTO.md` | La fase 5b sigue "En curso". Dice 95 tests; el informe de tests dice 96 | Media |
-| `docs/APRENDER_KOTLIN.md` | Cita código del `Board` antiguo que ya no existe. Repite que el bytecode de escritorio es 17 | Alta |
-| Tests de `core` | Faltan tests que citen: color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio. El test de estadísticas solo imprime. `Map.merge` de Java contra la regla de `core` | Media |
-| `notas/CONSEJOS_CLAUDE.md` | Dice que no hay git ni `CLAUDE.md`. Ahora existen. No se edita sin que el autor lo pida | Media |
+| Dónde | Hallazgo | Confianza | Gravedad |
+|---|---|---|---|
+| `desktopApp/build.gradle.kts`, `shared/build.gradle.kts` (`jvm()`) | No fijan `jvmTarget`. Compilan al bytecode del JDK que ejecuta Gradle (versión 69 con JDK 25). Incumple la regla de `AGENTS.md`. `core` y Android sí están en 17 | Alta | Media |
+| `docs/GUIA.md` §5, §7, §8 | El guardado real lleva `ranges` y no lleva total ni mínimos. La semilla sola no reproduce la partida. No se cambió primero el documento | Alta | Media |
+| `AGENTS.md` | Cita `desktopMain`, pero el conjunto de fuentes se llama `jvmMain`. Falta `kotlinx-serialization` en la sección Stack | Alta | Media |
+| `AGENTS.md`, `TECNOLOGIA.md` | Rutas de la máquina del autor en ficheros versionados, contra la regla de `AGENTS.md` | Media | Baja |
+| `docs/TECNOLOGIA.md` | Dice que el SDK de Android está pendiente. Recomienda la plataforma 36, pero `compileSdk` es 37. Deja la versión de AGP sin fijar. Se contradice sobre el BFS y los tests de Android | Alta | Media |
+| `docs/ARQUITECTURA.md` | Describe la fase 4. Faltan generador, notación y guardado. Dice "sin dependencias" y 0,4 s por partida (real: unos 10 ms) | Alta | Media |
+| `docs/SEGUIMIENTO.md` | La fase 5b sigue "En curso". Dice 95 tests; el informe de tests dice 96 | Media | Baja |
+| `docs/APRENDER_KOTLIN.md` | Cita código del `Board` antiguo que ya no existe. Repite que el bytecode de escritorio es 17 | Alta | Baja |
+| Tests de `core` | Faltan tests que citen: color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio. El test de estadísticas solo imprime. `Map.merge` de Java contra la regla de `core` | Media | Media |
+| `notas/CONSEJOS_CLAUDE.md` | Dice que no hay git ni `CLAUDE.md`. Ahora existen. No se edita sin que el autor lo pida | Media | Baja |
 
 Nota de esta sesión: al ejecutar `./gradlew :core:test --rerun` el 15-11-2026 conté 98 tests, no 96. Los documentos no coinciden con esa cifra.
 
 ## 4. Buscador C (rastreo entre archivos)
 
-| Dónde | Hallazgo | Confianza |
-|---|---|---|
-| `core/build.gradle.kts` | `core` es un módulo JVM puro. La fase 6 quiere usarlo desde `commonMain` de `shared`. El código común puede no ver `Board`, `Game` ni `Solver`. Cambiar la estructura exige aprobación del autor. Se comprueba con un spike | Baja |
-| `AGENTS.md` línea 39 | `./gradlew test` no ejecuta ningún test de `shared`. Solo corre `:core:test`. El test Android de `shared` nunca se ha ejecutado | Media |
-| `SaveFormat.restore` | Con rangos absurdos en un fichero editado lanza `IllegalStateException` o bloquea el hilo. Los demás errores sí se convierten en `SaveException` | Media |
-| `SaveFormat.kt` | El guardado no tiene versión del generador. Si el generador cambia, se puede reanudar con otro Reto sin aviso. El agente reprodujo el caso en una copia en memoria: el primer tablero coincidía en 197 de 200 semillas y el Reto 1 cambiaba en 81 de 200 | Media |
-| `shared/build.gradle.kts` línea 11 | `jvmTarget` no fijado en el destino `jvm()` (mismo hallazgo que en la sección 3) | Alta |
-| `docs/GUIA.md` línea 75 | Dice que el guardado lleva el total; el código lo deriva (mismo hallazgo que en la sección 3) | Alta |
-| `docs/ARQUITECTURA.md` y otros | Documentos desactualizados (mismo hallazgo que en la sección 3) | Alta |
-| `core/build.gradle.kts` línea 10 | Compilar con JDK 25 y `jvmTarget = 17` no protege la API. Una llamada como `removeFirst()` sobre una lista de Java compila, pero falla en Android anterior a la versión 15. Hoy no hay ningún caso | Baja |
+| Dónde | Hallazgo | Confianza | Gravedad |
+|---|---|---|---|
+| `core/build.gradle.kts` | `core` es un módulo JVM puro. La fase 6 quiere usarlo desde `commonMain` de `shared`. El código común puede no ver `Board`, `Game` ni `Solver`. Cambiar la estructura exige aprobación del autor. Se comprueba con un spike | Baja | Alta |
+| `AGENTS.md` línea 39 | `./gradlew test` no ejecuta ningún test de `shared`. Solo corre `:core:test`. El test Android de `shared` nunca se ha ejecutado | Media | Media |
+| `SaveFormat.restore` | Con rangos absurdos en un fichero editado lanza `IllegalStateException` o bloquea el hilo. Los demás errores sí se convierten en `SaveException` | Media | Media |
+| `SaveFormat.kt` | El guardado no tiene versión del generador. Si el generador cambia, se puede reanudar con otro Reto sin aviso. El agente reprodujo el caso en una copia en memoria: el primer tablero coincidía en 197 de 200 semillas y el Reto 1 cambiaba en 81 de 200 | Media | Alta |
+| `shared/build.gradle.kts` línea 11 | `jvmTarget` no fijado en el destino `jvm()` (mismo hallazgo que en la sección 3) | Alta | Media |
+| `docs/GUIA.md` línea 75 | Dice que el guardado lleva el total; el código lo deriva (mismo hallazgo que en la sección 3) | Alta | Media |
+| `docs/ARQUITECTURA.md` y otros | Documentos desactualizados (mismo hallazgo que en la sección 3) | Alta | Media |
+| `core/build.gradle.kts` línea 10 | Compilar con JDK 25 y `jvmTarget = 17` no protege la API. Una llamada como `removeFirst()` sobre una lista de Java compila, pero falla en Android anterior a la versión 15. Hoy no hay ningún caso | Baja | Baja |
 
 ## 5. Buscador A (línea a línea)
 
 Este agente usó una copia del generador escrita en Python, en memoria, para medir estadísticas. La copia reproduce las 60 partidas guardadas (480 líneas, 0 diferencias). Las cifras de estadísticas no se han ejecutado en Kotlin. Cada hallazgo indica qué se verificó leyendo y qué se dedujo.
 
-| Dónde | Hallazgo | Confianza |
-|---|---|---|
-| `GameGenerator.kt:51` | **Caballo congelado.** El primer Juego puede poner un caballo en `b2`, donde no tiene ningún movimiento. Eso inmoviliza también un alfil de esquina. Ejemplo: la semilla 42 (`Tb1 Cb2 Cb3 Dc2 Ac3`) deja `Cb2` y `Ac3` quietos en los 7 retos. El juego tiene solo 210 tableros alcanzables. En 3000 partidas simuladas, 412 (13,7 %) tienen al menos una pieza inmóvil, 185 (6,2 %) tienen dos o más y 9 tienen tres. GUIA no dice que esto sea intencionado. Corregirlo cambia la partida de cada semilla, así que conviene decidirlo antes de que existan guardados. Decide el autor, porque toca las reglas | Media |
-| `GameGeneratorTest.kt:116` | Ningún test ejecuta el bucle de reintentos del generador ni su excepción final. Las semillas 1 a 60 aciertan al primer intento. En la copia, las semillas 69, 76, 154, 220 y 258 necesitan un segundo intento (cerca del 1 % de las partidas). Un cambio en cómo un reintento usa el generador aleatorio cambiaría esas partidas sin avisar | Media |
-| `BoardTest.kt:196` | Ningún test fija el orden de movimientos del rey. Ese orden decide la partida de 34 de las 60 semillas guardadas (las que contienen rey). La única partida de referencia, la semilla 1, no tiene rey. Invertir el orden del rey cambia 34 de 60 partidas y deja los tests en verde | Media |
-| `GameGenerator.kt:60` | El sorteo salta los niveles sin tablero libre. GUIA §5 dice que cada valor sale con la misma probabilidad. En 1,25 % de los retos simulados hay valores del rango permitido que no pueden salir (ejemplo: semilla 57, reto 7, rango 7–9, solo sale 7). El modo debug mostraría mínimos imposibles | Baja |
-| `BoardTest.kt:70`, `GameGeneratorTest.kt:107`, `BlockingTest.kt:9` | Tests que no comprueban lo que dicen. El test de GUIA §3 mueve la misma torre dos veces y nunca dos piezas distintas. El test de estadísticas no tiene aserciones y usa APIs solo de Java. Un comentario habla de `Ra2`, pero la casilla `a2` tiene un caballo. El sorteo uniforme de GUIA §5 no tiene test | Media |
-| `core/build.gradle.kts:4` | `core` es un módulo JVM y la fase 6 lo quiere usar desde `commonMain` (mismo hallazgo que el buscador C). Recomienda probarlo antes de la fase 6 | Baja |
-| `tools/solver-check/brute_solver.py:159` | Si falla una autocomprobación, el script solo imprime `FAIL`, escribe los resultados y termina con código 0. `import sys` no se usa | Media |
-| `GeneratorConfig.kt:7` | Un rango vacío como `5..4` produce el mensaje "debe empezar en 1 o más", que señala el problema equivocado. Hay que separar las dos comprobaciones | Alta (gravedad baja) |
-| `shared/build.gradle.kts:34` | `implementation(libs.compose.uiTooling)` en `androidMain` mete herramientas de depuración en la versión de release. `androidApp` ya usa `debugImplementation` | Baja |
+| Dónde | Hallazgo | Confianza | Gravedad |
+|---|---|---|---|
+| `GameGenerator.kt:51` | **Caballo congelado.** El primer Juego puede poner un caballo en `b2`, donde no tiene ningún movimiento. Eso inmoviliza también un alfil de esquina. Ejemplo: la semilla 42 (`Tb1 Cb2 Cb3 Dc2 Ac3`) deja `Cb2` y `Ac3` quietos en los 7 retos. El juego tiene solo 210 tableros alcanzables. En 3000 partidas simuladas, 412 (13,7 %) tienen al menos una pieza inmóvil, 185 (6,2 %) tienen dos o más y 9 tienen tres. GUIA no dice que esto sea intencionado. Corregirlo cambia la partida de cada semilla, así que conviene decidirlo antes de que existan guardados. Decide el autor, porque toca las reglas | Media | Alta |
+| `GameGeneratorTest.kt:116` | Ningún test ejecuta el bucle de reintentos del generador ni su excepción final. Las semillas 1 a 60 aciertan al primer intento. En la copia, las semillas 69, 76, 154, 220 y 258 necesitan un segundo intento (cerca del 1 % de las partidas). Un cambio en cómo un reintento usa el generador aleatorio cambiaría esas partidas sin avisar | Media | Media |
+| `BoardTest.kt:196` | Ningún test fija el orden de movimientos del rey. Ese orden decide la partida de 34 de las 60 semillas guardadas (las que contienen rey). La única partida de referencia, la semilla 1, no tiene rey. Invertir el orden del rey cambia 34 de 60 partidas y deja los tests en verde | Media | Media |
+| `GameGenerator.kt:60` | El sorteo salta los niveles sin tablero libre. GUIA §5 dice que cada valor sale con la misma probabilidad. En 1,25 % de los retos simulados hay valores del rango permitido que no pueden salir (ejemplo: semilla 57, reto 7, rango 7–9, solo sale 7). El modo debug mostraría mínimos imposibles | Baja | Baja |
+| `BoardTest.kt:70`, `GameGeneratorTest.kt:107`, `BlockingTest.kt:9` | Tests que no comprueban lo que dicen. El test de GUIA §3 mueve la misma torre dos veces y nunca dos piezas distintas. El test de estadísticas no tiene aserciones y usa APIs solo de Java. Un comentario habla de `Ra2`, pero la casilla `a2` tiene un caballo. El sorteo uniforme de GUIA §5 no tiene test | Media | Media |
+| `core/build.gradle.kts:4` | `core` es un módulo JVM y la fase 6 lo quiere usar desde `commonMain` (mismo hallazgo que el buscador C). Recomienda probarlo antes de la fase 6 | Baja | Alta |
+| `tools/solver-check/brute_solver.py:159` | Si falla una autocomprobación, el script solo imprime `FAIL`, escribe los resultados y termina con código 0. `import sys` no se usa | Media | Baja |
+| `GeneratorConfig.kt:7` | Un rango vacío como `5..4` produce el mensaje "debe empezar en 1 o más", que señala el problema equivocado. Hay que separar las dos comprobaciones | Alta | Baja |
+| `shared/build.gradle.kts:34` | `implementation(libs.compose.uiTooling)` en `androidMain` mete herramientas de depuración en la versión de release. `androidApp` ya usa `debugImplementation` | Baja | Baja |
 
 ## 6. Buscador E (envoltorios y pares inversos)
 
@@ -144,13 +148,13 @@ Respuesta a tu pregunta: **los cuatro puntos que mencionaba el agente principal 
 
 ### 6.2 Hallazgos nuevos de E
 
-| Dónde | Hallazgo | Confianza |
-|---|---|---|
-| `SavedGame.kt:12-19`, `SaveFormat.kt:33` | `SavedGame` no comprueba sus propias reglas: que historial y tiempos tengan `currentChallenge` elementos, que `currentChallenge` esté entre 1 y 7 ni que los rangos sean válidos. Solo `restore` lo comprueba. Si la interfaz guarda con `currentChallenge = 8` tras el reto 7, o avanza sin añadir las entradas vacías, `encode` genera un texto que `restore` rechaza después. Ese guardado no se puede volver a abrir. Una partida terminada no tiene representación documentada: la única pista es el test (`currentChallenge = 7` con el tablero igual al último Reto) | Media |
-| `SaveFormatTest.kt:10-11` | La semilla 42 del test de guardado es una partida degenerada: dos piezas inmóviles y solo 210 tableros alcanzables. Los tests de guardar, cargar y de tamaño nunca prueban una partida normal | Alta (impacto bajo) |
-| `SaveFormatTest.kt:92` | Hay caminos de `SaveException` sin test: rangos inválidos en `restore` (`SaveFormat.kt:83`), tiempo negativo (`:91`), jugada ilegal en el historial (`:97`) y texto erróneo de tablero, jugada o rango en `decode`. Solo se prueban errores de sintaxis y `{}`. Si se borra el `catch` de las líneas 94–98, ningún test falla | Alta |
-| `SaveFormat.kt:92-100` | `restore` es indulgente en dos casos: acepta una jugada deshecha que nunca fue legal (`a1-a1`) y acepta jugadas de ida y vuelta sobrantes tras llegar al Reto. Afectaría a la mejora de repetir partidas guardadas | Baja |
-| `SaveFormat.kt:49` | Un fichero guardado con BOM UTF-8 (por ejemplo, por el Bloc de notas antiguo de Windows) probablemente falla en `decode`. No se ha ejecutado | Baja |
+| Dónde | Hallazgo | Confianza | Gravedad |
+|---|---|---|---|
+| `SavedGame.kt:12-19`, `SaveFormat.kt:33` | `SavedGame` no comprueba sus propias reglas: que historial y tiempos tengan `currentChallenge` elementos, que `currentChallenge` esté entre 1 y 7 ni que los rangos sean válidos. Solo `restore` lo comprueba. Si la interfaz guarda con `currentChallenge = 8` tras el reto 7, o avanza sin añadir las entradas vacías, `encode` genera un texto que `restore` rechaza después. Ese guardado no se puede volver a abrir. Una partida terminada no tiene representación documentada: la única pista es el test (`currentChallenge = 7` con el tablero igual al último Reto) | Media | Alta |
+| `SaveFormatTest.kt:10-11` | La semilla 42 del test de guardado es una partida degenerada: dos piezas inmóviles y solo 210 tableros alcanzables. Los tests de guardar, cargar y de tamaño nunca prueban una partida normal | Alta | Baja |
+| `SaveFormatTest.kt:92` | Hay caminos de `SaveException` sin test: rangos inválidos en `restore` (`SaveFormat.kt:83`), tiempo negativo (`:91`), jugada ilegal en el historial (`:97`) y texto erróneo de tablero, jugada o rango en `decode`. Solo se prueban errores de sintaxis y `{}`. Si se borra el `catch` de las líneas 94–98, ningún test falla | Alta | Media |
+| `SaveFormat.kt:92-100` | `restore` es indulgente en dos casos: acepta una jugada deshecha que nunca fue legal (`a1-a1`) y acepta jugadas de ida y vuelta sobrantes tras llegar al Reto. Afectaría a la mejora de repetir partidas guardadas | Baja | Baja |
+| `SaveFormat.kt:49` | Un fichero guardado con BOM UTF-8 (por ejemplo, por el Bloc de notas antiguo de Windows) probablemente falla en `decode`. No se ha ejecutado | Baja | Baja |
 
 ### 6.3 Comprobaciones de ida y vuelta (E)
 
@@ -200,13 +204,13 @@ Este agente trabajó sin leer los informes de los otros, así que su lista es in
 
 ### 7.2 Hallazgos nuevos de D (todos de confianza baja)
 
-| Dónde | Hallazgo |
-|---|---|
-| `MainActivity.kt:12`, `App.kt:25,29` | `enableEdgeToEdge()` usa el estilo automático, que sigue el modo noche del teléfono. `App()` dibuja siempre el tema claro. En modo oscuro del sistema, los iconos de la barra de estado serían claros sobre un fondo claro. Se comprueba con `adb shell cmd uimode night yes` en el emulador con API 35 y una captura. No se ha probado |
-| `.gitignore`, `Board.kt:9`, `ARQUITECTURA.md:154`, `SEGUIMIENTO.md:187,196`, `README.md:14` | El commit `858545c` ignora `notas/`, pero cuatro ficheros de esa carpeta siguen versionados y documentos entregables los citan. Los ficheros nuevos de `notas/` no se versionan, y un `git rm --cached` posterior rompería esas referencias |
-| `TECNOLOGIA.md:103` | Describe `./gradlew packageMsi` en Windows, pero no menciona que hace falta el WiX Toolset para construir el `.msi`. Una búsqueda sin distinguir mayúsculas no encuentra "wix" en ningún documento. Que jpackage lo necesite es una deducción, no se ha ejecutado |
-| `SaveFormat.kt:99` | `restore` acepta un reto actual ya resuelto, porque `expected = saved.board` coincide con el objetivo. El formato no tiene una marca de "resuelto, esperando Siguiente". Un guardado hecho en la pantalla de felicitación se carga bien, y la aplicación debe tratar ese caso aparte. GUIA §8 no dice qué significa ese estado. Se relaciona con el hallazgo de E sobre la partida terminada |
-| `core/src/test/.../BoardTest.kt` | No hay un test exhaustivo de las reglas de movimiento contra un generador sencillo. Hoy se cubren con posiciones escritas a mano más pruebas indirectas. La comprobación exhaustiva de 139.860 tableros tardó 3,7 s en Python: sería barata como test permanente en Kotlin. Es una sugerencia |
+| Dónde | Hallazgo | Gravedad |
+|---|---|---|
+| `MainActivity.kt:12`, `App.kt:25,29` | `enableEdgeToEdge()` usa el estilo automático, que sigue el modo noche del teléfono. `App()` dibuja siempre el tema claro. En modo oscuro del sistema, los iconos de la barra de estado serían claros sobre un fondo claro. Se comprueba con `adb shell cmd uimode night yes` en el emulador con API 35 y una captura. No se ha probado | Baja |
+| `.gitignore`, `Board.kt:9`, `ARQUITECTURA.md:154`, `SEGUIMIENTO.md:187,196`, `README.md:14` | El commit `858545c` ignora `notas/`, pero cuatro ficheros de esa carpeta siguen versionados y documentos entregables los citan. Los ficheros nuevos de `notas/` no se versionan, y un `git rm --cached` posterior rompería esas referencias | Baja |
+| `TECNOLOGIA.md:103` | Describe `./gradlew packageMsi` en Windows, pero no menciona que hace falta el WiX Toolset para construir el `.msi`. Una búsqueda sin distinguir mayúsculas no encuentra "wix" en ningún documento. Que jpackage lo necesite es una deducción, no se ha ejecutado | Baja |
+| `SaveFormat.kt:99` | `restore` acepta un reto actual ya resuelto, porque `expected = saved.board` coincide con el objetivo. El formato no tiene una marca de "resuelto, esperando Siguiente". Un guardado hecho en la pantalla de felicitación se carga bien, y la aplicación debe tratar ese caso aparte. GUIA §8 no dice qué significa ese estado. Se relaciona con el hallazgo de E sobre la partida terminada | Media |
+| `core/src/test/.../BoardTest.kt` | No hay un test exhaustivo de las reglas de movimiento contra un generador sencillo. Hoy se cubren con posiciones escritas a mano más pruebas indirectas. La comprobación exhaustiva de 139.860 tableros tardó 3,7 s en Python: sería barata como test permanente en Kotlin. Es una sugerencia | Baja |
 
 ### 7.3 Áreas que D revisó y encontró limpias
 
