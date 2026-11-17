@@ -13,7 +13,7 @@ Leyenda de confianza: **alta** = verificado leyendo código o ficheros. **media*
 | Buscador de simplificación | Terminado | 7 limpiezas de código y documentación |
 | Buscador de convenciones y documentación | Terminado | 8 hallazgos: 1 de build, 7 de documentación y tests |
 | Buscador C (rastreo entre archivos) | Terminado | 8 hallazgos, el más preocupante es la estructura de módulos |
-| Buscador A (línea a línea) | Detenido por el límite | Sin informe. Solo una mención en el resumen del agente principal |
+| Buscador A (línea a línea) | Terminado (reanudado) | 9 hallazgos: 1 sobre las reglas del juego, 5 sobre tests, 3 de build y herramientas |
 | Buscador E (envoltorios y pares inversos) | Detenido por el límite | Sin informe. Solo una mención en el resumen del agente principal |
 | Buscador D (trampas del lenguaje) | Detenido por el límite | Nada |
 | Buscador de reutilización | Detenido por el límite | Nada |
@@ -90,17 +90,29 @@ Nota de esta sesión: al ejecutar `./gradlew :core:test --rerun` el 15-11-2026 c
 | `docs/ARQUITECTURA.md` y otros | Documentos desactualizados (mismo hallazgo que en la sección 3) | Alta |
 | `core/build.gradle.kts` línea 10 | Compilar con JDK 25 y `jvmTarget = 17` no protege la API. Una llamada como `removeFirst()` sobre una lista de Java compila, pero falla en Android anterior a la versión 15. Hoy no hay ningún caso | Baja |
 
-## 5. Buscadores A y E (sin informe)
+## 5. Buscador A (línea a línea)
 
-El resumen del agente principal, antes de pararlo, decía que A y E coincidían en estos puntos. No he visto su texto. Todo está sin verificar:
-- Manejo de errores en `SaveFormat.restore` (coincide con el buscador C).
-- Un "caballo congelado". No sé qué significa.
-- `jvmTarget` (coincide con las secciones 3 y 4).
-- Una ruta de reintento del generador sin test.
+Este agente usó una copia del generador escrita en Python, en memoria, para medir estadísticas. La copia reproduce las 60 partidas guardadas (480 líneas, 0 diferencias). Las cifras de estadísticas no se han ejecutado en Kotlin. Cada hallazgo indica qué se verificó leyendo y qué se dedujo.
 
-## 6. Pendiente de esta revisión
+| Dónde | Hallazgo | Confianza |
+|---|---|---|
+| `GameGenerator.kt:51` | **Caballo congelado.** El primer Juego puede poner un caballo en `b2`, donde no tiene ningún movimiento. Eso inmoviliza también un alfil de esquina. Ejemplo: la semilla 42 (`Tb1 Cb2 Cb3 Dc2 Ac3`) deja `Cb2` y `Ac3` quietos en los 7 retos. El juego tiene solo 210 tableros alcanzables. En 3000 partidas simuladas, 412 (13,7 %) tienen al menos una pieza inmóvil, 185 (6,2 %) tienen dos o más y 9 tienen tres. GUIA no dice que esto sea intencionado. Corregirlo cambia la partida de cada semilla, así que conviene decidirlo antes de que existan guardados. Decide el autor, porque toca las reglas | Media |
+| `GameGeneratorTest.kt:116` | Ningún test ejecuta el bucle de reintentos del generador ni su excepción final. Las semillas 1 a 60 aciertan al primer intento. En la copia, las semillas 69, 76, 154, 220 y 258 necesitan un segundo intento (cerca del 1 % de las partidas). Un cambio en cómo un reintento usa el generador aleatorio cambiaría esas partidas sin avisar | Media |
+| `BoardTest.kt:196` | Ningún test fija el orden de movimientos del rey. Ese orden decide la partida de 34 de las 60 semillas guardadas (las que contienen rey). La única partida de referencia, la semilla 1, no tiene rey. Invertir el orden del rey cambia 34 de 60 partidas y deja los tests en verde | Media |
+| `GameGenerator.kt:60` | El sorteo salta los niveles sin tablero libre. GUIA §5 dice que cada valor sale con la misma probabilidad. En 1,25 % de los retos simulados hay valores del rango permitido que no pueden salir (ejemplo: semilla 57, reto 7, rango 7–9, solo sale 7). El modo debug mostraría mínimos imposibles | Baja |
+| `BoardTest.kt:70`, `GameGeneratorTest.kt:107`, `BlockingTest.kt:9` | Tests que no comprueban lo que dicen. El test de GUIA §3 mueve la misma torre dos veces y nunca dos piezas distintas. El test de estadísticas no tiene aserciones y usa APIs solo de Java. Un comentario habla de `Ra2`, pero la casilla `a2` tiene un caballo. El sorteo uniforme de GUIA §5 no tiene test | Media |
+| `core/build.gradle.kts:4` | `core` es un módulo JVM y la fase 6 lo quiere usar desde `commonMain` (mismo hallazgo que el buscador C). Recomienda probarlo antes de la fase 6 | Baja |
+| `tools/solver-check/brute_solver.py:159` | Si falla una autocomprobación, el script solo imprime `FAIL`, escribe los resultados y termina con código 0. `import sys` no se usa | Media |
+| `GeneratorConfig.kt:7` | Un rango vacío como `5..4` produce el mensaje "debe empezar en 1 o más", que señala el problema equivocado. Hay que separar las dos comprobaciones | Alta (gravedad baja) |
+| `shared/build.gradle.kts:34` | `implementation(libs.compose.uiTooling)` en `androidMain` mete herramientas de depuración en la versión de release. `androidApp` ya usa `debugImplementation` | Baja |
+
+## 6. Buscador E (sin informe)
+
+El resumen del agente principal decía que E coincidía en el manejo de errores de `SaveFormat.restore`, el "caballo congelado", `jvmTarget` y una ruta de reintento sin test. Esos puntos ya están cubiertos por los buscadores A y C. No he visto el texto de E, así que puede haber más.
+
+## 7. Pendiente de esta revisión
 
 - Reanudar o repetir los buscadores D, de reutilización y de eficiencia, que no dejaron nada.
-- Recuperar el informe de A y E.
+- Recuperar el informe de E.
 - Confirmar con un spike si `shared` puede depender de `core` desde `commonMain`.
 - Confirmar con `./gradlew test --dry-run` qué tests ejecuta `./gradlew test`.
