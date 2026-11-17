@@ -15,6 +15,7 @@ Los informes de los buscadores A, C y E están guardados en el repositorio. Cada
 |---|---|---|
 | Buscador A | `informes/buscador-A-informe.md` | `../tmp/informes/buscador-A-transcripcion.jsonl` |
 | Buscador C | `informes/buscador-C-informe.md` | `../tmp/informes/buscador-C-transcripcion.jsonl` |
+| Buscador D | `informes/buscador-D-informe.md` | `../tmp/informes/buscador-D-transcripcion.jsonl` |
 | Buscador E | `informes/buscador-E-informe.md` | `../tmp/informes/buscador-E-transcripcion.jsonl` |
 
 Las secciones siguientes resumen esos informes. Si hay dudas, el informe íntegro manda. Los demás agentes (análisis de mejoras, simplificación y convenciones) solo están resumidos aquí.
@@ -29,7 +30,7 @@ Las secciones siguientes resumen esos informes. Si hay dudas, el informe íntegr
 | Buscador C (rastreo entre archivos) | Terminado | 8 hallazgos, el más preocupante es la estructura de módulos |
 | Buscador A (línea a línea) | Terminado (reanudado) | 9 hallazgos: 1 sobre las reglas del juego, 5 sobre tests, 3 de build y herramientas |
 | Buscador E (envoltorios y pares inversos) | Terminado (reanudado) | 14 hallazgos: 9 ya cubiertos por otros agentes y 5 nuevos. Más 12 comprobaciones de ida y vuelta |
-| Buscador D (trampas del lenguaje) | Detenido por el límite | Nada |
+| Buscador D (trampas del lenguaje, JVM y Android) | Terminado (reanudado) | 15 hallazgos: 10 ya cubiertos por otros agentes y 5 nuevos. Más una lista de áreas limpias |
 | Buscador de reutilización | Detenido por el límite | Nada |
 | Buscador de eficiencia | Detenido por el límite | Nada |
 | Revisión principal `/code-review max` | Detenida por mí | Sin informe final |
@@ -178,9 +179,54 @@ Para decodificar y restaurar con la semilla 42:
 
 E no menciona cuatro hallazgos de A: el orden de movimientos del rey sin test, los tests que no comprueban lo que dicen, la salida del script de `brute_solver.py` y `ui-tooling` en la versión de release.
 
-## 7. Pendiente de esta revisión
+## 7. Buscador D (trampas del lenguaje, JVM y Android)
 
-- Reanudar o repetir los buscadores D (trampas del lenguaje), de reutilización y de eficiencia, que no dejaron nada.
+Este agente trabajó sin leer los informes de los otros, así que su lista es independiente. Usó la misma copia en Python del generador, bytecode de los `.jar` ya compilados y lectura de ficheros. No ejecutó Gradle, ni el emulador, ni una versión de release. Vio que el repositorio estaba en el commit `858545c`: desde el commit `7b1c26a` solo cambiaron `docs/` y `.gitignore`.
+
+### 7.1 Hallazgos ya cubiertos por otro agente
+
+| Tema | Cubierto por | Qué añade D |
+|---|---|---|
+| `jvmTarget` no fijado (`shared/build.gradle.kts:11`, `desktopApp`) | Convenciones, C y E | Bytecode de los `.jar`: versión 69 en `shared-jvm.jar` y `desktopApp.jar`, 61 en `core.jar`. El historial de git muestra que el único `jvmTarget` que se añadió a `shared` es el de Android. Además, `~/.gradle/gradle.properties` no existe y `local.properties` tiene una clave `org.gradle.java.home` que Gradle no lee, así que la configuración de `AGENTS.md` no está activa |
+| `restore` lanza `IllegalStateException` (`SaveFormat.kt:85`) | C y E | Con 7 rangos `50-60` hace 1000 recorridos BFS y 4.951.800 estados visitados: unos 3,8 s en el PC, más en el móvil. En Android bloquearía el hilo principal (ANR). Un rango como `1-2000000000` recorre unos 2.000 millones de enteros por reto |
+| BOM al decodificar (`SaveFormat.kt:49`) | E | Confirma el fallo leyendo el analizador de kotlinx 1.13.0: solo trata como blancos 32, 10, 13 y 9. Añade que `Board.parse` (`Board.kt:165`) tampoco trata como separadores U+FEFF, U+200B ni U+200E/F: un tablero pegado con un carácter invisible produce un error que muestra un token idéntico a uno válido. Confianza media |
+| `docs/GUIA.md:75` frente al guardado | Convenciones y C | Sin novedades |
+| `ARQUITECTURA.md` y `APRENDER_KOTLIN.md` desactualizados | Convenciones, C y E | Sin novedades |
+| `TECNOLOGIA.md` con afirmaciones falsas (SDK, plataforma 36, AGP) | Convenciones | Sin novedades |
+| Test de estadísticas sin aserciones (`GameGeneratorTest.kt:107`) | A y convenciones | Añade que Gradle oculta la salida de `println`, porque no hay `testLogging`. Además, `PerformanceTest.kt:41-42,52` comprueba límites de 150 ms y 500 ms en la suite normal; el propio comentario de la clase acepta que pueden fallar en máquinas lentas |
+| `ui-tooling` en la versión de release (`shared/build.gradle.kts:34`) | A | Dice que `PreviewActivity` probablemente está exportada. No se ha construido una versión de release |
+| Rutas de la máquina en ficheros versionados | Convenciones | Las encuentra en `AGENTS.md:17-18`, `TECNOLOGIA.md:75-76` y también en `docs/PLAN-PREVIA-FASE-6.md:71`, que escribí yo. Confianza baja |
+| Sin `-Xjdk-release` (`core/build.gradle.kts:8`) | C | Confirma con `javap` que `Solver.kt:27` usa `kotlin.collections.ArrayDeque.removeFirst` y no el miembro de JDK 21. Todos los `java.*` que usa `core` son de nivel Java 8. Riesgo latente, sin casos hoy |
+
+### 7.2 Hallazgos nuevos de D (todos de confianza baja)
+
+| Dónde | Hallazgo |
+|---|---|
+| `MainActivity.kt:12`, `App.kt:25,29` | `enableEdgeToEdge()` usa el estilo automático, que sigue el modo noche del teléfono. `App()` dibuja siempre el tema claro. En modo oscuro del sistema, los iconos de la barra de estado serían claros sobre un fondo claro. Se comprueba con `adb shell cmd uimode night yes` en el emulador con API 35 y una captura. No se ha probado |
+| `.gitignore`, `Board.kt:9`, `ARQUITECTURA.md:154`, `SEGUIMIENTO.md:187,196`, `README.md:14` | El commit `858545c` ignora `notas/`, pero cuatro ficheros de esa carpeta siguen versionados y documentos entregables los citan. Los ficheros nuevos de `notas/` no se versionan, y un `git rm --cached` posterior rompería esas referencias |
+| `TECNOLOGIA.md:103` | Describe `./gradlew packageMsi` en Windows, pero no menciona que hace falta el WiX Toolset para construir el `.msi`. Una búsqueda sin distinguir mayúsculas no encuentra "wix" en ningún documento. Que jpackage lo necesite es una deducción, no se ha ejecutado |
+| `SaveFormat.kt:99` | `restore` acepta un reto actual ya resuelto, porque `expected = saved.board` coincide con el objetivo. El formato no tiene una marca de "resuelto, esperando Siguiente". Un guardado hecho en la pantalla de felicitación se carga bien, y la aplicación debe tratar ese caso aparte. GUIA §8 no dice qué significa ese estado. Se relaciona con el hallazgo de E sobre la partida terminada |
+| `core/src/test/.../BoardTest.kt` | No hay un test exhaustivo de las reglas de movimiento contra un generador sencillo. Hoy se cubren con posiciones escritas a mano más pruebas indirectas. La comprobación exhaustiva de 139.860 tableros tardó 3,7 s en Python: sería barata como test permanente en Kotlin. Es una sugerencia |
+
+### 7.3 Áreas que D revisó y encontró limpias
+
+- **Reglas de movimiento.** Comparó la copia en Python de las tablas de rayos de `Board.kt` con el resolvedor independiente `tools/solver-check/brute_solver.py`. Cubrió todas las colocaciones de los 22 conjuntos de piezas (139.860 tableros) y encontró 0 diferencias. La copia reproduce las 60 partidas guardadas, los tamaños de nivel de `tmp/levels-depth.txt` y los 12.930 estados de `PerformanceTest`.
+- **Reintentos del generador.** En 20.000 semillas: 19.808 aciertan al primer intento, 186 necesitan dos y 6 necesitan tres. Los 198 intentos fallidos empiezan con un caballo en `b2` y solo ocurren en conjuntos con dos alfiles. `MAX_ATTEMPTS = 1000` sobra con la configuración por defecto.
+- **SplitMix64.** Las constantes con signo equivalen a las de referencia. El muestreo por rechazo no tiene sesgo.
+- **Determinismo.** Todos los `HashSet` y `HashMap` de `core` se usan solo para pertenencia. Los resultados ordenados salen de estructuras que conservan el orden de inserción.
+- **Trampas de Kotlin.** Orden de inicialización del `companion`, retornos no locales, `+=` sobre listas, aritmética de caracteres y desplazamientos, `uppercaseChar`, `require` con efecto secundario en `Board.kt:180` y orden de los `catch` en `SaveFormat`: sin problemas.
+- **Android.** La concatenación de cadenas con `StringConcatFactory` ya pasó por D8 en una clase de `shared`. `enableEdgeToEdge()` se llama antes de `super.onCreate`. Se aplica `safeContentPadding()`. La biblioteca nativa `libandroidx.graphics.path.so` tiene alineación de 16 KB en arm64-v8a y x86_64 (las ABI de 32 bits no se comprobaron).
+- **Wrapper y git.** `gradlew` tiene permisos 755, `distributionSha256Sum` está presente y `.gitattributes` trata los finales de línea.
+- **Tests registrados.** Hay 98 anotaciones `@Test`, y los resultados guardados muestran 15 suites con 0 fallos. D no volvió a ejecutarlos.
+- **Compose Desktop.** `mainClass` coincide con `MainKt` y `packageVersion = "1.0.0"` es válido para MSI.
+
+### 7.4 Lo que D no verificó
+
+No ejecutó Gradle, el emulador ni una versión de release. Los hallazgos de modo oscuro y de `ui-tooling` se apoyan en lectura y conocimiento. El requisito de WiX y el tratamiento de `local.properties` por Gradle vienen de su conocimiento, no de una comprobación.
+
+## 8. Pendiente de esta revisión
+
+- Reanudar o repetir los buscadores de reutilización y de eficiencia, que no dejaron nada.
 - Confirmar en Kotlin las semillas de reintento (69 y 76) antes de fijarlas como tests.
 - Decidir el caballo congelado antes de escribir guardados reales.
 - Confirmar con un spike si `shared` puede depender de `core` desde `commonMain`.
