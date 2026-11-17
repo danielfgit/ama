@@ -96,6 +96,11 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 7. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
 8. Gráficos bonitos en lugar de símbolos Unicode.
 9. Peones como variante (con movimiento adelante y atrás).
+10. Hacer un tutorial o modo demo.
+11. Introducir sonido y animación cuando terminas el reto. Sonido más bonito si lo haces en el mínimo.
+12. Sonido nervioso cuando se te acaba el tiempo
+13. Sistema de premios/medallas.
+14. Animaciones al arrancar, empezar cada reto, terminar cada partida...
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
