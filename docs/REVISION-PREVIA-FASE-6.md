@@ -5,6 +5,20 @@ Este documento recoge lo que encontró cada agente. No es una especificación. E
 
 Leyenda de confianza: **alta** = verificado leyendo código o ficheros. **media** = deducido con pruebas parciales. **baja** = hipótesis que hay que comprobar.
 
+## Informes completos
+
+Los informes de los buscadores A, C y E están guardados en el repositorio. Cada agente tiene dos ficheros:
+- `docs/informes/buscador-X-informe.md`: el informe final íntegro, en inglés, tal como lo escribió el agente. Está en git.
+- `tmp/informes/buscador-X-transcripcion.jsonl`: la transcripción completa del agente, con una línea JSON por evento (unos 3 MB cada una). **No está en git**, porque `tmp/` se ignora y las transcripciones contienen rutas de la máquina. Si borras `tmp/`, se pierden. Copia original: `~/.claude/projects/-home-<usuario>-ama/<sesión>/subagents/agent-<id>.jsonl`.
+
+| Agente | Informe final (en git) | Transcripción (solo local) |
+|---|---|---|
+| Buscador A | `informes/buscador-A-informe.md` | `../tmp/informes/buscador-A-transcripcion.jsonl` |
+| Buscador C | `informes/buscador-C-informe.md` | `../tmp/informes/buscador-C-transcripcion.jsonl` |
+| Buscador E | `informes/buscador-E-informe.md` | `../tmp/informes/buscador-E-transcripcion.jsonl` |
+
+Las secciones siguientes resumen esos informes. Si hay dudas, el informe íntegro manda. Los demás agentes (análisis de mejoras, simplificación y convenciones) solo están resumidos aquí.
+
 ## Resumen por agente
 
 | Agente | Estado | Qué encontró |
