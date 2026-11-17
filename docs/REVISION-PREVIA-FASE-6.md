@@ -14,7 +14,7 @@ Leyenda de confianza: **alta** = verificado leyendo código o ficheros. **media*
 | Buscador de convenciones y documentación | Terminado | 8 hallazgos: 1 de build, 7 de documentación y tests |
 | Buscador C (rastreo entre archivos) | Terminado | 8 hallazgos, el más preocupante es la estructura de módulos |
 | Buscador A (línea a línea) | Terminado (reanudado) | 9 hallazgos: 1 sobre las reglas del juego, 5 sobre tests, 3 de build y herramientas |
-| Buscador E (envoltorios y pares inversos) | Detenido por el límite | Sin informe. Solo una mención en el resumen del agente principal |
+| Buscador E (envoltorios y pares inversos) | Terminado (reanudado) | 14 hallazgos: 9 ya cubiertos por otros agentes y 5 nuevos. Más 12 comprobaciones de ida y vuelta |
 | Buscador D (trampas del lenguaje) | Detenido por el límite | Nada |
 | Buscador de reutilización | Detenido por el límite | Nada |
 | Buscador de eficiencia | Detenido por el límite | Nada |
@@ -106,13 +106,68 @@ Este agente usó una copia del generador escrita en Python, en memoria, para med
 | `GeneratorConfig.kt:7` | Un rango vacío como `5..4` produce el mensaje "debe empezar en 1 o más", que señala el problema equivocado. Hay que separar las dos comprobaciones | Alta (gravedad baja) |
 | `shared/build.gradle.kts:34` | `implementation(libs.compose.uiTooling)` en `androidMain` mete herramientas de depuración en la versión de release. `androidApp` ya usa `debugImplementation` | Baja |
 
-## 6. Buscador E (sin informe)
+## 6. Buscador E (envoltorios y pares inversos)
 
-El resumen del agente principal decía que E coincidía en el manejo de errores de `SaveFormat.restore`, el "caballo congelado", `jvmTarget` y una ruta de reintento sin test. Esos puntos ya están cubiertos por los buscadores A y C. No he visto el texto de E, así que puede haber más.
+Este agente también usó una copia del generador en Python, en memoria, y no ejecutó Kotlin. Marca cada dato como leído (R), comprobado en memoria (M) o deducido (I).
+Comprobó el código tras los commits de documentación y confirma que el código no ha cambiado desde `7b1c26a`.
+
+Respuesta a tu pregunta: **los cuatro puntos que mencionaba el agente principal sí estaban cubiertos** por A y C. E aporta más datos en varios de ellos y cinco hallazgos nuevos.
+
+### 6.1 Hallazgos ya cubiertos por otro agente
+
+| Tema | Cubierto por | Qué añade E |
+|---|---|---|
+| `SaveFormat.restore` lanza `IllegalStateException` o se bloquea con rangos absurdos (`SaveFormat.kt:85`) | Buscador C | `"ranges":["20-20"]` escapa como error no controlado (M). `"1-2147483647"` recorre unos 2.100 millones de enteros por reto. Las comprobaciones baratas de las líneas 86–91 podrían ir antes de generar la partida. Solo existe un tipo `SaveException`, con texto en inglés: la interfaz no distingue "versión nueva" de "fichero dañado" sin leer el texto | 
+| Caballo congelado (`GameGenerator.kt:45-51`) | Buscador A | En 6000 semillas, el 14,0 % de las partidas aceptadas tiene una pieza inmóvil. En esas partidas hay de media 510 tableros alcanzables, frente a 3007 en las demás. Los 198 reintentos del generador en 20.000 semillas empiezan todos con un caballo en `b2`. Los conjuntos con dos caballos lo sufren en un 20–27 % de las partidas; los 4 conjuntos sin caballo, nunca. Propone tres opciones: documentarlo en GUIA, volver a sortear el primer tablero (cambia unas 15 % de las semillas) o restringir dónde van los caballos. Decide el autor |
+| `jvmTarget` no fijado | Convenciones y C | Comprobó los bytes de las clases: versión 61 en `core`, en el destino Android de `shared` y en `androidApp`; versión 69 en el destino `jvm()` de `shared` y en `desktopApp`. Con JDK 21 saldría 65. Una configuración de ejecución del IDE con JDK 21 fallaría con `UnsupportedClassVersionError` |
+| Reintentos del generador sin test (`GameGeneratorTest.kt:116`) | Buscador A | Estadística sobre 20.000 semillas: 19.808 aciertan al primer intento, 186 necesitan dos y 6 necesitan tres. Candidatas concretas: semilla 69 (`RAACC`) y semilla 76 (`DAACC`). Son predicciones de la copia en Python: hay que confirmarlas en Kotlin antes de fijarlas como tests de referencia |
+| El guardado no tiene versión del generador (`SaveFormat.kt:22-31`) | Buscador C | Si se corrige el caballo congelado, cambia la partida de las semillas afectadas. Un guardado antiguo fallaría con "las jugadas no llevan a...", aunque el fichero esté bien |
+| `docs/GUIA.md` §8 frente al guardado real | Convenciones y C | Sin novedades |
+| GUIA §5 "cada valor sale con la misma probabilidad" (`GameGenerator.kt:60-65`) | Buscador A | En 3000 semillas, el rango permitido pierde un valor en 161 partidas en el reto 7 (casi siempre el 9). Las partidas con caballo congelado están sobrerrepresentadas. Confianza media |
+| Documentos desactualizados | Convenciones y C | Añade que `PLAN.md` línea 33 lista mejoras que `SEGUIMIENTO.md` línea 189 dice que no se hicieron |
+| Rama `else` de `toAlgebraic` inalcanzable (`Notation.kt:18`) | Simplificación | Sin novedades |
+
+### 6.2 Hallazgos nuevos de E
+
+| Dónde | Hallazgo | Confianza |
+|---|---|---|
+| `SavedGame.kt:12-19`, `SaveFormat.kt:33` | `SavedGame` no comprueba sus propias reglas: que historial y tiempos tengan `currentChallenge` elementos, que `currentChallenge` esté entre 1 y 7 ni que los rangos sean válidos. Solo `restore` lo comprueba. Si la interfaz guarda con `currentChallenge = 8` tras el reto 7, o avanza sin añadir las entradas vacías, `encode` genera un texto que `restore` rechaza después. Ese guardado no se puede volver a abrir. Una partida terminada no tiene representación documentada: la única pista es el test (`currentChallenge = 7` con el tablero igual al último Reto) | Media |
+| `SaveFormatTest.kt:10-11` | La semilla 42 del test de guardado es una partida degenerada: dos piezas inmóviles y solo 210 tableros alcanzables. Los tests de guardar, cargar y de tamaño nunca prueban una partida normal | Alta (impacto bajo) |
+| `SaveFormatTest.kt:92` | Hay caminos de `SaveException` sin test: rangos inválidos en `restore` (`SaveFormat.kt:83`), tiempo negativo (`:91`), jugada ilegal en el historial (`:97`) y texto erróneo de tablero, jugada o rango en `decode`. Solo se prueban errores de sintaxis y `{}`. Si se borra el `catch` de las líneas 94–98, ningún test falla | Alta |
+| `SaveFormat.kt:92-100` | `restore` es indulgente en dos casos: acepta una jugada deshecha que nunca fue legal (`a1-a1`) y acepta jugadas de ida y vuelta sobrantes tras llegar al Reto. Afectaría a la mejora de repetir partidas guardadas | Baja |
+| `SaveFormat.kt:49` | Un fichero guardado con BOM UTF-8 (por ejemplo, por el Bloc de notas antiguo de Windows) probablemente falla en `decode`. No se ha ejecutado | Baja |
+
+### 6.3 Comprobaciones de ida y vuelta (E)
+
+Todas en memoria con la copia en Python, salvo indicación.
+
+| Par | Alcance | Se cumple |
+|---|---|---|
+| `Board.toString` y `Board.parse` | 193.402 tableros | Sí, 0 diferencias |
+| Movimientos del `Board` frente a GUIA §3 | 193.401 tableros, geometría independiente | Sí, 0 diferencias |
+| `Move.toString` y `Move.parse` | 81 de 81 pares | Sí |
+| Marca `~` más jugada | 162 casos | Sí |
+| Rango a texto `"a-b"` y vuelta | límites no negativos, vacíos y `Int.MAX_VALUE` | Sí |
+| Rango a texto y vuelta | cualquier límite negativo | **No** (`-3..5` da tres partes). Sin impacto hoy, porque `GeneratorConfig` exige mínimo 1 |
+| `SavedGame` a JSON y vuelta | casos de test | Sí. Semillas y tiempos extremos sin probar (deducido) |
+| Mover y deshacer | 1.465.824 jugadas legales | Sí, 0 fallos |
+| `solve` frente a `levels` | 2385 pares | Sí |
+| `levels(maxDepth)` frente a `levels().take(...)` | 6 profundidades, 60 inicios | Sí |
+| `toAlgebraic` | 139.860 tableros, 1.050.000 jugadas | Sí, 0 cadenas ambiguas |
+| Semilla a `Game` | segunda llamada idéntica, incluidas las semillas 69 y 76 | Sí |
+
+Para decodificar y restaurar con la semilla 42:
+- **Se aceptan, correcto:** partida nueva, a mitad de reto, reto resuelto sin avanzar, avanzado con la entrada vacía, partida terminada con `current = 7`, deshacer cada jugada, deshacer y repetir, y una jugada deshecha en medio.
+- **Se rechazan, correcto:** tiempo negativo, entrada vacía olvidada al avanzar y partida terminada con `current = 8` (estos dos últimos son huecos de representación).
+
+### 6.4 Lo que E no encontró
+
+E no menciona cuatro hallazgos de A: el orden de movimientos del rey sin test, los tests que no comprueban lo que dicen, la salida del script de `brute_solver.py` y `ui-tooling` en la versión de release.
 
 ## 7. Pendiente de esta revisión
 
-- Reanudar o repetir los buscadores D, de reutilización y de eficiencia, que no dejaron nada.
-- Recuperar el informe de E.
+- Reanudar o repetir los buscadores D (trampas del lenguaje), de reutilización y de eficiencia, que no dejaron nada.
+- Confirmar en Kotlin las semillas de reintento (69 y 76) antes de fijarlas como tests.
+- Decidir el caballo congelado antes de escribir guardados reales.
 - Confirmar con un spike si `shared` puede depender de `core` desde `commonMain`.
 - Confirmar con `./gradlew test --dry-run` qué tests ejecuta `./gradlew test`.
