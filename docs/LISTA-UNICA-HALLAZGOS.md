@@ -5,6 +5,8 @@ Fuentes: **An** = análisis de mejoras, **Si** = simplificación, **Co** = conve
 Confianza (alta/media/baja) y gravedad siguen las leyendas de la revisión. El bloque indica dónde lo cubre `PLAN-PREVIA-FASE-6.md` (— = no cubierto).
 Los hallazgos no pasaron por la verificación final de `/code-review max`.
 
+> **Actualización 18-11-2026:** el hallazgo 7 se aplicó (plugin `ama.jvm17` en `build-logic/`). Los módulos compilan con bytecode 61. Los tests no se han ejecutado todavía. Ver la fila 7.
+
 ## Gravedad alta
 
 | # | Hallazgo | Fuentes | Conf. | Bloque |
@@ -20,7 +22,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 
 | # | Hallazgo | Fuentes | Conf. | Bloque |
 |---|---|---|---|---|
-| 7 | `jvmTarget` no está fijado en `desktopApp` ni en `jvm()` de `shared`: bytecode 69 con JDK 25. Además `~/.gradle/gradle.properties` no existe y `org.gradle.java.home` en `local.properties` no se lee. Propuesta de Re: una sola regla en la raíz | Co, C, D, E, Ef, Re | Alta | 5 |
+| 7 | **Resuelto 18-11-2026** (tests pendientes). `jvmTarget` no estaba fijado en `desktopApp` ni en `jvm()` de `shared`: bytecode 69 con JDK 25. Se aplicó la regla única `build-logic/` (plugin `ama.jvm17`). Corrección: `~/.gradle/gradle.properties` **sí existe** (`org.gradle.java.home=/opt/java/jdk-25`), y el informe D se equivocó. `org.gradle.java.home` en `local.properties` no se lee, y se borró | Co, C, D, E, Ef, Re | Alta | 5 |
 | 8 | `./gradlew test` no ejecuta los tests de `shared`. El test Android nunca se ha ejecutado | C | Media | 5 |
 | 9 | `restore` lanza `IllegalStateException` o bloquea el hilo con rangos absurdos (hasta 5–25 s en el PC; ANR en Android). Hay que mover las comprobaciones baratas antes de generar, limitar el número de rangos y convertir todo en `SaveException` | C, E, D, Ef | Media | 3 (falta el límite de rangos) |
 | 10 | El generador reintenta 1000 veces con un BFS completo aunque el fallo sea seguro (por ejemplo `[30-30]`: 2–5 s). Rechazar rangos inalcanzables en `GeneratorConfig` (el nivel máximo es 15) | Ef | Media | — |

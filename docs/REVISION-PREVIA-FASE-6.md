@@ -11,6 +11,8 @@ La gravedad es independiente de la confianza. Un hallazgo puede tener confianza 
 
 ## Informes completos
 
+> **Corrección 18-11-2026:** el hallazgo de `jvmTarget` se aplicó con el plugin `ama.jvm17` en `build-logic/`. El fichero `~/.gradle/gradle.properties` **sí existe** y fija `org.gradle.java.home=/opt/java/jdk-25`. La frase de la sección 7.1 que dice que no existe es falsa.
+
 Los informes de los buscadores con informe propio están guardados en el repositorio. Cada agente tiene dos ficheros:
 - `docs/informes/buscador-X-informe.md`: el informe final íntegro, en inglés, tal como lo escribió el agente. Está en git.
 - `tmp/informes/buscador-X-transcripcion.jsonl`: la transcripción completa del agente, con una línea JSON por evento (unos 3 MB cada una). **No está en git**, porque `tmp/` se ignora y las transcripciones contienen rutas de la máquina. Si borras `tmp/`, se pierden. Copia original: `~/.claude/projects/-home-<usuario>-ama/<sesión>/subagents/agent-<id>.jsonl`.
@@ -193,7 +195,7 @@ Este agente trabajó sin leer los informes de los otros, así que su lista es in
 
 | Tema | Cubierto por | Qué añade D |
 |---|---|---|
-| `jvmTarget` no fijado (`shared/build.gradle.kts:11`, `desktopApp`) | Convenciones, C y E | Bytecode de los `.jar`: versión 69 en `shared-jvm.jar` y `desktopApp.jar`, 61 en `core.jar`. El historial de git muestra que el único `jvmTarget` que se añadió a `shared` es el de Android. Además, `~/.gradle/gradle.properties` no existe y `local.properties` tiene una clave `org.gradle.java.home` que Gradle no lee, así que la configuración de `AGENTS.md` no está activa |
+| `jvmTarget` no fijado (`shared/build.gradle.kts:11`, `desktopApp`) | Convenciones, C y E | Bytecode de los `.jar`: versión 69 en `shared-jvm.jar` y `desktopApp.jar`, 61 en `core.jar`. El historial de git muestra que el único `jvmTarget` que se añadió a `shared` es el de Android. Además, `local.properties` tiene una clave `org.gradle.java.home` que Gradle no lee (`~/.gradle/gradle.properties` sí existe, con `org.gradle.java.home=/opt/java/jdk-25`; esta frase estaba mal), así que la configuración de `AGENTS.md` no está activa |
 | `restore` lanza `IllegalStateException` (`SaveFormat.kt:85`) | C y E | Con 7 rangos `50-60` hace 1000 recorridos BFS y 4.951.800 estados visitados: unos 3,8 s en el PC, más en el móvil. En Android bloquearía el hilo principal (ANR). Un rango como `1-2000000000` recorre unos 2.000 millones de enteros por reto |
 | BOM al decodificar (`SaveFormat.kt:49`) | E | Confirma el fallo leyendo el analizador de kotlinx 1.13.0: solo trata como blancos 32, 10, 13 y 9. Añade que `Board.parse` (`Board.kt:165`) tampoco trata como separadores U+FEFF, U+200B ni U+200E/F: un tablero pegado con un carácter invisible produce un error que muestra un token idéntico a uno válido. Confianza media |
 | `docs/GUIA.md:75` frente al guardado | Convenciones y C | Sin novedades |

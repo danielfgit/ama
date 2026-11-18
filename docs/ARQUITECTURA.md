@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fase 4 hecha. Solo existe `core` con reglas, solver y generador. Lo demás es la plantilla de la fase 1.
+Estado: fase 5 hecha. `core` tiene reglas, solver, generador, notación y guardado. `shared`, `androidApp` y `desktopApp` siguen con la plantilla de la fase 1. La interfaz llega en las fases 6 y 7.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -21,10 +21,12 @@ Hoy `shared` aún no depende de `core`. Esa dependencia se añade en la fase 6.
 
 | Módulo | Tipo | Responsabilidad |
 |---|---|---|
-| `core` | Kotlin JVM puro | Reglas: tablero, piezas, movimientos. Solver BFS. Después: generador, notación, guardado. |
+| `core` | Kotlin JVM puro | Reglas: tablero, piezas, movimientos. Solver BFS, generador, notación y guardado JSON. |
 | `shared` | Kotlin Multiplatform + Compose | Pantallas, tableros dibujados, estado de la interfaz. |
 | `androidApp` | Aplicación Android | `MainActivity`: abre `App()` de `shared`. Genera el APK. |
 | `desktopApp` | Aplicación de escritorio | `main()`: abre una ventana con `App()`. Genera el MSI. |
+
+`build-logic/` es un build incluido con el plugin de convención `ama.jvm17`. Fija `jvmTarget` 17 en todos los módulos JVM. Cada módulo lo aplica con `id("ama.jvm17")`.
 
 Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. No forman parte del juego.
 
@@ -43,7 +45,7 @@ Raíz: `app.zor.ama` (`zor` hace de "compañía", `ama` es el proyecto).
 | `app.zor.ama` | `shared`, `androidApp`, `desktopApp` | Plantilla: `App`, `MainActivity`, `main`. |
 | `app.zor.ama.core` | `core` | Reglas del juego y solver. |
 
-El solver está en el mismo paquete (el módulo es pequeño). Generador, notación y guardado (fases 4 y 5) se decidirán cuando lleguen.
+El solver, el generador, la notación y el guardado están en el mismo paquete (el módulo es pequeño).
 
 ## 4. El módulo `core`
 
@@ -217,7 +219,7 @@ Ejemplos (índices de casilla):
 - Primer Juego: las 5 piezas en 5 casillas al azar.
 - Cada reto: `Solver.levels(juego)` da los tableros por mínimo de jugadas. Se sortea el mínimo dentro del rango posible (rango de la tabla sin los valores menores que el mínimo anterior). Después se sortea un tablero de ese nivel que no sea un Reto anterior ni el primer Juego. Siempre se elige por índice en una lista, nunca recorriendo un `HashMap`.
 - Si un intento no llega a 7 retos, se repite con otro primer Juego (máximo 1000 intentos).
-- Rendimiento: unos 0,4 s por partida en el PC de desarrollo.
+- Rendimiento: unos 10 ms por partida en el PC de desarrollo (5 partidas en unos 52 ms, ver "Codificación compacta del tablero").
 - Por qué un generador propio: el algoritmo de `kotlin.random.Random(seed)` puede cambiar con una versión de Kotlin. Entonces la misma semilla daría otra partida.
 
 ## 8. Tests de `core`
@@ -226,16 +228,18 @@ Ejemplos (índices de casilla):
 - `SolverTest` comprueba el solver, incluido el ejemplo de `notas/AMA.txt` (mínimo 8).
 - `PerformanceTest` mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina.
 - `GameGeneratorTest` y `SeededRandomTest` comprueban el generador, con una partida dorada de la semilla 1 y valores de referencia de SplitMix64.
+- `NotationTest` comprueba la notación larga y la algebraica. `SaveFormatTest` comprueba el guardado JSON y la restauración.
+- `BoardTest`, `BlockingTest`, `NoCapturesTest` y las pruebas de cada pieza cubren las reglas de movimiento.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.
-- Se ejecutan con `./gradlew :core:test`. Hay 98 tests.
+- Se ejecutan con `./gradlew :core:test`. Hay 98 anotaciones `@Test`.
 
 ## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
 - **Un `Int` en lugar de un mapa o una matriz 3x3.** La API sigue siendo la de un mapa. Por dentro, 9 casillas de 3 bits caben en un `Int`: la igualdad y el hash son directos y un movimiento no copia nada. La razón y las medidas están en "Codificación compacta del tablero".
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
-- **Sin dependencias en `core`.** Solo la biblioteca estándar (más `kotlin-test` y JUnit 5 en los tests).
+- **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
 ## 10. Lo que falta (según `PLAN.md`)
-- Fase 5: guardado JSON y notación.
-- Fase 6 y 7: interfaz en `shared`.
+- Fase 6: interfaz en `shared` (pantallas, sesión de partida y puente con `core`).
+- Fase 7: interfaz completa (deshacer, pista y resto de funciones de `GUIA.md`).
