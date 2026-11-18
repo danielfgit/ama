@@ -1,6 +1,6 @@
 # Revisión previa a la fase 6
 
-Fecha: 17-11-2026. Estado: **incompleta**. Los límites de uso detuvieron varios agentes.
+Fecha: 17-11-2026 (actualizado el 18-11-2026). Estado: **todos los buscadores han terminado**. Falta la fase de verificación final de `/code-review max`: la detuve para no agotar el límite de uso, así que los hallazgos no pasaron por esa verificación.
 Este documento recoge lo que encontró cada agente. No es una especificación. El plan de trabajo está en `PLAN-PREVIA-FASE-6.md`.
 
 Leyenda de confianza: **alta** = verificado leyendo código o ficheros. **media** = deducido con pruebas parciales. **baja** = hipótesis que hay que comprobar.
@@ -22,6 +22,7 @@ Los informes de los buscadores con informe propio están guardados en el reposit
 | Buscador D | `informes/buscador-D-informe.md` | `../tmp/informes/buscador-D-transcripcion.jsonl` |
 | Buscador E | `informes/buscador-E-informe.md` | `../tmp/informes/buscador-E-transcripcion.jsonl` |
 | Buscador de eficiencia | `informes/buscador-eficiencia-informe.md` | `../tmp/informes/buscador-eficiencia-transcripcion.jsonl` |
+| Buscador de reutilización | `informes/buscador-reutilizacion-informe.md` | `../tmp/informes/buscador-reutilizacion-transcripcion.jsonl` |
 
 Las secciones siguientes resumen esos informes. Si hay dudas, el informe íntegro manda. Los demás agentes (análisis de mejoras, simplificación y convenciones) solo están resumidos aquí.
 
@@ -36,7 +37,7 @@ Las secciones siguientes resumen esos informes. Si hay dudas, el informe íntegr
 | Buscador A (línea a línea) | Terminado (reanudado) | 9 hallazgos: 1 sobre las reglas del juego, 5 sobre tests, 3 de build y herramientas |
 | Buscador E (envoltorios y pares inversos) | Terminado (reanudado) | 14 hallazgos: 9 ya cubiertos por otros agentes y 5 nuevos. Más 12 comprobaciones de ida y vuelta |
 | Buscador D (trampas del lenguaje, JVM y Android) | Terminado (reanudado) | 15 hallazgos: 10 ya cubiertos por otros agentes y 5 nuevos. Más una lista de áreas limpias |
-| Buscador de reutilización | Detenido por el límite | Nada |
+| Buscador de reutilización | Terminado (reanudado) | 14 hallazgos: 8 ya cubiertos por otros agentes y 6 nuevos o con aportación nueva. Más una lista de áreas limpias |
 | Buscador de eficiencia | Terminado (reanudado) | 15 hallazgos: 10 ya cubiertos por otros agentes y 5 nuevos. Más una lista de áreas limpias |
 | Revisión principal `/code-review max` | Detenida por mí | Sin informe final |
 
@@ -277,9 +278,56 @@ Este agente usó la misma copia en Python del generador, que reproduce la partid
 
 Tiempos reales en un móvil, arranque en frío, R8 y tamaño de la versión de release, el MSI de Windows, y cualquier cosa que exija ejecutar Gradle. Por eso no sabe si Gradle ignora `org.gradle.java.home` en `local.properties` ni si `ui-tooling` entra en la versión de release.
 
-## 9. Pendiente de esta revisión
+## 9. Buscador de reutilización
 
-- Esperar el informe del buscador de reutilización, que sigue en marcha.
+Este agente comparó el repositorio con el informe de esta revisión y con `PLAN-PREVIA-FASE-6.md`. Marca cada hallazgo como leído, comprobado en memoria o deducido. No ejecutó Kotlin ni Gradle. Comprobó en memoria las versiones de clase con `od`, las tablas de direcciones de `Board.kt` frente a `brute_solver.py`, los alias del catálogo frente a los `*.kts` y el comportamiento de `split('-')` con desestructuración.
+
+### 9.1 Hallazgos ya cubiertos por otro agente
+
+| Dónde | Cubierto por | Qué añade el buscador | Gravedad |
+|---|---|---|---|
+| `shared/build.gradle.kts:11`, `desktopApp` | Convenciones, C, D, E y eficiencia | La regla de `jvmTarget 17` se copia en cada módulo. El bloque 5 del plan añade dos copias más (cinco en total). Propone una sola regla en la raíz: `subprojects { tasks.withType<KotlinCompile>().configureEach { compilerOptions.jvmTarget.set(JvmTarget.JVM_17) } }`. No la probó con el Kotlin integrado de AGP | Media |
+| `GameGenerator.kt:25` | Simplificación | `drawPieces` repite el primer sorteo de `generate`. **Aviso para el plan:** el bloque 2 elimina `drawPieces` y `forcedPieces`, y esas son las únicas vías baratas para que los tests alcancen los 22 conjuntos (`GameGeneratorTest.kt:87` y `:95`). Una partida cuesta unos 10 ms, así que recorrer semillas con `generate` sería lento. Propone extraer `drawPieces(random: SeededRandom)`, llamarla desde `generate` y dejar que los tests la usen, en lugar de borrarla | Media |
+| `AGENTS.md:30` | Convenciones y A | Sin novedades. `desktopMain` no existe; el conjunto de fuentes es `jvmMain` | Media |
+| `docs/TECNOLOGIA.md` | Simplificación y convenciones | Kotlin 2.4.21 aparece en 9 líneas y Gradle 9.9.1 en 7. La línea 134 dice que `legalMoves` "no copia", pero crea un `LinkedHashSet` (`Board.kt:30`). Las líneas 61 y 154 siguen siendo ciertas y no están desactualizadas | Media |
+| `docs/ARQUITECTURA.md` | Convenciones, C, D, E y eficiencia | Añade la línea 24 ("Después: generador, notación, guardado") y la lista de tests de las líneas 225–228, que omite `NotationTest` y `SaveFormatTest` | Media |
+| `SaveFormat.kt:49` | Simplificación y eficiencia | El análisis doble no es un problema de CPU, sino de mantenimiento: cualquier arreglo de entrada (BOM, límite de tamaño) tendría que ir antes de las dos lecturas. Además, la traducción de errores está escrita como tres bloques `try/catch`. Propone `decodeFromJsonElement` y una función auxiliar `saveError(prefix) { ... }`. No compiló la API | Baja |
+| `shared/.../SharedCommonTest.kt:10` y los tres tests `1 + 2` | Simplificación y convenciones | Los alias del catálogo sin uso son exactamente cinco: `junit`, `androidx-testExt-junit`, `androidx-espresso-core`, `androidx-core-ktx` y `androidx-appcompat`. `SEGUIMIENTO.md:202` solo documenta los tres primeros. `uiToolingPreview` se declara en `androidMain` (línea 33) y en `commonMain` (línea 42), y `uiTooling` dos veces para Android (líneas 34 y 59) | Baja |
+| `docs/APRENDER_KOTLIN.md` | Convenciones y E | Añade la línea 52 (`while (current != null && ...)`). El ejercicio 3 ya está hecho en `BoardTest.kt:223`. El ejercicio 2 ("acepte minúsculas") contradice `BoardTest.kt:138`, que exige rechazar una letra de pieza en minúscula | Baja |
+
+### 9.2 Hallazgos nuevos, o con aportación nueva
+
+| Dónde | Hallazgo | Confianza | Gravedad |
+|---|---|---|---|
+| `SaveFormat.kt:95`, `SavedGame.kt:21`, `SolverTest.kt:17`, `SaveFormatTest.kt:22` | La regla "una jugada deshecha no cuenta" y el `fold` que aplica una lista de jugadas a un tablero están escritos por separado en `restore`, en `movesPerChallenge` y en dos tests. No existen `Board.move(Move)` ni una función de repetición. El bloque 3 del plan convierte el deshacer en un evento propio y el bloque 4 añade `GameSession`: cada lugar necesitará la misma regla. Si se actualiza uno y no otro, `totalMoves` no coincide con el tablero que `restore` acepta. Los tests copian el `fold`, así que pueden seguir en verde probando su propia copia. Propone `Board.move(Move)`, `Board.play(List<Move>)` y una función que devuelva las jugadas que cuentan de un historial, antes del bloque 3 | Alta | Media |
+| `SolverTest.kt:19` | `moves` es un segundo analizador de la notación, más débil que `Move.parse`. `val (from, to) = it.split('-')` ignora partes sobrantes: `"a1-b3-c2"` se convierte en `a1-b3` sin error. Comprobado con una emulación de la semántica de Kotlin, sin ejecutarla. Además, `SolverTest.kt:98` repite la aserción de `Move.toString` que ya está en `NotationTest.kt:12`. Propone `text.map(Move::parse)` y borrar el test duplicado | Alta | Baja |
+| `Board.kt:108` | La conversión casilla–índice está escrita en seis sitios. `SQUARES = Square.ALL.toList()` solo funciona porque `Square.ALL` se recorre por filas, y el tipo `Set<Square>` oculta esa condición. Si alguien reordena `Square.ALL` (por ejemplo por columnas), `index()` seguiría igual, pero `SQUARES[i]` devolvería otra casilla. `GameGenerator.attempt` mezclaría otra lista y cada semilla daría otra partida. Los tests actuales (`KingMovesTest` y la partida de referencia de la semilla 1) lo detectarían, así que es un coste latente de mantenimiento. Propone poner la conversión en `Square` (propiedad `index` y `Square.at(i)`) | Media | Baja |
+| `desktopApp/build.gradle.kts:25`, `androidApp/build.gradle.kts:30-31` | La versión de la aplicación se declara por separado: `versionCode 1` y `versionName "1.0"` en Android, y `packageVersion "1.0.0"` en el MSI. El identificador `app.zor.ama` se repite en cuatro sitios más. En la fase 8, si se sube una versión y no la otra, el APK y el MSI llevarían versiones distintas. Windows Installer podría no sustituir una instalación con la misma versión (deducido, no probado). Propone una sola `appVersion` en `gradle.properties` o en el catálogo | Baja | Baja |
+| `BoardTest.kt:140` y otros | Siete aserciones usan `assertTrue("x" in e.message!!, e.message)`. `kotlin.test.assertContains` daría un mensaje de fallo propio, y `!!` convierte un mensaje ausente en un `NullPointerException`. El test de estadísticas repite `groupingBy{}.eachCount()` con `Map.merge` de Java. El tablero `Ta1 Ca2 Ab2 Db3 Rc1` aparece 8 veces en 5 ficheros, y `Ta1 Tb1 Ac3 Aa3 Rb2` 4 veces en 3 ficheros, aunque `SolverTest.kt:12-13` ya lo llama `exampleTarget`. Sin cambio de comportamiento. No comprobó que `assertContains` exista para `CharSequence` en kotlin-test 2.4.21 | Media | Baja |
+| `tools/solver-check/README.md:17` | La mitad en Kotlin de la comprobación independiente del resolvedor es solo una receta manual: escribir un test temporal, ejecutarlo y borrarlo. Cada nueva comprobación reconstruye el código a mano. D y E rehicieron la comprobación con sus propias copias en Python. Ningún test de `./gradlew test` protege las reglas de movimiento salvo las posiciones escritas a mano | Baja | Baja |
+
+### 9.3 Áreas que el buscador de reutilización revisó y encontró limpias
+
+- **Tablas de direcciones.** `Board.kt` y `brute_solver.py` tienen las mismas tablas de torre, alfil y caballo, en el mismo orden. Las ocho direcciones del rey son las mismas con otro orden, lo que no importa. La duplicación es intencionada, porque `brute_solver.py` se escribió de forma independiente.
+- **Bucles del BFS.** `Solver.solve` y `Solver.levels` son dos bucles, pero se comprueban entre sí: `SolverTest`, `PerformanceTest` y `tools/solver-check`.
+- **Generación de jugadas.** `legalMoves`, `successors` y `successorsWithMoves` comparten `forEachMove` y `forEachSuccessor`: la lógica de jugadas está escrita una sola vez.
+- **Análisis de texto.** `Move.parse` llama a `Square.parse`. `Board.parse` llama a `Square.parse` y a `PieceType.fromLetter`.
+- **Espacios en `Board.parse`.** El bucle propio de `isWhitespace` no se puede sustituir por `Regex("\\s+")`, porque `\s` de Java no reconoce el espacio duro y `BoardTest.kt:131` depende de ese caso (deducido de la semántica del JDK).
+- **`SeededRandom` y el barajado de Fisher-Yates propio.** Son intencionados, según `AGENTS.md`. El `shuffle` de la biblioteca estándar exige `kotlin.random.Random`.
+- **`ArrayDeque` de `Solver.kt`.** No tiene imports, así que `removeFirst` es el miembro del `ArrayDeque` de Kotlin.
+- **Rangos de `GameGeneratorTest`.** `maxOf(table.first, previous)..table.last` es una copia deliberada del oráculo de GUIA §5. Los tests usan `GeneratorConfig.DEFAULT` y no copian la tabla.
+- **Rangos en `SaveFormat`.** El par `"2-3"` de codificar y decodificar es simétrico. `Board.toString`/`parse` y `Move.toString`/`parse` tienen una sola definición cada uno.
+- **Ayudantes de test.** Los tests construyen tableros con `TestSupport.kt`. Las únicas llamadas directas a `Square.parse` están en `SquareTest`, que lo prueba.
+- **Ficheros de compilación.** Los niveles de SDK de `androidApp` y `shared` salen solo del catálogo. `kotlin-test`, `kotlin-test-junit5` y el plugin de serialización usan `version.ref = "kotlin"`. Un único `junit-bom` fija JUnit. Ningún literal de versión está repetido entre los `*.kts`.
+- **`Board.of` y `pieceCounts()`.** Ambos cuentan piezas por tipo, pero `Board.of` se ejecuta antes de que exista un `Board` y no está en el camino del BFS. Lo dejó como está.
+- **Legalidad en `toAlgebraic`.** Repite la comprobación de una línea de `Board.move`, pero solo hay dos usos: no compensa un ayudante.
+- **Cifras de rendimiento.** Los tiempos de `ARQUITECTURA.md`, `INFORME-TESTS.md` y el comentario de `PerformanceTest` coinciden.
+
+### 9.4 Lo que el buscador de reutilización no comprobó
+
+No ejecutó Kotlin ni Gradle. Quedan sin comprobar: que la regla de raíz de `jvmTarget` funcione con AGP, el mensaje exacto del compilador para `desktopMain`, que `assertContains` exista para `CharSequence` y el comportamiento de Windows Installer con una versión repetida. No revisó `docs/informes/*`, que se añadieron después de su primera pasada.
+
+## 10. Pendiente de esta revisión
 - Confirmar en Kotlin las semillas de reintento (69 y 76) antes de fijarlas como tests.
 - Decidir el caballo congelado antes de escribir guardados reales.
 - Confirmar con un spike si `shared` puede depender de `core` desde `commonMain`.
