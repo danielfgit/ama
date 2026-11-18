@@ -26,7 +26,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Objetivo: dejar el tablero de Juego igual que el de Reto. Dos torres (o dos alfiles/caballos) son intercambiables.
 - El jugador intenta hacerlo con el menor número de movimientos.
 - Al conseguirlo: se anuncia, se felicita, se suman sus movimientos al total y se enseña cuántos eran el mínimo.
-- **La partida solo avanza al resolver el reto.** No se puede saltar ni abandonar. Si el jugador se atasca, puede pedir al juego que lo resuelva paso a paso (ver mejoras).
+- **La partida solo avanza al resolver el reto.** No se puede saltar ni abandonar. Si el jugador se atasca, puede pedir una pista (ver apartado 6).
 - **Encadenado:** el Juego del reto siguiente empieza donde terminó el anterior, que es igual al Reto resuelto. El nuevo Reto es otra disposición de las mismas piezas y no repite ningún Reto anterior de la partida ni el primer Juego. Así la partida nunca vuelve a la posición con la que empezó.
 - **Primer Juego:** en el reto 1 no hay un reto anterior. El Juego empieza con las 5 piezas en 5 casillas al azar.
 - La partida son **7 retos** (configurable en una mejora).
@@ -63,7 +63,8 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 ## 6. Interacción
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
-- **Deshacer**: restaura la posición anterior y **resta** esa jugada del contador. Queda constancia en el historial.
+- **Deshacer** (v1): restaura la posición anterior y **resta** esa jugada del contador. Queda constancia en el historial.
+- **Pista** (v1): el juego propone la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Si el jugador pide pistas seguidas, el reto se resuelve paso a paso. Si la jugada de la pista cuenta en el total está pendiente (apartado 11).
 - **Modo debug:** la interfaz puede mostrar, para cada reto, el número de reto (1 a 7), su rango posible (por ejemplo 3–5, según el reto anterior) y el mínimo de jugadas que salió. Más adelante se decidirá si se usa como pista para el jugador.
 
 ## 7. Puntuación
@@ -72,7 +73,15 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 
 ## 8. Guardar y salir
 - Guardar y cargar partida. Al salir se ofrece guardar.
-- Una partida guardada contiene: semilla, reto actual, tablero de juego, movimientos por reto, tiempos y total.
+- Una partida guardada contiene:
+  - la **semilla** y la **versión del generador** con que se creó,
+  - los **rangos** de mínimo de jugadas de cada reto,
+  - el **primer Juego** y los **7 Retos**, escritos como texto (por ejemplo `Ta1 Ca2 Ab2 Db3 Rc1`),
+  - el reto actual y el tablero de Juego,
+  - las jugadas de cada reto, con las deshechas marcadas, y el tiempo de cada reto.
+- El total de movimientos no se guarda: se calcula a partir de las jugadas, para que nunca las contradiga.
+- **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
+- **Compatibilidad.** Una partida guardada con una versión anterior del juego se debe poder cargar siempre, también cuando existan nuevas piezas (como el peón). Un fichero con datos que esta versión no conoce se carga y esos datos se ignoran.
 - Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
   - Android: menú Compartir.
   - Escritorio: guardar y abrir fichero.
@@ -83,21 +92,20 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
 
 ## 10. Mejoras (después de la v1)
-1. Deshacer (si queda fuera de la v1).
-2. Pedir al juego que resuelva el reto paso a paso (el BFS ya lo permite). Importante, porque no se puede saltar un reto.
-3. Mostrar el mínimo de jugadas del reto en curso.
-4. Tiempo máximo por reto (2 min; si se agota termina la partida) y configuración de tiempo y número de retos.
-5. Guardar y cargar varias partidas.
-6. Visualizar partidas guardadas y repetir sus movimientos.
-7. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
-8. Gráficos bonitos en lugar de símbolos Unicode.
-9. Peones como variante (con movimiento adelante y atrás).
-10. Hacer un tutorial o modo demo.
-11. Introducir sonido y animación cuando terminas el reto. Sonido más bonito si lo haces en el mínimo.
-12. Sonido nervioso cuando se te acaba el tiempo
-13. Sistema de premios/medallas.
-14. Animaciones al arrancar, empezar cada reto, terminar cada partida...
+1. Mostrar el mínimo de jugadas del reto en curso.
+2. Tiempo máximo por reto (2 min; si se agota termina la partida) y configuración de tiempo y número de retos.
+3. Guardar y cargar varias partidas.
+4. Visualizar partidas guardadas y repetir sus movimientos.
+5. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
+6. Gráficos bonitos en lugar de símbolos Unicode.
+7. Peones como variante (con movimiento adelante y atrás).
+8. Hacer un tutorial o modo demo.
+9. Introducir sonido y animación cuando terminas el reto. Sonido más bonito si lo haces en el mínimo.
+10. Sonido nervioso cuando se te acaba el tiempo
+11. Sistema de premios/medallas.
+12. Animaciones al arrancar, empezar cada reto, terminar cada partida...
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
+- Pista: si sus jugadas cuentan en el total, y si el "mínimo conseguido" cuenta los movimientos que se deshacen.
 - Tamaño de las casillas y las piezas para personas mayores: probar con ellos.

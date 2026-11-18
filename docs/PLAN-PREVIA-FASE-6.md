@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 18-11-2026). Estado: **en curso**. Hecho: bloque 5 (salvo restos y spike) y el arreglo de `AGENTS.md`. Ningún cambio de los bloques 2 a 4 ni de los tests del bloque 6.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 5 (salvo restos y spike) y el arreglo de `AGENTS.md`. Ningún cambio de los bloques 2 a 4 ni de los tests del bloque 6.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -21,9 +21,9 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 
 ## Orden de trabajo
 
-### Bloque 1. Documentación
+### Bloque 1. Documentación (**hecho 19-11-2026**)
 - `GUIA.md` §6, §8 y §10: deshacer y pista en la v1. El guardado lleva versión del generador, primer Juego y retos.
-- `ARQUITECTURA.md`: **parcial** (hecho: estado, `build-logic/`, tiempos, tests). Pendiente: paquete `core` completo, regla de versiones del formato y nota sobre el color configurable.
+- `ARQUITECTURA.md`: **hecho**. Incluye la regla de versiones del formato y la nota sobre el color configurable. Las secciones de guardado y generador describen el código de hoy y marcan lo que cambia el bloque 3.
 - `TECNOLOGIA.md`: una sola tabla de versiones, SDK y plataforma 37, decisiones ya tomadas.
 - `SEGUIMIENTO.md`: cerrar la fase 5b y corregir el número de tests.
 - `AGENTS.md`: `jvmMain` en lugar de `desktopMain` y `kotlinx-serialization` en el Stack. **Hecho 18-11-2026**, con la regla de `jvmTarget` y la de `./gradlew test`.
