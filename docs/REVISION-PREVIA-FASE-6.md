@@ -11,7 +11,7 @@ La gravedad es independiente de la confianza. Un hallazgo puede tener confianza 
 
 ## Informes completos
 
-Los informes de los buscadores A, C y E están guardados en el repositorio. Cada agente tiene dos ficheros:
+Los informes de los buscadores con informe propio están guardados en el repositorio. Cada agente tiene dos ficheros:
 - `docs/informes/buscador-X-informe.md`: el informe final íntegro, en inglés, tal como lo escribió el agente. Está en git.
 - `tmp/informes/buscador-X-transcripcion.jsonl`: la transcripción completa del agente, con una línea JSON por evento (unos 3 MB cada una). **No está en git**, porque `tmp/` se ignora y las transcripciones contienen rutas de la máquina. Si borras `tmp/`, se pierden. Copia original: `~/.claude/projects/-home-<usuario>-ama/<sesión>/subagents/agent-<id>.jsonl`.
 
@@ -21,6 +21,7 @@ Los informes de los buscadores A, C y E están guardados en el repositorio. Cada
 | Buscador C | `informes/buscador-C-informe.md` | `../tmp/informes/buscador-C-transcripcion.jsonl` |
 | Buscador D | `informes/buscador-D-informe.md` | `../tmp/informes/buscador-D-transcripcion.jsonl` |
 | Buscador E | `informes/buscador-E-informe.md` | `../tmp/informes/buscador-E-transcripcion.jsonl` |
+| Buscador de eficiencia | `informes/buscador-eficiencia-informe.md` | `../tmp/informes/buscador-eficiencia-transcripcion.jsonl` |
 
 Las secciones siguientes resumen esos informes. Si hay dudas, el informe íntegro manda. Los demás agentes (análisis de mejoras, simplificación y convenciones) solo están resumidos aquí.
 
@@ -36,7 +37,7 @@ Las secciones siguientes resumen esos informes. Si hay dudas, el informe íntegr
 | Buscador E (envoltorios y pares inversos) | Terminado (reanudado) | 14 hallazgos: 9 ya cubiertos por otros agentes y 5 nuevos. Más 12 comprobaciones de ida y vuelta |
 | Buscador D (trampas del lenguaje, JVM y Android) | Terminado (reanudado) | 15 hallazgos: 10 ya cubiertos por otros agentes y 5 nuevos. Más una lista de áreas limpias |
 | Buscador de reutilización | Detenido por el límite | Nada |
-| Buscador de eficiencia | Detenido por el límite | Nada |
+| Buscador de eficiencia | Terminado (reanudado) | 15 hallazgos: 10 ya cubiertos por otros agentes y 5 nuevos. Más una lista de áreas limpias |
 | Revisión principal `/code-review max` | Detenida por mí | Sin informe final |
 
 ## 1. Análisis de mejoras (GUIA §10)
@@ -228,9 +229,57 @@ Este agente trabajó sin leer los informes de los otros, así que su lista es in
 
 No ejecutó Gradle, el emulador ni una versión de release. Los hallazgos de modo oscuro y de `ui-tooling` se apoyan en lectura y conocimiento. El requisito de WiX y el tratamiento de `local.properties` por Gradle vienen de su conocimiento, no de una comprobación.
 
-## 8. Pendiente de esta revisión
+## 8. Buscador de eficiencia
 
-- Reanudar o repetir los buscadores de reutilización y de eficiencia, que no dejaron nada.
+Este agente usó la misma copia en Python del generador, que reproduce la partida de la semilla 1. Marca cada dato como leído, comprobado en memoria o deducido. Los tiempos salen de las cifras de `PerformanceTest` (12.930 estados en 9–13 ms). No midió nada en un móvil. No modificó ficheros ni ejecutó Gradle. Corrigió un número de línea de su primer informe: el filtro de `allowed` está en la línea 60, no en la 58.
+
+### 8.1 Hallazgos ya cubiertos por otro agente
+
+| Dónde | Cubierto por | Qué añade el buscador | Gravedad |
+|---|---|---|---|
+| `SaveFormat.kt:85` | C, E y D | `restore` ejecuta el generador antes de las comprobaciones baratas, y `GeneratorConfig` no limita el número de rangos. Con 10.000 rangos `1-9` un intento fallido expande entre 6,2 y 26,7 millones de tableros (de 5 a 25 s en el PC, deducido). Una partida inválida normal paga un intento completo: unos 10 ms. Propone mover las líneas 86–91 antes de generar, limitar el número de rangos (por ejemplo 20) y limitar `last` a 15 | Media |
+| `GameGenerator.kt:37` | C, E y D | 1000 reintentos con un BFS completo cada uno, aunque el fallo sea seguro. Con `[30-30]` hace de 2,47 a 4,95 millones de expansiones (de 2 a 5 s en el PC, deducido). El nivel más profundo de los 22 conjuntos de piezas es 15 (calculado exacto). La tabla por defecto va bien. Propone rechazar rangos inalcanzables en `GeneratorConfig` y convertir el fallo en `SaveException` | Media |
+| `shared/build.gradle.kts:11`, `desktopApp` | Convenciones, C, D y E | Versión de clase 69 en `desktopApp` y en el destino `jvm()` de `shared`; 61 en `core`. Los registros del demonio muestran demonios de Gradle con JDK 21 y con JDK 25. `tmp/run.log` dice "JVM has changed" | Media |
+| `GameGenerator.kt:60` | C, E y D | `allowed.filter` recorre cada entero del rango, aunque solo pueden coincidir 16 valores. Con `1-2147483647` son 2.100 millones de vueltas por reto. Propone `allowed.first..minOf(allowed.last, levels.lastIndex)` | Media |
+| `docs/ARQUITECTURA.md:220` | Convenciones, C, D y E | "0,4 s por partida" es unas 40 veces mayor que lo real. La misma tabla del documento dice 52 ms para 5 partidas | Media |
+| `GameGenerator.kt:12,25` | Simplificación | `pieceSets()` se reconstruye en cada llamada: 151 llamadas recursivas. El test del sorteo la llama 2000 veces. En producción, una vez por partida, sin coste | Baja |
+| `SaveFormat.kt:49,53` | Simplificación | `decode` analiza el texto dos veces. Los guardados pesan menos de 2 KB: unos 0,1–0,3 ms | Baja |
+| `PerformanceTest.kt:42,52` | D | Comprueba tiempos reales en la suite normal (límites de 150 ms y 500 ms). Propone etiquetarlos y ejecutarlos en una tarea aparte | Baja |
+| `GameGenerator.kt:61` | Simplificación | `associateWith` filtra todos los niveles permitidos, pero solo se usa el elegido. En 600 partidas recorre 6124 elementos y necesita 2250. Propone buscar primero qué niveles tienen un tablero libre y filtrar solo el elegido, sin cambiar la secuencia aleatoria | Baja |
+| `shared/build.gradle.kts:34` | A y D | `ui-tooling` llega al classpath de release. Estima menos de 1 MB. No construyó una versión de release | Baja |
+
+### 8.2 Hallazgos nuevos del buscador de eficiencia
+
+| Dónde | Hallazgo | Confianza | Gravedad |
+|---|---|---|---|
+| `GameGenerator.kt:27`, `SaveFormat.restore`, `Solver.solve` | Son llamadas que bloquean el hilo. Las fases 6 y 7 las llamarán desde el código de la interfaz, y solo existen tiempos del PC. En 3000 semillas, una partida expande de media 6700 tableros (máximo 17.000) y crea 54.500 objetos `Board` (máximo 159.000). En un móvil serán decenas o pocos cientos de milisegundos (deducido), lo bastante para perder fotogramas en un `onClick`. Una pista con `solve` expande de media 3956 aristas y hasta 44.850. Propone ejecutarlas en `Dispatchers.Default`, generar una vez por partida y medir en el móvil | Media | Media |
+| `Solver.kt:54` y `:28` | `levels()` crea un `Board` por arista, y `solve()` también crea un `Move` y un `Pair`. El 88 % de los tableros creados en `levels` se descarta (unos 0,9 MB de basura por partida), y el 80 % en `solve`. Es rápido en el PC, pero es el mayor coste de memoria en un móvil. Propone una función interna que dé el código entero y comprobar `seen` antes de crear objetos | Media | Baja |
+| `Board.kt:92` | `hashCode()` devuelve el código empaquetado, que reparte mal los tableros en los cubos de `HashSet` y `HashMap`. Con las reglas de OpenJDK, en el conjunto `RDTAC` usa el 23 % de los cubos, con una cadena máxima de 12. Con una multiplicación mezcladora: 37 % y cadena máxima de 6. Estima un 5–15 % menos de tiempo de BFS (deducido). No cambia las semillas, porque ningún orden depende del hash. Solo cambian los valores del test `hashCode is stable between JVM runs` | Media | Baja |
+| `SaveFormatTest.kt:11` | `private val game = GameGenerator.generate(seed)` es una propiedad de instancia: JUnit 5 regenera la partida en cada método. Son 9 generaciones de la semilla 42 en lugar de 1. El ahorro es de unos 40 ms. `GameGeneratorTest` ya evita este problema con un `by lazy` en el `companion` | Alta | Baja |
+| `gradle.properties:3,6` | `org.gradle.parallel` no está activado y los montones de Gradle y de Kotlin son de 3 GB cada uno. Una compilación más el emulador (2 GB) se acerca al límite de la máquina (15.780 MB en total, 4319 MB libres durante su comprobación). Es un consejo, no un defecto | Baja | Baja |
+
+### 8.3 Áreas que el buscador de eficiencia revisó y encontró limpias
+
+- **Camino caliente del BFS.** No copia mapas. `occupied` solo se usa en `toString()`. `forEachMove` y `forEachSuccessor` son funciones internas `inline`, sin objetos de cierre. La tabla `RAYS` se construye una vez (unos 10 KB).
+- **Corte de profundidad de `Solver.levels`.** El bucle se detiene antes de expandir el último nivel. Un test lo compara con la búsqueda completa.
+- **`Solver.solve`.** Se detiene al primer acierto. El `Pair` de `parent` se crea una vez por tablero descubierto (780 de media).
+- **Reintentos con la tabla por defecto.** Los 198 intentos fallidos en 20.000 semillas empiezan todos con un caballo en `b2`. Cada uno cuesta unos 5 ms.
+- **`SeededRandom.nextInt`.** Trabajo constante por llamada.
+- **`Board.move`, `legalMoves`, `toAlgebraic`, `toString`, `Board.of`, `Board.parse`, `Move.parse`, `Square.parse`.** Se usan por toque, por jugada o al guardar, no en bucles.
+- **`SavedGame.movesPerChallenge` y `totalMoves`.** Costo lineal en el historial, que es corto.
+- **Suite de tests.** Unos 1,3 s en total. El montón de 512 MB del proceso de test basta.
+- **Cachés de Gradle.** La caché de configuración y la de compilación están activadas. Los fallos de caché aparecen solo tras editar `libs.versions.toml` o `shared/build.gradle.kts`, y tras un cambio de JVM.
+- **Código de plantilla** de `shared`, `androidApp` y `desktopApp`: sin trabajo al arrancar.
+- **`tools/solver-check`.** Se ejecuta fuera de la compilación y tarda unos 20 s.
+- **API de JDK 21.** `core` no importa clases `java.*`. `Solver.kt:27` usa el `ArrayDeque` de Kotlin.
+
+### 8.4 Lo que el buscador de eficiencia no comprobó
+
+Tiempos reales en un móvil, arranque en frío, R8 y tamaño de la versión de release, el MSI de Windows, y cualquier cosa que exija ejecutar Gradle. Por eso no sabe si Gradle ignora `org.gradle.java.home` en `local.properties` ni si `ui-tooling` entra en la versión de release.
+
+## 9. Pendiente de esta revisión
+
+- Esperar el informe del buscador de reutilización, que sigue en marcha.
 - Confirmar en Kotlin las semillas de reintento (69 y 76) antes de fijarlas como tests.
 - Decidir el caballo congelado antes de escribir guardados reales.
 - Confirmar con un spike si `shared` puede depender de `core` desde `commonMain`.
