@@ -14,7 +14,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 1 | `core` es un módulo JVM puro y la fase 6 lo quiere en `commonMain` de `shared`. Puede no resolverse. Cambiar la estructura exige aprobación | C, A, An | Baja | 5 (spike) |
 | 2 | El guardado no lleva versión del generador ni los retos. Si el generador cambia, un guardado reanuda otro Reto sin aviso (81 de 200 semillas cambian el Reto 1) | C, E, An | Media | 3 |
 | 3 | Un tipo nuevo en `PieceType` (peón) cambia la partida de cada semilla | An | Alta | 2 |
-| 4 | Caballo congelado: el primer Juego puede poner un caballo en `b2` sin movimientos (13,7–14 % de las partidas). Corregirlo cambia las semillas. **Decide el autor** y debe decidirlo antes del bloque 2 | A, E | Media | Pregunta abierta |
+| 4 | **Resuelto 19-11-2026.** Caballo congelado: el primer Juego podía poner un caballo en `b2` sin movimientos (13,7–14 % de las partidas). `attempt` descarta ese primer tablero y el bucle de `generate` sortea otro con la misma semilla. Solo cambian las partidas afectadas. Regla en `GUIA.md` §4; test `GUIA 4 the first board never puts a knight on b2` | A, E | Media | 2 |
 | 5 | `SavedGame` no impone sus reglas. Guardar con `currentChallenge = 8` o sin entradas vacías produce un fichero que `restore` rechaza. No hay representación de partida terminada ni de "reto resuelto, esperando Siguiente" | E, D | Media | 3 y 4 (parcial) |
 | 6 | No existe `GameSession` en `core`: la lógica de jugar, deshacer y avanzar iría dentro de Compose | An | Alta | 4 |
 
@@ -75,7 +75,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 
 ## Decisiones que dependen del autor
 
-- Caballo en `b2` (hallazgo 4). Antes del bloque 2.
+- Caballo en `b2` (hallazgo 4): **decidido y resuelto 19-11-2026.**
 - Estructura de módulos si falla el spike (hallazgo 1): **sin decidir.** El spike no se ha ejecutado.
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo, intercambiabilidad.
 - La pista: ¿cuentan sus jugadas? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?

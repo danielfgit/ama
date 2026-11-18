@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 5 (salvo restos y spike) y el arreglo de `AGENTS.md`. Ningún cambio de los bloques 2 a 4 ni de los tests del bloque 6.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 5 (salvo restos y spike), el arreglo de `AGENTS.md` y el caballo en `b2` (hallazgo 4, commit `4ce01a6`). Ningún cambio de los bloques 2 a 4 ni de los tests del bloque 6.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -35,6 +35,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - `pieceSets` usa esa lista y se calcula una sola vez.
 - Se extrae `drawPieces(random: SeededRandom)` y `generate` la llama. Se elimina el sorteo duplicado y el parámetro `forcedPieces`. Los tests usan `drawPieces` para alcanzar los 22 conjuntos sin generar partidas completas.
 - Test dorado de la semilla 1 sin cambios.
+- El caballo en `b2` ya está resuelto (19-11-2026): `attempt` descarta ese primer tablero. Al extraer `drawPieces(random)`, no hay que tocar ese descarte ni el orden del flujo aleatorio.
 - El color se sigue sorteando en el mismo punto. Un color configurable lo sustituye en la interfaz.
 
 ### Bloque 2b. Ayudantes de jugadas (antes del bloque 3)
@@ -63,7 +64,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 
 ### Bloque 6. Tests y limpiezas
 - Tests para color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio.
-- Test del bucle de reintentos del generador (semillas 69 y 76, tras confirmarlas en Kotlin).
+- Test del bucle de reintentos del generador. Desde el 19-11-2026 el bucle también descarta los primeros tableros con un caballo en `b2` (~14 % de las partidas), y el test `GUIA 4 the first board never puts a knight on b2` ya lo ejercita. Las semillas 69 y 76 se calcularon con el generador antiguo: hay que recalcular cuáles necesitan un reintento en Kotlin.
 - Test que fija el orden de movimientos del rey.
 - Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos.
 - Limpiezas menores del buscador de simplificación.
@@ -73,7 +74,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Rutas de la máquina en `AGENTS.md` y `TECNOLOGIA.md`: **decidido 19-11-2026, se mantienen.**
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo e intercambiabilidad.
 - Pista: ¿sus jugadas cuentan? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
-- Caballo en `b2` en el primer Juego: queda inmóvil y puede inmovilizar un alfil de esquina (13,7 % de las partidas simuladas). ¿Se vuelve a sortear el tablero o se acepta en GUIA §5? Cambiarlo altera la partida de cada semilla, así que hay que decidirlo antes del bloque 2.
+- Caballo en `b2` en el primer Juego: **resuelto 19-11-2026.** Se vuelve a sortear el primer tablero con la misma semilla (GUIA §4). Solo cambian las partidas afectadas; el test dorado de la semilla 1 no cambia.
 - Rangos para un número de retos distinto de 7.
 - Fin por tiempo: cómo puntúa.
 
