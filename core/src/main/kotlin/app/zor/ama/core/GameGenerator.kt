@@ -9,31 +9,13 @@ object GameGenerator {
     private const val MAX_ATTEMPTS = 1000
     private val CENTRE = Square.parse("b2")
 
-    /** Every valid set of 5 pieces (GUIA.md section 2), in a fixed order. */
-    fun pieceSets(): List<List<PieceType>> {
-        val result = ArrayList<List<PieceType>>()
-        fun build(index: Int, chosen: List<PieceType>) {
-            if (chosen.size == Board.MAX_PIECES) { result += chosen; return }
-            if (index == PieceType.entries.size) return
-            val type = PieceType.entries[index]
-            for (n in 0..type.maxPerGame) build(index + 1, chosen + List(n) { type })
-        }
-        build(0, emptyList())
-        return result
-    }
+    /** The first draw of a game: the piece set. It is the first use of [random], so no BFS is needed. */
+    internal fun drawPieces(random: SeededRandom, config: GeneratorConfig): List<PieceType> =
+        config.pieceSets.let { it[random.nextInt(it.size)] }
 
-    /** The piece set that [generate] draws for [seed]. It is the first draw, so no BFS is needed. */
-    internal fun drawPieces(seed: Long): List<PieceType> = pieceSets().let { it[SeededRandom(seed).nextInt(it.size)] }
-
-    fun generate(seed: Long, config: GeneratorConfig = GeneratorConfig.DEFAULT): Game =
-        generate(seed, config, null)
-
-    /** [forcedPieces] is for tests: it replaces the piece draw but keeps the rest of the sequence. */
-    internal fun generate(seed: Long, config: GeneratorConfig, forcedPieces: List<PieceType>?): Game {
+    fun generate(seed: Long, config: GeneratorConfig = GeneratorConfig.DEFAULT): Game {
         val random = SeededRandom(seed)
-        val sets = pieceSets()
-        val drawn = sets[random.nextInt(sets.size)]
-        val pieces = forcedPieces ?: drawn
+        val pieces = drawPieces(random, config)
         val color = PieceColor.entries[random.nextInt(PieceColor.entries.size)]
         repeat(MAX_ATTEMPTS) {
             val challenges = attempt(random, pieces, config)

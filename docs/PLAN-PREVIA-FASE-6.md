@@ -30,7 +30,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - `APRENDER_KOTLIN.md`: sustituir los fragmentos del `Board` antiguo.
 - `PLAN.md`: reflejar las tareas nuevas antes de la fase 6.
 
-### Bloque 2. Proteger las semillas
+### Bloque 2. Proteger las semillas (**hecho 19-11-2026**)
 - Los tipos de pieza permitidos pasan a `GeneratorConfig`, con los 5 tipos actuales por defecto.
 - `pieceSets` usa esa lista y se calcula una sola vez.
 - Se extrae `drawPieces(random: SeededRandom)` y `generate` la llama. Se elimina el sorteo duplicado y el parámetro `forcedPieces`. Los tests usan `drawPieces` para alcanzar los 22 conjuntos sin generar partidas completas.

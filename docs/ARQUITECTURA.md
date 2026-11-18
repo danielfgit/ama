@@ -243,7 +243,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 **Reglas de versiones del formato.** Son el objetivo del bloque 3 del plan previo a la fase 6:
 - `formatVersion` sube solo si un cambio impide leer los guardados antiguos. Añadir un campo opcional no la sube: el lector acepta los campos que no conoce y el guardado antiguo sigue cargando.
 - `generatorVersion` es otro número. Sube cada vez que un cambio en `GameGenerator` altera la partida de alguna semilla.
-- El guardado lleva el primer Juego y los 7 Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
+- **Desde el bloque 3**, el guardado lleva el primer Juego y los 7 Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
 - Los tipos de pieza van como texto (`Ta1`), no como números. Un tipo nuevo, como el peón, no cambia el significado de los guardados antiguos.
 
 **Lo que no guarda.** Los retos no se guardan: se regeneran desde `seed` y `ranges`. Tampoco guarda la versión del generador ni el primer Juego. Si el generador cambia, un guardado antiguo puede cargar otra partida. El bloque 3 del plan añade la versión del generador.
@@ -262,7 +262,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 ## 7b. El generador
 - `GameGenerator.generate(seed, config)` usa un único `SeededRandom` en orden fijo: piezas, color, primer Juego y, por cada reto, el mínimo y el tablero.
-- Piezas: se elige una de las combinaciones válidas de 5 piezas (`pieceSets()`), todas con la misma probabilidad.
+- Piezas: se elige una de las combinaciones válidas de 5 piezas (`GeneratorConfig.pieceSets`, construida una vez a partir de `pieceTypes`), todas con la misma probabilidad.
 - Primer Juego: las 5 piezas en 5 casillas al azar.
 - Cada reto: `Solver.levels(juego)` da los tableros por mínimo de jugadas. Se sortea el mínimo dentro del rango posible (rango de la tabla sin los valores menores que el mínimo anterior). Después se sortea un tablero de ese nivel que no sea un Reto anterior ni el primer Juego. Siempre se elige por índice en una lista, nunca recorriendo un `HashMap`.
 - Si un intento no llega a 7 retos, se repite con otro primer Juego (máximo 1000 intentos).

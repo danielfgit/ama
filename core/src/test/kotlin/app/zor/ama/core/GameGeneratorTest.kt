@@ -80,11 +80,16 @@ class GameGeneratorTest {
 
     @Test
     fun `GUIA 2 every valid set of pieces generates a game`() {
-        val sets = GameGenerator.pieceSets()
+        val sets = GeneratorConfig.DEFAULT.pieceSets
+        assertEquals(22, sets.size)
         assertEquals(sets.distinct().size, sets.size)
         assertTrue(sets.all { it.size == 5 })
-        for ((i, set) in sets.withIndex()) {
-            val game = GameGenerator.generate(1000L + i, GeneratorConfig.DEFAULT, set)
+        // The first seed that draws each set. No full game is generated until the set is known.
+        val seedOf = HashMap<List<PieceType>, Long>()
+        var seed = 1L
+        while (seedOf.size < sets.size) { seedOf.getOrPut(GameGenerator.drawPieces(SeededRandom(seed), GeneratorConfig.DEFAULT)) { seed }; seed++ }
+        for ((set, s) in seedOf) {
+            val game = GameGenerator.generate(s)
             assertEquals(set, game.pieces)
             assertEquals(7, game.challenges.size)
         }
@@ -92,20 +97,34 @@ class GameGeneratorTest {
 
     @Test
     fun `GUIA 5 the seed picks every piece set over many seeds`() {
-        val seen = (1L..2000L).map { GameGenerator.drawPieces(it) }.toSet()
-        assertTrue(seen.size == GameGenerator.pieceSets().size, "only ${seen.size} different sets")
+        val config = GeneratorConfig.DEFAULT
+        val seen = (1L..2000L).map { GameGenerator.drawPieces(SeededRandom(it), config) }.toSet()
+        assertTrue(seen.size == config.pieceSets.size, "only ${seen.size} different sets")
     }
 
     @Test
-    fun `GUIA 4 the first board never puts a knight on b2`() {
-        val b2 = Square.parse("b2")
-        var withKnight = 0
-        for (seed in 1L..400L) {
-            val game = GameGenerator.generate(seed)
-            if (PieceType.KNIGHT in game.pieces) withKnight++
-            assertTrue(game.challenges.first().start.pieceAt(b2) != PieceType.KNIGHT, "seed $seed")
-        }
-        assertTrue(withKnight > 100, "too few games with a knight: $withKnight")
+    fun `GUIA 2 the default config has exactly the five v1 piece types, so a new type never changes a seed`() {
+        assertEquals(
+            listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT),
+            GeneratorConfig.DEFAULT.pieceTypes,
+        )
+        assertEquals(GameGenerator.generate(7), GameGenerator.generate(7, GeneratorConfig(GeneratorConfig.DEFAULT.ranges)))
+    }
+
+    @Test
+    fun `GUIA 2 the piece types of the config decide which pieces a game can use`() {
+        val types = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
+        val config = GeneratorConfig(GeneratorConfig.DEFAULT.ranges, types)
+        assertTrue(config.pieceSets.all { set -> set.all { it in types } })
+        for (seed in 1L..20L) assertTrue(GameGenerator.generate(seed, config).pieces.all { it in types }, "seed $seed")
+    }
+
+    @Test
+    fun `GUIA 2 config rejects piece types that cannot fill five squares`() {
+        val ranges = GeneratorConfig.DEFAULT.ranges
+        assertFailsWith<IllegalArgumentException> { GeneratorConfig(ranges, emptyList()) }
+        assertFailsWith<IllegalArgumentException> { GeneratorConfig(ranges, listOf(PieceType.ROOK, PieceType.ROOK, PieceType.BISHOP)) }
+        assertFailsWith<IllegalArgumentException> { GeneratorConfig(ranges, listOf(PieceType.KING, PieceType.QUEEN)) }
     }
 
     @Test

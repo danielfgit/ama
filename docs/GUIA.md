@@ -106,6 +106,13 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 12. Animaciones al arrancar, empezar cada reto, terminar cada partida...
 
 ## 11. Pendiente de confirmar
+- **Reglas del peón** (mejora 7 de §10; sin decidir, el autor las completa):
+  - ¿El peón es simétrico (se mueve igual hacia los dos lados) o tiene dirección?
+  - ¿Su movimiento depende del color de las piezas?
+  - ¿Sus movimientos son reversibles? ¿Qué significa "adelante y atrás" sin capturas y sin promoción?
+  - ¿Cuántos peones puede haber como máximo en una partida?
+  - ¿Dos peones son intercambiables, como dos torres?
+  - ¿Puede un peón quedar inmóvil desde el primer Juego, como un caballo en `b2`?
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
 - Pista: si sus jugadas cuentan en el total, y si el "mínimo conseguido" cuenta los movimientos que se deshacen.
 - Tamaño de las casillas y las piezas para personas mayores: probar con ellos.
