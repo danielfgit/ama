@@ -101,4 +101,39 @@ class SaveFormatTest {
         val broken = ok.history.toMutableList().also { it[0] = it[0].dropLast(1) }
         assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = broken)) }
     }
+
+    @Test
+    fun `invalid challenge ranges are rejected on restore (GUIA 8)`() {
+        val ok = progress(solved = 2, extra = 1)
+        assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(ranges = emptyList())) }
+        assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(ranges = listOf(0..2))) }
+        assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(ranges = listOf(3..4, 1..2))) }
+    }
+
+    @Test
+    fun `a negative time is rejected on restore (GUIA 8)`() {
+        val ok = progress(solved = 2, extra = 1)
+        val times = ok.timesMillis.toMutableList().also { it[0] = -1L }
+        assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(timesMillis = times)) }
+    }
+
+    @Test
+    fun `an illegal move in the history is rejected on restore (GUIA 3, 8)`() {
+        val ok = progress(solved = 2, extra = 1)
+        // A move from a square with no piece, or a move the piece cannot make.
+        val empty = Square.ALL.first { ok.board.pieceAt(it) == null }
+        val illegal = HistoryEntry(Move(empty, empty))
+        val broken = ok.history.toMutableList().also { it[0] = listOf(illegal) + it[0] }
+        val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = broken)) }
+        assertTrue("Illegal move in challenge 1" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `wrong texts in the fields give a SaveException on decode (GUIA 8)`() {
+        val text = SaveFormat.encode(progress(solved = 1))
+        val board = Regex("\"board\":\"[^\"]*\"").find(text)!!.value
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace(board, "\"board\":\"Zz9\"")) }
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace(Regex("\"ranges\":\\[[^\\]]*\\]"), "\"ranges\":[\"abc\"]")) }
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace(Regex("[a-c][1-3]-[a-c][1-3]"), "x9-y9")) }
+    }
 }
