@@ -70,7 +70,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: ¿`core` pasa a multiplataforma si el spike falla?
-- Rutas de la máquina en `AGENTS.md` y `TECNOLOGIA.md`: ¿se mantienen?
+- Rutas de la máquina en `AGENTS.md` y `TECNOLOGIA.md`: **decidido 19-11-2026, se mantienen.**
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo e intercambiabilidad.
 - Pista: ¿sus jugadas cuentan? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
 - Caballo en `b2` en el primer Juego: queda inmóvil y puede inmovilizar un alfil de esquina (13,7 % de las partidas simuladas). ¿Se vuelve a sortear el tablero o se acepta en GUIA §5? Cambiarlo altera la partida de cada semilla, así que hay que decidirlo antes del bloque 2.

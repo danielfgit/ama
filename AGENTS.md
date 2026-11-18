@@ -40,7 +40,7 @@ Read these before changing anything. They are written in Spanish.
 - Write tests first for `core` logic, then run `./gradlew test` and report the real output.
 - Report failures honestly, and never claim something works without running it.
 - One commit per finished phase. Do not commit or push unless asked.
-- Never put signing keys, passwords or machine-specific paths in the repo (`*.jks`, `*.keystore`, `keystore.properties` and `local.properties` are git-ignored).
+- Never put signing keys or passwords in the repo (`*.jks`, `*.keystore`, `keystore.properties` and `local.properties` are git-ignored). Machine paths that already appear in documents (for example in this file, `TECNOLOGIA.md` and `PLAN-PREVIA-FASE-6.md`) stay as they are, by the author's decision. This rule limits where the agent writes files: never outside the repository. Scratch files go in `tmp/`.
 - Do not change game rules, pinned versions or the module structure without asking the user.
 
 ## Workspace boundaries

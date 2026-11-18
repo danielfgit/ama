@@ -65,7 +65,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 42 | Comentarios antiguos en tests (23 s por partida); `Board.parse` con doble negación; `attempt` con mapa copiado a lista; rama `else` inalcanzable en `toAlgebraic` | Si, E | Media | 6 |
 | 43 | `SEGUIMIENTO.md`: fase 5b "En curso", 95 frente a 96 (real 98) tests. `PLAN.md` línea 33 contradice `SEGUIMIENTO.md` línea 189 | Co, E | Media | 1 |
 | 44 | `APRENDER_KOTLIN.md`: código del `Board` antiguo; el ejercicio 2 contradice `BoardTest.kt:138`; el ejercicio 3 ya está hecho | Co, E, Re | Alta | 1 |
-| 45 | Rutas de la máquina en `AGENTS.md`, `TECNOLOGIA.md` y `PLAN-PREVIA-FASE-6.md` | Co, D | Media | Pregunta abierta |
+| 45 | **Decidido 19-11-2026:** se mantienen las rutas de la máquina en `AGENTS.md`, `TECNOLOGIA.md` y `PLAN-PREVIA-FASE-6.md`. La regla de `AGENTS.md` sobre rutas se refiere a dónde escribe el agente, no a las rutas que aparecen en los documentos | Co, D | Media | — |
 | 46 | `notas/` está en `.gitignore`, pero cuatro ficheros siguen versionados y documentos los citan. `CONSEJOS_CLAUDE.md` está desactualizado | Co, D | Media | — (no se toca) |
 | 47 | `enableEdgeToEdge()` con modo oscuro del sistema: iconos claros sobre fondo claro (sin probar) | D | Baja | — |
 | 48 | `TECNOLOGIA.md` no menciona que el MSI exige WiX Toolset (deducido) | D | Baja | — |
@@ -76,11 +76,11 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 ## Decisiones que dependen del autor
 
 - Caballo en `b2` (hallazgo 4). Antes del bloque 2.
-- Estructura de módulos si falla el spike (hallazgo 1).
+- Estructura de módulos si falla el spike (hallazgo 1): **sin decidir.** El spike no se ha ejecutado.
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo, intercambiabilidad.
 - La pista: ¿cuentan sus jugadas? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
 - Rangos para un número de retos distinto de 7. Puntuación del fin por tiempo.
-- Rutas de la máquina en documentos (hallazgo 45).
+- Rutas de la máquina en documentos (hallazgo 45): **decidido 19-11-2026, se mantienen.**
 
 ## Cambios que sugiero al plan
 
