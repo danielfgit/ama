@@ -43,7 +43,7 @@ Raíz: `app.zor.ama` (`zor` hace de "compañía", `ama` es el proyecto).
 | Paquete | Módulo | Contenido |
 |---|---|---|
 | `app.zor.ama` | `shared`, `androidApp`, `desktopApp` | Plantilla: `App`, `MainActivity`, `main`. |
-| `app.zor.ama.core` | `core` | Reglas del juego y solver. |
+| `app.zor.ama.core` | `core` | Reglas del juego, solver, generador, notación y guardado. |
 
 El solver, el generador, la notación y el guardado están en el mismo paquete (el módulo es pequeño).
 
@@ -51,22 +51,27 @@ El solver, el generador, la notación y el guardado están en el mismo paquete (
 
 ### Clases
 
-| Clase | Fichero | Responsabilidad |
+Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
+
+| Clase o función | Fichero | Responsabilidad |
 |---|---|---|
-| `Square` | `Square.kt` | Una casilla del tablero 3x3. |
-| `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. |
-| `Board` | `Board.kt` | Posición de las piezas y movimientos legales. |
-| `Move` | `Move.kt` | Un movimiento `from → to`. `toString()` da la notación larga `a1-c2`. |
+| `Square` | `Square.kt` | Una casilla del tablero 3x3. `Square.ALL` y `Square.parse`. |
+| `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. `fromLetter`. |
+| `PieceColor` | `PieceColor.kt` | Color de las piezas: `WHITE` o `BLACK`. |
+| `Board` | `Board.kt` | Posición de las piezas y movimientos legales. Ver "`Board`: el tablero". |
+| `Move` | `Move.kt` | Un movimiento `from → to`. `toString()` da la notación larga `a1-c2`. `Move.parse` la lee. |
+| `toAlgebraic` | `Notation.kt` | Notación algebraica para mostrar (`Dc2`). Añade el origen solo si hace falta. |
 | `Solution` | `Solver.kt` | Lista de movimientos más corta. `minMoves` es su longitud. |
 | `Solver` | `Solver.kt` | BFS desde un tablero hasta el reto (`solve`) y BFS completo por niveles (`levels`). |
 | `SeededRandom` | `SeededRandom.kt` | Generador aleatorio SplitMix64 con semilla. Propio, para que la semilla dé siempre la misma partida. |
-| `PieceColor` | `PieceColor.kt` | Color de las piezas de la partida (blanco o negro). |
-| `GeneratorConfig` | `GeneratorConfig.kt` | Rangos de mínimo de jugadas de cada reto. `DEFAULT` es la tabla de `GUIA.md` apartado 5. |
-| `Challenge`, `Game` | `Game.kt` | Un reto (juego, reto, rango posible, mínimo) y una partida (semilla, piezas, color, retos). |
-| `GameGenerator` | `GameGenerator.kt` | `generate(semilla)` crea una partida completa. |
-| `Move.parse`, `toAlgebraic` | `Move.kt`, `Notation.kt` | Notación larga (`a1-c2`) y algebraica para mostrar (`Dc2`). |
-| `SavedGame`, `HistoryEntry` | `SavedGame.kt` | Progreso de una partida: semilla, rangos, reto actual, tablero, historial (con jugadas deshechas) y tiempos. |
-| `SaveFormat`, `SaveException` | `SaveFormat.kt` | `encode`/`decode` a JSON de texto. `restore` regenera la partida y comprueba el progreso. |
+| `GeneratorConfig` | `GeneratorConfig.kt` | Rango de mínimo de jugadas de cada reto. `DEFAULT` es la tabla de `GUIA.md` apartado 5. Valida los rangos (ver "Configuración del generador"). |
+| `Challenge` | `Game.kt` | Un reto: número, tablero de inicio, objetivo, rango posible y mínimo de jugadas. |
+| `Game` | `Game.kt` | Una partida completa: semilla, piezas, color y los 7 retos. |
+| `GameGenerator` | `GameGenerator.kt` | `generate(semilla, config)` crea una partida completa. |
+| `HistoryEntry` | `SavedGame.kt` | Una jugada del historial, con la marca de deshecha. |
+| `SavedGame` | `SavedGame.kt` | Progreso de una partida: semilla, rangos, reto actual, tablero, historial y tiempos. `movesPerChallenge` y `totalMoves` se calculan a partir del historial. |
+| `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` regenera la partida y comprueba el progreso. `VERSION` vale 1. |
+| `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 
 ### `Square`: la casilla
 - `data class Square(col, row)`. Ambos van de 0 a 2.
@@ -98,6 +103,9 @@ Operaciones:
 | `move(from, to)` | Devuelve **un tablero nuevo** con la pieza movida. Lanza `IllegalArgumentException` si el movimiento es ilegal. |
 | `successors()` | Lista de todos los tableros que se alcanzan con un movimiento legal. Es lo que usa el BFS: calcula los movimientos una vez y no repite la validación. El orden depende solo del valor del tablero. |
 | `successorsWithMoves()` | Igual que `successors()`, pero cada tablero va con el `Move` que lo produce. Mismo orden. Lo usa el solver para reconstruir la solución. |
+| `pieceCounts()` | Número de piezas de cada tipo. |
+| `Board.of(mapa)` | Crea un tablero desde un mapa. Comprueba los máximos por partida y el límite de 5 piezas. |
+| `Board.parse(texto)` | Lee un tablero como `Ta1 Ca2 Ab2`. Lanza `IllegalArgumentException` si el texto no es válido. |
 
 ### Codificación compacta del tablero
 Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo `Int`, llamado `code`. Los dos describen el mismo tablero.
@@ -204,6 +212,35 @@ Ejemplos (índices de casilla):
 
 **Por qué.** Antes, cada llamada calculaba las coordenadas de cada casilla, comprobaba si estaba dentro del tablero y creaba un `Set`. Ahora las casillas válidas se calculan una vez y el recorrido solo mira el `Int`.
 
+### Configuración del generador
+`GeneratorConfig` valida sus rangos en el constructor:
+- Debe haber al menos un rango.
+- Cada rango empieza en 1 o más y no está vacío.
+- El máximo de cada rango no baja respecto al anterior.
+
+Lo que **no** valida todavía: que el máximo llegue a 15 (el nivel más profundo que existe) ni el número de rangos. El bloque 3 del plan añade esas dos comprobaciones.
+
+### Formato de guardado
+`SaveFormat.encode` escribe JSON. Campos de la versión 1:
+
+| Campo | Contenido |
+|---|---|
+| `formatVersion` | `1`. |
+| `seed` | Semilla de la partida. |
+| `ranges` | Rangos de cada reto, como `"2-3"`. |
+| `currentChallenge` | Reto actual, de 1 a 7. |
+| `board` | Tablero del Juego actual, en texto (`Ta1 Ca2`). |
+| `moves` | Una lista de jugadas por reto. Una jugada deshecha lleva el prefijo `~`. |
+| `timesMillis` | Tiempo de cada reto, en milisegundos. |
+
+**Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
+
+**Hoy el lector rechaza los campos que no conoce.** Un guardado de una versión futura con campos nuevos falla. El bloque 3 del plan cambia esto.
+
+**Lo que no guarda.** Los retos no se guardan: se regeneran desde `seed` y `ranges`. Tampoco guarda la versión del generador ni el primer Juego. Si el generador cambia, un guardado antiguo puede cargar otra partida. El bloque 3 del plan añade la versión del generador.
+
+**Restauración (`restore`).** Regenera la partida desde la semilla y comprueba que el progreso encaja: cada reto completado debe llegar a su objetivo, y el reto actual debe llegar al tablero guardado. `SavedGame` no comprueba sus propias reglas (por ejemplo, que `currentChallenge` esté entre 1 y 7). Solo `restore` lo hace. El bloque 3 del plan añade esas comprobaciones.
+
 ## 7. El solver
 - `Solver.solve(inicio, reto)` devuelve una `Solution` más corta, o `null` si el reto no se alcanza.
 - Lanza `IllegalArgumentException` si los dos tableros no tienen las mismas piezas.
@@ -211,6 +248,7 @@ Ejemplos (índices de casilla):
 - BFS con una cola y un mapa `tablero → (tablero anterior, Move)`. Se para al encontrar el reto.
 - Reconstruye la solución recorriendo el mapa hacia atrás desde el reto. El `Move` se guarda al crear cada sucesor (`successorsWithMoves()`), así que no hay que deducirlo.
 - Es determinista: `successorsWithMoves()` tiene orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
+- `Solver.levels(inicio, maxDepth)` devuelve los tableros agrupados por número mínimo de jugadas, nivel a nivel. Sin `maxDepth` recorre todo. El generador lo usa para elegir el mínimo de cada reto.
 - Hay retos sin solución: un alfil no cambia de color y un caballo en `b2` no se mueve.
 
 ## 7b. El generador
