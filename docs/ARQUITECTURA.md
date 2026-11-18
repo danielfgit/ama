@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fase 5 hecha. `core` tiene reglas, solver, generador, notación y guardado. `shared`, `androidApp` y `desktopApp` siguen con la plantilla de la fase 1. La interfaz llega en las fases 6 y 7.
+Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared`, `androidApp` y `desktopApp` siguen con la plantilla de la fase 1. La interfaz llega en las fases 6 y 7.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -220,6 +220,9 @@ Ejemplos (índices de casilla):
 
 Lo que **no** valida todavía: que el máximo llegue a 15 (el nivel más profundo que existe) ni el número de rangos. El bloque 3 del plan añade esas dos comprobaciones.
 
+### Color
+El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue sorteando en el mismo punto, justo después de elegir las piezas, para que la partida de cada semilla no cambie. Cuando el color sea configurable por jugador, la interfaz sustituirá el valor del generador. El color no entra en el guardado: sale de la semilla.
+
 ### Formato de guardado
 `SaveFormat.encode` escribe JSON. Campos de la versión 1:
 
@@ -236,6 +239,12 @@ Lo que **no** valida todavía: que el máximo llegue a 15 (el nivel más profund
 **Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
 
 **Hoy el lector rechaza los campos que no conoce.** Un guardado de una versión futura con campos nuevos falla. El bloque 3 del plan cambia esto.
+
+**Reglas de versiones del formato.** Son el objetivo del bloque 3 del plan previo a la fase 6:
+- `formatVersion` sube solo si un cambio impide leer los guardados antiguos. Añadir un campo opcional no la sube: el lector acepta los campos que no conoce y el guardado antiguo sigue cargando.
+- `generatorVersion` es otro número. Sube cada vez que un cambio en `GameGenerator` altera la partida de alguna semilla.
+- El guardado lleva el primer Juego y los 7 Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
+- Los tipos de pieza van como texto (`Ta1`), no como números. Un tipo nuevo, como el peón, no cambia el significado de los guardados antiguos.
 
 **Lo que no guarda.** Los retos no se guardan: se regeneran desde `seed` y `ranges`. Tampoco guarda la versión del generador ni el primer Juego. Si el generador cambia, un guardado antiguo puede cargar otra partida. El bloque 3 del plan añade la versión del generador.
 

@@ -30,12 +30,24 @@ Cada fase termina con algo que se puede probar.
 
 ## Fase 5b — Rendimiento de los tests y tecnología de test
 - Análisis: tiempo por test, coste de Gradle frente al de los tests, y causa de los 40 s de `GameGeneratorTest`.
-- Mejoras: compartir partidas generadas entre tests, menos semillas en las propiedades, tests lentos en una tarea aparte. Las mismas partidas por semilla.
+- Mejoras hechas: corte de profundidad del BFS y `Board` compacto. Las mismas partidas por semilla. No se hizo la tarea aparte de tests lentos ni compartir partidas entre tests: tras las mejoras la suite tarda unos 1,5 s.
 - Migrar de JUnit 4 (llegó con `kotlin-test-junit`, el artefacto por defecto de la plantilla) a JUnit 5 (`kotlin-test-junit5` y `useJUnitPlatform()`).
 - **Listo cuando:** hay un informe de tiempos con causas, `./gradlew :core:test` corre con JUnit 5 con el mismo número de tests correctos, y la suite normal es más rápida.
 
+## Fase 5c — Preparación de la fase 6
+Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detalle, el orden y el estado están en `PLAN-PREVIA-FASE-6.md`; los hallazgos, en `REVISION-PREVIA-FASE-6.md`.
+- Documentación al día. Deshacer y pista entran en la v1.
+- Proteger las semillas: tipos de pieza en `GeneratorConfig` y `drawPieces`.
+- Ayudantes de jugadas (`Board.move(Move)`, `Board.play`) y una sola regla para las jugadas que cuentan.
+- Formato de guardado: versión del generador, primer Juego y 7 Retos como texto; el lector acepta campos desconocidos; todo error es `SaveException`.
+- `GameSession` en `core`: jugar, deshacer, pista, reto resuelto, avanzar y guardar. La interfaz no escribe lógica de juego.
+- Build: `jvmTarget` 17 en todos los módulos (hecho), limpieza de `shared` y spike de `shared` → `core`.
+- Tests que faltan y limpiezas menores.
+- **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
+
 ## Fase 6 — Pantalla de juego
 - Dos tableros con símbolos Unicode.
+- Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default` y se mide el tiempo en el móvil.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos.
 - Mensaje de felicitación al resolver.
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
@@ -44,7 +56,7 @@ Cada fase termina con algo que se puede probar.
 - Encadenado de los 7 retos, resumen final y total.
 - Guardar, cargar y salir con aviso.
 - Enviar la partida (Compartir en Android, fichero en escritorio).
-- Deshacer y resolver paso a paso.
+- Deshacer y pista (entran en la v1).
 - **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
 ## Fase 8 — Empaquetado y prueba con los padres
