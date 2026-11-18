@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026. Estado: **propuesta**. Aún no se ha cambiado ningún código.
+Fecha: 17-11-2026 (actualizado el 18-11-2026). Estado: **en curso**. Hecho: bloque 5 (salvo restos y spike) y el arreglo de `AGENTS.md`. Ningún cambio de los bloques 2 a 4 ni de los tests del bloque 6.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -23,10 +23,10 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 
 ### Bloque 1. Documentación
 - `GUIA.md` §6, §8 y §10: deshacer y pista en la v1. El guardado lleva versión del generador, primer Juego y retos.
-- `ARQUITECTURA.md`: estado actual, paquete `core` completo, tiempos reales, regla de versiones del formato y nota sobre el color configurable.
+- `ARQUITECTURA.md`: **parcial** (hecho: estado, `build-logic/`, tiempos, tests). Pendiente: paquete `core` completo, regla de versiones del formato y nota sobre el color configurable.
 - `TECNOLOGIA.md`: una sola tabla de versiones, SDK y plataforma 37, decisiones ya tomadas.
 - `SEGUIMIENTO.md`: cerrar la fase 5b y corregir el número de tests.
-- `AGENTS.md`: `jvmMain` en lugar de `desktopMain` y `kotlinx-serialization` en el Stack.
+- `AGENTS.md`: `jvmMain` en lugar de `desktopMain` y `kotlinx-serialization` en el Stack. **Hecho 18-11-2026**, con la regla de `jvmTarget` y la de `./gradlew test`.
 - `APRENDER_KOTLIN.md`: sustituir los fragmentos del `Board` antiguo.
 - `PLAN.md`: reflejar las tareas nuevas antes de la fase 6.
 
@@ -56,10 +56,10 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Tests primero. La fase 6 usa esta clase y no escribe lógica de juego en Compose.
 
 ### Bloque 5. Build (requiere confirmación del autor)
-- `jvmTarget = 17` en `desktopApp` y en `jvm()` de `shared`.
+- `jvmTarget = 17` en `desktopApp` y en `jvm()` de `shared`. **Hecho** (commit `0f4938e`): plugin de convención `ama.jvm17` en `build-logic/`, decidido por el autor.
 - Limpieza de los restos de la plantilla de `shared`.
 - Comprobar con un spike si `shared` puede depender de `core` desde `commonMain`. Si falla, el autor decide entre convertir `core` en multiplataforma o declarar la dependencia por destino.
-- Comprobar qué tests ejecuta `./gradlew test` y corregir `AGENTS.md`.
+- Comprobar qué tests ejecuta `./gradlew test` y corregir `AGENTS.md`. **Hecho** (commit `b95e7ec`): `shared` añade `jvmTest` y `testAndroidHostTest`. Los tests de dispositivo quedan fuera.
 
 ### Bloque 6. Tests y limpiezas
 - Tests para color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio.
@@ -85,4 +85,4 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - El test dorado de la semilla 1 pasa sin cambios.
 - Guardar y cargar devuelve la misma partida, también con campos desconocidos.
 - Un fichero con rangos absurdos produce `SaveException` y no bloquea.
-- Después del bloque 5: los destinos de escritorio generan bytecode 61 (Java 17).
+- Después del bloque 5: los destinos de escritorio generan bytecode 61 (Java 17). **Comprobado 18-11-2026** para `core`, `shared` (JVM y Android), `desktopApp` y `androidApp`.

@@ -89,7 +89,7 @@ Son limpiezas. Ninguna cambia el comportamiento del juego.
 |---|---|---|---|
 | `desktopApp/build.gradle.kts`, `shared/build.gradle.kts` (`jvm()`) | No fijan `jvmTarget`. Compilan al bytecode del JDK que ejecuta Gradle (versión 69 con JDK 25). Incumple la regla de `AGENTS.md`. `core` y Android sí están en 17 | Alta | Media |
 | `docs/GUIA.md` §5, §7, §8 | El guardado real lleva `ranges` y no lleva total ni mínimos. La semilla sola no reproduce la partida. No se cambió primero el documento | Alta | Media |
-| `AGENTS.md` | Cita `desktopMain`, pero el conjunto de fuentes se llama `jvmMain`. Falta `kotlinx-serialization` en la sección Stack | Alta | Media |
+| `AGENTS.md` | Cita `desktopMain`, pero el conjunto de fuentes se llama `jvmMain`. Falta `kotlinx-serialization` en la sección Stack. **Resuelto 18-11-2026** | Alta | Media |
 | `AGENTS.md`, `TECNOLOGIA.md` | Rutas de la máquina del autor en ficheros versionados, contra la regla de `AGENTS.md` | Media | Baja |
 | `docs/TECNOLOGIA.md` | Dice que el SDK de Android está pendiente. Recomienda la plataforma 36, pero `compileSdk` es 37. Deja la versión de AGP sin fijar. Se contradice sobre el BFS y los tests de Android | Alta | Media |
 | `docs/ARQUITECTURA.md` | Describe la fase 4. Faltan generador, notación y guardado. Dice "sin dependencias" y 0,4 s por partida (real: unos 10 ms) | Alta | Media |
@@ -105,7 +105,7 @@ Nota de esta sesión: al ejecutar `./gradlew :core:test --rerun` el 15-11-2026 c
 | Dónde | Hallazgo | Confianza | Gravedad |
 |---|---|---|---|
 | `core/build.gradle.kts` | `core` es un módulo JVM puro. La fase 6 quiere usarlo desde `commonMain` de `shared`. El código común puede no ver `Board`, `Game` ni `Solver`. Cambiar la estructura exige aprobación del autor. Se comprueba con un spike | Baja | Alta |
-| `AGENTS.md` línea 39 | `./gradlew test` no ejecuta ningún test de `shared`. Solo corre `:core:test`. El test Android de `shared` nunca se ha ejecutado | Media | Media |
+| `AGENTS.md` línea 39 | `./gradlew test` no ejecuta ningún test de `shared`. Solo corre `:core:test`. El test Android de `shared` nunca se ha ejecutado. **Resuelto 18-11-2026:** `shared` añade `jvmTest` y `testAndroidHostTest` a `test` (commit `b95e7ec`) | Media | Media |
 | `SaveFormat.restore` | Con rangos absurdos en un fichero editado lanza `IllegalStateException` o bloquea el hilo. Los demás errores sí se convierten en `SaveException` | Media | Media |
 | `SaveFormat.kt` | El guardado no tiene versión del generador. Si el generador cambia, se puede reanudar con otro Reto sin aviso. El agente reprodujo el caso en una copia en memoria: el primer tablero coincidía en 197 de 200 semillas y el Reto 1 cambiaba en 81 de 200 | Media | Alta |
 | `shared/build.gradle.kts` línea 11 | `jvmTarget` no fijado en el destino `jvm()` (mismo hallazgo que en la sección 3) | Alta | Media |
@@ -333,4 +333,4 @@ No ejecutó Kotlin ni Gradle. Quedan sin comprobar: que la regla de raíz de `jv
 - Confirmar en Kotlin las semillas de reintento (69 y 76) antes de fijarlas como tests.
 - Decidir el caballo congelado antes de escribir guardados reales.
 - Confirmar con un spike si `shared` puede depender de `core` desde `commonMain`.
-- Confirmar con `./gradlew test --dry-run` qué tests ejecuta `./gradlew test`.
+- Confirmar con `./gradlew test --dry-run` qué tests ejecuta `./gradlew test`. **Hecho 18-11-2026:** solo `:core:test`. Corregido con `shared` (commit `b95e7ec`).

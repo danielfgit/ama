@@ -5,7 +5,7 @@ Fuentes: **An** = análisis de mejoras, **Si** = simplificación, **Co** = conve
 Confianza (alta/media/baja) y gravedad siguen las leyendas de la revisión. El bloque indica dónde lo cubre `PLAN-PREVIA-FASE-6.md` (— = no cubierto).
 Los hallazgos no pasaron por la verificación final de `/code-review max`.
 
-> **Actualización 18-11-2026:** el hallazgo 7 se aplicó (plugin `ama.jvm17` en `build-logic/`). Los módulos compilan con bytecode 61. Los tests no se han ejecutado todavía. Ver la fila 7.
+> **Actualización 18-11-2026:** los hallazgos 7, 8 y 20 están resueltos. El 7 con el plugin `ama.jvm17` (bytecode 61). El 8 con `shared` en `./gradlew test`. El 20 con `AGENTS.md`. Ver las filas.
 
 ## Gravedad alta
 
@@ -23,7 +23,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | # | Hallazgo | Fuentes | Conf. | Bloque |
 |---|---|---|---|---|
 | 7 | **Resuelto 18-11-2026** (tests pendientes). `jvmTarget` no estaba fijado en `desktopApp` ni en `jvm()` de `shared`: bytecode 69 con JDK 25. Se aplicó la regla única `build-logic/` (plugin `ama.jvm17`). Corrección: `~/.gradle/gradle.properties` **sí existe** (`org.gradle.java.home=/opt/java/jdk-25`), y el informe D se equivocó. `org.gradle.java.home` en `local.properties` no se lee, y se borró | Co, C, D, E, Ef, Re | Alta | 5 |
-| 8 | `./gradlew test` no ejecuta los tests de `shared`. El test Android nunca se ha ejecutado | C | Media | 5 |
+| 8 | **Resuelto 18-11-2026.** `./gradlew test` no ejecutaba los tests de `shared`. Ahora ejecuta `jvmTest` y `testAndroidHostTest` (102 tests en total, 0 fallos). Los tests de `shared` siguen siendo la plantilla (`1 + 2`) | C | Media | 5 |
 | 9 | `restore` lanza `IllegalStateException` o bloquea el hilo con rangos absurdos (hasta 5–25 s en el PC; ANR en Android). Hay que mover las comprobaciones baratas antes de generar, limitar el número de rangos y convertir todo en `SaveException` | C, E, D, Ef | Media | 3 (falta el límite de rangos) |
 | 10 | El generador reintenta 1000 veces con un BFS completo aunque el fallo sea seguro (por ejemplo `[30-30]`: 2–5 s). Rechazar rangos inalcanzables en `GeneratorConfig` (el nivel máximo es 15) | Ef | Media | — |
 | 11 | `allowed.filter` recorre cada entero del rango (2.100 millones con `1-2147483647`) | Ef, C, E, D | Media | — |
@@ -35,7 +35,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 17 | Tests que no comprueban lo que dicen (GUIA §3, estadísticas sin aserciones, comentario de `Ra2`) y tests que faltan (color aleatorio, sorteo uniforme, GUIA §7, primer tablero aleatorio). `Map.merge` de Java contra la regla de `core` | A, Co, D | Media | 6 |
 | 18 | Caminos de `SaveException` sin test (rangos, tiempo negativo, jugada ilegal, textos erróneos). Borrar el `catch` de `restore` no rompe ningún test | E | Alta | — |
 | 19 | GUIA §5, §7 y §8 no coinciden con el guardado real (no hay total ni mínimos; la semilla sola no reproduce la partida) | Co, C, E | Alta | 1 |
-| 20 | `AGENTS.md`: `desktopMain` debe ser `jvmMain`; falta `kotlinx-serialization` en el Stack | Co, A, Re | Alta | 1 |
+| 20 | **Resuelto 18-11-2026.** `AGENTS.md`: `desktopMain` pasa a `jvmMain`; `kotlinx-serialization` añadido al Stack | Co, A, Re | Alta | 1 |
 | 21 | `TECNOLOGIA.md`: SDK "pendiente", plataforma 36 (real 37), AGP sin fijar, contradicciones sobre BFS y tests Android, versiones repetidas, `legalMoves` "no copia" (sí crea un `LinkedHashSet`) | Co, Si, Re | Alta | 1 |
 | 22 | `ARQUITECTURA.md` describe la fase 4: faltan generador, notación y guardado; "0,4 s por partida" (real ~10 ms); lista de tests incompleta | Co, C, D, E, Ef, Re | Alta | 1 |
 | 23 | GUIA §5 "cada valor sale con la misma probabilidad": el sorteo salta niveles sin tablero libre (1,25 % de los retos) | A, E | Media | 6 (parcial) |

@@ -14,11 +14,12 @@ Read these before changing anything. They are written in Spanish.
 
 ## Stack (see docs/TECNOLOGIA.md for details and status)
 - Kotlin 2.4.21, Compose Multiplatform 1.12.2, Gradle via Gradle Wrapper (always `./gradlew`, never a system Gradle). Gradle 9.9.1 and AGP 9.5.1 (verified building; above the range Kotlin 2.4.21 documents as tested).
-- Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. Until then, run Gradle with `JAVA_HOME` set for that command only.
+- Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
+- `kotlinx-serialization-json` 1.13.0 is the JSON library for the save format in `core`.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
-- All modules compile with an explicit `jvmTarget = 17`. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
+- All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Android: `minSdk` 26, `targetSdk` 35, `compileSdk` 37. Handle edge-to-edge insets.
-- Tests run on JUnit 5.14.4 (`junit-bom`, `useJUnitPlatform()`) in `core` and in `shared` `jvmTest`. Write tests with `kotlin.test`. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
+- Tests run on JUnit 5.14.4 (`junit-bom`, `useJUnitPlatform()`) in `core` and in `shared` `jvmTest`. `./gradlew test` runs the `core` tests and the `shared` `jvmTest` and `testAndroidHostTest` tasks. Device tests (`connectedAndroidDeviceTest`) need a phone or emulator and are not in `./gradlew test`. Write tests with `kotlin.test`. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 - No CI, no servers. Everything is built locally.
 - `compileSdk` is 37 because the template's AndroidX/Compose libraries require it; it does not affect Android 15 compatibility.
 - If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.
@@ -27,7 +28,7 @@ Read these before changing anything. They are written in Spanish.
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
 - In `core`, use the Kotlin standard library instead of Java classes whenever there is an alternative (for example `kotlin.random.Random` instead of `java.util.Random`), so the code could move to Kotlin Multiplatform with very few changes.
 - Exception: seeded randomness in `core` uses `SeededRandom` (SplitMix64, `core/.../SeededRandom.kt`), not `kotlin.random.Random`. The algorithm of `kotlin.random.Random(seed)` may change between Kotlin versions, and then the same seed would give another game. Do not replace `SeededRandom` with it.
-- UI lives in the `shared` module (Compose). Platform-specific code (file dialogs, share intent) goes in `androidMain`/`desktopMain` via `expect/actual`.
+- UI lives in the `shared` module (Compose). Platform-specific code (file dialogs, share intent) goes in `androidMain`/`jvmMain` via `expect/actual`.
 - The whole game is deterministic from a seed (pieces, colour, the 7 challenges). Player moves must never influence generation.
 - Keep it small: no dependency injection, no database, no Spring.
 
