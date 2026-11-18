@@ -7,6 +7,7 @@ package app.zor.ama.core
  */
 object GameGenerator {
     private const val MAX_ATTEMPTS = 1000
+    private val CENTRE = Square.parse("b2")
 
     /** Every valid set of 5 pieces (GUIA.md section 2), in a fixed order. */
     fun pieceSets(): List<List<PieceType>> {
@@ -49,6 +50,8 @@ object GameGenerator {
             squares[i] = squares[j].also { squares[j] = squares[i] }
         }
         var current = Board.of(pieces.indices.associate { squares[it] to pieces[it] })
+        // A knight on the centre never moves (GUIA.md section 4): discard this attempt, the caller draws another.
+        if (current.pieceAt(CENTRE) == PieceType.KNIGHT) return null
         // The first board counts as used: no target repeats it (GUIA.md section 4).
         val used = hashSetOf(current)
         val challenges = ArrayList<Challenge>()
