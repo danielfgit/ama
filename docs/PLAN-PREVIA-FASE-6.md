@@ -33,15 +33,22 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 ### Bloque 2. Proteger las semillas
 - Los tipos de pieza permitidos pasan a `GeneratorConfig`, con los 5 tipos actuales por defecto.
 - `pieceSets` usa esa lista y se calcula una sola vez.
-- Se elimina el sorteo duplicado y el parámetro `forcedPieces`.
+- Se extrae `drawPieces(random: SeededRandom)` y `generate` la llama. Se elimina el sorteo duplicado y el parámetro `forcedPieces`. Los tests usan `drawPieces` para alcanzar los 22 conjuntos sin generar partidas completas.
 - Test dorado de la semilla 1 sin cambios.
 - El color se sigue sorteando en el mismo punto. Un color configurable lo sustituye en la interfaz.
+
+### Bloque 2b. Ayudantes de jugadas (antes del bloque 3)
+- Nuevos `Board.move(Move)` y `Board.play(List<Move>)`.
+- Nueva función que devuelve las jugadas que cuentan de un historial (una jugada deshecha no cuenta).
+- `restore`, `movesPerChallenge` y los tests usan esas funciones. Hoy la regla está escrita en cuatro sitios.
 
 ### Bloque 3. Formato de guardado
 - El lector acepta campos desconocidos. Los campos opcionales nuevos mantienen la versión 1.
 - El guardado incluye versión del generador, primer Juego y los 7 Retos como texto.
 - El deshacer pasa a ser un evento propio del historial.
-- `restore` convierte todos los errores en `SaveException`, incluidos rangos absurdos.
+- `restore` convierte todos los errores en `SaveException`, incluidos rangos absurdos. Las comprobaciones baratas van antes de generar.
+- `GeneratorConfig` valida los rangos: rango vacío con mensaje propio, máximo de 15 (nivel más profundo), número máximo de rangos (por ejemplo 20). `GameGenerator` acota el filtro de `allowed` al rango alcanzable.
+- Se define en GUIA §8 cómo se guarda una partida terminada y un reto resuelto que espera "Siguiente". `SavedGame` comprueba sus invariantes (`currentChallenge` entre 1 y 7, tamaños del historial y de los tiempos).
 - Test que cita el objetivo del autor: un guardado v1 carga con un tipo de pieza más en la configuración.
 
 ### Bloque 4. Sesión de partida en `core`
@@ -56,6 +63,9 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 
 ### Bloque 6. Tests y limpiezas
 - Tests para color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio.
+- Test del bucle de reintentos del generador (semillas 69 y 76, tras confirmarlas en Kotlin).
+- Test que fija el orden de movimientos del rey.
+- Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos.
 - Limpiezas menores del buscador de simplificación.
 
 ## Preguntas abiertas para el autor
@@ -66,6 +76,9 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Caballo en `b2` en el primer Juego: queda inmóvil y puede inmovilizar un alfil de esquina (13,7 % de las partidas simuladas). ¿Se vuelve a sortear el tablero o se acepta en GUIA §5? Cambiarlo altera la partida de cada semilla, así que hay que decidirlo antes del bloque 2.
 - Rangos para un número de retos distinto de 7.
 - Fin por tiempo: cómo puntúa.
+
+## Nota para la fase 6
+`generate`, `restore` y `solve` bloquean el hilo. La interfaz las llama desde `Dispatchers.Default` y se mide el tiempo en el móvil.
 
 ## Verificación
 - `JAVA_HOME=/opt/java/adoptium/jdk-25.0.4.1+1 ./gradlew :core:test --rerun`: 0 fallos, con los tests actuales y los nuevos.
