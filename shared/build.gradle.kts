@@ -59,3 +59,12 @@ dependencies {
 tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     useJUnitPlatform()
 }
+
+// `./gradlew test` runs every module's `test` task. Kotlin Multiplatform does not create one,
+// so this module registers it and runs both host test tasks. The device tests need a phone or
+// emulator and stay out of it (run them with connectedAndroidDeviceTest).
+tasks.register("test") {
+    group = "verification"
+    description = "Runs the JVM and Android host tests of shared."
+    dependsOn("jvmTest", "testAndroidHostTest")
+}
