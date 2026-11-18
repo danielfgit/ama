@@ -1,0 +1,93 @@
+# Lista única de hallazgos previa a la fase 6
+
+Fecha: 18-11-2026. Une los hallazgos de `REVISION-PREVIA-FASE-6.md` sin duplicados. Ordenada por gravedad.
+Fuentes: **An** = análisis de mejoras, **Si** = simplificación, **Co** = convenciones, **A, C, D, E**, **Ef** = eficiencia, **Re** = reutilización.
+Confianza (alta/media/baja) y gravedad siguen las leyendas de la revisión. El bloque indica dónde lo cubre `PLAN-PREVIA-FASE-6.md` (— = no cubierto).
+Los hallazgos no pasaron por la verificación final de `/code-review max`.
+
+## Gravedad alta
+
+| # | Hallazgo | Fuentes | Conf. | Bloque |
+|---|---|---|---|---|
+| 1 | `core` es un módulo JVM puro y la fase 6 lo quiere en `commonMain` de `shared`. Puede no resolverse. Cambiar la estructura exige aprobación | C, A, An | Baja | 5 (spike) |
+| 2 | El guardado no lleva versión del generador ni los retos. Si el generador cambia, un guardado reanuda otro Reto sin aviso (81 de 200 semillas cambian el Reto 1) | C, E, An | Media | 3 |
+| 3 | Un tipo nuevo en `PieceType` (peón) cambia la partida de cada semilla | An | Alta | 2 |
+| 4 | Caballo congelado: el primer Juego puede poner un caballo en `b2` sin movimientos (13,7–14 % de las partidas). Corregirlo cambia las semillas. **Decide el autor** y debe decidirlo antes del bloque 2 | A, E | Media | Pregunta abierta |
+| 5 | `SavedGame` no impone sus reglas. Guardar con `currentChallenge = 8` o sin entradas vacías produce un fichero que `restore` rechaza. No hay representación de partida terminada ni de "reto resuelto, esperando Siguiente" | E, D | Media | 3 y 4 (parcial) |
+| 6 | No existe `GameSession` en `core`: la lógica de jugar, deshacer y avanzar iría dentro de Compose | An | Alta | 4 |
+
+## Gravedad media
+
+| # | Hallazgo | Fuentes | Conf. | Bloque |
+|---|---|---|---|---|
+| 7 | `jvmTarget` no está fijado en `desktopApp` ni en `jvm()` de `shared`: bytecode 69 con JDK 25. Además `~/.gradle/gradle.properties` no existe y `org.gradle.java.home` en `local.properties` no se lee. Propuesta de Re: una sola regla en la raíz | Co, C, D, E, Ef, Re | Alta | 5 |
+| 8 | `./gradlew test` no ejecuta los tests de `shared`. El test Android nunca se ha ejecutado | C | Media | 5 |
+| 9 | `restore` lanza `IllegalStateException` o bloquea el hilo con rangos absurdos (hasta 5–25 s en el PC; ANR en Android). Hay que mover las comprobaciones baratas antes de generar, limitar el número de rangos y convertir todo en `SaveException` | C, E, D, Ef | Media | 3 (falta el límite de rangos) |
+| 10 | El generador reintenta 1000 veces con un BFS completo aunque el fallo sea seguro (por ejemplo `[30-30]`: 2–5 s). Rechazar rangos inalcanzables en `GeneratorConfig` (el nivel máximo es 15) | Ef | Media | — |
+| 11 | `allowed.filter` recorre cada entero del rango (2.100 millones con `1-2147483647`) | Ef, C, E, D | Media | — |
+| 12 | `generate`, `restore` y `solve` bloquean el hilo. La interfaz debe llamarlas desde `Dispatchers.Default`. Falta medir en un móvil | Ef | Media | — (nota para la fase 6) |
+| 13 | La regla "una jugada deshecha no cuenta" y el `fold` de jugadas están escritos en cuatro sitios. Faltan `Board.move(Move)`, `Board.play(lista)` y una función de jugadas contadas, antes del bloque 3 | Re | Alta | — |
+| 14 | **Aviso al plan:** el bloque 2 borra `drawPieces` y `forcedPieces`, la única vía barata para que los tests alcancen los 22 conjuntos. Extraer `drawPieces(random)` en lugar de borrarla | Re | Media | 2 (hay que corregirlo) |
+| 15 | Ningún test ejecuta el bucle de reintentos del generador. Candidatas: semillas 69 y 76 (por confirmar en Kotlin) | A, E | Media | 6 (falta) |
+| 16 | Ningún test fija el orden de movimientos del rey. Invertirlo cambia 34 de 60 partidas y los tests siguen en verde | A | Media | — |
+| 17 | Tests que no comprueban lo que dicen (GUIA §3, estadísticas sin aserciones, comentario de `Ra2`) y tests que faltan (color aleatorio, sorteo uniforme, GUIA §7, primer tablero aleatorio). `Map.merge` de Java contra la regla de `core` | A, Co, D | Media | 6 |
+| 18 | Caminos de `SaveException` sin test (rangos, tiempo negativo, jugada ilegal, textos erróneos). Borrar el `catch` de `restore` no rompe ningún test | E | Alta | — |
+| 19 | GUIA §5, §7 y §8 no coinciden con el guardado real (no hay total ni mínimos; la semilla sola no reproduce la partida) | Co, C, E | Alta | 1 |
+| 20 | `AGENTS.md`: `desktopMain` debe ser `jvmMain`; falta `kotlinx-serialization` en el Stack | Co, A, Re | Alta | 1 |
+| 21 | `TECNOLOGIA.md`: SDK "pendiente", plataforma 36 (real 37), AGP sin fijar, contradicciones sobre BFS y tests Android, versiones repetidas, `legalMoves` "no copia" (sí crea un `LinkedHashSet`) | Co, Si, Re | Alta | 1 |
+| 22 | `ARQUITECTURA.md` describe la fase 4: faltan generador, notación y guardado; "0,4 s por partida" (real ~10 ms); lista de tests incompleta | Co, C, D, E, Ef, Re | Alta | 1 |
+| 23 | GUIA §5 "cada valor sale con la misma probabilidad": el sorteo salta niveles sin tablero libre (1,25 % de los retos) | A, E | Media | 6 (parcial) |
+
+## Gravedad baja
+
+| # | Hallazgo | Fuentes | Conf. | Bloque |
+|---|---|---|---|---|
+| 24 | `GameGenerator`: sorteo duplicado, `forcedPieces` solo para tests, `pieceSets()` recalculado (151 llamadas) | Si, Ef | Alta | 2 |
+| 25 | `SaveFormat.decode` analiza el texto dos veces; `catch (SaveException) { throw e }` inútil; tres bloques `try/catch` repetidos | Si, Ef, Re | Alta | 3 |
+| 26 | `Board.hashCode()` reparte mal los cubos (5–15 % más lento el BFS, deducido) | Ef | Media | — |
+| 27 | `Solver.levels()` y `solve()` crean un `Board` por arista; el 80–88 % se descarta | Ef | Media | — |
+| 28 | `SaveFormatTest` regenera la partida en cada método (propiedad de instancia, no `by lazy`) | Ef | Alta | — |
+| 29 | La semilla 42 de `SaveFormatTest` es una partida degenerada (dos piezas inmóviles). Los tests de guardado no prueban una partida normal | E | Alta | — |
+| 30 | `restore` acepta una jugada deshecha que nunca fue legal y jugadas de ida y vuelta sobrantes | E | Baja | — |
+| 31 | BOM UTF-8 hace fallar `decode`; `Board.parse` no trata U+FEFF, U+200B ni U+200E/F como separadores | E, D | Media | — |
+| 32 | `GeneratorConfig`: un rango vacío (`5..4`) da el mensaje equivocado | A | Alta | — |
+| 33 | `ui-tooling` en `androidMain` llega a la versión de release | A, D, Ef | Baja | 5 (parcial) |
+| 34 | Restos de la plantilla en `shared`: `Greeting`, tres tests `1 + 2`, cinco alias sin uso, dependencias repetidas | Si, Co, Re | Media | 5 |
+| 35 | `brute_solver.py` termina con código 0 aunque falle una autocomprobación | A | Media | — |
+| 36 | `SolverTest.moves` acepta `"a1-b3-c2"` sin error; test duplicado en `SolverTest.kt:98` | Re | Alta | 6 (parcial) |
+| 37 | La conversión casilla–índice está en seis sitios; `SQUARES` depende del orden de `Square.ALL` | Re | Media | — |
+| 38 | La versión de la aplicación está repetida (Android y MSI) | Re | Baja | — |
+| 39 | Aserciones de mensajes con `"x" in e.message!!`; tableros de ejemplo repetidos entre ficheros | Re | Media | 6 (parcial) |
+| 40 | `tools/solver-check`: la mitad en Kotlin es una receta manual. Sin test exhaustivo de movimientos en `./gradlew test` | Re, D | Baja | — |
+| 41 | `PerformanceTest` comprueba tiempos reales (150 ms y 500 ms) en la suite normal. Gradle oculta `println` | D, Ef | Media | — |
+| 42 | Comentarios antiguos en tests (23 s por partida); `Board.parse` con doble negación; `attempt` con mapa copiado a lista; rama `else` inalcanzable en `toAlgebraic` | Si, E | Media | 6 |
+| 43 | `SEGUIMIENTO.md`: fase 5b "En curso", 95 frente a 96 (real 98) tests. `PLAN.md` línea 33 contradice `SEGUIMIENTO.md` línea 189 | Co, E | Media | 1 |
+| 44 | `APRENDER_KOTLIN.md`: código del `Board` antiguo; el ejercicio 2 contradice `BoardTest.kt:138`; el ejercicio 3 ya está hecho | Co, E, Re | Alta | 1 |
+| 45 | Rutas de la máquina en `AGENTS.md`, `TECNOLOGIA.md` y `PLAN-PREVIA-FASE-6.md` | Co, D | Media | Pregunta abierta |
+| 46 | `notas/` está en `.gitignore`, pero cuatro ficheros siguen versionados y documentos los citan. `CONSEJOS_CLAUDE.md` está desactualizado | Co, D | Media | — (no se toca) |
+| 47 | `enableEdgeToEdge()` con modo oscuro del sistema: iconos claros sobre fondo claro (sin probar) | D | Baja | — |
+| 48 | `TECNOLOGIA.md` no menciona que el MSI exige WiX Toolset (deducido) | D | Baja | — |
+| 49 | `Range.toString` y vuelta falla con límites negativos (sin impacto hoy) | E | Alta | — |
+| 50 | Sin `-Xjdk-release`: una API de JDK 21 compila pero falla en Android < 15. Hoy no hay casos | C, D | Baja | — |
+| 51 | `gradle.properties`: sin `parallel`; montones de 3 GB cada uno (consejo) | Ef | Baja | — |
+
+## Decisiones que dependen del autor
+
+- Caballo en `b2` (hallazgo 4). Antes del bloque 2.
+- Estructura de módulos si falla el spike (hallazgo 1).
+- Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo, intercambiabilidad.
+- La pista: ¿cuentan sus jugadas? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
+- Rangos para un número de retos distinto de 7. Puntuación del fin por tiempo.
+- Rutas de la máquina en documentos (hallazgo 45).
+
+## Cambios que sugiero al plan
+
+1. Bloque 2: no borrar `drawPieces`; extraer `drawPieces(random)` (14).
+2. Antes del bloque 3: añadir `Board.move(Move)`, `Board.play` y la función de jugadas contadas (13).
+3. Bloque 3: añadir límite de rangos y validación de `GeneratorConfig` (9, 10, 11, 32).
+4. Bloque 3 y 4: definir la representación de partida terminada y de reto resuelto (5).
+5. Bloque 6: añadir tests de reintentos, orden del rey y errores de `SaveException` (15, 16, 18).
+
+## Qué no cubre esta lista
+
+Áreas revisadas y limpias están en las secciones 7.3, 8.3 y 9.3 de `REVISION-PREVIA-FASE-6.md`. Las comprobaciones de ida y vuelta están en la 6.3.
