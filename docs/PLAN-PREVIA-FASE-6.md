@@ -117,7 +117,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
 
 **Con intervención del autor.** Propuestas preparadas el 19-11-2026. Ninguna está aplicada. Cada una dice qué cambia, qué se probó y qué decide el autor.
 
-- **Hallazgo 50: `-Xjdk-release=17` (recomendado: sí).**
+- **Hallazgo 50: `-Xjdk-release=17`. Hecho 19-11-2026** (decidido por el autor).
   - Cambio: una línea en `build-logic/.../ama.jvm17.gradle.kts`: `compilerOptions.freeCompilerArgs.add("-Xjdk-release=17")` en las tareas `KotlinJvmCompile`.
   - Probado el 19-11-2026 (cambio revertido): con `Math.clamp` (solo JDK 21), `core` compila sin el flag y falla con el flag (`Unresolved reference 'clamp'`). Con el flag, el código actual compila en `core`, `shared` (JVM y Android), `desktopApp` y `androidApp`. Los tests no se compilaron en esa prueba.
   - Efecto: una API de JDK 21 o 25 deja de compilar en lugar de fallar en un móvil. Hoy no hay ningún caso.

@@ -56,6 +56,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - Gradle se ejecuta con JDK 25 y el compilador de Kotlin corre sobre ese mismo JDK.
 - **No usar `kotlin { jvmToolchain(25) }`.** Hace que el `jvmTarget` por defecto sea 25 y Android no puede cargar ese bytecode.
 - Todos los módulos JVM compilan con **`jvmTarget = 17`**, que fija el plugin de convención `ama.jvm17` (`build-logic/`). Ningún módulo lo declara por su cuenta. El código común lo usan Android (con límite en Java 17) y escritorio, así que manda el más bajo.
+- El mismo plugin pasa **`-Xjdk-release=17`** al compilador de Kotlin. El código compila contra la API de Java 17, no contra la del JDK 25 que ejecuta Gradle. Una API de JDK 21 (por ejemplo `Math.clamp`) da `Unresolved reference` al compilar, en lugar de fallar en un móvil con Android antiguo. No cubre librerías de terceros.
 - El escritorio puede llevar dentro un runtime JDK 25 (lo añade `jpackage`), y ejecuta sin problema bytecode 17.
 - **JDK 25 en Linux (verificado):** `/opt/java/adoptium/jdk-25.0.4.1+1` (Temurin 25.0.4.1). `JAVA_HOME` sigue apuntando a `/java/jdk-21`, que no se toca.
 - Gradle usará el JDK 25 con `org.gradle.java.home=/opt/java/adoptium/jdk-25.0.4.1+1` en `~/.gradle/gradle.properties` (fuera del repo, porque la ruta es de esta máquina). En Windows el JDK 25 lo gestiona el usuario: lo tendrá en el `PATH`, y este plan no toca `JAVA_HOME` allí.

@@ -17,7 +17,7 @@ Read these before changing anything. They are written in Spanish.
 - Gradle runs on JDK 25 (Temurin, `/opt/java/jdk-25`, a symlink to `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
 - `kotlinx-serialization-json` 1.13.0 is the JSON library for the save format in `core`.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
-- All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
+- All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). The same plugin passes `-Xjdk-release=17`, so a JDK 18+ API does not compile. Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Android: `minSdk` 26, `targetSdk` 35, `compileSdk` 37. Handle edge-to-edge insets.
 - Tests run on JUnit 5.14.4 (`junit-bom`, `useJUnitPlatform()`) in `core` and in `shared` `jvmTest`. `./gradlew test` runs the `core` tests and the `shared` `jvmTest` and `testAndroidHostTest` tasks. Device tests (`connectedAndroidDeviceTest`) need a phone or emulator and are not in `./gradlew test`. Write tests with `kotlin.test`. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 - No CI, no servers. Everything is built locally.

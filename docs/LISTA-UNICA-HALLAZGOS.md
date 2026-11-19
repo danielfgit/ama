@@ -72,7 +72,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 47 | `enableEdgeToEdge()` con modo oscuro del sistema: iconos claros sobre fondo claro (sin probar) | D | Baja | 8 |
 | 48 | **Resuelto 19-11-2026** (documento). `TECNOLOGIA.md` explica que el MSI necesita WiX y qué hacer si falla. Sin comprobar en Windows: queda para la primera ejecución de `packageMsi` en el PC. Antes: `TECNOLOGIA.md` no menciona que el MSI exige WiX Toolset (deducido) | D | Baja | 8 (hecho) |
 | 49 | **Resuelto 19-11-2026.** Sin cambio de código: `GeneratorConfig` ya rechaza rangos que empiezan por menos de 1, así que un guardado no puede contener un límite negativo. Test nuevo `GUIA 8 negative range limits never reach the text form` (el guardado y la configuración los rechazan; `-3--1`, `-3-1` y `2--1` en un fichero dan `SaveException`). Antes: `Range.toString` y vuelta falla con límites negativos (sin impacto hoy) | E | Alta | 8 (hecho) |
-| 50 | Sin `-Xjdk-release`: una API de JDK 21 compila pero falla en Android < 15. Hoy no hay casos **Propuesta 19-11-2026:** `-Xjdk-release=17` en `ama.jvm17`; probado, detecta APIs de JDK 21. | C, D | Baja | 8 (propuesta) |
+| 50 | **Resuelto 19-11-2026.** `ama.jvm17` pasa `-Xjdk-release=17`. Probado: `Math.clamp` (JDK 21) da `Unresolved reference`; el código actual compila en todos los módulos y los 156 tests pasan. Antes: Sin `-Xjdk-release`: una API de JDK 21 compila pero falla en Android < 15. Hoy no hay casos | C, D | Baja | 8 (hecho) |
 | 51 | `gradle.properties`: sin `parallel`; montones de 3 GB cada uno (consejo) **Propuesta 19-11-2026:** solo `org.gradle.parallel=true` (gana 1–1,5 s de ~10 s); montones sin cambio. | Ef | Baja | 8 (propuesta) |
 
 ## Decisiones que dependen del autor
