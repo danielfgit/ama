@@ -30,4 +30,12 @@ class PieceIconsTest {
 
     @Test
     fun bishopIsDrawn() = assertDrawn(PieceType.BISHOP)
+
+    @Test
+    fun knightIsDrawn() = assertDrawn(PieceType.KNIGHT)
+
+    @Test
+    fun everyPieceTypeHasAPicture() {
+        for (type in PieceType.entries) assertNotNull(PieceIcons.piece(type, Color.White), "$type has no picture")
+    }
 }
