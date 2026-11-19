@@ -7,6 +7,12 @@ package app.zor.ama.core
  */
 object GameGenerator {
     private const val MAX_ATTEMPTS = 1000
+
+    /**
+     * Generator version. It goes up whenever a change makes some seed give another game, and it is saved with
+     * the game (GUIA.md section 8). Version 1: SplitMix64 draw, no knight on the centre on the first board.
+     */
+    const val VERSION = 1
     private val CENTRE = Square.parse("b2")
 
     /** The first draw of a game: the piece set. It is the first use of [random], so no BFS is needed. */
@@ -41,10 +47,11 @@ object GameGenerator {
         var previousMin = 0
         for ((index, table) in config.ranges.withIndex()) {
             val allowed = maxOf(table.first, previousMin)..table.last
-            // Only levels up to the end of the range are used, so the BFS stops there.
-            val levels = Solver.levels(current, table.last)
+            // Only levels up to the end of the range are used, so the BFS stops there. No level goes beyond MAX_LEVEL.
+            val deepest = minOf(table.last, GeneratorConfig.MAX_LEVEL)
+            val levels = Solver.levels(current, deepest)
             // (minimum, free boards at that minimum), in increasing minimum order. Minimums without a free board are out.
-            val candidates = allowed.filter { it < levels.size }
+            val candidates = (allowed.first..minOf(allowed.last, deepest)).filter { it < levels.size }
                 .map { d -> d to levels[d].filter { it !in used } }
                 .filter { it.second.isNotEmpty() }
             if (candidates.isEmpty()) return null

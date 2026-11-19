@@ -147,6 +147,34 @@ class GameGeneratorTest {
     }
 
     @Test
+    fun `GUIA 5 an empty range gets its own message`() {
+        val error = assertFailsWith<IllegalArgumentException> { GeneratorConfig(listOf(5..4)) }
+        assertTrue("empty" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `GUIA 5 config rejects ranges that no board can reach and too many ranges`() {
+        assertFailsWith<IllegalArgumentException> { GeneratorConfig(listOf(30..30)) }
+        assertFailsWith<IllegalArgumentException> { GeneratorConfig(listOf(GeneratorConfig.MAX_LEVEL + 1..40)) }
+        GeneratorConfig(listOf(GeneratorConfig.MAX_LEVEL..GeneratorConfig.MAX_LEVEL))
+        assertFailsWith<IllegalArgumentException> { GeneratorConfig(List(GeneratorConfig.MAX_RANGES + 1) { 2..3 }) }
+        GeneratorConfig(List(GeneratorConfig.MAX_RANGES) { 2..3 })
+    }
+
+    @Test
+    fun `GUIA 5 a huge range end does not make the generator walk every integer`() {
+        val start = System.nanoTime()
+        val game = GameGenerator.generate(1, GeneratorConfig(listOf(2..Int.MAX_VALUE)))
+        assertTrue(game.challenges.single().minMoves in 2..GeneratorConfig.MAX_LEVEL)
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 2000, "took too long")
+    }
+
+    @Test
+    fun `GUIA 8 the generator has a version number`() {
+        assertEquals(1, GameGenerator.VERSION)
+    }
+
+    @Test
     fun `GUIA 11 the minimum of each challenge stays inside the table and the first challenges use the whole range`() {
         // Numbers for the difficulty table of GUIA section 11: how often each minimum appears per challenge.
         val perChallenge = List(7) { mutableMapOf<Int, Int>() }
