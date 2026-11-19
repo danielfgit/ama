@@ -67,7 +67,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Test del bucle de reintentos del generador. Desde el 19-11-2026 el bucle también descarta los primeros tableros con un caballo en `b2` (~14 % de las partidas), y el test `GUIA 4 the first board never puts a knight on b2` ya lo ejercita. Las semillas 69 y 76 se calcularon con el generador antiguo: **Hecho 19-11-2026.** Recalculadas en Kotlin: las semillas 5, 8, 69, 76, 30 y 104 descartan 1, 1, 2, 2, 3 y 4 intentos; la semilla 1 ninguno. `attempt` pasa a `internal` para el test.
 - Test que fija el orden de movimientos del rey. **Hecho 19-11-2026.**
 - Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos. **Hecho 19-11-2026** (commit `969e488`).
-- Limpiezas menores del buscador de simplificación. **Hecho 19-11-2026** (también los tests que no comprobaban lo que decían, hallazgos 17, 36, 39 y 42). Queda aparte: tableros de ejemplo repetidos entre ficheros (hallazgo 39) y la regla del sorteo uniforme (hallazgo 23).
+- Limpiezas menores del buscador de simplificación. **Hecho 19-11-2026** (también los tests que no comprobaban lo que decían, hallazgos 17, 36, 39 y 42). Queda aparte: tableros de ejemplo repetidos entre ficheros (hallazgo 39) El hallazgo 23 se resolvió cambiando GUIA §5 (19-11-2026).
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.

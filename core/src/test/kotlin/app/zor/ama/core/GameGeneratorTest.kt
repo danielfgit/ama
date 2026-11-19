@@ -169,7 +169,7 @@ class GameGeneratorTest {
     }
 
     @Test
-    fun `GUIA 5 the minimum of the first challenge is drawn with the same probability for each value`() {
+    fun `GUIA 5 the minimum of the first challenge is drawn with the same probability for each value with a free board`() {
         // The range of challenge 1 is 2..3, so each value must appear in about half of the games.
         // A challenge without a free board at one value would skew this a little (GUIA 5 allows it, 1 % of the challenges).
         val twos = BIG_GAMES.values.count { it.challenges.first().minMoves == 2 }

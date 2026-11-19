@@ -36,7 +36,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Cada reto se comprueba con un BFS: tiene solución y se conoce el mínimo de jugadas.
 - **Cómo se calcula el mínimo:** el BFS ordena por niveles los tableros alcanzables desde el Juego. El nivel 0 es el Juego. El nivel 1 son los tableros a 1 movimiento, el nivel 2 los tableros nuevos a 2 movimientos, y así sucesivamente. El nivel de un tablero es su mínimo de jugadas.
 - **Cómo se elige el Reto:** el Reto es siempre un tablero alcanzable desde el Juego, así que siempre tiene solución. Se elige en dos pasos:
-  1. Se sortea el mínimo de jugadas dentro del rango posible del reto. Cada valor sale con la misma probabilidad.
+  1. Se sortea el mínimo de jugadas entre los valores del rango posible que tienen al menos un tablero libre (un tablero que no se ha usado antes en la partida). Cada uno de esos valores sale con la misma probabilidad. Si ningún valor tiene tablero libre, se descarta el intento y se vuelve a sortear con la misma semilla.
   2. Se sortea un tablero de ese nivel.
 - Hay retos cortos: **algunas piezas pueden empezar ya en su sitio**. El Juego nunca empieza igual que el Reto, así que el mínimo es de **1 jugada o más**.
 - Dificultad creciente: el mínimo de jugadas sube a lo largo de la partida. Valores iniciales, configurables:

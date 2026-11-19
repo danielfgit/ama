@@ -38,7 +38,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 20 | **Resuelto 18-11-2026.** `AGENTS.md`: `desktopMain` pasa a `jvmMain`; `kotlinx-serialization` añadido al Stack | Co, A, Re | Alta | 1 |
 | 21 | **Resuelto 19-11-2026** (bloque 1). Antes: `TECNOLOGIA.md`: SDK "pendiente", plataforma 36 (real 37), AGP sin fijar, contradicciones sobre BFS y tests Android, versiones repetidas, `legalMoves` "no copia" (sí crea un `LinkedHashSet`) | Co, Si, Re | Alta | 1 |
 | 22 | **Resuelto 19-11-2026** (bloque 1). Antes: `ARQUITECTURA.md` describe la fase 4: faltan generador, notación y guardado; "0,4 s por partida" (real ~10 ms); lista de tests incompleta | Co, C, D, E, Ef, Re | Alta | 1 |
-| 23 | Sorteo uniforme: test estadístico del reto 1 (rango 2..3, 105 a 195 de 300 partidas). **Pendiente** la decisión de reglas: el sorteo sigue saltando niveles sin tablero libre (1,25 % de los retos). Antes: GUIA §5 "cada valor sale con la misma probabilidad": el sorteo salta niveles sin tablero libre (1,25 % de los retos) | A, E | Media | 6 (test hecho, regla pendiente) |
+| 23 | **Resuelto 19-11-2026.** GUIA §5 describe el sorteo real: solo entran los valores con tablero libre. El código no cambia. Test estadístico del reto 1 (rango 2..3, 105 a 195 de 300 partidas). Antes: GUIA §5 "cada valor sale con la misma probabilidad": el sorteo salta niveles sin tablero libre (1,25 % de los retos) | A, E | Media | 6 |
 
 ## Gravedad baja
 
