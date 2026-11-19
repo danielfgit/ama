@@ -188,6 +188,21 @@ class SaveFormatTest {
     }
 
     @Test
+    fun `GUIA 8 negative range limits never reach the text form`() {
+        // A range is written as "first-last", so a negative limit would read back wrong ("-3--1").
+        // The config rejects them, so a save cannot hold one, and a file that does is a SaveException.
+        val ok = progress(solved = 2, extra = 1)
+        assertFailsWith<IllegalArgumentException> { ok.copy(ranges = listOf(-3..-1)) }
+        assertFailsWith<IllegalArgumentException> { GeneratorConfig(listOf(-3..-1)) }
+        val text = SaveFormat.encode(ok)
+        for (bad in listOf("-3--1", "-3-1", "2--1")) {
+            assertFailsWith<SaveException>(bad) {
+                SaveFormat.decode(text.replace(Regex("\"ranges\":\\[[^\\]]*\\]"), "\"ranges\":[\"$bad\"]"))
+            }
+        }
+    }
+
+    @Test
     fun `GUIA 8 a save that breaks the rules is a SaveException on decode`() {
         val text = SaveFormat.encode(progress(solved = 2, extra = 1))
         assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"currentChallenge\":3", "\"currentChallenge\":8")) }
