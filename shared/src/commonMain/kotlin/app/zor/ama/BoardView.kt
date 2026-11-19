@@ -24,7 +24,11 @@ import app.zor.ama.core.Square
 object BoardColors {
     val LightSquare = Color(0xFFF3E6C4)
     val DarkSquare = Color(0xFF1E2E66)
-    val Frame = Color(0xFFD4A52A)
+    /** Frame of the board the player is not moving on. */
+    val FrameIdle = Color(0xFF8A6A1E)
+
+    /** Frame of the board the player moves on: brighter gold. */
+    val FrameActive = Color(0xFFFFD54F)
     val WhitePieces = Color(0xFFFFF8E7)
     val BlackPieces = Color(0xFF2B2B2B)
 
@@ -53,10 +57,11 @@ fun BoardView(
 ) {
     val fill = BoardColors.piecesOf(pieceColor)
     val frameWidth = if (highlighted) 6.dp else 3.dp
+    val frameColor = if (highlighted) BoardColors.FrameActive else BoardColors.FrameIdle
     Column(
         modifier = modifier
             .aspectRatio(1f)
-            .border(frameWidth, BoardColors.Frame, RoundedCornerShape(6.dp))
+            .border(frameWidth, frameColor, RoundedCornerShape(6.dp))
             .padding(frameWidth),
     ) {
         for (displayRow in 0 until Square.SIZE) {

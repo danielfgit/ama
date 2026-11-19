@@ -58,7 +58,7 @@ object PieceIcons {
                     pathData = addPathNodes(data),
                     fill = SolidColor(fill),
                     stroke = SolidColor(outline),
-                    strokeLineWidth = 1.5f,
+                    strokeLineWidth = 1f,
                     strokeLineJoin = StrokeJoin.Round,
                 )
             }
