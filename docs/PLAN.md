@@ -47,10 +47,10 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 
 ## Fase 6 — Pantalla de juego
 - Dos tableros con símbolos Unicode.
-- Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default` y se mide el tiempo en el móvil.
+- Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos.
 - Mensaje de felicitación al resolver.
-- Barra de estado con el modo oscuro del sistema (hallazgo 47): `MainActivity` usa `enableEdgeToEdge()` y `App` usa `MaterialTheme()` siempre con colores claros. Con el sistema en modo oscuro, los iconos de la barra pueden salir claros sobre fondo claro. Se prueba con la interfaz real, en el móvil, con el sistema en modo claro y en modo oscuro. Se arregla eligiendo un solo aspecto (siempre claro, mejor para contraste con personas mayores) o siguiendo el modo del sistema.
+- Barra de estado con el modo oscuro del sistema (hallazgo 47): `MainActivity` usa `enableEdgeToEdge()` y `App` usa `MaterialTheme()` siempre con colores claros. Con el sistema en modo oscuro, los iconos de la barra salen claros sobre fondo claro (reproducido el 19-11-2026 en un Cubot KingKong 9). Se prueba con la interfaz real, en el móvil, con el sistema en modo claro y en modo oscuro. Se arregla eligiendo un solo aspecto (siempre claro, mejor para contraste con personas mayores) o siguiendo el modo del sistema.
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
