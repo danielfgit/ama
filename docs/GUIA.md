@@ -100,6 +100,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
 - Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. En el historial guardado, una jugada de pista lleva `*` (`a1-c2*`) y deshacer es `<`. Se podrá mostrar también la algebraica estándar (`Dc2`).
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
+- Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
 ## 10. Mejoras (después de la v1)
 1. Mostrar el mínimo de jugadas del reto en curso.

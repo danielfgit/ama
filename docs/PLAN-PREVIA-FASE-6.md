@@ -107,7 +107,7 @@ Fecha del plan: 19-11-2026. Es opcional: hoy una partida se genera en ~10 ms y l
 Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubría. Orden: gravedad y después número. Un commit por hallazgo.
 
 **Sin intervención del autor** (no cambian reglas de juego, versiones, build ni estructura):
-1. Hallazgo 31 (media): `decode` acepta un BOM UTF-8 al principio. `Board.parse` trata U+FEFF, U+200B, U+200E y U+200F como separadores. Primero GUIA §9 (notación) y después el código. Tests primero.
+1. **Hecho 19-11-2026.** Hallazgo 31 (media): `decode` acepta un BOM UTF-8 al principio. `Board.parse` trata U+FEFF, U+200B, U+200E y U+200F como separadores. Primero GUIA §9 (notación) y después el código. Tests primero.
 2. Hallazgo 35 (media): `tools/solver-check/brute_solver.py` termina con código distinto de 0 si falla una autocomprobación. Actualizar su `README.md`.
 3. Hallazgo 37 (media): la conversión casilla–índice pasa a `Square` (`index` y `Square.at(i)`), sin depender del orden de `Square.ALL`. Hoy está en `Board` (`index`, `indexOrNull`, `SQUARES`, `raysFor`). El test dorado de la semilla 1 no debe cambiar.
 4. Hallazgo 39, resto (media): tableros de ejemplo repetidos entre ficheros de test pasan a `TestSupport.kt`.
