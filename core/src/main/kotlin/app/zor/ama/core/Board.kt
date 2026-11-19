@@ -172,7 +172,9 @@ class Board private constructor(private val code: Int) {
             for (token in tokens) {
                 require(token.length == 3) { "Invalid piece: '$token'. Expected a letter and a square, for example 'Ta1'" }
                 val letter = token[0]
-                require(!letter.isLowerCase() || PieceType.entries.none { it.letter == letter.uppercaseChar() }) {
+                // A lowercase letter is an error only when its uppercase is a piece letter.
+                val isLowercasePieceLetter = letter.isLowerCase() && PieceType.entries.any { it.letter == letter.uppercaseChar() }
+                require(!isLowercasePieceLetter) {
                     "Invalid piece: '$token'. The piece letter must be uppercase, for example 'Ta1'"
                 }
                 require(token[1] !in 'A'..'Z') {

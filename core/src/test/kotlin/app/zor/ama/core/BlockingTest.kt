@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class BlockingTest {
     @Test
     fun `GUIA 3 rook cannot jump over a piece`() {
-        // Rb1 blocks the rook along row 1; Ra2 blocks the column.
+        // The king on b1 blocks the rook along row 1; the knight on a2 blocks the column.
         assertEquals(emptySet(), board("Ta1 Rb1 Ca2").legalMoves(sq("a1")))
     }
 

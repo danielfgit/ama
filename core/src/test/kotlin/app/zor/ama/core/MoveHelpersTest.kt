@@ -31,6 +31,20 @@ class MoveHelpersTest {
     }
 
     @Test
+    fun `GUIA 7 the total is the sum of the counted moves of all challenges`() {
+        val b = board("Ta1 Rc3")
+        val history = listOf(
+            listOf(HistoryEntry(a1a2), HistoryEntry(a2a3, undone = true), HistoryEntry(a2a3)),
+            listOf(HistoryEntry(a1a2, undone = true)),
+            listOf(HistoryEntry(a1a2), HistoryEntry(a2a3)),
+        )
+        val saved = SavedGame(1, GeneratorConfig.DEFAULT.ranges, 3, b, history, listOf(1L, 2L, 3L))
+        assertEquals(listOf(2, 0, 2), saved.movesPerChallenge)
+        assertEquals(4, saved.totalMoves)
+        assertEquals(saved.movesPerChallenge.sum(), saved.totalMoves)
+    }
+
+    @Test
     fun `an undone move does not count (GUIA 6)`() {
         val history = listOf(HistoryEntry(a1a2, undone = true), HistoryEntry(a1a2), HistoryEntry(a2a3))
         assertEquals(listOf(a1a2, a2a3), history.countedMoves())

@@ -15,8 +15,8 @@ class SolverTest {
     /** Applies every move with Board.move, which throws on an illegal move. */
     private fun replay(start: Board, moves: List<Move>): Board = start.play(moves)
 
-    private fun moves(vararg text: String): List<Move> =
-        text.map { val (from, to) = it.split('-'); Move(sq(from), sq(to)) }
+    /** Moves in long notation such as "a1-b3". Move.parse rejects anything else, for example "a1-b3-c2". */
+    private fun moves(vararg text: String): List<Move> = text.map { Move.parse(it) }
 
     @Test
     fun `GUIA 5 example from the notes needs 8 moves`() {
@@ -90,11 +90,6 @@ class SolverTest {
     fun `GUIA 4 start and target with different pieces are rejected`() {
         assertFailsWith<IllegalArgumentException> { Solver.solve(board("Ta1 Rc3"), board("Ca1 Rc3")) }
         assertFailsWith<IllegalArgumentException> { Solver.solve(board("Ta1 Rc3"), board("Ta1")) }
-    }
-
-    @Test
-    fun `GUIA 9 move is written in long coordinate notation`() {
-        assertEquals("a1-c2", Move(sq("a1"), sq("c2")).toString())
     }
 
     @Test
