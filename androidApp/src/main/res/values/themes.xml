@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ama_navy">#0D2559</color>
+
+    <style name="Theme.Ama" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>

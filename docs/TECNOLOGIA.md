@@ -13,7 +13,7 @@ Kotlin Multiplatform + Compose Multiplatform.
 - Un solo código para los tres destinos, con Kotlin e IntelliJ, que ya conoces.
 - Sin CI ni servidores: todo se compila en local.
 - Compose unifica ratón y dedo.
-- Los símbolos Unicode funcionan ya, y los gráficos bonitos se añaden luego sin tocar la lógica.
+- Las piezas son vectores dibujados en código (`PieceIcons`), no símbolos Unicode ni imágenes. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Un vector admite cualquier tamaño y cualquier color de partida, y los gráficos se pueden mejorar sin tocar la lógica.
 
 ## Versiones (estado a 19-11-2026)
 El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.com). Esta tabla es el único sitio donde se listan las versiones; los demás documentos remiten aquí.
@@ -87,7 +87,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - Linux: desarrollo y pruebas con `./gradlew :desktopApp:run` y `./gradlew test`.
 - Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
 - Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.
-- **Tiempos en el móvil (hallazgo 12):** con el móvil o el emulador conectado, `./gradlew :shared:connectedAndroidDeviceTest` y después `adb logcat -d -s AmaTiming`. El test (`CoreTimingTest`) no tiene límites de tiempo: solo mide. Es una compilación debug, así que la app final será igual o más rápida. Por ahora `core` es dependencia solo de ese test; la fase 6 la añade a `commonMain`.
+- **Tiempos en el móvil (hallazgo 12):** con el móvil o el emulador conectado, `./gradlew :shared:connectedAndroidDeviceTest` y después `adb logcat -d -s AmaTiming`. El test (`CoreTimingTest`) no tiene límites de tiempo: solo mide. Es una compilación debug, así que la app final será igual o más rápida. `core` ya es dependencia de `commonMain` de `shared` (fase 6), así que el test la usa igual que la interfaz.
 - **Versión de la aplicación:** una sola línea, `ama.version` en `gradle.properties` (1.0.1 desde el 19-11-2026). `desktopApp` la usa como `packageVersion` (MSI y deb). `androidApp` la usa como `versionName` y calcula `versionCode = mayor*10000 + menor*100 + parche` (1.0.0 da 10000; 1.2.3 da 10203). Cada número va de 0 a 99; otro formato detiene el build. Para publicar otra versión se cambia solo esa línea.
 - El MSI necesita el WiX Toolset. `jpackage` lo exige (WiX 3.0 o posterior; desde el JDK 24 acepta también WiX 4 y 5, y usa el más nuevo que encuentre). Según foros de Compose, el plugin puede descargar WiX 3.11 por sí solo. **Sin comprobar:** esta máquina es Linux. Se comprueba la primera vez que se ejecute `packageMsi` en el PC Windows. Si falla por WiX, instalar WiX 3.14 y ponerlo en el `PATH`.
 
@@ -100,7 +100,7 @@ AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plu
   - Generador de partidas con semilla.
   - Notación y guardado (JSON).
   - Tests JUnit 5 (`kotlin-test-junit5`).
-- `shared`: módulo de interfaz (Compose Multiplatform): pantallas, tableros y estado.
+- `shared`: módulo de interfaz (Compose Multiplatform): pantallas, tableros y estado. Depende de `core` desde `commonMain` (19-11-2026: probado en un emulador y en un móvil Android; en escritorio compila y pasan los tests, pero la ventana aún no se ha probado).
 - `androidApp`: el módulo de aplicación Android.
 - `desktopApp`: la aplicación de escritorio (o equivalente de la plantilla).
 
@@ -140,7 +140,6 @@ Requisitos para `Board`:
 
 ## Pendiente de decidir
 - Si el MSI en Windows y el APK en el móvil real confirman la combinación principal (si no, pasa al plan B).
-- Estructura de módulos: si `shared` puede depender de `core` (módulo JVM) desde `commonMain`. Un spike lo comprueba en el bloque 5 del plan previo a la fase 6.
 
 ## Fuentes
 - [Compatibilidad de Kotlin con Gradle, AGP y JDK](https://kotlinlang.org/docs/gradle-configure-project.html)
