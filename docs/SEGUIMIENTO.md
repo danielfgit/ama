@@ -14,7 +14,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
 | 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
-| 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 103 tests correctos (comprobado 19-11-2026), suma de tests 1,5 s (antes 47 s) |
+| 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 116 tests correctos (comprobado 19-11-2026, tras el bloque 6 del plan previo a la fase 6; eran 103), suma de tests 1,5 s (antes 47 s) |
 | 5c | Preparación de la fase 6 | En curso | `docs/PLAN-PREVIA-FASE-6.md` |
 | 6 | Pantalla de juego | Sin empezar | — |
 | 7 | Partida completa | Sin empezar | — |
@@ -198,7 +198,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 >
 > Migración a JUnit 5 (15-11-2026):
 > - JUnit 5.14.4 con `junit-bom`. `kotlin-test-junit5` 2.4.21 trae 5.10.1 por sí solo; el BOM alinea `api`, `engine` y `launcher`.
-> - `core`: `kotlin-test-junit5`, `junit-platform-launcher` en `testRuntimeOnly` y `useJUnitPlatform()`. Resultado: 96 tests, 0 fallos, sin `junit:junit` en el classpath. Hoy son 103 (comprobado el 19-11-2026).
+> - `core`: `kotlin-test-junit5`, `junit-platform-launcher` en `testRuntimeOnly` y `useJUnitPlatform()`. Resultado: 96 tests, 0 fallos, sin `junit:junit` en el classpath. Hoy son 116 (comprobado el 19-11-2026).
 > - `shared`: `useJUnitPlatform()` en `jvmTest` y el mismo BOM. 2 tests correctos. `:androidApp:assembleDebug` y `:desktopApp:compileKotlin` siguen compilando.
 > - Los tests de dispositivo Android (`androidDeviceTest`) siguen con JUnit 4 y no se ejecutan con `./gradlew test`. `testAndroidHostTest` sí se ejecuta (bloque 5 del plan previo a la fase 6). Las entradas `junit`, `androidx-testExt-junit` y `espresso-core` del catálogo son restos de la plantilla y no se tocan.
 > - JUnit 6.x existe, pero no se usa: `kotlin-test-junit5` 2.4.21 está compilado contra 5.10.

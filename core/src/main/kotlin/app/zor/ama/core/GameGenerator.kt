@@ -24,7 +24,8 @@ object GameGenerator {
         throw IllegalStateException("No game found for seed $seed after $MAX_ATTEMPTS attempts")
     }
 
-    private fun attempt(random: SeededRandom, pieces: List<PieceType>, config: GeneratorConfig): List<Challenge>? {
+    /** One try of the retry loop of [generate]. Null means the try is discarded. Internal so a test can see the retries. */
+    internal fun attempt(random: SeededRandom, pieces: List<PieceType>, config: GeneratorConfig): List<Challenge>? {
         val squares = Square.ALL.toMutableList()
         // Fisher-Yates over the fixed square order.
         for (i in squares.lastIndex downTo 1) {
@@ -42,13 +43,12 @@ object GameGenerator {
             val allowed = maxOf(table.first, previousMin)..table.last
             // Only levels up to the end of the range are used, so the BFS stops there.
             val levels = Solver.levels(current, table.last)
+            // (minimum, free boards at that minimum), in increasing minimum order. Minimums without a free board are out.
             val candidates = allowed.filter { it < levels.size }
-                .associateWith { d -> levels[d].filter { it !in used } }
-                .filterValues { it.isNotEmpty() }
+                .map { d -> d to levels[d].filter { it !in used } }
+                .filter { it.second.isNotEmpty() }
             if (candidates.isEmpty()) return null
-            val minimums = candidates.keys.toList()
-            val min = minimums[random.nextInt(minimums.size)]
-            val boards = candidates.getValue(min)
+            val (min, boards) = candidates[random.nextInt(candidates.size)]
             val target = boards[random.nextInt(boards.size)]
             challenges += Challenge(index + 1, current, target, allowed, min)
             used += target

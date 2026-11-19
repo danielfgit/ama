@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y los tests de `SaveException` del bloque 6 (commit `969e488`). Pendiente: bloques 3 y 4, el resto del bloque 5 y el resto del bloque 6.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Pendiente: bloques 3 y 4 y el resto del bloque 5.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -63,11 +63,11 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Comprobar qué tests ejecuta `./gradlew test` y corregir `AGENTS.md`. **Hecho** (commit `b95e7ec`): `shared` añade `jvmTest` y `testAndroidHostTest`. Los tests de dispositivo quedan fuera.
 
 ### Bloque 6. Tests y limpiezas
-- Tests para color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio.
-- Test del bucle de reintentos del generador. Desde el 19-11-2026 el bucle también descarta los primeros tableros con un caballo en `b2` (~14 % de las partidas), y el test `GUIA 4 the first board never puts a knight on b2` ya lo ejercita. Las semillas 69 y 76 se calcularon con el generador antiguo: hay que recalcular cuáles necesitan un reintento en Kotlin.
-- Test que fija el orden de movimientos del rey.
+- Tests para color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio. **Hecho 19-11-2026.**
+- Test del bucle de reintentos del generador. Desde el 19-11-2026 el bucle también descarta los primeros tableros con un caballo en `b2` (~14 % de las partidas), y el test `GUIA 4 the first board never puts a knight on b2` ya lo ejercita. Las semillas 69 y 76 se calcularon con el generador antiguo: **Hecho 19-11-2026.** Recalculadas en Kotlin: las semillas 5, 8, 69, 76, 30 y 104 descartan 1, 1, 2, 2, 3 y 4 intentos; la semilla 1 ninguno. `attempt` pasa a `internal` para el test.
+- Test que fija el orden de movimientos del rey. **Hecho 19-11-2026.**
 - Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos. **Hecho 19-11-2026** (commit `969e488`).
-- Limpiezas menores del buscador de simplificación.
+- Limpiezas menores del buscador de simplificación. **Hecho 19-11-2026** (también los tests que no comprobaban lo que decían, hallazgos 17, 36, 39 y 42). Queda aparte: tableros de ejemplo repetidos entre ficheros (hallazgo 39) y la regla del sorteo uniforme (hallazgo 23).
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
