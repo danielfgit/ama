@@ -222,17 +222,26 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] Probado en el emulador (vertical y apaisado) y en el KingKong 9. El estado de la pantalla sobrevive al giro (`rememberSaveable`).
 - [x] Tests: orientación y colores de casillas (`BoardViewTest`) y un dibujo por tipo de pieza (`PieceIconsTest`).
 
+**Hecho** (20-11-2026, rama `game-screen-design`)
+- [x] Diseño de la pantalla a partir de `tmp/ama_tablero.png`: estilo oscuro elegido por el autor tras comparar dos estilos con capturas. Detalle en `PLAN.md`, fase 6.
+- [x] `Theme.kt` (paleta, tarjetas, barra de progreso, botones grandes), Reto apagado y marco animado en `BoardView`, disposición vertical y apaisada en `GameScreen`.
+- [x] Pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal en `GameState`, con 8 tests nuevos que citan `GUIA.md` §6.
+- [x] Probado en el emulador (vertical y apaisado): pista, reto resuelto, "Siguiente" y giro.
+- [x] `DesignShots` (test de `shared`): dibuja la pantalla a PNG en `tmp/`. Solo corre con `AMA_SHOTS=1`. Por eso `jvmTest` depende de `compose.desktop.currentOs` (Skia nativo).
+
 **Pendiente**
 - [ ] Tocar y tocar, casillas legales resaltadas, contador (paso 1 del plan).
 - [ ] Partida real con `GameSession` y mensaje de felicitación (paso 2).
 - [ ] Arrastrar (paso 3).
-- [ ] Barra de progreso de los 7 retos.
+- [ ] Probar el diseño nuevo en el Cubot KingKong 9 y con los padres (tamaños, contraste, animación del marco).
 - [ ] Peón: no se dibuja hasta la mejora 7.
 
 **Comentarios, decisiones y divergencias**
 - Divergencia con el plan inicial: las piezas no son símbolos Unicode, sino vectores dibujados en código. Los símbolos cambian entre sistemas y en Android pueden salir como emoji.
 - `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
-- Valores a ajustar a mano: `PIECE_SIZE_FRACTION` (tamaño de la pieza en la casilla) y los colores de `BoardColors`.
+- Valores a ajustar a mano: `PIECE_SIZE_FRACTION` (tamaño de la pieza en la casilla), `RETO_DIM_ALPHA`, `FRAME_PULSE_MILLIS`, `FRAME_GLOW_ALPHA`, `RETO_SCALE` y los colores de `BoardColors` y `AmaPalettes`.
+- Riesgo a probar con los padres: "Siguiente" ocupa el mismo sitio que "Pista". Quien pulse "Pista" dos veces seguidas con la última jugada puede saltarse la felicitación.
+- Al girar el móvil se conserva la semilla pero no las jugadas (el guardado llega en la fase 7).
 
 ---
 
