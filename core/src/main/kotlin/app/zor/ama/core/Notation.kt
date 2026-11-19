@@ -15,6 +15,8 @@ fun Move.toAlgebraic(board: Board): String {
         rivals.isEmpty() -> ""
         rivals.none { it.col == from.col } -> "${'a' + from.col}"
         rivals.none { it.row == from.row } -> "${from.row + 1}"
+        // Never reached while a type has at most 2 pieces (one rival cannot share both column and row).
+        // Kept on purpose: a type with more pieces, such as pawns, can need both squares.
         else -> from.toString()
     }
     return "${type.letter}$origin$to"

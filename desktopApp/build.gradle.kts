@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    id("ama.jvm17")
 }
 
 dependencies {
@@ -22,7 +23,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
             packageName = "app.zor.ama"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("ama.version").get()
         }
     }
 }

@@ -15,6 +15,16 @@ class KingMovesTest {
     }
 
     @Test
+    fun `king moves are listed in a fixed order, because the BFS and the seeds depend on it`() {
+        // Order of Board.RAYS: right, left, up, down, then the four diagonals. Changing it changes the games of many seeds.
+        assertEquals(listOf("b1", "a2", "b2"), board("Ra1").legalMoves(sq("a1")).map { it.toString() })
+        assertEquals(
+            listOf("c2", "a2", "b3", "b1", "c3", "c1", "a3", "a1"),
+            board("Rb2").legalMoves(sq("b2")).map { it.toString() },
+        )
+    }
+
+    @Test
     fun `GUIA 3 king reaches all 8 neighbours from the centre`() {
         assertEquals(
             Square.ALL - sq("b2"),

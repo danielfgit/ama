@@ -5,7 +5,7 @@ Un segundo solver, escrito sin ver el código de `core`, calcula los mismos caso
 
 ## Ficheros
 - `gen_cases.py`: genera 600 pares `inicio;reto` aleatorios con semilla fija. Respeta los máximos de `GUIA.md` apartado 2.
-- `brute_solver.py`: solver independiente en Python. Recorre todos los tableros posibles y repite la relajación de distancias (Bellman-Ford) hasta que no cambia nada. No usa cola ni BFS. Incluye 12 autocomprobaciones de movimientos.
+- `brute_solver.py`: solver independiente en Python. Recorre todos los tableros posibles y repite la relajación de distancias (Bellman-Ford) hasta que no cambia nada. No usa cola ni BFS. Incluye 12 autocomprobaciones de movimientos. Si falla alguna, termina con código 1 y no escribe resultados.
 
 Los dos scripts leen y escriben en `tmp/verify/` (ignorado por git). Solo usan la biblioteca estándar de Python.
 
@@ -23,3 +23,7 @@ Desde la raíz del repositorio:
 
 ## Resultado (15-11-2026)
 600 casos idénticos. 329 sin solución, 7 de 0 jugadas, máximo 11 jugadas.
+
+## Qué cubre cada comprobación
+- Esta verificación (manual, fase 3) comprueba las **distancias** del BFS contra un segundo solver.
+- Los **movimientos** de cada pieza los comprueba `ExhaustiveMovesTest` en `./gradlew test`: todas las piezas, casillas y bloqueos posibles contra la geometría del ajedrez.

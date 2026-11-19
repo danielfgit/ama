@@ -4,7 +4,7 @@ package app.zor.ama.core
  * Immutable 3x3 board: a map from square to piece type. No captures, no check, no turns (GUIA.md section 3).
  * Identical pieces are interchangeable because only the type is stored.
  *
- * Internally the board is one Int: 3 bits per square, square index = row * 3 + col (the order of [Square.ALL]),
+ * Internally the board is one Int: 3 bits per square, square index = [Square.index],
  * value 0 = empty and `PieceType.ordinal + 1` = piece. Moves use precomputed rays, so the BFS solver
  * allocates only the successor boards (phase 5b, see notas/INFORME-TESTS.md).
  */
@@ -12,7 +12,7 @@ class Board private constructor(private val code: Int) {
 
     /** A copy: changing the returned map never changes the board. */
     val occupied: Map<Square, PieceType>
-        get() = LinkedHashMap<Square, PieceType>().also { map -> for (i in 0 until CELLS) pieceAtIndex(i)?.let { map[SQUARES[i]] = it } }
+        get() = LinkedHashMap<Square, PieceType>().also { map -> for (i in 0 until CELLS) pieceAtIndex(i)?.let { map[Square.at(i)] = it } }
 
     /** How many pieces of each type are on the board. */
     fun pieceCounts(): Map<PieceType, Int> {
@@ -21,23 +21,29 @@ class Board private constructor(private val code: Int) {
         return buildMap { for (t in PIECE_TYPES.indices) if (counts[t] > 0) put(PIECE_TYPES[t], counts[t]) }
     }
 
-    fun pieceAt(square: Square): PieceType? = pieceAtIndex(index(square))
+    fun pieceAt(square: Square): PieceType? = pieceAtIndex(square.index)
 
-    fun isEmpty(square: Square): Boolean = cell(index(square)) == 0
+    fun isEmpty(square: Square): Boolean = cell(square.index) == 0
 
     /** Empty squares the piece on [from] can move to, in a fixed order. Empty set if [from] is empty. */
     fun legalMoves(from: Square): Set<Square> {
-        val fromIndex = index(from)
+        val fromIndex = from.index
         val result = LinkedHashSet<Square>()
-        forEachMove(fromIndex) { to -> result += SQUARES[to] }
+        forEachMove(fromIndex) { to -> result += Square.at(to) }
         return result
     }
 
     /** Returns a new board with the piece moved. Throws if the move is not legal. */
     fun move(from: Square, to: Square): Board {
         require(to in legalMoves(from)) { "Illegal move: $from-$to" }
-        return Board(movedCode(index(from), index(to)))
+        return Board(movedCode(from.index, to.index))
     }
+
+    /** Same as `move(move.from, move.to)`. Throws if the move is not legal. */
+    fun move(move: Move): Board = move(move.from, move.to)
+
+    /** Applies [moves] in order. Throws on the first illegal move. */
+    fun play(moves: List<Move>): Board = moves.fold(this) { board, move -> board.move(move) }
 
     /**
      * Every board reachable with one legal move (GUIA.md section 3). For the BFS solver.
@@ -53,7 +59,7 @@ class Board private constructor(private val code: Int) {
     /** Like [successors], but each board comes with the move that produces it. Same order. For the solver path. */
     fun successorsWithMoves(): List<Pair<Move, Board>> {
         val result = ArrayList<Pair<Move, Board>>()
-        forEachSuccessor { from, to, next -> result += Move(SQUARES[from], SQUARES[to]) to next }
+        forEachSuccessor { from, to, next -> result += Move(Square.at(from), Square.at(to)) to next }
         return result
     }
 
@@ -99,13 +105,13 @@ class Board private constructor(private val code: Int) {
         /** GUIA.md section 2: every game uses 5 pieces. */
         const val MAX_PIECES = 5
 
-        private const val CELLS = Square.SIZE * Square.SIZE
+        private const val CELLS = Square.CELLS
         private const val BITS = 3
         private const val MASK = (1 shl BITS) - 1
+        // Byte order mark, zero-width space, left-to-right and right-to-left marks.
+        private const val INVISIBLE_SEPARATORS = "\uFEFF\u200B\u200E\u200F"
 
         private val PIECE_TYPES = PieceType.entries
-        // Square.ALL is built row by row, so the list index is row * 3 + col.
-        private val SQUARES: List<Square> = Square.ALL.toList()
 
         private val ORTHOGONAL = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         private val DIAGONAL = listOf(1 to 1, 1 to -1, -1 to 1, -1 to -1)
@@ -126,26 +132,21 @@ class Board private constructor(private val code: Int) {
         }
 
         private fun jumpRays(from: Int, steps: List<Pair<Int, Int>>): Array<IntArray> =
-            steps.mapNotNull { (dc, dr) -> indexOrNull(from % Square.SIZE + dc, from / Square.SIZE + dr) }
+            steps.mapNotNull { (dc, dr) -> Square.at(from).let { Square.indexOrNull(it.col + dc, it.row + dr) } }
                 .map { intArrayOf(it) }.toTypedArray()
 
         private fun slideRays(from: Int, directions: List<Pair<Int, Int>>): Array<IntArray> =
             directions.map { (dc, dr) ->
                 val ray = ArrayList<Int>()
-                var col = from % Square.SIZE + dc
-                var row = from / Square.SIZE + dr
-                while (indexOrNull(col, row) != null) {
-                    ray += row * Square.SIZE + col
+                var col = Square.at(from).col + dc
+                var row = Square.at(from).row + dr
+                while (true) {
+                    ray += Square.indexOrNull(col, row) ?: break
                     col += dc
                     row += dr
                 }
                 ray.toIntArray()
             }.filter { it.isNotEmpty() }.toTypedArray()
-
-        private fun indexOrNull(col: Int, row: Int): Int? =
-            if (col in 0 until Square.SIZE && row in 0 until Square.SIZE) row * Square.SIZE + col else null
-
-        private fun index(square: Square): Int = square.row * Square.SIZE + square.col
 
         /** Validates the piece limits (GUIA.md section 2), then copies the map so the board stays immutable. */
         fun of(pieces: Map<Square, PieceType>): Board {
@@ -154,19 +155,23 @@ class Board private constructor(private val code: Int) {
                 require(list.size <= type.maxPerGame) { "Too many ${type.letter}: ${list.size} (maximum ${type.maxPerGame})" }
             }
             var code = 0
-            for ((square, type) in pieces) code = code or ((type.ordinal + 1) shl (BITS * index(square)))
+            for ((square, type) in pieces) code = code or ((type.ordinal + 1) shl (BITS * square.index))
             return Board(code)
         }
 
         /** Parses "Ta1 Ca2 Ab2 Db3 Rc1" (Spanish letters, GUIA.md section 9). */
         fun parse(text: String): Board {
             val map = mutableMapOf<Square, PieceType>()
-            // Treat every Unicode space (for example the non-breaking space of a pasted message) as a separator.
-            val tokens = text.map { if (it.isWhitespace()) ' ' else it }.joinToString("").split(' ').filter { it.isNotEmpty() }
+            // Every Unicode space (for example the non-breaking space of a pasted message) and the invisible
+            // characters of pasted text separate pieces (GUIA.md section 9).
+            val tokens = text.map { if (it.isWhitespace() || it in INVISIBLE_SEPARATORS) ' ' else it }
+                .joinToString("").split(' ').filter { it.isNotEmpty() }
             for (token in tokens) {
                 require(token.length == 3) { "Invalid piece: '$token'. Expected a letter and a square, for example 'Ta1'" }
                 val letter = token[0]
-                require(!letter.isLowerCase() || PieceType.entries.none { it.letter == letter.uppercaseChar() }) {
+                // A lowercase letter is an error only when its uppercase is a piece letter.
+                val isLowercasePieceLetter = letter.isLowerCase() && PieceType.entries.any { it.letter == letter.uppercaseChar() }
+                require(!isLowercasePieceLetter) {
                     "Invalid piece: '$token'. The piece letter must be uppercase, for example 'Ta1'"
                 }
                 require(token[1] !in 'A'..'Z') {

@@ -13,10 +13,15 @@ data class Challenge(
     val minMoves: Int,
 )
 
-/** A whole game, fully determined by [seed] and the generator configuration. */
+/**
+ * A whole game, fully determined by [seed] and the generator configuration.
+ * [ranges] are the ranges of the minimum of each challenge (GUIA.md section 5) that made it, so a save of the game
+ * never carries other ranges than the game has.
+ */
 data class Game(
     val seed: Long,
     val pieces: List<PieceType>,
     val color: PieceColor,
     val challenges: List<Challenge>,
+    val ranges: List<IntRange>,
 )
