@@ -23,3 +23,7 @@ Desde la raíz del repositorio:
 
 ## Resultado (15-11-2026)
 600 casos idénticos. 329 sin solución, 7 de 0 jugadas, máximo 11 jugadas.
+
+## Qué cubre cada comprobación
+- Esta verificación (manual, fase 3) comprueba las **distancias** del BFS contra un segundo solver.
+- Los **movimientos** de cada pieza los comprueba `ExhaustiveMovesTest` en `./gradlew test`: todas las piezas, casillas y bloqueos posibles contra la geometría del ajedrez.
