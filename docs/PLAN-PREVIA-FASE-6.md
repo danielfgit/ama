@@ -73,7 +73,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
 - Rutas de la máquina en `AGENTS.md` y `TECNOLOGIA.md`: **decidido 19-11-2026, se mantienen.**
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo e intercambiabilidad.
-- Pista: ¿sus jugadas cuentan? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
+- Pista: **decidido 19-11-2026** (GUIA §6). La jugada de pista suma 1. Deshacerla no cambia el contador. Hay contador de pistas. El contador ya no coincide con el historial: `GameSession` y `SavedGame` lo guardan aparte, y cada jugada indica si vino de una pista.
 - Caballo en `b2` en el primer Juego: **resuelto 19-11-2026.** Se vuelve a sortear el primer tablero con la misma semilla (GUIA §4). Solo cambian las partidas afectadas; el test dorado de la semilla 1 no cambia.
 - Rangos para un número de retos distinto de 7.
 - Fin por tiempo: **decidido 19-11-2026.** El jugador pierde la partida (GUIA §10, mejora 2). Es una mejora posterior a la v1. El bloque 3 debe dejar sitio en `SavedGame` para una partida perdida por tiempo, sin cambiar de versión.

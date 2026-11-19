@@ -63,8 +63,10 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 ## 6. Interacción
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
-- **Deshacer** (v1): restaura la posición anterior y **resta** esa jugada del contador. Queda constancia en el historial.
-- **Pista** (v1): el juego propone la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Si el jugador pide pistas seguidas, el reto se resuelve paso a paso. Si la jugada de la pista cuenta en el total está pendiente (apartado 11).
+- **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
+- **Pista** (v1): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
+- **Contador de pistas** (v1): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
+- **Contador e historial:** el contador de jugadas ya no coincide con el número de jugadas del historial. Es un valor propio del estado y del guardado, igual que el contador de pistas. Cada jugada del historial indica si vino de una pista.
 - **Modo debug:** la interfaz puede mostrar, para cada reto, el número de reto (1 a 7), su rango posible (por ejemplo 3–5, según el reto anterior) y el mínimo de jugadas que salió. Más adelante se decidirá si se usa como pista para el jugador.
 
 ## 7. Puntuación
@@ -114,5 +116,5 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - ¿Dos peones son intercambiables, como dos torres?
   - ¿Puede un peón quedar inmóvil desde el primer Juego, como un caballo en `b2`?
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
-- Pista: si sus jugadas cuentan en el total, y si el "mínimo conseguido" cuenta los movimientos que se deshacen.
+- Pista: **decidido 19-11-2026** (apartado 6). La jugada de pista suma 1; deshacerla no cambia el contador; hay contador de pistas.
 - Tamaño de las casillas y las piezas para personas mayores: probar con ellos.
