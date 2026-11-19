@@ -83,7 +83,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - el reto actual (de 1 al número de retos) y el tablero de Juego,
   - los eventos de cada reto (jugadas, jugadas de pista y deshacer) y el tiempo de cada reto.
 - El total de movimientos y los contadores no se guardan: se calculan a partir de los eventos, para que nunca los contradigan.
-- **El guardado comprueba sus propias reglas** al crearse y al leerse: reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
+- **El guardado comprueba sus propias reglas** al crearse y al leerse: reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer. Al leerlo se repite el historial: cada jugada, también la que luego se deshace, es legal en su momento, y no hay ninguna jugada con el tablero ya en el objetivo del reto. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
 - **Estado de la partida.** No se guarda: se deduce del tablero.
   - *En juego:* el tablero de Juego no es el objetivo del reto actual.
   - *Reto resuelto, esperando "Siguiente":* el tablero es el objetivo y quedan retos. El reto actual no cambia hasta pulsar "Siguiente".
