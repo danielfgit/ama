@@ -55,7 +55,7 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 
 | Clase o función | Fichero | Responsabilidad |
 |---|---|---|
-| `Square` | `Square.kt` | Una casilla del tablero 3x3. `Square.ALL` y `Square.parse`. |
+| `Square` | `Square.kt` | Una casilla del tablero 3x3. `Square.ALL`, `Square.parse`, `index` y `Square.at`. |
 | `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. `fromLetter`. |
 | `PieceColor` | `PieceColor.kt` | Color de las piezas: `WHITE` o `BLACK`. |
 | `Board` | `Board.kt` | Posición de las piezas y movimientos legales. Ver "`Board`: el tablero". |
@@ -80,7 +80,8 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 - `col` 0 es la columna `a`. `row` 0 es la fila `1`. `a1` es `Square(0, 0)`, abajo a la izquierda.
 - `init { require(...) }` rechaza casillas fuera del tablero. No existe un `Square` inválido.
 - `toString()` devuelve `a1`, `b2`… `Square.parse("b2")` hace lo contrario.
-- `Square.ALL` es el conjunto de las 9 casillas.
+- `Square.ALL` es el conjunto de las 9 casillas, en orden de `index`.
+- `index` (0 a 8, `fila * 3 + columna`) y `Square.at(i)` son la única conversión casilla–índice. `Square.indexOrNull(col, fila)` da `null` fuera del tablero. `Board` no repite esas cuentas.
 
 ### `PieceType`: el tipo de pieza
 - `enum class` con cinco valores: `KING`, `QUEEN`, `ROOK`, `BISHOP`, `KNIGHT`.
@@ -114,7 +115,7 @@ Operaciones:
 ### Codificación compacta del tablero
 Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo `Int`, llamado `code`. Los dos describen el mismo tablero.
 
-**Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es el orden de `Square.ALL`.
+**Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es `Square.index`: el orden y los índices los fija `Square`, no el orden de `Square.ALL`.
 
 | | a | b | c |
 |---|---|---|---|
