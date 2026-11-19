@@ -127,7 +127,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
   - Cambio: `ama.version=1.0.0` en `gradle.properties` del repositorio. `desktopApp` usa `packageVersion = ama.version`. `androidApp` usa `versionName = ama.version` y `versionCode` calculado: `mayor * 10000 + menor * 100 + parche` (1.0.0 da 10000). El MSI exige tres números y el mayor menor o igual que 255; `1.0.0` lo cumple.
   - Con la caché de configuración, la propiedad se lee con `providers.gradleProperty`.
   - Decide el autor: el formato de `versionCode`. Con 10000 para la v1, el primer APK ya instalado (código 1) se puede actualizar, porque el código sube.
-- **Hallazgo 41: `PerformanceTest` en la suite normal (recomendado: separar).**
+- **Hallazgo 41: `PerformanceTest` en la suite normal. Hecho 19-11-2026** (decidido por el autor: separar).
   - Hoy: dos aserciones de tiempo (150 ms y 500 ms) pueden fallar en una máquina lenta u ocupada sin que el código cambie. Gradle oculta lo que imprime el test.
   - Cambio: dejar en `./gradlew test` la aserción determinista (12.930 estados alcanzables, que comprueba las reglas) y mover las dos de tiempo a una tarea `:core:performanceTest`, con `@Tag("performance")` de JUnit 5 y `showStandardStreams = true` para ver los tiempos. `test` excluye esa etiqueta.
   - Coste: una tarea nueva en `core/build.gradle.kts` y que el test importe `org.junit.jupiter.api.Tag` (la regla de usar `kotlin.test` no lo cubre; `kotlin-test-junit5` ya lo trae). Alternativa sin cambio de build: dejarlo como está. El comentario del test ya acepta el riesgo.

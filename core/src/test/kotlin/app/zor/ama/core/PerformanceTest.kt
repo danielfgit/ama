@@ -1,59 +1,49 @@
 package app.zor.ama.core
 
+import org.junit.jupiter.api.Tag
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 
 /**
- * Performance baseline for the BFS state-space exploration (docs/TECNOLOGIA.md, section BFS).
+ * Time limits for the BFS and the generator (docs/TECNOLOGIA.md, section BFS). They run only with
+ * `./gradlew :core:performanceTest`, not in `./gradlew test`: a time depends on machine speed and load, so on a
+ * slow or busy machine it can fail without any code change. The number of reachable boards, which depends only on the
+ * rules, is checked in `SolverTest` and does run in `./gradlew test`.
  *
- * Baseline (Linux, JDK 25, 8 cores, 2026-11-15, after the compact Board of phase 5b): exploring the 5 starting
- * boards below visits 12930 states in about 9-13 ms after warm-up (225-255 ms with the old HashMap board).
+ * Baseline (Linux, JDK 25, 8 cores, 2026-11-15, after the compact Board of phase 5b): exploring the 5 starts of
+ * [SAMPLE_STARTS] takes about 7-13 ms after warm-up (225-255 ms with the old HashMap board).
  * The limit is about 12 times the best measured time. It does not catch small slowdowns. It catches large ones,
  * for example copying the board on every call or an extra level of nesting in successors().
- *
- * Known limitation: the time assertion runs in the normal `./gradlew test`, so it depends on machine speed and load.
- * On a slower or busy machine it can fail without any code change. We accept this and assume that this machine
- * is the baseline. If the test fails only on another machine, check the measured times before changing the code.
+ * The task prints the measured times. If it fails only on another machine, read them before changing the code.
  */
+@Tag("performance")
 class PerformanceTest {
-    private val starts = listOf(
-        EXAMPLE_CHALLENGE,
-        TWO_ROOKS_TWO_BISHOPS,
-        board("Ca1 Cb1 Tc3 Aa3 Db2"),
-        board("Ta1 Tb1 Ca2 Cb2 Rc3"),
-        TWO_BISHOPS_TWO_KNIGHTS,
-    )
-
     @Test
     fun `BFS over the state space of 5 boards stays within the time limit`() {
         // Warm-up, so the JIT compiler does not distort the measurement.
         exploreAll()
         val times = mutableListOf<Duration>()
-        var states = 0
-        repeat(3) { times += measureTime { states = exploreAll() } }
+        repeat(3) { times += measureTime { exploreAll() } }
         val best = times.min()
-
-        // The number of reachable boards depends only on the rules (GUIA.md section 3). If it changes, the rules changed.
-        assertEquals(EXPECTED_STATES, states, "Reachable states changed: the movement rules changed")
+        println("BFS over ${SAMPLE_STARTS.size} starts: best of 3 runs $best (limit $LIMIT), times $times")
         assertTrue(best < LIMIT, "BFS too slow: best of 3 runs was $best, limit is $LIMIT (times: $times)")
     }
 
     // Measures the real Solver.levels, the BFS the generator uses.
-    private fun exploreAll(): Int = starts.sumOf { start -> Solver.levels(start).sumOf { it.size } }
+    private fun exploreAll(): Int = SAMPLE_STARTS.sumOf { start -> Solver.levels(start).sumOf { it.size } }
 
     @Test
     fun `generating 5 games stays within the time limit`() {
         GameGenerator.generate(1000) // warm-up
         val time = measureTime { for (seed in 1L..5L) GameGenerator.generate(seed) }
+        println("Generating 5 games: $time (limit $GENERATION_LIMIT)")
         assertTrue(time < GENERATION_LIMIT, "Generating 5 games took $time, limit is $GENERATION_LIMIT")
     }
 
     private companion object {
-        const val EXPECTED_STATES = 12930
         val LIMIT = 150.milliseconds
         // About 10 ms per game on the baseline machine (about 52 ms for 5 games), so the limit is about 10 times that.
         val GENERATION_LIMIT = 500.milliseconds
