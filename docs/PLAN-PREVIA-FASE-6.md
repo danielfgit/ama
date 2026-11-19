@@ -137,8 +137,8 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
   - Montones: tras un `assembleDebug` completo, el demonio de Gradle usa 1,8 GB y el de Kotlin 1,0 GB. El tope de 3 GB sirve de margen para `assembleRelease` con R8 (no medido). No propongo bajarlo.
   - Cambio: una línea, `org.gradle.parallel=true`. Decide el autor: sí o no.
   - Aparte: `~/.gradle/gradle.properties` apunta a `/opt/java/jdk-25`, y `AGENTS.md` cita `/opt/java/adoptium/jdk-25.0.4.1+1`. Ese fichero es del autor. **Comprobado 19-11-2026:** `/opt/java/jdk-25` es un enlace al JDK de adoptium. `AGENTS.md` cita ahora el enlace.
-- **Hallazgo 47:** iconos de la barra de estado con modo oscuro. Hace falta probar en el teléfono.
-- **Hallazgo 12:** nota para la fase 6 (medir en el móvil). **Hallazgo 46:** `notas/` no se toca.
+- **Hallazgo 47:** trasladado el 19-11-2026 a la fase 6 de `PLAN.md`. Se prueba con la interfaz real.
+- **Hallazgo 12:** nota para la fase 6 (medir en el móvil). **Hallazgo 46:** cerrado el 19-11-2026 por decisión del autor (se deja como está).
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
