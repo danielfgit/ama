@@ -215,7 +215,9 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 **Hecho** (19-11-2026, rama `board-queen-piece`)
 - [x] Dos tableros dibujados en Compose (`BoardView`), con la orientación de `GUIA.md` §1 (`a1` abajo a la izquierda).
 - [x] Las cinco piezas de la v1 como vectores propios (`PieceIcons`): dama, rey, torre, alfil y caballo.
-- [x] Pantalla provisional `BoardsScreen`, con el botón "Ver tableros" en la pantalla de inicio. Se mantiene la pantalla de presentación.
+- [x] Pantalla provisional `BoardsScreen`, con el botón "Ver tableros" en la pantalla de inicio. Se mantiene la pantalla de presentación. Sustituida por `GameScreen` en el paso 2.
+- [x] Paso 1: tocar y tocar, con destinos resaltados y contador (`MoveInput.kt`; probado en el KingKong 9).
+- [x] Paso 2 (código y tests): partida real con `GameSession` (`GameState`, `GameScreen`), "Deshacer" y mensaje "¡Reto completado!". Falta probarlo en el móvil.
 - [x] `shared` depende de `core` en `commonMain`.
 - [x] Probado en el emulador (vertical y apaisado) y en el KingKong 9. El estado de la pantalla sobrevive al giro (`rememberSaveable`).
 - [x] Tests: orientación y colores de casillas (`BoardViewTest`) y un dibujo por tipo de pieza (`PieceIconsTest`).

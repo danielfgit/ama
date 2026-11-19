@@ -35,7 +35,13 @@ object BoardColors {
     /** Frame of the board the player moves on: brighter gold. */
     val FrameActive = Color(0xFFFFD54F)
     val WhitePieces = Color(0xFFFFF8E7)
-    val BlackPieces = Color(0xFF2B2B2B)
+
+    /**
+     * The dark side is a deep red, not black: black is lost on the navy squares (contrast 1.1:1). Its outline is
+     * cream, so the shape shows on navy squares too; on cream squares the red fill shows (6.4:1).
+     */
+    val BlackPieces = Color(0xFF9E1B32)
+    val BlackPiecesOutline = Color(0xFFFFF8E7)
 
     /** Dot on a legal destination. Green with a white ring: visible on light and on dark squares. */
     val Target = Color(0xFF2E9E4F)
@@ -45,6 +51,9 @@ object BoardColors {
     val Selected = Color(0xFFFFD54F)
 
     fun piecesOf(color: PieceColor): Color = if (color == PieceColor.WHITE) WhitePieces else BlackPieces
+
+    /** Outline of the pieces of [color]. The white side keeps the default navy outline of [PieceIcons]. */
+    fun outlineOf(color: PieceColor): Color = if (color == PieceColor.WHITE) PieceIcons.Outline else BlackPiecesOutline
 }
 
 /** Share of a square that a piece fills. One value to tune the piece size. */
@@ -74,6 +83,7 @@ fun BoardView(
     onSquareTap: ((Square) -> Unit)? = null,
 ) {
     val fill = BoardColors.piecesOf(pieceColor)
+    val outline = BoardColors.outlineOf(pieceColor)
     val frameWidth = if (highlighted) 6.dp else 3.dp
     val frameColor = if (highlighted) BoardColors.FrameActive else BoardColors.FrameIdle
     Column(
@@ -113,7 +123,7 @@ fun BoardView(
                             )
                         }
                         val type = board.pieceAt(square)
-                        val picture = type?.let { PieceIcons.piece(it, fill) }
+                        val picture = type?.let { PieceIcons.piece(it, fill, outline) }
                         if (picture != null) {
                             Image(
                                 painter = rememberVectorPainter(picture),
