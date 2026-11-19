@@ -121,13 +121,33 @@ object SaveFormat {
         for ((index, events) in saved.history.withIndex()) {
             val challenge = challenges[index]
             val reached = try {
-                challenge.start.play(events.appliedMoves())
+                replay(challenge, events)
             } catch (e: IllegalArgumentException) {
-                throw SaveException("Illegal move in challenge ${index + 1}: ${e.message}", e)
+                throw SaveException("Challenge ${index + 1}: ${e.message}", e)
             }
             val expected = if (index < saved.currentChallenge - 1) challenge.target else saved.board
             if (reached != expected) throw SaveException("The moves of challenge ${index + 1} do not lead to $expected")
         }
         return saved.toGame()
+    }
+
+    /**
+     * Plays every event of [events] from the start of [challenge] and returns the final board. Each move is checked
+     * when it is made, also one that is undone later, and no move is made once the board is the target (GUIA.md section 8).
+     */
+    private fun replay(challenge: Challenge, events: List<HistoryEvent>): Board {
+        var board = challenge.start
+        val previous = ArrayList<Board>()
+        for (event in events) when (event) {
+            is HistoryEvent.Play -> {
+                require(board != challenge.target) { "Move ${event.move} after the target was reached" }
+                previous += board
+                board = try { board.move(event.move) } catch (e: IllegalArgumentException) {
+                    throw IllegalArgumentException("Illegal move ${event.move}: ${e.message}", e)
+                }
+            }
+            HistoryEvent.Undo -> board = previous.removeLast()
+        }
+        return board
     }
 }

@@ -221,7 +221,36 @@ class SaveFormatTest {
         val illegal = HistoryEvent.Play(Move(empty, empty))
         val broken = ok.history.toMutableList().also { it[0] = listOf(illegal) + it[0] }
         val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = broken)) }
-        assertTrue("Illegal move in challenge 1" in error.message.orEmpty(), error.message)
+        assertTrue("Challenge 1: Illegal move" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `an undone move must have been legal too (GUIA 8, finding 30)`() {
+        val ok = progress(solved = 2, extra = 1)
+        val start = game.challenges[0].start
+        val empty = Square.ALL.first { start.pieceAt(it) == null }
+        val neverLegal = listOf(HistoryEvent.Play(Move(empty, empty)), HistoryEvent.Undo)
+        val broken = ok.history.toMutableList().also { it[0] = neverLegal + it[0] }
+        val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = broken)) }
+        assertTrue("Challenge 1: Illegal move" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `no move is allowed once the target is reached (GUIA 8, finding 30)`() {
+        val ok = progress(solved = 2, extra = 1)
+        val target = game.challenges[0].target
+        val from = Square.ALL.first { target.legalMoves(it).isNotEmpty() }
+        val extra = Move(from, target.legalMoves(from).first())
+        // Back and forth after the target: the board ends on the target again, but the challenge was already solved.
+        val back = Move(extra.to, extra.from)
+        val surplus = ok.history.toMutableList().also {
+            it[0] = it[0] + listOf(HistoryEvent.Play(extra), HistoryEvent.Play(back))
+        }
+        val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = surplus)) }
+        assertTrue("after the target" in error.message.orEmpty(), error.message)
+        // An undone move after the target is also rejected.
+        val undone = ok.history.toMutableList().also { it[0] = it[0] + listOf(HistoryEvent.Play(extra), HistoryEvent.Undo) }
+        assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = undone)) }
     }
 
     @Test
