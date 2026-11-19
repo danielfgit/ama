@@ -14,7 +14,7 @@ Read these before changing anything. They are written in Spanish.
 
 ## Stack (see docs/TECNOLOGIA.md for details and status)
 - Kotlin 2.4.21, Compose Multiplatform 1.12.2, Gradle via Gradle Wrapper (always `./gradlew`, never a system Gradle). Gradle 9.9.1 and AGP 9.5.1 (verified building; above the range Kotlin 2.4.21 documents as tested).
-- Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
+- Gradle runs on JDK 25 (Temurin, `/opt/java/jdk-25`, a symlink to `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
 - `kotlinx-serialization-json` 1.13.0 is the JSON library for the save format in `core`.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.

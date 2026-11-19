@@ -115,11 +115,30 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
 6. **Hecho 19-11-2026.** Hallazgo 40 (baja): test exhaustivo de movimientos en `./gradlew test` contra una tabla generada, para no depender de la receta manual de `tools/solver-check`.
 7. **Hecho 19-11-2026** (solo documento; se comprueba en el PC Windows). Hallazgo 48 (baja): comprobar si el MSI exige WiX Toolset y anotarlo en `TECNOLOGIA.md`.
 
-**Con intervención del autor:**
-- Hallazgo 41 (media): `PerformanceTest` en la suite normal. Hoy es una limitación aceptada (comentario del test). Sacarlo de `./gradlew test` cambia el build.
-- Hallazgos 38, 50 y 51 (baja): versión de la aplicación en un solo sitio, `-Xjdk-release` y `gradle.properties`. Son cambios de build; `~/.gradle/gradle.properties` es del autor.
-- Hallazgo 47 (baja): iconos de la barra de estado con modo oscuro. Hace falta probar en el teléfono.
-- Hallazgo 12: nota para la fase 6 (medir en el móvil). Hallazgo 46: `notas/` no se toca.
+**Con intervención del autor.** Propuestas preparadas el 19-11-2026. Ninguna está aplicada. Cada una dice qué cambia, qué se probó y qué decide el autor.
+
+- **Hallazgo 50: `-Xjdk-release=17` (recomendado: sí).**
+  - Cambio: una línea en `build-logic/.../ama.jvm17.gradle.kts`: `compilerOptions.freeCompilerArgs.add("-Xjdk-release=17")` en las tareas `KotlinJvmCompile`.
+  - Probado el 19-11-2026 (cambio revertido): con `Math.clamp` (solo JDK 21), `core` compila sin el flag y falla con el flag (`Unresolved reference 'clamp'`). Con el flag, el código actual compila en `core`, `shared` (JVM y Android), `desktopApp` y `androidApp`. Los tests no se compilaron en esa prueba.
+  - Efecto: una API de JDK 21 o 25 deja de compilar en lugar de fallar en un móvil. Hoy no hay ningún caso.
+  - Límite: no cubre código Java (no hay) ni librerías. Decide el autor: sí o no. Sigue la regla de `AGENTS.md`: no se cambia el build sin preguntar.
+- **Hallazgo 38: versión de la aplicación en un solo sitio (recomendado: sí, pequeño).**
+  - Hoy: `androidApp` tiene `versionName = "1.0"` y `versionCode = 1`; `desktopApp` tiene `packageVersion = "1.0.0"`.
+  - Cambio: `ama.version=1.0.0` en `gradle.properties` del repositorio. `desktopApp` usa `packageVersion = ama.version`. `androidApp` usa `versionName = ama.version` y `versionCode` calculado: `mayor * 10000 + menor * 100 + parche` (1.0.0 da 10000). El MSI exige tres números y el mayor menor o igual que 255; `1.0.0` lo cumple.
+  - Con la caché de configuración, la propiedad se lee con `providers.gradleProperty`.
+  - Decide el autor: el formato de `versionCode`. Con 10000 para la v1, el primer APK ya instalado (código 1) se puede actualizar, porque el código sube.
+- **Hallazgo 41: `PerformanceTest` en la suite normal (recomendado: separar).**
+  - Hoy: dos aserciones de tiempo (150 ms y 500 ms) pueden fallar en una máquina lenta u ocupada sin que el código cambie. Gradle oculta lo que imprime el test.
+  - Cambio: dejar en `./gradlew test` la aserción determinista (12.930 estados alcanzables, que comprueba las reglas) y mover las dos de tiempo a una tarea `:core:performanceTest`, con `@Tag("performance")` de JUnit 5 y `showStandardStreams = true` para ver los tiempos. `test` excluye esa etiqueta.
+  - Coste: una tarea nueva en `core/build.gradle.kts` y que el test importe `org.junit.jupiter.api.Tag` (la regla de usar `kotlin.test` no lo cubre; `kotlin-test-junit5` ya lo trae). Alternativa sin cambio de build: dejarlo como está. El comentario del test ya acepta el riesgo.
+  - Decide el autor: separar o dejar. Si se separa, `AGENTS.md` y `TECNOLOGIA.md` deben decir cómo se ejecuta.
+- **Hallazgo 51: `gradle.properties` (recomendado: añadir `parallel`, el resto no).**
+  - Medido el 19-11-2026 (8 núcleos, 15 GB de RAM, 6 GB libres): `./gradlew test --rerun-tasks` tarda 12,4 y 9,9 s sin `parallel`, y 10,2 y 8,7 s con él. Gana 1 a 1,5 s de unos 10 s. Con tres módulos, la ganancia es pequeña, pero no tiene riesgo conocido.
+  - Montones: tras un `assembleDebug` completo, el demonio de Gradle usa 1,8 GB y el de Kotlin 1,0 GB. El tope de 3 GB sirve de margen para `assembleRelease` con R8 (no medido). No propongo bajarlo.
+  - Cambio: una línea, `org.gradle.parallel=true`. Decide el autor: sí o no.
+  - Aparte: `~/.gradle/gradle.properties` apunta a `/opt/java/jdk-25`, y `AGENTS.md` cita `/opt/java/adoptium/jdk-25.0.4.1+1`. Ese fichero es del autor. **Comprobado 19-11-2026:** `/opt/java/jdk-25` es un enlace al JDK de adoptium. `AGENTS.md` cita ahora el enlace.
+- **Hallazgo 47:** iconos de la barra de estado con modo oscuro. Hace falta probar en el teléfono.
+- **Hallazgo 12:** nota para la fase 6 (medir en el móvil). **Hallazgo 46:** `notas/` no se toca.
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
