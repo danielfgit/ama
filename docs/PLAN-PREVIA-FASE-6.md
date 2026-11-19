@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Pendiente: bloques 3 y 4 y el resto del bloque 5.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloque 3 hecho el 19-11-2026. Pendiente: bloque 4 y el resto del bloque 5.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -43,7 +43,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Nueva función que devuelve las jugadas que cuentan de un historial (una jugada deshecha no cuenta).
 - `restore`, `movesPerChallenge` y los tests usan esas funciones. La función es `List<HistoryEntry>.countedMoves()`. Test: `MoveHelpersTest`.
 
-### Bloque 3. Formato de guardado
+### Bloque 3. Formato de guardado (**hecho 19-11-2026**)
 - El lector acepta campos desconocidos. Los campos opcionales nuevos mantienen la versión 1.
 - El guardado incluye versión del generador, primer Juego y los 7 Retos como texto.
 - El deshacer pasa a ser un evento propio del historial.
@@ -51,9 +51,10 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - `GeneratorConfig` valida los rangos: rango vacío con mensaje propio, máximo de 15 (nivel más profundo), número máximo de rangos (por ejemplo 20). `GameGenerator` acota el filtro de `allowed` al rango alcanzable.
 - Se define en GUIA §8 cómo se guarda una partida terminada, una partida perdida por tiempo (mejora 2 de §10) y un reto resuelto que espera "Siguiente". `SavedGame` comprueba sus invariantes (`currentChallenge` entre 1 y 7, tamaños del historial y de los tiempos).
 - Test que cita el objetivo del autor: un guardado v1 carga con un tipo de pieza más en la configuración.
+- **Cómo quedó (19-11-2026):** el guardado lleva `generatorVersion`, color, primer Juego, objetivos y mínimos; el historial son eventos (`Play` con marca de pista, `Undo`); `SavedGame` comprueba sus reglas en `init`; `restore` no ejecuta el generador. Los contadores de jugadas y pistas se calculan del historial. El estado (en juego, reto resuelto, terminada) se deduce del tablero. `outcome` queda reservado y se ignora. `:core:test`: 133 tests, 0 fallos.
 
 ### Bloque 4. Sesión de partida en `core`
-- Nueva clase pura `GameSession`: jugar, deshacer, pedir pista, detectar "resuelto", avanzar de reto y convertir a `SavedGame`.
+- Nueva clase pura `GameSession`: jugar, deshacer, pedir pista, detectar "resuelto", avanzar de reto y convertir a `SavedGame`. Debe respetar el modelo del bloque 3: el reto 7 resuelto es `FINISHED` y nunca pasa a 8; la lista de eventos del reto siguiente se añade solo al pulsar "Siguiente".
 - Tests primero. La fase 6 usa esta clase y no escribe lógica de juego en Compose.
 
 ### Bloque 5. Build (requiere confirmación del autor)
@@ -73,7 +74,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
 - Rutas de la máquina en `AGENTS.md` y `TECNOLOGIA.md`: **decidido 19-11-2026, se mantienen.**
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo e intercambiabilidad.
-- Pista: **decidido 19-11-2026** (GUIA §6). La jugada de pista suma 1. Deshacerla no cambia el contador. Hay contador de pistas. El contador ya no coincide con el historial: `GameSession` y `SavedGame` lo guardan aparte, y cada jugada indica si vino de una pista.
+- Pista: **decidido 19-11-2026** (GUIA §6). La jugada de pista suma 1. Deshacerla no cambia el contador. Hay contador de pistas. El contador ya no coincide con las jugadas aplicadas. No se guarda aparte: se calcula del historial de eventos (`moveCounter()`, `hintCount()`), y cada jugada indica si vino de una pista.
 - Caballo en `b2` en el primer Juego: **resuelto 19-11-2026.** Se vuelve a sortear el primer tablero con la misma semilla (GUIA §4). Solo cambian las partidas afectadas; el test dorado de la semilla 1 no cambia.
 - Rangos para un número de retos distinto de 7.
 - Fin por tiempo: **decidido 19-11-2026.** El jugador pierde la partida (GUIA §10, mejora 2). Es una mejora posterior a la v1. El bloque 3 debe dejar sitio en `SavedGame` para una partida perdida por tiempo, sin cambiar de versión.

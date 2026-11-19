@@ -31,22 +31,45 @@ class MoveHelpersTest {
     }
 
     @Test
-    fun `GUIA 7 the total is the sum of the counted moves of all challenges`() {
-        val b = board("Ta1 Rc3")
+    fun `GUIA 7 the total is the sum of the counters of all challenges`() {
+        val game = GameGenerator.generate(1)
+        val b = game.challenges[0].start
         val history = listOf(
-            listOf(HistoryEntry(a1a2), HistoryEntry(a2a3, undone = true), HistoryEntry(a2a3)),
-            listOf(HistoryEntry(a1a2, undone = true)),
-            listOf(HistoryEntry(a1a2), HistoryEntry(a2a3)),
+            listOf(play(a1a2), HistoryEvent.Undo, play(a1a2), play(a2a3)),
+            listOf(play(a1a2), HistoryEvent.Undo),
+            listOf(play(a1a2), play(a2a3)),
         )
-        val saved = SavedGame(1, GeneratorConfig.DEFAULT.ranges, 3, b, history, listOf(1L, 2L, 3L))
+        val saved = SavedGame.start(game).copy(
+            currentChallenge = 3, board = b, history = history, timesMillis = listOf(1L, 2L, 3L),
+        )
         assertEquals(listOf(2, 0, 2), saved.movesPerChallenge)
         assertEquals(4, saved.totalMoves)
         assertEquals(saved.movesPerChallenge.sum(), saved.totalMoves)
     }
 
     @Test
-    fun `an undone move does not count (GUIA 6)`() {
-        val history = listOf(HistoryEntry(a1a2, undone = true), HistoryEntry(a1a2), HistoryEntry(a2a3))
-        assertEquals(listOf(a1a2, a2a3), history.countedMoves())
+    fun `an undo takes the last move out of the applied moves (GUIA 6)`() {
+        val history = listOf(play(a1a2), HistoryEvent.Undo, play(a1a2), play(a2a3))
+        assertEquals(listOf(a1a2, a2a3), history.appliedMoves())
     }
+
+    @Test
+    fun `GUIA 6 the counter follows the hint rules`() {
+        // Move +1, hint +1, undo of a move -1, undo of a hint 0.
+        assertEquals(1, listOf(play(a1a2), play(a2a3), HistoryEvent.Undo).moveCounter())
+        assertEquals(2, listOf(play(a1a2), play(a2a3, hint = true), HistoryEvent.Undo).moveCounter())
+        assertEquals(1, listOf(play(a1a2, hint = true), play(a2a3, hint = true)).hintCount() - 1)
+        // The counter does not match the number of applied moves once a hint is undone.
+        val history = listOf(play(a1a2, hint = true), HistoryEvent.Undo)
+        assertEquals(1, history.moveCounter())
+        assertEquals(0, history.appliedMoves().size)
+    }
+
+    @Test
+    fun `an undo with nothing to undo is an error`() {
+        assertFailsWith<IllegalArgumentException> { listOf(HistoryEvent.Undo).appliedMoves() }
+        assertFailsWith<IllegalArgumentException> { listOf(HistoryEvent.Undo).moveCounter() }
+    }
+
+    private fun play(move: Move, hint: Boolean = false) = HistoryEvent.Play(move, hint)
 }

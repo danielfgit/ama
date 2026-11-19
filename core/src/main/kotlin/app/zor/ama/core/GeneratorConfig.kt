@@ -8,7 +8,10 @@ package app.zor.ama.core
 data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<PieceType> = V1_PIECE_TYPES) {
     init {
         require(ranges.isNotEmpty()) { "At least one challenge is needed" }
-        require(ranges.all { it.first >= 1 && !it.isEmpty() }) { "Every range must start at 1 or more: $ranges" }
+        require(ranges.size <= MAX_RANGES) { "At most $MAX_RANGES challenges, found ${ranges.size}" }
+        require(ranges.none { it.isEmpty() }) { "A range cannot be empty: $ranges" }
+        require(ranges.all { it.first >= 1 }) { "Every range must start at 1 or more: $ranges" }
+        require(ranges.all { it.first <= MAX_LEVEL }) { "No board is more than $MAX_LEVEL moves away, so a range cannot start above it: $ranges" }
         // The minimum never goes down, so a range must not end below the previous one.
         require(ranges.zipWithNext().all { (a, b) -> b.last >= a.last }) { "Range maxima must not go down: $ranges" }
         require(pieceTypes.distinct().size == pieceTypes.size) { "Piece types must not repeat: $pieceTypes" }
@@ -29,6 +32,12 @@ data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<Piec
     }
 
     companion object {
+        /** The deepest BFS level of a 3x3 game (GUIA.md section 5). A minimum above it cannot happen. */
+        const val MAX_LEVEL = 15
+
+        /** The most challenges a game can have. A limit so a wrong save cannot ask for an endless generation. */
+        const val MAX_RANGES = 20
+
         val V1_PIECE_TYPES = listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
         val DEFAULT = GeneratorConfig(listOf(2..3, 2..4, 3..5, 4..6, 4..7, 5..8, 6..9))
     }

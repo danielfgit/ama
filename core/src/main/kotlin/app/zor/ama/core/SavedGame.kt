@@ -1,28 +1,147 @@
 package app.zor.ama.core
 
-/** One move of the history. An undone move stays in the history (GUIA.md section 6) but does not count. */
-data class HistoryEntry(val move: Move, val undone: Boolean = false)
-
-/** The moves that count, in order: an undone move does not count (GUIA.md section 6). The only place of this rule. */
-fun List<HistoryEntry>.countedMoves(): List<Move> = filter { !it.undone }.map { it.move }
+/**
+ * One event of the history of a challenge (GUIA.md section 6). The history only grows: undoing is an event too.
+ * [Play] is a move of the player, or of a hint when [hint] is true. [Undo] cancels the last move that is still applied.
+ */
+sealed interface HistoryEvent {
+    data class Play(val move: Move, val hint: Boolean = false) : HistoryEvent
+    data object Undo : HistoryEvent
+}
 
 /**
- * Progress of a game, the content of a save file (GUIA.md section 8).
- * The challenges are not stored: [seed] and [ranges] regenerate them (GUIA.md section 5).
- * [history] and [timesMillis] have one element per challenge up to [currentChallenge] (1 to 7).
+ * The moves that are still applied after the undo events, in order. Replaying them on the start board gives the
+ * current board. The only place of this rule. Throws if an [HistoryEvent.Undo] has nothing to undo.
+ */
+fun List<HistoryEvent>.appliedPlays(): List<HistoryEvent.Play> {
+    val stack = ArrayList<HistoryEvent.Play>()
+    for (event in this) when (event) {
+        is HistoryEvent.Play -> stack += event
+        HistoryEvent.Undo -> require(stack.isNotEmpty()) { "Undo with no move to undo" }.also { stack.removeLast() }
+    }
+    return stack
+}
+
+/** The moves of [appliedPlays], without the hint mark. */
+fun List<HistoryEvent>.appliedMoves(): List<Move> = appliedPlays().map { it.move }
+
+/**
+ * The move counter of a challenge (GUIA.md section 6). A move or a hint adds 1. Undoing a move of the player takes 1
+ * away. Undoing a hint does not change it. Derived from the history, so it can never disagree with it.
+ */
+fun List<HistoryEvent>.moveCounter(): Int {
+    val stack = ArrayList<HistoryEvent.Play>()
+    var counter = 0
+    for (event in this) when (event) {
+        is HistoryEvent.Play -> { stack += event; counter++ }
+        HistoryEvent.Undo -> {
+            require(stack.isNotEmpty()) { "Undo with no move to undo" }
+            if (!stack.removeLast().hint) counter--
+        }
+    }
+    return counter
+}
+
+/** Hints used in a challenge (GUIA.md section 6). Undoing a hint does not give it back. */
+fun List<HistoryEvent>.hintCount(): Int = count { it is HistoryEvent.Play && it.hint }
+
+/** Where a saved game stands (GUIA.md section 8). Derived from [SavedGame.board], not stored. */
+enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED }
+
+/**
+ * Progress of a game, the content of a save file (GUIA.md section 8). It checks its own rules when it is built,
+ * so a game that breaks them cannot be encoded.
+ *
+ * The save carries the first board and the target and minimum of every challenge, so a saved game does not depend
+ * on the generator: [generatorVersion] and [seed] only tell how it was made. [ranges] give the number of
+ * challenges. [history] and [timesMillis] have one element per challenge up to [currentChallenge] (1 to the number
+ * of challenges). A new challenge adds its empty list only when the player goes on ("Siguiente").
  * [board] is the Juego board of the current challenge.
  */
 data class SavedGame(
+    val generatorVersion: Int,
     val seed: Long,
     val ranges: List<IntRange>,
+    val color: PieceColor,
+    val firstBoard: Board,
+    val targets: List<Board>,
+    val minMoves: List<Int>,
     val currentChallenge: Int,
     val board: Board,
-    val history: List<List<HistoryEntry>>,
+    val history: List<List<HistoryEvent>>,
     val timesMillis: List<Long>,
 ) {
-    /** Moves per challenge, without the undone ones (GUIA.md section 6). */
-    val movesPerChallenge: List<Int> get() = history.map { it.countedMoves().size }
+    init {
+        val count = ranges.size
+        GeneratorConfig(ranges) // Checks the ranges: not empty, at most MAX_RANGES, valid.
+        require(targets.size == count && minMoves.size == count) {
+            "The game has $count challenges but the save has ${targets.size} targets and ${minMoves.size} minimums"
+        }
+        require(currentChallenge in 1..count) { "Challenge $currentChallenge is outside the game (1 to $count)" }
+        require(history.size == currentChallenge && timesMillis.size == currentChallenge) {
+            "History and times must have $currentChallenge elements, found ${history.size} and ${timesMillis.size}"
+        }
+        require(timesMillis.none { it < 0 }) { "Negative time in the save" }
+        val pieces = firstBoard.pieceCounts()
+        require((targets + board).all { it.pieceCounts() == pieces }) { "All boards must have the same pieces" }
+        var previousMin = 0
+        for ((index, range) in ranges.withIndex()) {
+            val allowed = maxOf(range.first, previousMin)..range.last
+            require(minMoves[index] in allowed) { "Challenge ${index + 1}: minimum ${minMoves[index]} is outside $allowed" }
+            previousMin = minMoves[index]
+        }
+        for ((index, events) in history.withIndex()) {
+            try { events.appliedPlays() } catch (e: IllegalArgumentException) {
+                throw IllegalArgumentException("Challenge ${index + 1}: ${e.message}", e)
+            }
+        }
+    }
+
+    /** The challenges, rebuilt from the saved boards (GUIA.md section 5). */
+    val challenges: List<Challenge>
+        get() {
+            var previousMin = 0
+            return ranges.indices.map { i ->
+                val allowed = maxOf(ranges[i].first, previousMin)..ranges[i].last
+                previousMin = minMoves[i]
+                Challenge(i + 1, if (i == 0) firstBoard else targets[i - 1], targets[i], allowed, minMoves[i])
+            }
+        }
+
+    /** The game this save continues. It does not run the generator. */
+    fun toGame(): Game = Game(seed, firstBoard.pieceCounts().flatMap { (type, n) -> List(n) { type } }, color, challenges)
+
+    /** Moves per challenge, as the counter shows them (GUIA.md sections 6 and 7). */
+    val movesPerChallenge: List<Int> get() = history.map { it.moveCounter() }
 
     /** Total of moves (GUIA.md section 7). Derived, so it can never disagree with the history. */
     val totalMoves: Int get() = movesPerChallenge.sum()
+
+    /** Hints used per challenge (GUIA.md section 6). */
+    val hintsPerChallenge: List<Int> get() = history.map { it.hintCount() }
+
+    /** Playing, current challenge solved and waiting for "Siguiente", or the whole game finished (GUIA.md section 8). */
+    val status: GameStatus
+        get() = when {
+            board != targets[currentChallenge - 1] -> GameStatus.PLAYING
+            currentChallenge < ranges.size -> GameStatus.CHALLENGE_SOLVED
+            else -> GameStatus.FINISHED
+        }
+
+    companion object {
+        /** A new save at the start of [game], challenge 1, no moves, time 0. */
+        fun start(game: Game, config: GeneratorConfig = GeneratorConfig.DEFAULT): SavedGame = SavedGame(
+            generatorVersion = GameGenerator.VERSION,
+            seed = game.seed,
+            ranges = config.ranges,
+            color = game.color,
+            firstBoard = game.challenges.first().start,
+            targets = game.challenges.map { it.target },
+            minMoves = game.challenges.map { it.minMoves },
+            currentChallenge = 1,
+            board = game.challenges.first().start,
+            history = listOf(emptyList()),
+            timesMillis = listOf(0L),
+        )
+    }
 }

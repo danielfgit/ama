@@ -12,10 +12,10 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | # | Hallazgo | Fuentes | Conf. | Bloque |
 |---|---|---|---|---|
 | 1 | **Resuelto 19-11-2026** (spike del bloque 5: `commonMain` de `shared` depende de `core` y compila en metadata, JVM y Android; sin probar en dispositivo). Antes: `core` es un módulo JVM puro y la fase 6 lo quiere en `commonMain` de `shared`. Puede no resolverse. Cambiar la estructura exige aprobación | C, A, An | Baja | 5 (spike) |
-| 2 | El guardado no lleva versión del generador ni los retos. Si el generador cambia, un guardado reanuda otro Reto sin aviso (81 de 200 semillas cambian el Reto 1) | C, E, An | Media | 3 |
+| 2 | **Resuelto 19-11-2026** (bloque 3). El guardado lleva `generatorVersion`, el primer Juego, el color y el objetivo y el mínimo de cada Reto. `restore` usa esos Retos y no regenera, así que un cambio del generador no cambia un guardado. Antes: El guardado no lleva versión del generador ni los retos. Si el generador cambia, un guardado reanuda otro Reto sin aviso (81 de 200 semillas cambian el Reto 1) | C, E, An | Media | 3 |
 | 3 | Un tipo nuevo en `PieceType` (peón) cambia la partida de cada semilla | An | Alta | 2 |
 | 4 | **Resuelto 19-11-2026.** Caballo congelado: el primer Juego podía poner un caballo en `b2` sin movimientos (13,7–14 % de las partidas). `attempt` descarta ese primer tablero y el bucle de `generate` sortea otro con la misma semilla. Solo cambian las partidas afectadas. Regla en `GUIA.md` §4; test `GUIA 4 the first board never puts a knight on b2` | A, E | Media | 2 |
-| 5 | `SavedGame` no impone sus reglas. Guardar con `currentChallenge = 8` o sin entradas vacías produce un fichero que `restore` rechaza. No hay representación de partida terminada ni de "reto resuelto, esperando Siguiente" | E, D | Media | 3 y 4 (parcial) |
+| 5 | **Resuelto 19-11-2026** (bloque 3). `SavedGame` comprueba sus reglas en `init` (reto actual, tamaños, tiempos, piezas, mínimos, deshacer vacío). El estado se deduce del tablero: `PLAYING`, `CHALLENGE_SOLVED` y `FINISHED`; el reto 7 resuelto sigue siendo el 7. `outcome` queda reservado para la partida perdida por tiempo. Documentado en GUIA §8 y ARQUITECTURA §6. Antes: `SavedGame` no impone sus reglas. Guardar con `currentChallenge = 8` o sin entradas vacías produce un fichero que `restore` rechaza. No hay representación de partida terminada ni de "reto resuelto, esperando Siguiente" | E, D | Media | 3 y 4 (parcial) |
 | 6 | No existe `GameSession` en `core`: la lógica de jugar, deshacer y avanzar iría dentro de Compose | An | Alta | 4 |
 
 ## Gravedad media
@@ -24,9 +24,9 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 |---|---|---|---|---|
 | 7 | **Resuelto 18-11-2026** (tests pendientes). `jvmTarget` no estaba fijado en `desktopApp` ni en `jvm()` de `shared`: bytecode 69 con JDK 25. Se aplicó la regla única `build-logic/` (plugin `ama.jvm17`). Corrección: `~/.gradle/gradle.properties` **sí existe** (`org.gradle.java.home=/opt/java/jdk-25`), y el informe D se equivocó. `org.gradle.java.home` en `local.properties` no se lee, y se borró | Co, C, D, E, Ef, Re | Alta | 5 |
 | 8 | **Resuelto 18-11-2026.** `./gradlew test` no ejecutaba los tests de `shared`. Ahora ejecuta `jvmTest` y `testAndroidHostTest` (102 tests en total, 0 fallos). Los tests de `shared` siguen siendo la plantilla (`1 + 2`) | C | Media | 5 |
-| 9 | `restore` lanza `IllegalStateException` o bloquea el hilo con rangos absurdos (hasta 5–25 s en el PC; ANR en Android). Hay que mover las comprobaciones baratas antes de generar, limitar el número de rangos y convertir todo en `SaveException` | C, E, D, Ef | Media | 3 (falta el límite de rangos) |
-| 10 | El generador reintenta 1000 veces con un BFS completo aunque el fallo sea seguro (por ejemplo `[30-30]`: 2–5 s). Rechazar rangos inalcanzables en `GeneratorConfig` (el nivel máximo es 15) | Ef | Media | — |
-| 11 | `allowed.filter` recorre cada entero del rango (2.100 millones con `1-2147483647`) | Ef, C, E, D | Media | — |
+| 9 | **Resuelto 19-11-2026** (bloque 3). `restore` ya no ejecuta el generador y todo error es `SaveException`. `GeneratorConfig` limita a 20 rangos y rechaza rangos inalcanzables, así que `decode` falla en menos de 0,5 s. Antes: `restore` lanza `IllegalStateException` o bloquea el hilo con rangos absurdos (hasta 5–25 s en el PC; ANR en Android). Hay que mover las comprobaciones baratas antes de generar, limitar el número de rangos y convertir todo en `SaveException` | C, E, D, Ef | Media | 3 (falta el límite de rangos) |
+| 10 | **Resuelto 19-11-2026** (bloque 3). `GeneratorConfig` rechaza rangos que empiezan por encima de 15 (`MAX_LEVEL`). Antes: El generador reintenta 1000 veces con un BFS completo aunque el fallo sea seguro (por ejemplo `[30-30]`: 2–5 s). Rechazar rangos inalcanzables en `GeneratorConfig` (el nivel máximo es 15) | Ef | Media | — |
+| 11 | **Resuelto 19-11-2026** (bloque 3). El generador acota el filtro de `allowed` a `MAX_LEVEL`. Test con `2..Int.MAX_VALUE`. Antes: `allowed.filter` recorre cada entero del rango (2.100 millones con `1-2147483647`) | Ef, C, E, D | Media | — |
 | 12 | `generate`, `restore` y `solve` bloquean el hilo. La interfaz debe llamarlas desde `Dispatchers.Default`. Falta medir en un móvil | Ef | Media | — (nota para la fase 6) |
 | 13 | **Resuelto 19-11-2026** (bloque 2b: `Board.move(Move)`, `Board.play` y `countedMoves()`). Antes: la regla "una jugada deshecha no cuenta" y el `fold` de jugadas están escritos en cuatro sitios. Faltan `Board.move(Move)`, `Board.play(lista)` y una función de jugadas contadas, antes del bloque 3 | Re | Alta | 2b |
 | 14 | **Resuelto 19-11-2026** (`drawPieces(random, config)` se conserva y los tests la usan). Antes, aviso al plan: el bloque 2 borra `drawPieces` y `forcedPieces`, la única vía barata para que los tests alcancen los 22 conjuntos. Extraer `drawPieces(random)` en lugar de borrarla | Re | Media | 2 (hay que corregirlo) |
@@ -45,14 +45,14 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | # | Hallazgo | Fuentes | Conf. | Bloque |
 |---|---|---|---|---|
 | 24 | **Resuelto 19-11-2026.** Antes: `GameGenerator`: sorteo duplicado, `forcedPieces` solo para tests, `pieceSets()` recalculado (151 llamadas) | Si, Ef | Alta | 2 |
-| 25 | `SaveFormat.decode` analiza el texto dos veces; `catch (SaveException) { throw e }` inútil; tres bloques `try/catch` repetidos | Si, Ef, Re | Alta | 3 |
+| 25 | **Resuelto 19-11-2026** (bloque 3). `decode` analiza el texto una vez (`decodeFromJsonElement`) y se quitó el `catch` inútil. Quedan dos `try/catch` con sentido. Antes: `SaveFormat.decode` analiza el texto dos veces; `catch (SaveException) { throw e }` inútil; tres bloques `try/catch` repetidos | Si, Ef, Re | Alta | 3 |
 | 26 | `Board.hashCode()` reparte mal los cubos (5–15 % más lento el BFS, deducido) | Ef | Media | — |
 | 27 | `Solver.levels()` y `solve()` crean un `Board` por arista; el 80–88 % se descarta | Ef | Media | — |
 | 28 | `SaveFormatTest` regenera la partida en cada método (propiedad de instancia, no `by lazy`) | Ef | Alta | — |
-| 29 | La semilla 42 de `SaveFormatTest` es una partida degenerada (dos piezas inmóviles). Los tests de guardado no prueban una partida normal | E | Alta | — |
+| 29 | **Resuelto 19-11-2026** (efecto del hallazgo 4; no hizo falta cambiar de semilla). Con el descarte del caballo en `b2`, la semilla 42 es otra partida (`Q R B N N`) con 3.360 tableros alcanzables, no 210. Test nuevo en `SaveFormatTest` que exige más de 1.000, para que no vuelva a degenerar. Antes: La semilla 42 de `SaveFormatTest` es una partida degenerada (dos piezas inmóviles). Los tests de guardado no prueban una partida normal | E | Alta | — |
 | 30 | `restore` acepta una jugada deshecha que nunca fue legal y jugadas de ida y vuelta sobrantes | E | Baja | — |
 | 31 | BOM UTF-8 hace fallar `decode`; `Board.parse` no trata U+FEFF, U+200B ni U+200E/F como separadores | E, D | Media | — |
-| 32 | `GeneratorConfig`: un rango vacío (`5..4`) da el mensaje equivocado | A | Alta | — |
+| 32 | **Resuelto 19-11-2026** (bloque 3). Mensaje propio para el rango vacío. Antes: `GeneratorConfig`: un rango vacío (`5..4`) da el mensaje equivocado | A | Alta | — |
 | 33 | **Resuelto 19-11-2026** (bloque 5: fuera de `androidMain`; comprobado en el APK de release). Antes: `ui-tooling` en `androidMain` llega a la versión de release | A, D, Ef | Baja | 5 (parcial) |
 | 34 | **Resuelto 19-11-2026** (bloque 5). Antes: restos de la plantilla en `shared`: `Greeting`, tres tests `1 + 2`, cinco alias sin uso, dependencias repetidas | Si, Co, Re | Media | 5 |
 | 35 | `brute_solver.py` termina con código 0 aunque falle una autocomprobación | A | Media | — |
@@ -85,7 +85,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 
 ## Cambios que sugiero al plan
 
-> **19-11-2026:** los cinco cambios ya están en `PLAN-PREVIA-FASE-6.md`. El 1 está hecho (bloque 2). El 5 está hecho en parte (tests de `SaveException`).
+> **19-11-2026:** los cinco cambios ya están en `PLAN-PREVIA-FASE-6.md`. El 1 (bloque 2), el 3 y el 4 (bloque 3) están hechos. El 5 está hecho en parte (tests de `SaveException`).
 
 1. Bloque 2: no borrar `drawPieces`; extraer `drawPieces(random)` (14).
 2. Antes del bloque 3: añadir `Board.move(Move)`, `Board.play` y la función de jugadas contadas (13).

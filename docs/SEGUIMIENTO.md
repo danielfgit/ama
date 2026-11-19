@@ -170,7 +170,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 > - `restore` regenera la partida y comprueba el progreso: reproduce las jugadas de cada reto. Los retos completados deben llegar a su Reto. El actual debe llegar al tablero guardado. Si algo no cuadra, lanza `SaveException`.
 > - El fichero lleva `formatVersion` (hoy 1). Una versión desconocida da error.
 > - El total de movimientos no se guarda. Es una propiedad derivada del historial (`SavedGame.totalMoves`), para que nunca contradiga las jugadas. Diverge de la letra de `GUIA.md` apartado 8, que lista el total entre el contenido.
-> - Una jugada deshecha queda en el historial con `~` delante (`~a1-b3`) y no cuenta (`GUIA.md` apartado 6).
+> - Una jugada deshecha queda en el historial con `~` delante (`~a1-b3`) y no cuenta (`GUIA.md` apartado 6). **Cambiado el 19-11-2026 (bloque 3 previo a la fase 6):** deshacer es un evento propio (`<`), una jugada de pista lleva `*`, el guardado incluye los Retos y `SavedGame` comprueba sus reglas. Ver `ARQUITECTURA.md` "Formato de guardado".
 > - Dependencia nueva: `kotlinx-serialization-json` 1.13.0 y su plugin (misma versión que Kotlin). Compila con Kotlin 2.4.21 y `jvmTarget` 17.
 > - Notación algebraica: letra y destino (`Dc2`). Si otra pieza igual llega a la misma casilla se añade la columna, o la fila si comparten columna, o la casilla entera.
 

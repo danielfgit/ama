@@ -63,10 +63,10 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 ## 6. Interacción
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
-- **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
+- **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
 - **Pista** (v1): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
 - **Contador de pistas** (v1): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
-- **Contador e historial:** el contador de jugadas ya no coincide con el número de jugadas del historial. Es un valor propio del estado y del guardado, igual que el contador de pistas. Cada jugada del historial indica si vino de una pista.
+- **Contador e historial:** el contador de jugadas ya no coincide con el número de jugadas que siguen aplicadas. Cada jugada del historial indica si vino de una pista, y el contador y el de pistas se calculan a partir del historial, así que nunca lo contradicen.
 - **Modo debug:** la interfaz puede mostrar, para cada reto, el número de reto (1 a 7), su rango posible (por ejemplo 3–5, según el reto anterior) y el mínimo de jugadas que salió. Más adelante se decidirá si se usa como pista para el jugador.
 
 ## 7. Puntuación
@@ -77,11 +77,18 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Guardar y cargar partida. Al salir se ofrece guardar.
 - Una partida guardada contiene:
   - la **semilla** y la **versión del generador** con que se creó,
-  - los **rangos** de mínimo de jugadas de cada reto,
-  - el **primer Juego** y los **7 Retos**, escritos como texto (por ejemplo `Ta1 Ca2 Ab2 Db3 Rc1`),
-  - el reto actual y el tablero de Juego,
-  - las jugadas de cada reto, con las deshechas marcadas, y el tiempo de cada reto.
-- El total de movimientos no se guarda: se calcula a partir de las jugadas, para que nunca las contradiga.
+  - los **rangos** de mínimo de jugadas de cada reto (su número es el número de retos),
+  - el **color** de las piezas,
+  - el **primer Juego** y el **objetivo y el mínimo de cada Reto**, escritos como texto (por ejemplo `Ta1 Ca2 Ab2 Db3 Rc1`),
+  - el reto actual (de 1 al número de retos) y el tablero de Juego,
+  - los eventos de cada reto (jugadas, jugadas de pista y deshacer) y el tiempo de cada reto.
+- El total de movimientos y los contadores no se guardan: se calculan a partir de los eventos, para que nunca los contradigan.
+- **El guardado comprueba sus propias reglas** al crearse y al leerse: reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
+- **Estado de la partida.** No se guarda: se deduce del tablero.
+  - *En juego:* el tablero de Juego no es el objetivo del reto actual.
+  - *Reto resuelto, esperando "Siguiente":* el tablero es el objetivo y quedan retos. El reto actual no cambia hasta pulsar "Siguiente".
+  - *Terminada:* el tablero es el objetivo del último reto. El reto actual sigue siendo el último (nunca existe el reto 8).
+- **Perdida por tiempo (mejora 2, §10).** Se reserva el campo opcional `outcome` (por ejemplo `"lost-by-time"`). Añadirlo no cambia la versión del formato. La versión 1 lo ignora.
 - **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
 - **Compatibilidad.** Una partida guardada con una versión anterior del juego se debe poder cargar siempre, también cuando existan nuevas piezas (como el peón). Un fichero con datos que esta versión no conoce se carga y esos datos se ignoran.
 - Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
@@ -90,7 +97,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 
 ## 9. Notación
 - Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
-- Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. Se podrá mostrar también la algebraica estándar (`Dc2`).
+- Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. En el historial guardado, una jugada de pista lleva `*` (`a1-c2*`) y deshacer es `<`. Se podrá mostrar también la algebraica estándar (`Dc2`).
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
 
 ## 10. Mejoras (después de la v1)

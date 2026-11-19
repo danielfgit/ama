@@ -68,9 +68,10 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `Challenge` | `Game.kt` | Un reto: número, tablero de inicio, objetivo, rango posible y mínimo de jugadas. |
 | `Game` | `Game.kt` | Una partida completa: semilla, piezas, color y los 7 retos. |
 | `GameGenerator` | `GameGenerator.kt` | `generate(semilla, config)` crea una partida completa. |
-| `HistoryEntry` | `SavedGame.kt` | Una jugada del historial, con la marca de deshecha. `countedMoves()` devuelve las jugadas que cuentan: es el único sitio de la regla "una jugada deshecha no cuenta". |
-| `SavedGame` | `SavedGame.kt` | Progreso de una partida: semilla, rangos, reto actual, tablero, historial y tiempos. `movesPerChallenge` y `totalMoves` se calculan a partir del historial. |
-| `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` regenera la partida y comprueba el progreso. `VERSION` vale 1. |
+| `HistoryEvent` | `SavedGame.kt` | Un evento del historial: `Play(move, hint)` o `Undo`. `appliedMoves()` da las jugadas que siguen aplicadas (único sitio de esa regla), `moveCounter()` el contador de GUIA §6 y `hintCount()` las pistas. |
+| `GameStatus` | `SavedGame.kt` | `PLAYING`, `CHALLENGE_SOLVED` (espera "Siguiente") o `FINISHED`. Se deduce del tablero. |
+| `SavedGame` | `SavedGame.kt` | Progreso de una partida: versión del generador, semilla, rangos, color, primer Juego, objetivos y mínimos, reto actual, tablero, historial y tiempos. Comprueba sus reglas en `init`. `SavedGame.start(game)` crea el guardado inicial. `toGame()` reconstruye la partida. |
+| `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` comprueba el progreso contra los Retos guardados y devuelve la partida, sin ejecutar el generador. `VERSION` vale 1. |
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 
 ### `Square`: la casilla
@@ -220,10 +221,12 @@ Ejemplos (índices de casilla):
 - Cada rango empieza en 1 o más y no está vacío.
 - El máximo de cada rango no baja respecto al anterior.
 
-Lo que **no** valida todavía: que el máximo llegue a 15 (el nivel más profundo que existe) ni el número de rangos. El bloque 3 del plan añade esas dos comprobaciones.
+- Un rango vacío (`5..4`) tiene su propio mensaje.
+- Ningún rango empieza por encima de `MAX_LEVEL` (15, el nivel más profundo). Un rango que termina por encima es válido: el generador lo recorta a 15, así que `2..Int.MAX_VALUE` no recorre dos mil millones de enteros.
+- Como máximo `MAX_RANGES` (20) rangos.
 
 ### Color
-El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue sorteando en el mismo punto, justo después de elegir las piezas, para que la partida de cada semilla no cambie. Cuando el color sea configurable por jugador, la interfaz sustituirá el valor del generador. El color no entra en el guardado: sale de la semilla.
+El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue sorteando en el mismo punto, justo después de elegir las piezas, para que la partida de cada semilla no cambie. Cuando el color sea configurable por jugador, la interfaz sustituirá el valor del generador. El color se guarda con la partida (campo `color`), así que un guardado no depende del generador.
 
 ### Formato de guardado
 `SaveFormat.encode` escribe JSON. Campos de la versión 1:
@@ -231,26 +234,34 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 | Campo | Contenido |
 |---|---|
 | `formatVersion` | `1`. |
+| `generatorVersion` | `GameGenerator.VERSION` con que se creó la partida. |
 | `seed` | Semilla de la partida. |
-| `ranges` | Rangos de cada reto, como `"2-3"`. |
-| `currentChallenge` | Reto actual, de 1 a 7. |
+| `ranges` | Rangos de cada reto, como `"2-3"`. Su número es el número de retos. |
+| `color` | `WHITE` o `BLACK`. |
+| `firstBoard` | Primer Juego, en texto. |
+| `targets`, `minMoves` | Objetivo y mínimo de cada reto. El inicio de cada reto es el objetivo del anterior. |
+| `currentChallenge` | Reto actual, de 1 al número de retos. |
 | `board` | Tablero del Juego actual, en texto (`Ta1 Ca2`). |
-| `moves` | Una lista de jugadas por reto. Una jugada deshecha lleva el prefijo `~`. |
+| `moves` | Una lista de eventos por reto: `a1-c2` jugada, `a1-c2*` jugada de pista, `<` deshacer. |
 | `timesMillis` | Tiempo de cada reto, en milisegundos. |
 
 **Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
 
-**Hoy el lector rechaza los campos que no conoce.** Un guardado de una versión futura con campos nuevos falla. El bloque 3 del plan cambia esto.
+**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista y `<` deshace la última jugada aplicada. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
 
-**Reglas de versiones del formato.** Son el objetivo del bloque 3 del plan previo a la fase 6:
+**El lector ignora los campos que no conoce** (`ignoreUnknownKeys`). `decode` analiza el texto una sola vez. El campo `outcome` está reservado para la partida perdida por tiempo (GUIA §10).
+
+**Reglas de versiones del formato:**
 - `formatVersion` sube solo si un cambio impide leer los guardados antiguos. Añadir un campo opcional no la sube: el lector acepta los campos que no conoce y el guardado antiguo sigue cargando.
 - `generatorVersion` es otro número. Sube cada vez que un cambio en `GameGenerator` altera la partida de alguna semilla.
-- **Desde el bloque 3**, el guardado lleva el primer Juego y los 7 Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
+- El guardado lleva el primer Juego y los Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
 - Los tipos de pieza van como texto (`Ta1`), no como números. Un tipo nuevo, como el peón, no cambia el significado de los guardados antiguos.
 
-**Lo que no guarda.** Los retos no se guardan: se regeneran desde `seed` y `ranges`. Tampoco guarda la versión del generador ni el primer Juego. Si el generador cambia, un guardado antiguo puede cargar otra partida. El bloque 3 del plan añade la versión del generador.
+**Comprobaciones de `SavedGame`.** Al construirse (también desde `decode`) comprueba: rangos válidos (`GeneratorConfig`), `currentChallenge` entre 1 y el número de retos, eventos y tiempos con `currentChallenge` elementos, tiempos sin negativos, mismas piezas en todos los tableros, cada mínimo dentro de su rango y ningún deshacer sin jugada. Un `SavedGame` que rompe una regla lanza `IllegalArgumentException`; `decode` lo convierte en `SaveException`.
 
-**Restauración (`restore`).** Regenera la partida desde la semilla y comprueba que el progreso encaja: cada reto completado debe llegar a su objetivo, y el reto actual debe llegar al tablero guardado. `SavedGame` no comprueba sus propias reglas (por ejemplo, que `currentChallenge` esté entre 1 y 7). Solo `restore` lo hace. El bloque 3 del plan añade esas comprobaciones.
+**Estados.** `status` se deduce del tablero: `PLAYING`, `CHALLENGE_SOLVED` (tablero igual al objetivo y quedan retos; espera "Siguiente") o `FINISHED` (objetivo del último reto, con `currentChallenge` igual al último; no existe el reto 8). La lista de eventos del reto siguiente se añade solo al pulsar "Siguiente".
+
+**Restauración (`restore`).** No ejecuta el generador, así que es rápida con cualquier guardado. Comprueba que ningún objetivo repite un tablero, que cada mínimo es la distancia real del BFS, que cada reto completado llega a su objetivo y que el reto actual llega al tablero guardado. Cualquier fallo es `SaveException`.
 
 ## 7. El solver
 - `Solver.solve(inicio, reto)` devuelve una `Solution` más corta, o `null` si el reto no se alcanza.
