@@ -48,7 +48,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 25 | **Resuelto 19-11-2026** (bloque 3). `decode` analiza el texto una vez (`decodeFromJsonElement`) y se quitó el `catch` inútil. Quedan dos `try/catch` con sentido. Antes: `SaveFormat.decode` analiza el texto dos veces; `catch (SaveException) { throw e }` inútil; tres bloques `try/catch` repetidos | Si, Ef, Re | Alta | 3 |
 | 26 | `Board.hashCode()` reparte mal los cubos (5–15 % más lento el BFS, deducido) | Ef | Media | — |
 | 27 | `Solver.levels()` y `solve()` crean un `Board` por arista; el 80–88 % se descarta | Ef | Media | — |
-| 28 | `SaveFormatTest` regenera la partida en cada método (propiedad de instancia, no `by lazy`) | Ef | Alta | — |
+| 28 | **Resuelto 19-11-2026.** La partida de `SaveFormatTest` está en el `companion` con `by lazy`: se genera una vez. Antes: `SaveFormatTest` regenera la partida en cada método (propiedad de instancia, no `by lazy`) | Ef | Alta | — |
 | 29 | **Resuelto 19-11-2026** (efecto del hallazgo 4; no hizo falta cambiar de semilla). Con el descarte del caballo en `b2`, la semilla 42 es otra partida (`Q R B N N`) con 3.360 tableros alcanzables, no 210. Test nuevo en `SaveFormatTest` que exige más de 1.000, para que no vuelva a degenerar. Antes: La semilla 42 de `SaveFormatTest` es una partida degenerada (dos piezas inmóviles). Los tests de guardado no prueban una partida normal | E | Alta | — |
 | 30 | `restore` acepta una jugada deshecha que nunca fue legal y jugadas de ida y vuelta sobrantes | E | Baja | — |
 | 31 | BOM UTF-8 hace fallar `decode`; `Board.parse` no trata U+FEFF, U+200B ni U+200E/F como separadores | E, D | Media | — |
