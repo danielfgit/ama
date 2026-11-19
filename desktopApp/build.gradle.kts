@@ -24,6 +24,9 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
             packageName = "app.zor.ama"
             packageVersion = providers.gradleProperty("ama.version").get()
+            // Generated from the app picture (shared composeResources/drawable/presentation.png).
+            windows { iconFile.set(project.file("icons/ama.ico")) }
+            linux { iconFile.set(project.file("icons/ama.png")) }
         }
     }
 }
