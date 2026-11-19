@@ -103,6 +103,18 @@ class GameGeneratorTest {
     }
 
     @Test
+    fun `GUIA 4 the first board never puts a knight on b2`() {
+        val b2 = Square.parse("b2")
+        var withKnight = 0
+        for (seed in 1L..400L) {
+            val game = GameGenerator.generate(seed)
+            if (PieceType.KNIGHT in game.pieces) withKnight++
+            assertTrue(game.challenges.first().start.pieceAt(b2) != PieceType.KNIGHT, "seed $seed")
+        }
+        assertTrue(withKnight > 100, "too few games with a knight: $withKnight")
+    }
+
+    @Test
     fun `GUIA 2 the default config has exactly the five v1 piece types, so a new type never changes a seed`() {
         assertEquals(
             listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT),
