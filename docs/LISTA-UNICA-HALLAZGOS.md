@@ -70,7 +70,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 45 | **Decidido 19-11-2026:** se mantienen las rutas de la máquina en `AGENTS.md`, `TECNOLOGIA.md` y `PLAN-PREVIA-FASE-6.md`. La regla de `AGENTS.md` sobre rutas se refiere a dónde escribe el agente, no a las rutas que aparecen en los documentos | Co, D | Media | — |
 | 46 | `notas/` está en `.gitignore`, pero cuatro ficheros siguen versionados y documentos los citan. `CONSEJOS_CLAUDE.md` está desactualizado | Co, D | Media | — (no se toca) |
 | 47 | `enableEdgeToEdge()` con modo oscuro del sistema: iconos claros sobre fondo claro (sin probar) | D | Baja | 8 |
-| 48 | `TECNOLOGIA.md` no menciona que el MSI exige WiX Toolset (deducido) | D | Baja | 8 |
+| 48 | **Resuelto 19-11-2026** (documento). `TECNOLOGIA.md` explica que el MSI necesita WiX y qué hacer si falla. Sin comprobar en Windows: queda para la primera ejecución de `packageMsi` en el PC. Antes: `TECNOLOGIA.md` no menciona que el MSI exige WiX Toolset (deducido) | D | Baja | 8 (hecho) |
 | 49 | **Resuelto 19-11-2026.** Sin cambio de código: `GeneratorConfig` ya rechaza rangos que empiezan por menos de 1, así que un guardado no puede contener un límite negativo. Test nuevo `GUIA 8 negative range limits never reach the text form` (el guardado y la configuración los rechazan; `-3--1`, `-3-1` y `2--1` en un fichero dan `SaveException`). Antes: `Range.toString` y vuelta falla con límites negativos (sin impacto hoy) | E | Alta | 8 (hecho) |
 | 50 | Sin `-Xjdk-release`: una API de JDK 21 compila pero falla en Android < 15. Hoy no hay casos | C, D | Baja | 8 |
 | 51 | `gradle.properties`: sin `parallel`; montones de 3 GB cada uno (consejo) | Ef | Baja | 8 |

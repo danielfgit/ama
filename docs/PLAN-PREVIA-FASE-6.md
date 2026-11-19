@@ -113,7 +113,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
 4. **Hecho 19-11-2026.** Hallazgo 39, resto (media): tableros de ejemplo repetidos entre ficheros de test pasan a `TestSupport.kt`.
 5. **Hecho 19-11-2026.** Hallazgo 49 (baja): `Range.toString` y vuelta con límites negativos. Hoy `GeneratorConfig` rechaza esos rangos; basta con un test que lo fije.
 6. **Hecho 19-11-2026.** Hallazgo 40 (baja): test exhaustivo de movimientos en `./gradlew test` contra una tabla generada, para no depender de la receta manual de `tools/solver-check`.
-7. Hallazgo 48 (baja): comprobar si el MSI exige WiX Toolset y anotarlo en `TECNOLOGIA.md`.
+7. **Hecho 19-11-2026** (solo documento; se comprueba en el PC Windows). Hallazgo 48 (baja): comprobar si el MSI exige WiX Toolset y anotarlo en `TECNOLOGIA.md`.
 
 **Con intervención del autor:**
 - Hallazgo 41 (media): `PerformanceTest` en la suite normal. Hoy es una limitación aceptada (comentario del test). Sacarlo de `./gradlew test` cambia el build.

@@ -86,6 +86,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - Linux: desarrollo y pruebas con `./gradlew :desktopApp:run` y `./gradlew test`.
 - Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
 - Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.
+- El MSI necesita el WiX Toolset. `jpackage` lo exige (WiX 3.0 o posterior; desde el JDK 24 acepta también WiX 4 y 5, y usa el más nuevo que encuentre). Según foros de Compose, el plugin puede descargar WiX 3.11 por sí solo. **Sin comprobar:** esta máquina es Linux. Se comprueba la primera vez que se ejecute `packageMsi` en el PC Windows. Si falla por WiX, instalar WiX 3.14 y ponerlo en el `PATH`.
 
 ## Estructura de módulos
 AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plugin de aplicación Android. La plantilla del asistente de JetBrains (kmp.jetbrains.com) ya genera la estructura correcta; hay que partir de ella.
