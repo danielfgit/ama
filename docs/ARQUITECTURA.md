@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared`, `androidApp` y `desktopApp` siguen con la plantilla de la fase 1. La interfaz llega en las fases 6 y 7.
+Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared` tiene solo una pantalla con el título (sin restos de la plantilla ni tests); `androidApp` y `desktopApp` la muestran. La interfaz llega en las fases 6 y 7.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
