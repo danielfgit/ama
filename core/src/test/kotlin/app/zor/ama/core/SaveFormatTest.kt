@@ -19,7 +19,7 @@ class SaveFormatTest {
         var board = game.challenges.getOrNull(solved)?.start ?: game.challenges.last().target
         if (solved < game.challenges.size) {
             val current = Solver.solve(board, game.challenges[solved].target)!!.moves.take(extra)
-            for (move in current) board = board.move(move.from, move.to)
+            board = board.play(current)
             history += current.map { HistoryEntry(it) }
         }
         return SavedGame(

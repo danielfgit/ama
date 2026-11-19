@@ -28,7 +28,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 10 | El generador reintenta 1000 veces con un BFS completo aunque el fallo sea seguro (por ejemplo `[30-30]`: 2–5 s). Rechazar rangos inalcanzables en `GeneratorConfig` (el nivel máximo es 15) | Ef | Media | — |
 | 11 | `allowed.filter` recorre cada entero del rango (2.100 millones con `1-2147483647`) | Ef, C, E, D | Media | — |
 | 12 | `generate`, `restore` y `solve` bloquean el hilo. La interfaz debe llamarlas desde `Dispatchers.Default`. Falta medir en un móvil | Ef | Media | — (nota para la fase 6) |
-| 13 | La regla "una jugada deshecha no cuenta" y el `fold` de jugadas están escritos en cuatro sitios. Faltan `Board.move(Move)`, `Board.play(lista)` y una función de jugadas contadas, antes del bloque 3 | Re | Alta | — |
+| 13 | **Resuelto 19-11-2026** (bloque 2b: `Board.move(Move)`, `Board.play` y `countedMoves()`). Antes: la regla "una jugada deshecha no cuenta" y el `fold` de jugadas están escritos en cuatro sitios. Faltan `Board.move(Move)`, `Board.play(lista)` y una función de jugadas contadas, antes del bloque 3 | Re | Alta | 2b |
 | 14 | **Resuelto 19-11-2026** (`drawPieces(random, config)` se conserva y los tests la usan). Antes, aviso al plan: el bloque 2 borra `drawPieces` y `forcedPieces`, la única vía barata para que los tests alcancen los 22 conjuntos. Extraer `drawPieces(random)` en lugar de borrarla | Re | Media | 2 (hay que corregirlo) |
 | 15 | Ningún test ejecuta el bucle de reintentos del generador. Candidatas: semillas 69 y 76 (por confirmar en Kotlin) | A, E | Media | 6 (falta) |
 | 16 | Ningún test fija el orden de movimientos del rey. Invertirlo cambia 34 de 60 partidas y los tests siguen en verde | A | Media | — |

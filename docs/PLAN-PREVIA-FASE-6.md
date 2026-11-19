@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y los tests de `SaveException` del bloque 6 (commit `969e488`). Pendiente: bloques 2b, 3 y 4, el resto del bloque 5 y el resto del bloque 6.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y los tests de `SaveException` del bloque 6 (commit `969e488`). Pendiente: bloques 3 y 4, el resto del bloque 5 y el resto del bloque 6.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -38,10 +38,10 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - El caballo en `b2` ya está resuelto (19-11-2026): `attempt` descarta ese primer tablero. Al extraer `drawPieces(random)`, no hay que tocar ese descarte ni el orden del flujo aleatorio.
 - El color se sigue sorteando en el mismo punto. Un color configurable lo sustituye en la interfaz.
 
-### Bloque 2b. Ayudantes de jugadas (antes del bloque 3)
+### Bloque 2b. Ayudantes de jugadas (**hecho 19-11-2026**)
 - Nuevos `Board.move(Move)` y `Board.play(List<Move>)`.
 - Nueva función que devuelve las jugadas que cuentan de un historial (una jugada deshecha no cuenta).
-- `restore`, `movesPerChallenge` y los tests usan esas funciones. Hoy la regla está escrita en cuatro sitios.
+- `restore`, `movesPerChallenge` y los tests usan esas funciones. La función es `List<HistoryEntry>.countedMoves()`. Test: `MoveHelpersTest`.
 
 ### Bloque 3. Formato de guardado
 - El lector acepta campos desconocidos. Los campos opcionales nuevos mantienen la versión 1.

@@ -68,7 +68,7 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `Challenge` | `Game.kt` | Un reto: número, tablero de inicio, objetivo, rango posible y mínimo de jugadas. |
 | `Game` | `Game.kt` | Una partida completa: semilla, piezas, color y los 7 retos. |
 | `GameGenerator` | `GameGenerator.kt` | `generate(semilla, config)` crea una partida completa. |
-| `HistoryEntry` | `SavedGame.kt` | Una jugada del historial, con la marca de deshecha. |
+| `HistoryEntry` | `SavedGame.kt` | Una jugada del historial, con la marca de deshecha. `countedMoves()` devuelve las jugadas que cuentan: es el único sitio de la regla "una jugada deshecha no cuenta". |
 | `SavedGame` | `SavedGame.kt` | Progreso de una partida: semilla, rangos, reto actual, tablero, historial y tiempos. `movesPerChallenge` y `totalMoves` se calculan a partir del historial. |
 | `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` regenera la partida y comprueba el progreso. `VERSION` vale 1. |
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
@@ -101,6 +101,8 @@ Operaciones:
 | `occupied` | Copia del mapa de casillas ocupadas. Cambiar la copia no cambia el tablero. |
 | `legalMoves(from)` | Casillas vacías a las que puede ir la pieza de `from`. Vacío si `from` está vacía. |
 | `move(from, to)` | Devuelve **un tablero nuevo** con la pieza movida. Lanza `IllegalArgumentException` si el movimiento es ilegal. |
+| `move(move)` | Igual que `move(from, to)` con un `Move`. |
+| `play(moves)` | Aplica una lista de jugadas en orden. Lanza `IllegalArgumentException` en la primera ilegal. |
 | `successors()` | Lista de todos los tableros que se alcanzan con un movimiento legal. Es lo que usa el BFS: calcula los movimientos una vez y no repite la validación. El orden depende solo del valor del tablero. |
 | `successorsWithMoves()` | Igual que `successors()`, pero cada tablero va con el `Move` que lo produce. Mismo orden. Lo usa el solver para reconstruir la solución. |
 | `pieceCounts()` | Número de piezas de cada tipo. |
