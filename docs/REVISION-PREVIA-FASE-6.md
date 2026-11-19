@@ -64,7 +64,7 @@ Conclusión: el motor de reglas (tablero, movimientos, BFS) no bloquea ninguna m
 | 13 Medallas | Fricción menor | Faltan los mismos datos que en la mejora 7 |
 
 Hallazgos adicionales de este agente:
-- **No existe una clase de sesión de partida en `core`.** Nada juega, deshace, detecta "resuelto" ni avanza de reto. La fase 6 escribiría esa lógica dentro de Compose. Confianza alta.
+- **Resuelto 19-11-2026 (`GameSession`).** **No existía una clase de sesión de partida en `core`.** Nada juega, deshace, detecta "resuelto" ni avanza de reto. La fase 6 escribiría esa lógica dentro de Compose. Confianza alta.
 - **Dos reglas que se contradicen.** GUIA §6 trata deshacer como parte de la v1. GUIA §10 lo lista como mejora. PLAN fase 7 incluye deshacer y pista. Ya resuelto por el autor: entran en la v1.
 - **Documentos desactualizados:** `ARQUITECTURA.md` líneas 4, 46, 220 y 239–241, y `SEGUIMIENTO.md` línea 17.
 - **Sin verificar:** si `shared` puede depender de `core` desde `commonMain`. Sin medir: la velocidad en el móvil.

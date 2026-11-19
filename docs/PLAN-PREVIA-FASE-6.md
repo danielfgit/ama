@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloque 3 hecho el 19-11-2026. Pendiente: bloque 4 y el resto del bloque 5.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloques 3 y 4 hechos el 19-11-2026 (`GameSession`). Pendiente: el resto del bloque 5 y el bloque 7 (rendimiento del BFS, solo plan).
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -53,7 +53,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Test que cita el objetivo del autor: un guardado v1 carga con un tipo de pieza más en la configuración.
 - **Cómo quedó (19-11-2026):** el guardado lleva `generatorVersion`, color, primer Juego, objetivos y mínimos; el historial son eventos (`Play` con marca de pista, `Undo`); `SavedGame` comprueba sus reglas en `init`; `restore` no ejecuta el generador. Los contadores de jugadas y pistas se calculan del historial. El estado (en juego, reto resuelto, terminada) se deduce del tablero. `outcome` queda reservado y se ignora. `:core:test`: 133 tests, 0 fallos.
 
-### Bloque 4. Sesión de partida en `core`
+### Bloque 4. Sesión de partida en `core` (**hecho 19-11-2026**)
 - Nueva clase pura `GameSession`: jugar, deshacer, pedir pista, detectar "resuelto", avanzar de reto y convertir a `SavedGame`. Debe respetar el modelo del bloque 3: el reto 7 resuelto es `FINISHED` y nunca pasa a 8; la lista de eventos del reto siguiente se añade solo al pulsar "Siguiente".
 - Tests primero. La fase 6 usa esta clase y no escribe lógica de juego en Compose.
 
@@ -71,6 +71,33 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Partida de prueba de `SaveFormatTest` (hallazgos 28 y 29). **Hecho 19-11-2026** (commits `ef0a752` y `24b194b`). La semilla 42 ya no es degenerada tras el arreglo del caballo en `b2` (3.360 tableros, antes 210); un test lo exige. La partida se genera una vez (`by lazy` en el `companion`).
 - Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos. **Hecho 19-11-2026** (commit `969e488`).
 - Limpiezas menores del buscador de simplificación. **Hecho 19-11-2026** (también los tests que no comprobaban lo que decían, hallazgos 17, 36, 39 y 42). Queda aparte: tableros de ejemplo repetidos entre ficheros (hallazgo 39) El hallazgo 23 se resolvió cambiando GUIA §5 (19-11-2026).
+
+### Bloque 7. Rendimiento del BFS (hallazgos 26 y 27; **plan, sin hacer**)
+Fecha del plan: 19-11-2026. Es opcional: hoy una partida se genera en ~10 ms y los dos hallazgos son de confianza media (deducidos, no medidos). Por eso el primer paso mide y el último decide.
+
+**Restricción.** El orden de descubrimiento dentro de cada nivel de `Solver.levels` no puede cambiar. El generador elige tableros por índice en esa lista, y el test dorado de la semilla 1 y todas las semillas guardadas dependen de ese orden. Cualquier cambio debe dejar `levels` idéntico.
+
+1. **Medir antes de cambiar** (sin tocar código de producción). Con un test temporal en `core/src/test` (se borra al terminar):
+   - Hallazgo 26: con los 12.930 tableros de `PerformanceTest`, contar cubos usados y la cadena más larga del `HashSet<Board>` con `hashCode = code`, y comparar con una mezcla (`code * 0x9E3779B1`).
+   - Hallazgo 27: contar sucesores generados contra tableros nuevos por nivel, para confirmar el 80–88 % descartado.
+   - Tiempo de `Solver.levels` sobre los 5 tableros (mejor de 10 tras calentar), línea base de hoy.
+2. **Hallazgo 26 (`Board.hashCode`).** Si la mezcla mejora el tiempo un 10 % o más, cambiar `hashCode` a una mezcla multiplicativa fija del `Int`. `equals` no cambia. El valor sigue siendo el mismo en cada ejecución. Nadie recorre un `HashMap` de tableros para elegir (ARQUITECTURA §6), así que el orden de `levels` no cambia. Si no llega al 10 %, se deja como está y se anota "medido, no compensa".
+3. **Hallazgo 27 (un `Board` por arista).** Solo si el paso 1 confirma que compensa (objetivo: 20 % menos de tiempo en `levels`):
+   - `Board`: añadir `internal` el código empaquetado y `fromCode`, y un `internal inline fun forEachSuccessorCode`, con el mismo orden que `successors()`.
+   - `Solver.levels`: trabajar con `IntArray` por nivel y un conjunto de `Int` propio (direccionamiento abierto), y crear el `Board` solo de cada tablero nuevo.
+   - `Solver.solve` queda igual (se llama pocas veces: pista y tests). Si el cambio de `levels` basta, no se toca.
+4. **Tests (primero).**
+   - Un test que compara `levels` con una versión de referencia escrita en el test (BFS con `successors()` y `HashSet<Board>`), nivel a nivel y en el mismo orden, para varios tableros y `maxDepth`.
+   - Los tests existentes pasan sin cambios: el dorado de la semilla 1, `SolverTest`, `GameGeneratorTest` y `SaveFormatTest`.
+   - `PerformanceTest`: actualizar la línea base y el límite (12 veces el mejor tiempo medido) y el comentario.
+5. **Documentación al terminar.**
+   - `ARQUITECTURA.md`: §6 sobre `hashCode` (líneas ~152–178), tabla de `Board` (~107–108) y descripción de `levels` (~273).
+   - `TECNOLOGIA.md`: sección BFS (~117–121).
+   - `LISTA-UNICA-HALLAZGOS.md`: filas 26 y 27 como resueltas, o como "medido, no compensa" con las cifras.
+   - Este bloque: cifras reales y commit.
+6. **Verificación.** `JAVA_HOME=/opt/java/adoptium/jdk-25.0.4.1+1 ./gradlew test --rerun`: 0 fallos. Un commit para el bloque.
+
+**Decisión que corresponde al autor:** si tras el paso 1 la ganancia es pequeña, ¿se cierra el hallazgo sin cambiar código? Mi recomendación: sí.
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
