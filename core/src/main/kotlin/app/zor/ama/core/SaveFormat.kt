@@ -92,7 +92,7 @@ object SaveFormat {
         for ((index, entries) in saved.history.withIndex()) {
             val challenge = game.challenges[index]
             val reached = try {
-                entries.filter { !it.undone }.fold(challenge.start) { board, entry -> board.move(entry.move.from, entry.move.to) }
+                challenge.start.play(entries.countedMoves())
             } catch (e: IllegalArgumentException) {
                 throw SaveException("Illegal move in challenge ${index + 1}: ${e.message}", e)
             }

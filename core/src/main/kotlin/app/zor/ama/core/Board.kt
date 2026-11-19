@@ -39,6 +39,12 @@ class Board private constructor(private val code: Int) {
         return Board(movedCode(index(from), index(to)))
     }
 
+    /** Same as `move(move.from, move.to)`. Throws if the move is not legal. */
+    fun move(move: Move): Board = move(move.from, move.to)
+
+    /** Applies [moves] in order. Throws on the first illegal move. */
+    fun play(moves: List<Move>): Board = moves.fold(this) { board, move -> board.move(move) }
+
     /**
      * Every board reachable with one legal move (GUIA.md section 3). For the BFS solver.
      * The order depends only on the board value (squares in [Square.ALL] order, then the directions of the piece),

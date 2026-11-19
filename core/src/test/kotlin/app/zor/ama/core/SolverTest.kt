@@ -13,8 +13,7 @@ class SolverTest {
     private val exampleTarget = board("Ta1 Ca2 Ab2 Db3 Rc1")
 
     /** Applies every move with Board.move, which throws on an illegal move. */
-    private fun replay(start: Board, moves: List<Move>): Board =
-        moves.fold(start) { current, move -> current.move(move.from, move.to) }
+    private fun replay(start: Board, moves: List<Move>): Board = start.play(moves)
 
     private fun moves(vararg text: String): List<Move> =
         text.map { val (from, to) = it.split('-'); Move(sq(from), sq(to)) }
