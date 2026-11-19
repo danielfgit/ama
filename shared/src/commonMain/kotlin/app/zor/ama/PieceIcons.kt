@@ -48,9 +48,18 @@ object PieceIcons {
         ) + FOOT,
     )
 
+    /** Rook: slightly tapered tower with three merlons on top. */
+    internal val ROOK = Shape(
+        listOf(
+            "M13 31 L15 16 L30 16 L32 31 Z",
+            "M11 16 L11 6 L16 6 L16 10 L20 10 L20 6 L25 6 L25 10 L29 10 L29 6 L34 6 L34 16 Z",
+        ) + FOOT,
+    )
+
     internal val SHAPES: Map<PieceType, Shape> = mapOf(
         PieceType.QUEEN to QUEEN,
         PieceType.KING to KING,
+        PieceType.ROOK to ROOK,
     )
 
     /** The picture of [type], or null while that piece is not drawn yet. */
