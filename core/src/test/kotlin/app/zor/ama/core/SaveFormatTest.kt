@@ -7,8 +7,8 @@ import kotlin.test.assertTrue
 
 /** Save format (GUIA.md section 8). */
 class SaveFormatTest {
-    private val seed = 42L
-    private val game = GameGenerator.generate(seed)
+    private val seed = SEED
+    private val game get() = GAME
 
     @Test
     fun `the test game is a normal one, not a frozen one (finding 29)`() {
@@ -256,5 +256,13 @@ class SaveFormatTest {
         val loaded = SaveFormat.decode(SaveFormat.encode(progress(solved = 2, extra = 1)))
         assertEquals(game, SaveFormat.restore(loaded))
         assertEquals(game.pieces, loaded.toGame().pieces)
+    }
+
+    private companion object {
+        const val SEED = 42L
+
+        // In the companion on purpose: JUnit creates a new instance for every test, so a property of the class
+        // would generate the game again in each test.
+        val GAME: Game by lazy { GameGenerator.generate(SEED) }
     }
 }
