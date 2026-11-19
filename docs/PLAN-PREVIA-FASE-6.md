@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloques 3 y 4 hechos el 19-11-2026 (`GameSession`). Pendiente: el resto del bloque 5 y el bloque 7 (rendimiento del BFS, solo plan).
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloques 3 y 4 hechos el 19-11-2026 (`GameSession`). Pendiente: el resto del bloque 5 y el bloque 7 (rendimiento del BFS) cerrado sin cambios.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -72,10 +72,15 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos. **Hecho 19-11-2026** (commit `969e488`).
 - Limpiezas menores del buscador de simplificación. **Hecho 19-11-2026** (también los tests que no comprobaban lo que decían, hallazgos 17, 36, 39 y 42). Queda aparte: tableros de ejemplo repetidos entre ficheros (hallazgo 39) El hallazgo 23 se resolvió cambiando GUIA §5 (19-11-2026).
 
-### Bloque 7. Rendimiento del BFS (hallazgos 26 y 27; **plan, sin hacer**)
+### Bloque 7. Rendimiento del BFS (hallazgos 26 y 27; **cerrado 19-11-2026: medido, no compensa; sin cambios de código**)
 Fecha del plan: 19-11-2026. Es opcional: hoy una partida se genera en ~10 ms y los dos hallazgos son de confianza media (deducidos, no medidos). Por eso el primer paso mide y el último decide.
 
 **Restricción.** El orden de descubrimiento dentro de cada nivel de `Solver.levels` no puede cambiar. El generador elige tableros por índice en esa lista, y el test dorado de la semilla 1 y todas las semillas guardadas dependen de ese orden. Cualquier cambio debe dejar `levels` idéntico.
+
+**Resultado del paso 1 (19-11-2026, Linux, JDK 25, test temporal ya borrado; `Board.kt` sin cambios).**
+- Hallazgo 26: con 5 tableros (120 a 7.560 estados), el hash actual usa menos cubos y tiene cadenas más largas (hasta 12 contra 4 con la mezcla). Pero `Solver.levels` sobre los 5 tableros tarda 7,1–8,5 ms (mejor de 15) con el hash actual y 7,3–9,0 ms con la mezcla. La diferencia queda dentro del ruido (menos del 10 %). **No compensa: se deja `hashCode = code`.**
+- Hallazgo 27: se confirma el descarte: 78–89 % de las aristas generadas son tableros ya vistos (105.316 aristas generadas para 12.930 estados: 66.496 + 7.616 + 25.856 + 4.800 + 548). Solo generar todos los sucesores de todos los estados (listas y `Board`, sin conjunto) cuesta 3,1–3,2 ms de los 8,2–8,5 ms de `levels` (~38 %). Es el máximo que se puede ahorrar; el ahorro real es menor, porque la generación de movimientos y las consultas al conjunto siguen. Por partida son 1–2 ms de unos 10 ms.
+- Decisión del autor (19-11-2026): se cierran los dos hallazgos sin cambiar código. Los pasos 2 a 6 no se hacen.
 
 1. **Medir antes de cambiar** (sin tocar código de producción). Con un test temporal en `core/src/test` (se borra al terminar):
    - Hallazgo 26: con los 12.930 tableros de `PerformanceTest`, contar cubos usados y la cadena más larga del `HashSet<Board>` con `hashCode = code`, y comparar con una mezcla (`code * 0x9E3779B1`).
@@ -97,7 +102,7 @@ Fecha del plan: 19-11-2026. Es opcional: hoy una partida se genera en ~10 ms y l
    - Este bloque: cifras reales y commit.
 6. **Verificación.** `JAVA_HOME=/opt/java/adoptium/jdk-25.0.4.1+1 ./gradlew test --rerun`: 0 fallos. Un commit para el bloque.
 
-**Decisión que corresponde al autor:** si tras el paso 1 la ganancia es pequeña, ¿se cierra el hallazgo sin cambiar código? Mi recomendación: sí.
+**Decisión del autor (19-11-2026):** la ganancia es pequeña, así que se cierran sin cambiar código.
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
