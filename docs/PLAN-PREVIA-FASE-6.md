@@ -122,7 +122,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
   - Probado el 19-11-2026 (cambio revertido): con `Math.clamp` (solo JDK 21), `core` compila sin el flag y falla con el flag (`Unresolved reference 'clamp'`). Con el flag, el código actual compila en `core`, `shared` (JVM y Android), `desktopApp` y `androidApp`. Los tests no se compilaron en esa prueba.
   - Efecto: una API de JDK 21 o 25 deja de compilar en lugar de fallar en un móvil. Hoy no hay ningún caso.
   - Límite: no cubre código Java (no hay) ni librerías. Decide el autor: sí o no. Sigue la regla de `AGENTS.md`: no se cambia el build sin preguntar.
-- **Hallazgo 38: versión de la aplicación en un solo sitio (recomendado: sí, pequeño).**
+- **Hallazgo 38: versión de la aplicación en un solo sitio. Hecho 19-11-2026** (decidido por el autor).
   - Hoy: `androidApp` tiene `versionName = "1.0"` y `versionCode = 1`; `desktopApp` tiene `packageVersion = "1.0.0"`.
   - Cambio: `ama.version=1.0.0` en `gradle.properties` del repositorio. `desktopApp` usa `packageVersion = ama.version`. `androidApp` usa `versionName = ama.version` y `versionCode` calculado: `mayor * 10000 + menor * 100 + parche` (1.0.0 da 10000). El MSI exige tres números y el mayor menor o igual que 255; `1.0.0` lo cumple.
   - Con la caché de configuración, la propiedad se lee con `providers.gradleProperty`.

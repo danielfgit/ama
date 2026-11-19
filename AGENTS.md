@@ -20,6 +20,7 @@ Read these before changing anything. They are written in Spanish.
 - All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). The same plugin passes `-Xjdk-release=17`, so a JDK 18+ API does not compile. Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Android: `minSdk` 26, `targetSdk` 35, `compileSdk` 37. Handle edge-to-edge insets.
 - Tests run on JUnit 5.14.4 (`junit-bom`, `useJUnitPlatform()`) in `core` and in `shared` `jvmTest`. `./gradlew test` runs the `core` tests and the `shared` `jvmTest` and `testAndroidHostTest` tasks. Device tests (`connectedAndroidDeviceTest`) need a phone or emulator and are not in `./gradlew test`. Write tests with `kotlin.test`. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
+- The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module.
 - No CI, no servers. Everything is built locally.
 - `compileSdk` is 37 because the template's AndroidX/Compose libraries require it; it does not affect Android 15 compatibility.
 - If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.

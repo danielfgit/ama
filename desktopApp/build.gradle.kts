@@ -23,7 +23,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
             packageName = "app.zor.ama"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("ama.version").get()
         }
     }
 }
