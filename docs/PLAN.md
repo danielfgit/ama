@@ -48,6 +48,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 ## Fase 6 — Pantalla de juego
 - Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino.
   - Propuesta (19-11-2026, rama `board-queen-piece`): empezar por la dama con formas simples (corona de cinco puntas, bolas, banda y base). Revisar el resultado en pantalla antes de dibujar las demás.
+  - Hecho 19-11-2026: pantalla provisional de tableros (`BoardsScreen` y `BoardView` en `shared`), con la dama en cada tablero. Se abre con el botón "Ver tableros" de la pantalla de inicio, que se mantiene. Probada en el emulador, en vertical y apaisado. `shared` ya depende de `core` en `commonMain`. El tamaño de la pieza es `PIECE_SIZE_FRACTION`.
   - Las demás piezas (rey, torre, alfil, caballo y peón cuando entre en la v1) siguen el mismo estilo.
   - Tablero con casillas y marco en Compose, sin imágenes. La imagen `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
   - Barra de progreso de los 7 retos en lugar de puntos, si resulta más sencilla de leer.
