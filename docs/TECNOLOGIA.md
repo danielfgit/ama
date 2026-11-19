@@ -57,7 +57,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - **No usar `kotlin { jvmToolchain(25) }`.** Hace que el `jvmTarget` por defecto sea 25 y Android no puede cargar ese bytecode.
 - Todos los módulos JVM compilan con **`jvmTarget = 17`**, que fija el plugin de convención `ama.jvm17` (`build-logic/`). Ningún módulo lo declara por su cuenta. El código común lo usan Android (con límite en Java 17) y escritorio, así que manda el más bajo.
 - El escritorio puede llevar dentro un runtime JDK 25 (lo añade `jpackage`), y ejecuta sin problema bytecode 17.
-- **JDK 25 en Linux (verificado):** `/opt/java/adoptium/jdk-25.0.4.1+1` (Temurin 25.0.4.1). `JAVA_HOME` sigue apuntando a `/java/jdk-21`, que no se toca.
+- **JDK 25 en Linux (verificado):** `/opt/java/adoptium/jdk-25.0.4.1+1` (Temurin 25.0.4.1). El enlace simbólico `/opt/java/jdk-25` apunta a esa carpeta. `JAVA_HOME` sigue apuntando a `/java/jdk-21`, que no se toca.
 - Gradle usará el JDK 25 con `org.gradle.java.home=/opt/java/adoptium/jdk-25.0.4.1+1` en `~/.gradle/gradle.properties` (fuera del repo, porque la ruta es de esta máquina). En Windows el JDK 25 lo gestiona el usuario: lo tendrá en el `PATH`, y este plan no toca `JAVA_HOME` allí.
 - **Android SDK (instalado en Linux, en `~/Android/Sdk`).** Kotlin solo genera bytecode JVM. Para fabricar el APK hacen falta, y están instalados:
   - `android.jar` de la plataforma (`android-37`), contra el que compila el código que usa `Activity` y demás.

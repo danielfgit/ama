@@ -24,7 +24,7 @@ Read only what the task needs:
 ## Stack
 - Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
 - Always use `./gradlew`, never a system Gradle.
-- Gradle runs on JDK 25 (Temurin, `/opt/java/adoptium/jdk-25.0.4.1+1`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
+- Gradle runs on JDK 25 (`/opt/java/jdk-25`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
 - `kotlinx-serialization-json` is the JSON library for the save format in `core`.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
