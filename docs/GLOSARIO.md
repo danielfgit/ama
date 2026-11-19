@@ -45,7 +45,7 @@ El generador es `SeededRandom` (algoritmo SplitMix64), propio del proyecto.
 - **Multijugador y envío de partidas** (mejoras de `GUIA.md` §10). Dos jugadores con la misma semilla juegan la misma partida y comparan tiempos y movimientos.
 - **Tests.** Una semilla fija da una partida conocida. El test de la semilla 1 protege que el generador no cambie.
 
-**Cuidado.** La semilla solo reproduce la partida mientras el generador no cambie. Cualquier cambio en cómo se sortea (por ejemplo añadir un tipo de pieza) cambia la partida de cada semilla. Por eso el guardado debe llevar la versión del generador (ver `PLAN-PREVIA-FASE-6.md`, bloque 3).
+**Cuidado.** La semilla solo reproduce la partida mientras el generador no cambie. Cualquier cambio en cómo se sortea (por ejemplo añadir un tipo de pieza) cambia la partida de cada semilla. Por eso el guardado debe llevar la versión del generador (ver `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`, bloque 3).
 Por la misma razón no se usa `kotlin.random.Random`: su algoritmo puede cambiar entre versiones de Kotlin (`AGENTS.md`).
 
 **Dónde está.** `GUIA.md` §5, `core/.../SeededRandom.kt` y `core/.../GameGenerator.kt`.
