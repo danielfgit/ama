@@ -46,7 +46,11 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
 
 ## Fase 6 — Pantalla de juego
-- Dos tableros con símbolos Unicode.
+- Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino.
+  - Propuesta (19-11-2026, rama `board-queen-piece`): empezar por la dama con formas simples (corona de cinco puntas, bolas, banda y base). Revisar el resultado en pantalla antes de dibujar las demás.
+  - Las demás piezas (rey, torre, alfil, caballo y peón cuando entre en la v1) siguen el mismo estilo.
+  - Tablero con casillas y marco en Compose, sin imágenes. La imagen `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
+  - Barra de progreso de los 7 retos en lugar de puntos, si resulta más sencilla de leer.
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos.
 - Mensaje de felicitación al resolver.
