@@ -27,7 +27,7 @@ Read only what the task needs:
 - Gradle runs on JDK 25 (`/opt/java/jdk-25`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
 - `kotlinx-serialization-json` is the JSON library for the save format in `core`.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
-- All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
+- All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). The same plugin passes `-Xjdk-release=17`, so a JDK 18+ API does not compile. Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Handle edge-to-edge insets.
 - No CI, no servers. Everything is built locally.
 - If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.
