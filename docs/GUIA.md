@@ -45,7 +45,18 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   |---|---|---|---|---|---|---|---|
   | Mínimo de jugadas | 2–3 | 2–4 | 3–5 | 4–6 | 4–7 | 5–8 | 6–9 |
 
-- **El mínimo nunca baja:** los rangos se solapan. El rango posible de un reto es su rango de la tabla, sin los valores menores que el mínimo del reto anterior. Nunca queda vacío, porque el máximo de cada rango sube. Ejemplo de una partida:
+- **Otro número de retos** (mejora 2 de §10; decidido el 19-11-2026). El rango del reto *n* sale de una fórmula que reproduce la tabla anterior:
+  - Máximo: *n* + 2, sin pasar de 10.
+  - Ancho: 1 + ⌊(*n* + 1) / 3⌋, sin pasar de 3.
+  - Mínimo: máximo − ancho, nunca menos de 2.
+
+  | Reto | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 en adelante |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Mínimo de jugadas | 2–3 | 2–4 | 3–5 | 4–6 | 4–7 | 5–8 | 6–9 | 7–10 | 7–10 |
+
+  Con 7 retos la partida no cambia. Con menos, se usan los primeros rangos. Con más, la dificultad se queda en 7–10: casi todos los tableros tienen como máximo 9 a 12 jugadas hasta el más lejano (medido el 19-11-2026 con 660 tableros; ninguno pasó de 13), así que un rango más alto haría fallar muchos sorteos. El máximo es 20 retos.
+
+- **El mínimo nunca baja:** los rangos se solapan. El rango posible de un reto es su rango de la tabla, sin los valores menores que el mínimo del reto anterior. Nunca queda vacío, porque el máximo de cada rango nunca baja. Ejemplo de una partida:
 
   | Reto | Rango de la tabla | Rango posible | Mínimo que sale |
   |---|---|---|---|
@@ -104,7 +115,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 
 ## 10. Mejoras (después de la v1)
 1. Mostrar el mínimo de jugadas del reto en curso.
-2. Tiempo máximo por reto (2 min) y configuración de tiempo y número de retos. Si el tiempo se agota, el jugador **pierde** la partida: la partida termina sin total de movimientos.
+2. Tiempo máximo por reto (2 min) y configuración de tiempo y número de retos (rangos para otro número de retos en §5). Si el tiempo se agota, el jugador **pierde** la partida: la partida termina sin total de movimientos.
 3. Guardar y cargar varias partidas.
 4. Visualizar partidas guardadas y repetir sus movimientos.
 5. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.

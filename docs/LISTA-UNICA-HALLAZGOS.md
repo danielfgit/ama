@@ -81,7 +81,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 - Estructura de módulos (hallazgo 1): **no hace falta decidir.** El spike funciona (19-11-2026).
 - Reglas del peón: **decidido 19-11-2026** (GUIA §10, mejora 7).
 - La pista: ¿cuentan sus jugadas? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
-- Rangos para un número de retos distinto de 7.
+- Rangos para un número de retos distinto de 7: **decidido 19-11-2026** (GUIA §5).
 - Puntuación del fin por tiempo: **decidido 19-11-2026.** El jugador pierde la partida (GUIA §10, mejora 2).
 - Rutas de la máquina en documentos (hallazgo 45): **decidido 19-11-2026, se mantienen.**
 
