@@ -10,26 +10,24 @@ import kotlin.test.assertTrue
 class SolverTest {
     // Example from notas/AMA.txt.
     private val exampleStart = board("Ca1 Da2 Rb1 Tc2 Ac3")
-    private val exampleTarget = board("Ta1 Ca2 Ab2 Db3 Rc1")
 
     /** Applies every move with Board.move, which throws on an illegal move. */
-    private fun replay(start: Board, moves: List<Move>): Board =
-        moves.fold(start) { current, move -> current.move(move.from, move.to) }
+    private fun replay(start: Board, moves: List<Move>): Board = start.play(moves)
 
-    private fun moves(vararg text: String): List<Move> =
-        text.map { val (from, to) = it.split('-'); Move(sq(from), sq(to)) }
+    /** Moves in long notation such as "a1-b3". Move.parse rejects anything else, for example "a1-b3-c2". */
+    private fun moves(vararg text: String): List<Move> = text.map { Move.parse(it) }
 
     @Test
     fun `GUIA 5 example from the notes needs 8 moves`() {
         // Hand check (docs/SEGUIMIENTO.md, phase 3): lower bound 3 (knight) + 2 (rook) + 1 + 1 + 1 = 8.
-        assertEquals(8, assertNotNull(Solver.solve(exampleStart, exampleTarget)).minMoves)
+        assertEquals(8, assertNotNull(Solver.solve(exampleStart, EXAMPLE_CHALLENGE)).minMoves)
     }
 
     @Test
     fun `GUIA 5 solution replays from start to target`() {
         val cases = listOf(
-            exampleStart to exampleTarget,
-            board("Ta1 Tb1 Ac3 Aa3 Rb2") to board("Tc1 Tc2 Aa1 Ab2 Ra3"),
+            exampleStart to EXAMPLE_CHALLENGE,
+            TWO_ROOKS_TWO_BISHOPS to board("Tc1 Tc2 Aa1 Ab2 Ra3"),
         )
         for ((start, target) in cases) {
             val solution = assertNotNull(Solver.solve(start, target), "No solution for $start -> $target")
@@ -40,7 +38,7 @@ class SolverTest {
     @Test
     fun `GUIA 5 the hand-checked sequence is legal`() {
         val sequence = moves("a1-b3", "b3-c1", "a2-b3", "c2-a2", "a2-a1", "c1-a2", "b1-c1", "c3-b2")
-        assertEquals(exampleTarget, replay(exampleStart, sequence))
+        assertEquals(EXAMPLE_CHALLENGE, replay(exampleStart, sequence))
     }
 
     // Solver contract, not a GUIA rule: GUIA.md section 5 says a challenge never starts solved.
@@ -84,7 +82,7 @@ class SolverTest {
         // A fixed expected list, not two calls in one JVM: it also catches differences between runs and devices,
         // for example if move order starts to depend on hash iteration order.
         val expected = moves("a1-b3", "b3-c1", "a2-b3", "c2-a2", "a2-a1", "c1-a2", "b1-c1", "c3-b2")
-        assertEquals(Solution(expected), Solver.solve(exampleStart, exampleTarget))
+        assertEquals(Solution(expected), Solver.solve(exampleStart, EXAMPLE_CHALLENGE))
     }
 
     @Test
@@ -94,23 +92,25 @@ class SolverTest {
     }
 
     @Test
-    fun `GUIA 9 move is written in long coordinate notation`() {
-        assertEquals("a1-c2", Move(sq("a1"), sq("c2")).toString())
-    }
-
-    @Test
     fun `GUIA 5 levels give the minimum of every board and agree with solve`() {
         val levels = Solver.levels(exampleStart)
         assertEquals(listOf(exampleStart), levels[0])
-        assertTrue(exampleTarget in levels[8])
+        assertTrue(EXAMPLE_CHALLENGE in levels[8])
         // Every board appears once, and levels[d] holds boards at exactly d moves.
         assertEquals(levels.sumOf { it.size }, levels.flatten().toSet().size)
         for (d in listOf(1, 4, 8)) for (b in levels[d].take(20)) assertEquals(d, Solver.solve(exampleStart, b)?.minMoves)
     }
 
     @Test
+    fun `GUIA 3 the BFS reaches the known number of boards from 5 starts`() {
+        // The number depends only on the movement rules. If it changes, the rules changed.
+        val states = SAMPLE_STARTS.sumOf { start -> Solver.levels(start).sumOf { it.size } }
+        assertEquals(SAMPLE_STARTS_STATES, states, "Reachable states changed: the movement rules changed")
+    }
+
+    @Test
     fun `GUIA 5 levels with maxDepth equal the first levels of the full search, in the same order`() {
-        for (start in listOf(exampleStart, board("Ta1 Tb1 Ac3 Aa3 Rb2"), board("Aa1 Ab1 Ca2 Cb2 Dc3"))) {
+        for (start in listOf(exampleStart, TWO_ROOKS_TWO_BISHOPS, TWO_BISHOPS_TWO_KNIGHTS)) {
             val full = Solver.levels(start)
             for (k in listOf(0, 1, 3, 9, full.lastIndex, full.size + 5)) {
                 assertEquals(full.take(k + 1), Solver.levels(start, k), "start $start maxDepth $k")

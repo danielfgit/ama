@@ -1,6 +1,7 @@
 package app.zor.ama.core
 
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
@@ -68,9 +69,9 @@ class BoardTest {
 
     @Test
     fun `GUIA 3 player can move any piece in any order, no turns`() {
-        val b = board("Ta1 Cc1")
-        val b2 = b.move(sq("a1"), sq("a2")).move(sq("a2"), sq("a3"))
-        assertEquals(PieceType.ROOK, b2.pieceAt(sq("a3")))
+        // The same player moves the rook, then the knight, then the rook again. No piece or colour has a turn.
+        val b = board("Ta1 Cc1").move(sq("a1"), sq("a2")).move(sq("c1"), sq("b3")).move(sq("a2"), sq("a3"))
+        assertEquals(board("Ta3 Cb3"), b)
     }
 
     @Test
@@ -132,31 +133,35 @@ class BoardTest {
         // Non-breaking space, as in text pasted from WhatsApp or email, plus tab and newline.
         assertEquals(board("Ta1 Ca2 Ab2"), board("Ta1\u00A0Ca2\tAb2\n"))
         assertEquals(board("Ta1 Ca2"), board("\u00A0Ta1\u2007Ca2\u202F"))
+        // GUIA 9: zero-width space and direction marks, from pasted chat text.
+        assertEquals(board("Ta1 Ca2"), board("\u200BTa1\u200BCa2\u200E\u200F"))
+        assertEquals(board("Ta1 Ca2"), board("\uFEFFTa1 Ca2"))
     }
 
     @Test
     fun `GUIA 9 parse explains lowercase piece letter`() {
         val e = assertFailsWith<IllegalArgumentException> { board("ta1") }
-        assertTrue("uppercase" in e.message!!, e.message)
+        assertContains(e.message.orEmpty(), "uppercase")
     }
 
     @Test
     fun `GUIA 9 parse explains uppercase column`() {
         val e = assertFailsWith<IllegalArgumentException> { board("TA1") }
-        assertTrue("lowercase" in e.message!!, e.message)
+        assertContains(e.message.orEmpty(), "lowercase")
     }
 
     @Test
     fun `GUIA 9 parse explains the expected format for a wrong token`() {
         val e = assertFailsWith<IllegalArgumentException> { board("T a1") }
-        assertTrue("Ta1" in e.message!! && "'T'" in e.message!!, e.message)
-        assertTrue("Ta1" in assertFailsWith<IllegalArgumentException> { board("Ta10") }.message!!)
+        assertContains(e.message.orEmpty(), "Ta1")
+        assertContains(e.message.orEmpty(), "'T'")
+        assertContains(assertFailsWith<IllegalArgumentException> { board("Ta10") }.message.orEmpty(), "Ta1")
     }
 
     @Test
     fun `GUIA 9 parse names the token with an invalid square`() {
         val e = assertFailsWith<IllegalArgumentException> { board("Td4") }
-        assertTrue("'Td4'" in e.message!!, e.message)
+        assertContains(e.message.orEmpty(), "'Td4'")
     }
 
     @Test

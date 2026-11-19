@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fase 4 hecha. Solo existe `core` con reglas, solver y generador. Lo demás es la plantilla de la fase 1.
+Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared` tiene solo una pantalla con el título (sin restos de la plantilla ni tests); `androidApp` y `desktopApp` la muestran. La interfaz llega en las fases 6 y 7.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -21,10 +21,12 @@ Hoy `shared` aún no depende de `core`. Esa dependencia se añade en la fase 6.
 
 | Módulo | Tipo | Responsabilidad |
 |---|---|---|
-| `core` | Kotlin JVM puro | Reglas: tablero, piezas, movimientos. Solver BFS. Después: generador, notación, guardado. |
+| `core` | Kotlin JVM puro | Reglas: tablero, piezas, movimientos. Solver BFS, generador, notación y guardado JSON. |
 | `shared` | Kotlin Multiplatform + Compose | Pantallas, tableros dibujados, estado de la interfaz. |
 | `androidApp` | Aplicación Android | `MainActivity`: abre `App()` de `shared`. Genera el APK. |
 | `desktopApp` | Aplicación de escritorio | `main()`: abre una ventana con `App()`. Genera el MSI. |
+
+`build-logic/` es un build incluido con el plugin de convención `ama.jvm17`. Fija `jvmTarget` 17 en todos los módulos JVM. Cada módulo lo aplica con `id("ama.jvm17")`.
 
 Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. No forman parte del juego.
 
@@ -41,37 +43,45 @@ Raíz: `app.zor.ama` (`zor` hace de "compañía", `ama` es el proyecto).
 | Paquete | Módulo | Contenido |
 |---|---|---|
 | `app.zor.ama` | `shared`, `androidApp`, `desktopApp` | Plantilla: `App`, `MainActivity`, `main`. |
-| `app.zor.ama.core` | `core` | Reglas del juego y solver. |
+| `app.zor.ama.core` | `core` | Reglas del juego, solver, generador, notación y guardado. |
 
-El solver está en el mismo paquete (el módulo es pequeño). Generador, notación y guardado (fases 4 y 5) se decidirán cuando lleguen.
+El solver, el generador, la notación y el guardado están en el mismo paquete (el módulo es pequeño).
 
 ## 4. El módulo `core`
 
 ### Clases
 
-| Clase | Fichero | Responsabilidad |
+Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
+
+| Clase o función | Fichero | Responsabilidad |
 |---|---|---|
-| `Square` | `Square.kt` | Una casilla del tablero 3x3. |
-| `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. |
-| `Board` | `Board.kt` | Posición de las piezas y movimientos legales. |
-| `Move` | `Move.kt` | Un movimiento `from → to`. `toString()` da la notación larga `a1-c2`. |
+| `Square` | `Square.kt` | Una casilla del tablero 3x3. `Square.ALL`, `Square.parse`, `index` y `Square.at`. |
+| `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. `fromLetter`. |
+| `PieceColor` | `PieceColor.kt` | Color de las piezas: `WHITE` o `BLACK`. |
+| `Board` | `Board.kt` | Posición de las piezas y movimientos legales. Ver "`Board`: el tablero". |
+| `Move` | `Move.kt` | Un movimiento `from → to`. `toString()` da la notación larga `a1-c2`. `Move.parse` la lee. |
+| `toAlgebraic` | `Notation.kt` | Notación algebraica para mostrar (`Dc2`). Añade el origen solo si hace falta. |
 | `Solution` | `Solver.kt` | Lista de movimientos más corta. `minMoves` es su longitud. |
 | `Solver` | `Solver.kt` | BFS desde un tablero hasta el reto (`solve`) y BFS completo por niveles (`levels`). |
 | `SeededRandom` | `SeededRandom.kt` | Generador aleatorio SplitMix64 con semilla. Propio, para que la semilla dé siempre la misma partida. |
-| `PieceColor` | `PieceColor.kt` | Color de las piezas de la partida (blanco o negro). |
-| `GeneratorConfig` | `GeneratorConfig.kt` | Rangos de mínimo de jugadas de cada reto. `DEFAULT` es la tabla de `GUIA.md` apartado 5. |
-| `Challenge`, `Game` | `Game.kt` | Un reto (juego, reto, rango posible, mínimo) y una partida (semilla, piezas, color, retos). |
-| `GameGenerator` | `GameGenerator.kt` | `generate(semilla)` crea una partida completa. |
-| `Move.parse`, `toAlgebraic` | `Move.kt`, `Notation.kt` | Notación larga (`a1-c2`) y algebraica para mostrar (`Dc2`). |
-| `SavedGame`, `HistoryEntry` | `SavedGame.kt` | Progreso de una partida: semilla, rangos, reto actual, tablero, historial (con jugadas deshechas) y tiempos. |
-| `SaveFormat`, `SaveException` | `SaveFormat.kt` | `encode`/`decode` a JSON de texto. `restore` regenera la partida y comprueba el progreso. |
+| `GeneratorConfig` | `GeneratorConfig.kt` | Rango de mínimo de jugadas de cada reto. `DEFAULT` es la tabla de `GUIA.md` apartado 5. Valida los rangos (ver "Configuración del generador"). |
+| `Challenge` | `Game.kt` | Un reto: número, tablero de inicio, objetivo, rango posible y mínimo de jugadas. |
+| `Game` | `Game.kt` | Una partida completa: semilla, piezas, color y los 7 retos. |
+| `GameGenerator` | `GameGenerator.kt` | `generate(semilla, config)` crea una partida completa. |
+| `HistoryEvent` | `SavedGame.kt` | Un evento del historial: `Play(move, hint)` o `Undo`. `appliedMoves()` da las jugadas que siguen aplicadas (único sitio de esa regla), `moveCounter()` el contador de GUIA §6 y `hintCount()` las pistas. |
+| `GameStatus` | `SavedGame.kt` | `PLAYING`, `CHALLENGE_SOLVED` (espera "Siguiente") o `FINISHED`. Se deduce del tablero. |
+| `SavedGame` | `SavedGame.kt` | Progreso de una partida: versión del generador, semilla, rangos, color, primer Juego, objetivos y mínimos, reto actual, tablero, historial y tiempos. Comprueba sus reglas en `init`. `SavedGame.start(game)` crea el guardado inicial. `toGame()` reconstruye la partida. |
+| `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` comprueba el progreso contra los Retos guardados y devuelve la partida, sin ejecutar el generador. `VERSION` vale 1. |
+| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play`, `undo`, `hint`, `next`, `addTime`, `legalMoves`, `toSaved`. `start(game)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
+| `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 
 ### `Square`: la casilla
 - `data class Square(col, row)`. Ambos van de 0 a 2.
 - `col` 0 es la columna `a`. `row` 0 es la fila `1`. `a1` es `Square(0, 0)`, abajo a la izquierda.
 - `init { require(...) }` rechaza casillas fuera del tablero. No existe un `Square` inválido.
 - `toString()` devuelve `a1`, `b2`… `Square.parse("b2")` hace lo contrario.
-- `Square.ALL` es el conjunto de las 9 casillas.
+- `Square.ALL` es el conjunto de las 9 casillas, en orden de `index`.
+- `index` (0 a 8, `fila * 3 + columna`) y `Square.at(i)` son la única conversión casilla–índice. `Square.indexOrNull(col, fila)` da `null` fuera del tablero. `Board` no repite esas cuentas.
 
 ### `PieceType`: el tipo de pieza
 - `enum class` con cinco valores: `KING`, `QUEEN`, `ROOK`, `BISHOP`, `KNIGHT`.
@@ -94,13 +104,18 @@ Operaciones:
 | `occupied` | Copia del mapa de casillas ocupadas. Cambiar la copia no cambia el tablero. |
 | `legalMoves(from)` | Casillas vacías a las que puede ir la pieza de `from`. Vacío si `from` está vacía. |
 | `move(from, to)` | Devuelve **un tablero nuevo** con la pieza movida. Lanza `IllegalArgumentException` si el movimiento es ilegal. |
+| `move(move)` | Igual que `move(from, to)` con un `Move`. |
+| `play(moves)` | Aplica una lista de jugadas en orden. Lanza `IllegalArgumentException` en la primera ilegal. |
 | `successors()` | Lista de todos los tableros que se alcanzan con un movimiento legal. Es lo que usa el BFS: calcula los movimientos una vez y no repite la validación. El orden depende solo del valor del tablero. |
 | `successorsWithMoves()` | Igual que `successors()`, pero cada tablero va con el `Move` que lo produce. Mismo orden. Lo usa el solver para reconstruir la solución. |
+| `pieceCounts()` | Número de piezas de cada tipo. |
+| `Board.of(mapa)` | Crea un tablero desde un mapa. Comprueba los máximos por partida y el límite de 5 piezas. |
+| `Board.parse(texto)` | Lee un tablero como `Ta1 Ca2 Ab2`. Lanza `IllegalArgumentException` si el texto no es válido. |
 
 ### Codificación compacta del tablero
 Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo `Int`, llamado `code`. Los dos describen el mismo tablero.
 
-**Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es el orden de `Square.ALL`.
+**Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es `Square.index`: el orden y los índices los fija `Square`, no el orden de `Square.ALL`.
 
 | | a | b | c |
 |---|---|---|---|
@@ -202,6 +217,54 @@ Ejemplos (índices de casilla):
 
 **Por qué.** Antes, cada llamada calculaba las coordenadas de cada casilla, comprobaba si estaba dentro del tablero y creaba un `Set`. Ahora las casillas válidas se calculan una vez y el recorrido solo mira el `Int`.
 
+### Configuración del generador
+`GeneratorConfig` valida sus rangos en el constructor:
+- Debe haber al menos un rango.
+- Cada rango empieza en 1 o más y no está vacío.
+- El máximo de cada rango no baja respecto al anterior.
+
+- Un rango vacío (`5..4`) tiene su propio mensaje.
+- Ningún rango empieza por encima de `MAX_LEVEL` (15, el nivel más profundo). Un rango que termina por encima es válido: el generador lo recorta a 15, así que `2..Int.MAX_VALUE` no recorre dos mil millones de enteros.
+- Como máximo `MAX_RANGES` (20) rangos.
+
+### Color
+El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue sorteando en el mismo punto, justo después de elegir las piezas, para que la partida de cada semilla no cambie. Cuando el color sea configurable por jugador, la interfaz sustituirá el valor del generador. El color se guarda con la partida (campo `color`), así que un guardado no depende del generador.
+
+### Formato de guardado
+`SaveFormat.encode` escribe JSON. Campos de la versión 1:
+
+| Campo | Contenido |
+|---|---|
+| `formatVersion` | `1`. |
+| `generatorVersion` | `GameGenerator.VERSION` con que se creó la partida. |
+| `seed` | Semilla de la partida. |
+| `ranges` | Rangos de cada reto, como `"2-3"`. Su número es el número de retos. |
+| `color` | `WHITE` o `BLACK`. |
+| `firstBoard` | Primer Juego, en texto. |
+| `targets`, `minMoves` | Objetivo y mínimo de cada reto. El inicio de cada reto es el objetivo del anterior. |
+| `currentChallenge` | Reto actual, de 1 al número de retos. |
+| `board` | Tablero del Juego actual, en texto (`Ta1 Ca2`). |
+| `moves` | Una lista de eventos por reto: `a1-c2` jugada, `a1-c2*` jugada de pista, `<` deshacer. |
+| `timesMillis` | Tiempo de cada reto, en milisegundos. |
+
+**Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
+
+**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista y `<` deshace la última jugada aplicada. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
+
+**El lector ignora los campos que no conoce** (`ignoreUnknownKeys`). `decode` analiza el texto una sola vez. El campo `outcome` está reservado para la partida perdida por tiempo (GUIA §10).
+
+**Reglas de versiones del formato:**
+- `formatVersion` sube solo si un cambio impide leer los guardados antiguos. Añadir un campo opcional no la sube: el lector acepta los campos que no conoce y el guardado antiguo sigue cargando.
+- `generatorVersion` es otro número. Sube cada vez que un cambio en `GameGenerator` altera la partida de alguna semilla.
+- El guardado lleva el primer Juego y los Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
+- Los tipos de pieza van como texto (`Ta1`), no como números. Un tipo nuevo, como el peón, no cambia el significado de los guardados antiguos.
+
+**Comprobaciones de `SavedGame`.** Al construirse (también desde `decode`) comprueba: rangos válidos (`GeneratorConfig`), `currentChallenge` entre 1 y el número de retos, eventos y tiempos con `currentChallenge` elementos, tiempos sin negativos, mismas piezas en todos los tableros, cada mínimo dentro de su rango y ningún deshacer sin jugada. Un `SavedGame` que rompe una regla lanza `IllegalArgumentException`; `decode` lo convierte en `SaveException`.
+
+**Estados.** `status` se deduce del tablero: `PLAYING`, `CHALLENGE_SOLVED` (tablero igual al objetivo y quedan retos; espera "Siguiente") o `FINISHED` (objetivo del último reto, con `currentChallenge` igual al último; no existe el reto 8). La lista de eventos del reto siguiente se añade solo al pulsar "Siguiente".
+
+**Restauración (`restore`).** No ejecuta el generador, así que es rápida con cualquier guardado. Comprueba que ningún objetivo repite un tablero, que cada mínimo es la distancia real del BFS, que cada reto completado llega a su objetivo y que el reto actual llega al tablero guardado. Cualquier fallo es `SaveException`.
+
 ## 7. El solver
 - `Solver.solve(inicio, reto)` devuelve una `Solution` más corta, o `null` si el reto no se alcanza.
 - Lanza `IllegalArgumentException` si los dos tableros no tienen las mismas piezas.
@@ -209,33 +272,36 @@ Ejemplos (índices de casilla):
 - BFS con una cola y un mapa `tablero → (tablero anterior, Move)`. Se para al encontrar el reto.
 - Reconstruye la solución recorriendo el mapa hacia atrás desde el reto. El `Move` se guarda al crear cada sucesor (`successorsWithMoves()`), así que no hay que deducirlo.
 - Es determinista: `successorsWithMoves()` tiene orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
+- `Solver.levels(inicio, maxDepth)` devuelve los tableros agrupados por número mínimo de jugadas, nivel a nivel. Sin `maxDepth` recorre todo. El generador lo usa para elegir el mínimo de cada reto.
 - Hay retos sin solución: un alfil no cambia de color y un caballo en `b2` no se mueve.
 
 ## 7b. El generador
 - `GameGenerator.generate(seed, config)` usa un único `SeededRandom` en orden fijo: piezas, color, primer Juego y, por cada reto, el mínimo y el tablero.
-- Piezas: se elige una de las combinaciones válidas de 5 piezas (`pieceSets()`), todas con la misma probabilidad.
+- Piezas: se elige una de las combinaciones válidas de 5 piezas (`GeneratorConfig.pieceSets`, construida una vez a partir de `pieceTypes`), todas con la misma probabilidad.
 - Primer Juego: las 5 piezas en 5 casillas al azar.
 - Cada reto: `Solver.levels(juego)` da los tableros por mínimo de jugadas. Se sortea el mínimo dentro del rango posible (rango de la tabla sin los valores menores que el mínimo anterior). Después se sortea un tablero de ese nivel que no sea un Reto anterior ni el primer Juego. Siempre se elige por índice en una lista, nunca recorriendo un `HashMap`.
 - Si un intento no llega a 7 retos, se repite con otro primer Juego (máximo 1000 intentos).
-- Rendimiento: unos 0,4 s por partida en el PC de desarrollo.
+- Rendimiento: unos 10 ms por partida en el PC de desarrollo (5 partidas en unos 52 ms, ver "Codificación compacta del tablero").
 - Por qué un generador propio: el algoritmo de `kotlin.random.Random(seed)` puede cambiar con una versión de Kotlin. Entonces la misma semilla daría otra partida.
 
 ## 8. Tests de `core`
 - Ubicación: `core/src/test/kotlin/app/zor/ama/core/`.
 - Un fichero por pieza (`KingMovesTest`…) y por regla (`BlockingTest`, `NoCapturesTest`, `BoardTest`, `SquareTest`).
 - `SolverTest` comprueba el solver, incluido el ejemplo de `notas/AMA.txt` (mínimo 8).
-- `PerformanceTest` mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina.
+- `PerformanceTest` (etiqueta `performance`) mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina. Solo se ejecuta con `./gradlew :core:performanceTest`. El recuento de tableros alcanzables está en `SolverTest` y sí corre en `./gradlew test`.
 - `GameGeneratorTest` y `SeededRandomTest` comprueban el generador, con una partida dorada de la semilla 1 y valores de referencia de SplitMix64.
+- `NotationTest` comprueba la notación larga y la algebraica. `SaveFormatTest` comprueba el guardado JSON y la restauración. `GameSessionTest` comprueba jugar, deshacer, pista, avanzar y reanudar.
+- `BoardTest`, `BlockingTest`, `NoCapturesTest` y las pruebas de cada pieza cubren las reglas de movimiento.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.
-- Se ejecutan con `./gradlew :core:test`. Hay 98 tests.
+- Se ejecutan con `./gradlew :core:test`. Hay 98 anotaciones `@Test`.
 
 ## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
 - **Un `Int` en lugar de un mapa o una matriz 3x3.** La API sigue siendo la de un mapa. Por dentro, 9 casillas de 3 bits caben en un `Int`: la igualdad y el hash son directos y un movimiento no copia nada. La razón y las medidas están en "Codificación compacta del tablero".
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
-- **Sin dependencias en `core`.** Solo la biblioteca estándar (más `kotlin-test` y JUnit 5 en los tests).
+- **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
 ## 10. Lo que falta (según `PLAN.md`)
-- Fase 5: guardado JSON y notación.
-- Fase 6 y 7: interfaz en `shared`.
+- Fase 6: interfaz en `shared` (pantallas, sesión de partida y puente con `core`).
+- Fase 7: interfaz completa (deshacer, pista y resto de funciones de `GUIA.md`).

@@ -1,15 +1,9 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    id("ama.jvm17")
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
-}
 dependencies {
     implementation(project(":shared"))
 
@@ -27,8 +21,14 @@ android {
         applicationId = "app.zor.ama"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        // The version lives in gradle.properties (ama.version). versionCode grows with it: 1.2.3 -> 10203.
+        val version = providers.gradleProperty("ama.version").get()
+        val parts = version.split('.').map { it.toIntOrNull() }
+        require(parts.size == 3 && parts.all { it != null && it in 0..99 }) {
+            "ama.version must be MAJOR.MINOR.PATCH with each number 0-99: '$version'"
+        }
+        versionCode = parts[0]!! * 10000 + parts[1]!! * 100 + parts[2]!!
+        versionName = version
     }
     packaging {
         resources {

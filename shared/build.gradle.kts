@@ -1,10 +1,9 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    id("ama.jvm17")
 }
 
 kotlin {
@@ -13,9 +12,6 @@ kotlin {
        namespace = "app.zor.ama.shared"
        compileSdk = libs.versions.android.compileSdk.get().toInt()
        minSdk = libs.versions.android.minSdk.get().toInt()
-       compilerOptions {
-           jvmTarget = JvmTarget.JVM_17
-       }
        androidResources {
            enable = true
        }
@@ -29,10 +25,6 @@ kotlin {
        }
     }
     sourceSets {
-        androidMain.dependencies {
-            implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.uiTooling)
-        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -51,6 +43,9 @@ kotlin {
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
+            implementation(libs.junit)
+            // Only the device test uses core for now (CoreTimingTest, finding 12). Phase 6 adds core to commonMain.
+            implementation(project(":core"))
         }
     }
 }
@@ -62,4 +57,13 @@ dependencies {
 // Desktop (JVM) tests run on JUnit 5. Android host and device tests stay on JUnit 4 (AndroidJUnitRunner).
 tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     useJUnitPlatform()
+}
+
+// `./gradlew test` runs every module's `test` task. Kotlin Multiplatform does not create one,
+// so this module registers it and runs both host test tasks. The device tests need a phone or
+// emulator and stay out of it (run them with connectedAndroidDeviceTest).
+tasks.register("test") {
+    group = "verification"
+    description = "Runs the JVM and Android host tests of shared."
+    dependsOn("jvmTest", "testAndroidHostTest")
 }

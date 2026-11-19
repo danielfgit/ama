@@ -1,14 +1,7 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.kotlinSerialization)
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
+    id("ama.jvm17")
 }
 
 dependencies {
@@ -22,13 +15,21 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    // Time limits depend on the machine, so they have their own task (performanceTest).
+    useJUnitPlatform { excludeTags("performance") }
 }
 
-// Kotlin's jvmTarget (above) does not set the Java compile target. Keep both at 17 together:
-// if they differ, Gradle fails with "Inconsistent JVM-target compatibility".
-// Never use jvmToolchain(25): Android cannot load that bytecode (AGENTS.md).
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+// `./gradlew :core:performanceTest` runs only the tests tagged "performance" and prints the measured times.
+val performanceTest by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs the time-limit tests (BFS and generator). Not part of ./gradlew test."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("performance") }
+    testLogging {
+        showStandardStreams = true
+        events("passed", "failed")
+    }
+    // A time measurement must run every time, never come from the cache.
+    outputs.upToDateWhen { false }
 }

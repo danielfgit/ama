@@ -8,40 +8,30 @@ package app.zor.ama.core
 object GameGenerator {
     private const val MAX_ATTEMPTS = 1000
 
-    /** Every valid set of 5 pieces (GUIA.md section 2), in a fixed order. */
-    fun pieceSets(): List<List<PieceType>> {
-        val result = ArrayList<List<PieceType>>()
-        fun build(index: Int, chosen: List<PieceType>) {
-            if (chosen.size == Board.MAX_PIECES) { result += chosen; return }
-            if (index == PieceType.entries.size) return
-            val type = PieceType.entries[index]
-            for (n in 0..type.maxPerGame) build(index + 1, chosen + List(n) { type })
-        }
-        build(0, emptyList())
-        return result
-    }
+    /**
+     * Generator version. It goes up whenever a change makes some seed give another game, and it is saved with
+     * the game (GUIA.md section 8). Version 1: SplitMix64 draw, no knight on the centre on the first board.
+     */
+    const val VERSION = 1
+    private val CENTRE = Square.parse("b2")
 
-    /** The piece set that [generate] draws for [seed]. It is the first draw, so no BFS is needed. */
-    internal fun drawPieces(seed: Long): List<PieceType> = pieceSets().let { it[SeededRandom(seed).nextInt(it.size)] }
+    /** The first draw of a game: the piece set. It is the first use of [random], so no BFS is needed. */
+    internal fun drawPieces(random: SeededRandom, config: GeneratorConfig): List<PieceType> =
+        config.pieceSets.let { it[random.nextInt(it.size)] }
 
-    fun generate(seed: Long, config: GeneratorConfig = GeneratorConfig.DEFAULT): Game =
-        generate(seed, config, null)
-
-    /** [forcedPieces] is for tests: it replaces the piece draw but keeps the rest of the sequence. */
-    internal fun generate(seed: Long, config: GeneratorConfig, forcedPieces: List<PieceType>?): Game {
+    fun generate(seed: Long, config: GeneratorConfig = GeneratorConfig.DEFAULT): Game {
         val random = SeededRandom(seed)
-        val sets = pieceSets()
-        val drawn = sets[random.nextInt(sets.size)]
-        val pieces = forcedPieces ?: drawn
+        val pieces = drawPieces(random, config)
         val color = PieceColor.entries[random.nextInt(PieceColor.entries.size)]
         repeat(MAX_ATTEMPTS) {
             val challenges = attempt(random, pieces, config)
-            if (challenges != null) return Game(seed, pieces, color, challenges)
+            if (challenges != null) return Game(seed, pieces, color, challenges, config.ranges)
         }
         throw IllegalStateException("No game found for seed $seed after $MAX_ATTEMPTS attempts")
     }
 
-    private fun attempt(random: SeededRandom, pieces: List<PieceType>, config: GeneratorConfig): List<Challenge>? {
+    /** One try of the retry loop of [generate]. Null means the try is discarded. Internal so a test can see the retries. */
+    internal fun attempt(random: SeededRandom, pieces: List<PieceType>, config: GeneratorConfig): List<Challenge>? {
         val squares = Square.ALL.toMutableList()
         // Fisher-Yates over the fixed square order.
         for (i in squares.lastIndex downTo 1) {
@@ -49,21 +39,23 @@ object GameGenerator {
             squares[i] = squares[j].also { squares[j] = squares[i] }
         }
         var current = Board.of(pieces.indices.associate { squares[it] to pieces[it] })
+        // A knight on the centre never moves (GUIA.md section 4): discard this attempt, the caller draws another.
+        if (current.pieceAt(CENTRE) == PieceType.KNIGHT) return null
         // The first board counts as used: no target repeats it (GUIA.md section 4).
         val used = hashSetOf(current)
         val challenges = ArrayList<Challenge>()
         var previousMin = 0
         for ((index, table) in config.ranges.withIndex()) {
             val allowed = maxOf(table.first, previousMin)..table.last
-            // Only levels up to the end of the range are used, so the BFS stops there.
-            val levels = Solver.levels(current, table.last)
-            val candidates = allowed.filter { it < levels.size }
-                .associateWith { d -> levels[d].filter { it !in used } }
-                .filterValues { it.isNotEmpty() }
+            // Only levels up to the end of the range are used, so the BFS stops there. No level goes beyond MAX_LEVEL.
+            val deepest = minOf(table.last, GeneratorConfig.MAX_LEVEL)
+            val levels = Solver.levels(current, deepest)
+            // (minimum, free boards at that minimum), in increasing minimum order. Minimums without a free board are out.
+            val candidates = (allowed.first..minOf(allowed.last, deepest)).filter { it < levels.size }
+                .map { d -> d to levels[d].filter { it !in used } }
+                .filter { it.second.isNotEmpty() }
             if (candidates.isEmpty()) return null
-            val minimums = candidates.keys.toList()
-            val min = minimums[random.nextInt(minimums.size)]
-            val boards = candidates.getValue(min)
+            val (min, boards) = candidates[random.nextInt(candidates.size)]
             val target = boards[random.nextInt(boards.size)]
             challenges += Challenge(index + 1, current, target, allowed, min)
             used += target
