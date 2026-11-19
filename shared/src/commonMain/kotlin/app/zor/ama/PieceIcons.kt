@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.PieceType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeJoin
@@ -34,6 +35,12 @@ object PieceIcons {
     )
 
     fun queen(fill: Color, outline: Color = Outline): ImageVector = piece("Dama", QUEEN_PATHS, fill, outline)
+
+    /** The picture of [type], or null while that piece is not drawn yet (only the queen so far). */
+    fun piece(type: PieceType, fill: Color, outline: Color = Outline): ImageVector? = when (type) {
+        PieceType.QUEEN -> queen(fill, outline)
+        else -> null
+    }
 
     private fun circle(cx: Float, cy: Float, r: Float): String =
         "M${cx - r} $cy A$r $r 0 1 0 ${cx + r} $cy A$r $r 0 1 0 ${cx - r} $cy Z"
