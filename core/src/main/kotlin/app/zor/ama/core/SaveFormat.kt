@@ -67,14 +67,19 @@ object SaveFormat {
         else -> HistoryEvent.Play(Move.parse(text))
     }
 
-    /** Reads a save. Every problem, also a game that breaks its own rules, is a [SaveException]. */
+    /**
+     * Reads a save. Every problem in the text or in the fields is a [SaveException]. It does not repeat the
+     * history or check the minimums with the BFS: [restore] does that, so call both ([GameSession.resume] does).
+     */
     fun decode(text: String): SavedGame {
         try {
             val element = json.parseToJsonElement(text.removePrefix("\uFEFF")) // GUIA.md section 9: ignore a UTF-8 byte order mark
             // Read the version first: a newer file may have fields this version does not know.
             val version = element.jsonObject["formatVersion"]?.jsonPrimitive?.intOrNull
-            if (version != null && version != VERSION) {
-                throw SaveException("Unknown save version $version. This game reads version $VERSION")
+            // A save of an older version must always load (GUIA.md section 8). Version 1 is the first, so only a
+            // newer one is unknown. When VERSION grows, the reader of each older version goes here.
+            if (version != null && version !in 1..VERSION) {
+                throw SaveException("Unknown save version $version. This game reads versions 1 to $VERSION")
             }
             val dto = json.decodeFromJsonElement(Dto.serializer(), element)
             return SavedGame(
@@ -133,7 +138,7 @@ object SaveFormat {
 
     /**
      * Plays every event of [events] from the start of [challenge] and returns the final board. Each move is checked
-     * when it is made, also one that is undone later, and no move is made once the board is the target (GUIA.md section 8).
+     * when it is made, also one that is undone later, and no move and no undo is made once the board is the target (GUIA.md sections 6 and 8).
      */
     private fun replay(challenge: Challenge, events: List<HistoryEvent>): Board {
         var board = challenge.start
@@ -146,7 +151,10 @@ object SaveFormat {
                     throw IllegalArgumentException("Illegal move ${event.move}: ${e.message}", e)
                 }
             }
-            HistoryEvent.Undo -> board = previous.removeLast()
+            HistoryEvent.Undo -> {
+                require(board != challenge.target) { "Undo after the target was reached" }
+                board = previous.removeLast()
+            }
         }
         return board
     }

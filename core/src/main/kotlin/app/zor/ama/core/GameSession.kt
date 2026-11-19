@@ -89,9 +89,8 @@ class GameSession private constructor(private var saved: SavedGame) {
     }
 
     companion object {
-        /** A new game at challenge 1. [config] must be the one that made [game]. */
-        fun start(game: Game, config: GeneratorConfig = GeneratorConfig.DEFAULT): GameSession =
-            GameSession(SavedGame.start(game, config))
+        /** A new game at challenge 1. */
+        fun start(game: Game): GameSession = GameSession(SavedGame.start(game))
 
         /** Continues a saved game. Throws [SaveException] if the save breaks the rules (see [SaveFormat.restore]). */
         fun resume(saved: SavedGame): GameSession {

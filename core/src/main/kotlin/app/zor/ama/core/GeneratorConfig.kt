@@ -22,7 +22,8 @@ data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<Piec
     val pieceSets: List<List<PieceType>> by lazy {
         val result = ArrayList<List<PieceType>>()
         fun build(index: Int, chosen: List<PieceType>) {
-            if (chosen.size == Board.MAX_PIECES) { result += chosen; return }
+            // Sorted by the enum order, so a game and the game rebuilt from its save have the same piece order.
+            if (chosen.size == Board.MAX_PIECES) { result += chosen.sortedBy { it.ordinal }; return }
             if (index == pieceTypes.size) return
             val type = pieceTypes[index]
             for (n in 0..type.maxPerGame) build(index + 1, chosen + List(n) { type })
@@ -32,7 +33,10 @@ data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<Piec
     }
 
     companion object {
-        /** The deepest BFS level of a 3x3 game (GUIA.md section 5). A minimum above it cannot happen. */
+        /**
+         * The BFS depth limit of the generator. GUIA.md section 5 records a measured maximum of 13 moves
+         * (660 boards); 15 adds a safety margin. This limit is not a game rule. A minimum above it is rejected.
+         */
         const val MAX_LEVEL = 15
 
         /** The most challenges a game can have. A limit so a wrong save cannot ask for an endless generation. */

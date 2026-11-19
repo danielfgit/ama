@@ -275,6 +275,45 @@ class SaveFormatTest {
     }
 
     @Test
+    fun `no undo is allowed once the target is reached (GUIA 6 and 8)`() {
+        val ok = waiting(solved = 1)
+        // The challenge is solved: the save cannot hold an undo and then the same move again.
+        val last = ok.history[0].last() as HistoryEvent.Play
+        val undone = ok.history.toMutableList().also { it[0] = it[0] + listOf(HistoryEvent.Undo, last) }
+        val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = undone)) }
+        assertTrue("Undo after the target" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `an unknown version is a SaveException, a lower or a higher one (GUIA 8)`() {
+        val text = SaveFormat.encode(progress(solved = 1))
+        for (version in listOf(0, SaveFormat.VERSION + 1)) {
+            assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"formatVersion\":${SaveFormat.VERSION}", "\"formatVersion\":$version")) }
+        }
+    }
+
+    @Test
+    fun `a game keeps its ranges, so its save never has other ranges (GUIA 5 and 8, finding 1)`() {
+        val ranges = listOf(1..2, 2..3, 3..4)
+        val custom = GameGenerator.generate(3, GeneratorConfig(ranges))
+        assertEquals(ranges, custom.ranges)
+        val saved = GameSession.start(custom).toSaved()
+        assertEquals(ranges, saved.ranges)
+        assertEquals(custom, SaveFormat.restore(SaveFormat.decode(SaveFormat.encode(saved))))
+        assertEquals(GeneratorConfig.DEFAULT.ranges, game.ranges)
+    }
+
+    @Test
+    fun `a game made with pieces in another order of the config restores equal (finding 4)`() {
+        val types = listOf(PieceType.KNIGHT, PieceType.ROOK, PieceType.BISHOP, PieceType.QUEEN, PieceType.KING)
+        val config = GeneratorConfig(GeneratorConfig.DEFAULT.ranges, types)
+        for (seed in 1L..20L) {
+            val other = GameGenerator.generate(seed, config)
+            assertEquals(other, SaveFormat.restore(SavedGame.start(other)), "seed $seed")
+        }
+    }
+
+    @Test
     fun `wrong texts in the fields give a SaveException on decode (GUIA 8)`() {
         val text = SaveFormat.encode(progress(solved = 1))
         val board = Regex("\"board\":\"[^\"]*\"").find(text)!!.value
@@ -301,9 +340,12 @@ class SaveFormatTest {
     }
 
     @Test
-    fun `GUIA 8 a v1 save loads when the config has one more piece type`() {
-        // The pieces of a save are text ("Ta1"). A new PieceType does not change what an old save means.
-        val loaded = SaveFormat.decode(SaveFormat.encode(progress(solved = 2, extra = 1)))
+    fun `GUIA 8 a save with data this version does not know loads and the data is ignored`() {
+        // A newer version may add fields, also for new pieces (the pawn). The pieces of a save are plain letters.
+        val saved = progress(solved = 2, extra = 1)
+        val text = SaveFormat.encode(saved).replaceFirst("{", "{\"pawns\":{\"a2\":\"P\"},")
+        val loaded = SaveFormat.decode(text)
+        assertEquals(saved, loaded)
         assertEquals(game, SaveFormat.restore(loaded))
         assertEquals(game.pieces, loaded.toGame().pieces)
     }

@@ -235,7 +235,7 @@ class GameGeneratorTest {
             var challenges = GameGenerator.attempt(random, pieces, GeneratorConfig.DEFAULT)
             while (challenges == null) { discarded++; challenges = GameGenerator.attempt(random, pieces, GeneratorConfig.DEFAULT) }
             assertEquals(expected, discarded, "seed $seed")
-            assertEquals(Game(seed, pieces, colour, challenges), GameGenerator.generate(seed), "seed $seed")
+            assertEquals(Game(seed, pieces, colour, challenges, GeneratorConfig.DEFAULT.ranges), GameGenerator.generate(seed), "seed $seed")
         }
     }
 

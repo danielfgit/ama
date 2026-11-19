@@ -15,4 +15,7 @@ tasks.withType<KotlinJvmCompile>().configureEach {
 tasks.withType<JavaCompile>().configureEach {
     sourceCompatibility = JavaVersion.VERSION_17.toString()
     targetCompatibility = JavaVersion.VERSION_17.toString()
+    // Same as -Xjdk-release=17 for Kotlin: compile against the Java 17 API. Not in Android modules: the Android
+    // Gradle plugin rejects `release`, because it sets the bootclasspath itself.
+    if (!project.plugins.hasPlugin("com.android.base")) options.release.set(17)
 }

@@ -109,7 +109,7 @@ data class SavedGame(
         }
 
     /** The game this save continues. It does not run the generator. */
-    fun toGame(): Game = Game(seed, firstBoard.pieceCounts().flatMap { (type, n) -> List(n) { type } }, color, challenges)
+    fun toGame(): Game = Game(seed, firstBoard.pieceCounts().flatMap { (type, n) -> List(n) { type } }, color, challenges, ranges)
 
     /** Moves per challenge, as the counter shows them (GUIA.md sections 6 and 7). */
     val movesPerChallenge: List<Int> get() = history.map { it.moveCounter() }
@@ -130,10 +130,10 @@ data class SavedGame(
 
     companion object {
         /** A new save at the start of [game], challenge 1, no moves, time 0. */
-        fun start(game: Game, config: GeneratorConfig = GeneratorConfig.DEFAULT): SavedGame = SavedGame(
+        fun start(game: Game): SavedGame = SavedGame(
             generatorVersion = GameGenerator.VERSION,
             seed = game.seed,
-            ranges = config.ranges,
+            ranges = game.ranges,
             color = game.color,
             firstBoard = game.challenges.first().start,
             targets = game.challenges.map { it.target },
