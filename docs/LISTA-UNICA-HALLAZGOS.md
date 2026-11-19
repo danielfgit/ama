@@ -11,7 +11,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 
 | # | Hallazgo | Fuentes | Conf. | Bloque |
 |---|---|---|---|---|
-| 1 | `core` es un módulo JVM puro y la fase 6 lo quiere en `commonMain` de `shared`. Puede no resolverse. Cambiar la estructura exige aprobación | C, A, An | Baja | 5 (spike) |
+| 1 | **Resuelto 19-11-2026** (spike del bloque 5: `commonMain` de `shared` depende de `core` y compila en metadata, JVM y Android; sin probar en dispositivo). Antes: `core` es un módulo JVM puro y la fase 6 lo quiere en `commonMain` de `shared`. Puede no resolverse. Cambiar la estructura exige aprobación | C, A, An | Baja | 5 (spike) |
 | 2 | El guardado no lleva versión del generador ni los retos. Si el generador cambia, un guardado reanuda otro Reto sin aviso (81 de 200 semillas cambian el Reto 1) | C, E, An | Media | 3 |
 | 3 | Un tipo nuevo en `PieceType` (peón) cambia la partida de cada semilla | An | Alta | 2 |
 | 4 | **Resuelto 19-11-2026.** Caballo congelado: el primer Juego podía poner un caballo en `b2` sin movimientos (13,7–14 % de las partidas). `attempt` descarta ese primer tablero y el bucle de `generate` sortea otro con la misma semilla. Solo cambian las partidas afectadas. Regla en `GUIA.md` §4; test `GUIA 4 the first board never puts a knight on b2` | A, E | Media | 2 |
@@ -76,7 +76,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 ## Decisiones que dependen del autor
 
 - Caballo en `b2` (hallazgo 4): **decidido y resuelto 19-11-2026.**
-- Estructura de módulos si falla el spike (hallazgo 1): **sin decidir.** El spike no se ha ejecutado.
+- Estructura de módulos (hallazgo 1): **no hace falta decidir.** El spike funciona (19-11-2026).
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo, intercambiabilidad.
 - La pista: ¿cuentan sus jugadas? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
 - Rangos para un número de retos distinto de 7.

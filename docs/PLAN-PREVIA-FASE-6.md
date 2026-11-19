@@ -59,7 +59,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 ### Bloque 5. Build (requiere confirmación del autor)
 - `jvmTarget = 17` en `desktopApp` y en `jvm()` de `shared`. **Hecho** (commit `0f4938e`): plugin de convención `ama.jvm17` en `build-logic/`, decidido por el autor.
 - Limpieza de los restos de la plantilla de `shared`. **Hecho 19-11-2026:** sin `Greeting`, `Platform`, imagen de ejemplo ni tests `1 + 2`; cuatro alias sin uso fuera; `ui-tooling` ya no llega al APK de release. `App` muestra solo el título.
-- Comprobar con un spike si `shared` puede depender de `core` desde `commonMain`. Si falla, el autor decide entre convertir `core` en multiplataforma o declarar la dependencia por destino.
+- Comprobar con un spike si `shared` puede depender de `core` desde `commonMain`. Si falla, el autor decide entre convertir `core` en multiplataforma o declarar la dependencia por destino. **Hecho 19-11-2026:** funciona. Con `implementation(project(":core"))` en `commonMain`, una función común que llama a `GameGenerator.generate` compila en `compileCommonMainKotlinMetadata`, JVM y Android; `androidApp:assembleDebug` incluye las clases de `core` en el APK. Destinos de `shared`: solo JVM y Android, así que no hace falta convertir `core` en multiplataforma. El cambio se deshizo: la fase 6 añade la dependencia. Sin probar en un dispositivo.
 - Comprobar qué tests ejecuta `./gradlew test` y corregir `AGENTS.md`. **Hecho** (commit `b95e7ec`): `shared` añade `jvmTest` y `testAndroidHostTest`. Los tests de dispositivo quedan fuera.
 
 ### Bloque 6. Tests y limpiezas
@@ -70,7 +70,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Limpiezas menores del buscador de simplificación.
 
 ## Preguntas abiertas para el autor
-- Estructura de módulos: ¿`core` pasa a multiplataforma si el spike falla?
+- Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
 - Rutas de la máquina en `AGENTS.md` y `TECNOLOGIA.md`: **decidido 19-11-2026, se mantienen.**
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo e intercambiabilidad.
 - Pista: ¿sus jugadas cuentan? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
