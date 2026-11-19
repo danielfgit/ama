@@ -72,6 +72,7 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `GameStatus` | `SavedGame.kt` | `PLAYING`, `CHALLENGE_SOLVED` (espera "Siguiente") o `FINISHED`. Se deduce del tablero. |
 | `SavedGame` | `SavedGame.kt` | Progreso de una partida: versión del generador, semilla, rangos, color, primer Juego, objetivos y mínimos, reto actual, tablero, historial y tiempos. Comprueba sus reglas en `init`. `SavedGame.start(game)` crea el guardado inicial. `toGame()` reconstruye la partida. |
 | `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` comprueba el progreso contra los Retos guardados y devuelve la partida, sin ejecutar el generador. `VERSION` vale 1. |
+| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play`, `undo`, `hint`, `next`, `addTime`, `legalMoves`, `toSaved`. `start(game)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 
 ### `Square`: la casilla
@@ -288,7 +289,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - `SolverTest` comprueba el solver, incluido el ejemplo de `notas/AMA.txt` (mínimo 8).
 - `PerformanceTest` mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina.
 - `GameGeneratorTest` y `SeededRandomTest` comprueban el generador, con una partida dorada de la semilla 1 y valores de referencia de SplitMix64.
-- `NotationTest` comprueba la notación larga y la algebraica. `SaveFormatTest` comprueba el guardado JSON y la restauración.
+- `NotationTest` comprueba la notación larga y la algebraica. `SaveFormatTest` comprueba el guardado JSON y la restauración. `GameSessionTest` comprueba jugar, deshacer, pista, avanzar y reanudar.
 - `BoardTest`, `BlockingTest`, `NoCapturesTest` y las pruebas de cada pieza cubren las reglas de movimiento.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.

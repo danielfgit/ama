@@ -1,0 +1,102 @@
+package app.zor.ama.core
+
+/**
+ * A game being played (GUIA.md sections 4, 6 and 8). It holds the rules of play (move, undo, hint, "Siguiente") so
+ * the interface only shows its state and calls it. Pure Kotlin: no clock and no threads. The interface tells it how
+ * much time passed with [addTime].
+ *
+ * The state is a [SavedGame]. Every change builds a new one, so it checks its own rules and [toSaved] never differs
+ * from what is on the screen. Only [hint] runs the solver (a BFS over at most a few thousand boards).
+ */
+class GameSession private constructor(private var saved: SavedGame) {
+    val game: Game = saved.toGame()
+
+    /** Where the game stands: playing, challenge solved (waiting for [next]) or finished. */
+    val status: GameStatus get() = saved.status
+
+    /** Challenge number, 1 to the number of challenges. It never goes past the last one. */
+    val challengeNumber: Int get() = saved.currentChallenge
+
+    val challenge: Challenge get() = game.challenges[saved.currentChallenge - 1]
+
+    /** The Juego board of the current challenge. */
+    val board: Board get() = saved.board
+
+    /** Events of the current challenge (GUIA.md section 6). */
+    val events: List<HistoryEvent> get() = saved.history.last()
+
+    /** Move counter of the current challenge. */
+    val moveCounter: Int get() = events.moveCounter()
+
+    /** Hints used in the current challenge. */
+    val hintCount: Int get() = events.hintCount()
+
+    /** Total of moves of all challenges (GUIA.md section 7). */
+    val totalMoves: Int get() = saved.totalMoves
+
+    val elapsedMillis: List<Long> get() = saved.timesMillis
+
+    val canUndo: Boolean get() = status == GameStatus.PLAYING && events.appliedPlays().isNotEmpty()
+
+    /** Squares the piece on [from] can move to. Empty when the challenge is solved or the game is finished. */
+    fun legalMoves(from: Square): Set<Square> = if (status == GameStatus.PLAYING) board.legalMoves(from) else emptySet()
+
+    /** Plays a move of the player. False, and nothing changes, if it is not legal or the challenge is solved. */
+    fun play(from: Square, to: Square): Boolean {
+        if (to !in legalMoves(from)) return false
+        apply(HistoryEvent.Play(Move(from, to)), board.move(from, to))
+        return true
+    }
+
+    /** Undoes the last move that is still applied. False if there is nothing to undo or the challenge is solved. */
+    fun undo(): Boolean {
+        if (!canUndo) return false
+        val after = events + HistoryEvent.Undo
+        apply(HistoryEvent.Undo, challenge.start.play(after.appliedMoves()))
+        return true
+    }
+
+    /** Makes the next move of a shortest solution from the current board and returns it. Null if not playing. */
+    fun hint(): Move? {
+        if (status != GameStatus.PLAYING) return null
+        val move = Solver.solve(board, challenge.target)?.moves?.firstOrNull() ?: return null
+        apply(HistoryEvent.Play(move, hint = true), board.move(move))
+        return move
+    }
+
+    /** Goes on to the next challenge. Only when the current one is solved. The new events list starts empty. */
+    fun next(): Boolean {
+        if (status != GameStatus.CHALLENGE_SOLVED) return false
+        saved = saved.copy(
+            currentChallenge = saved.currentChallenge + 1,
+            history = saved.history + listOf(emptyList()),
+            timesMillis = saved.timesMillis + 0L,
+        )
+        return true
+    }
+
+    /** Adds [millis] to the time of the current challenge. Ignored when it is not playing or [millis] is negative. */
+    fun addTime(millis: Long) {
+        if (status != GameStatus.PLAYING || millis <= 0) return
+        saved = saved.copy(timesMillis = saved.timesMillis.dropLast(1) + (saved.timesMillis.last() + millis))
+    }
+
+    /** The progress as a [SavedGame], ready for [SaveFormat.encode]. */
+    fun toSaved(): SavedGame = saved
+
+    private fun apply(event: HistoryEvent, newBoard: Board) {
+        saved = saved.copy(board = newBoard, history = saved.history.dropLast(1) + listOf(events + event))
+    }
+
+    companion object {
+        /** A new game at challenge 1. [config] must be the one that made [game]. */
+        fun start(game: Game, config: GeneratorConfig = GeneratorConfig.DEFAULT): GameSession =
+            GameSession(SavedGame.start(game, config))
+
+        /** Continues a saved game. Throws [SaveException] if the save breaks the rules (see [SaveFormat.restore]). */
+        fun resume(saved: SavedGame): GameSession {
+            SaveFormat.restore(saved)
+            return GameSession(saved)
+        }
+    }
+}

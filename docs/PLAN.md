@@ -40,7 +40,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - Proteger las semillas: tipos de pieza en `GeneratorConfig` y `drawPieces`.
 - Ayudantes de jugadas (`Board.move(Move)`, `Board.play`) y una sola regla para las jugadas que cuentan.
 - Formato de guardado: versión del generador, primer Juego y 7 Retos como texto; el lector acepta campos desconocidos; todo error es `SaveException`.
-- `GameSession` en `core`: jugar, deshacer, pista, reto resuelto, avanzar y guardar. La interfaz no escribe lógica de juego.
+- `GameSession` en `core` (hecho 19-11-2026): jugar, deshacer, pista, reto resuelto, avanzar y guardar. La interfaz no escribe lógica de juego.
 - Build: `jvmTarget` 17 en todos los módulos (hecho), limpieza de `shared` y spike de `shared` → `core`.
 - Tests que faltan y limpiezas menores.
 - **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
