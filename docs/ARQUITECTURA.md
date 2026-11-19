@@ -1,11 +1,11 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared` tiene solo una pantalla con el título (sin restos de la plantilla ni tests); `androidApp` y `desktopApp` la muestran. La interfaz llega en las fases 6 y 7.
+Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared` tiene la pantalla de presentación y, desde la fase 6, una pantalla provisional con los dos tableros y las cinco piezas dibujadas (sección 4b); `androidApp` y `desktopApp` la muestran. Las piezas todavía no se mueven. La interfaz completa llega en las fases 6 y 7.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
-- La interfaz vive en `shared` (Compose). Usa `core` (a partir de la fase 6).
+- La interfaz vive en `shared` (Compose). Usa `core` desde la fase 6.
 - `androidApp` y `desktopApp` son solo "cáscaras": arrancan `shared` en cada plataforma.
 
 ```
@@ -15,7 +15,7 @@ desktopApp ──┘
 ```
 
 Las flechas indican "depende de". `core` no depende de nadie. Por eso se prueba rápido y sin móvil.
-Hoy `shared` aún no depende de `core`. Esa dependencia se añade en la fase 6.
+`shared` depende de `core` desde `commonMain` (fase 6).
 
 ## 2. Módulos
 
@@ -42,7 +42,7 @@ Raíz: `app.zor.ama` (`zor` hace de "compañía", `ama` es el proyecto).
 
 | Paquete | Módulo | Contenido |
 |---|---|---|
-| `app.zor.ama` | `shared`, `androidApp`, `desktopApp` | Plantilla: `App`, `MainActivity`, `main`. |
+| `app.zor.ama` | `shared`, `androidApp`, `desktopApp` | Interfaz de `shared` (`App`, `BoardView`, `PieceIcons`), `MainActivity` y `main`. |
 | `app.zor.ama.core` | `core` | Reglas del juego, solver, generador, notación y guardado. |
 
 El solver, el generador, la notación y el guardado están en el mismo paquete (el módulo es pequeño).
@@ -169,6 +169,38 @@ Con el `Int`, un sucesor es una operación de bits y un objeto `Board` pequeño.
 Falta medir el tiempo en el móvil. Los datos completos están en `notas/INFORME-TESTS.md`.
 
 **Restricción.** El orden de los sucesores no puede cambiar. El BFS descubre los tableros en ese orden y el generador elige por índice. Si el orden cambia, la misma semilla da otra partida y falla el test golden de la semilla 1. `BoardTest` fija el orden con un ejemplo.
+
+## 4b. El módulo `shared`
+
+Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jvmTest/kotlin/app/zor/ama/`.
+
+| Elemento | Fichero | Responsabilidad |
+|---|---|---|
+| `App` | `App.kt` | Pantalla de entrada. Muestra la imagen de presentación y el botón "Ver tableros". Guarda con `rememberSaveable` si se ve la pantalla de tableros, para que girar el móvil no vuelva al inicio. |
+| `BoardsScreen` | `App.kt` | Pantalla provisional con el tablero Reto y el tablero Juego, y un botón "Volver". En apaisado los tableros van lado a lado; en vertical, uno sobre otro. Usa tableros fijos de prueba con las cinco piezas. |
+| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador. |
+| `squareAt`, `isDarkSquare` | `BoardView.kt` | Funciones puras: la casilla que se ve en una fila de pantalla y el color de una casilla. |
+| `BoardColors` | `BoardView.kt` | Colores del tablero, del marco (activo y apagado) y de las piezas blancas y negras. |
+| `PieceIcons` | `PieceIcons.kt` | Dibujo vectorial de cada tipo de pieza. |
+
+### Cómo se dibuja el tablero
+- Con Compose, sin imágenes: una cuadrícula de `Box` cuadrados. Escala a cualquier pantalla y cada casilla es una zona táctil exacta.
+- La pantalla cuenta las filas de arriba abajo y `Square.row` cuenta de abajo arriba. `squareAt(filaDePantalla, col)` hace la conversión en un solo sitio, para que `a1` quede abajo a la izquierda (`GUIA.md` §1).
+- Una casilla es oscura cuando `col + row` es par, así que `a1` es oscura, como en un tablero real.
+- El tamaño de la pieza dentro de la casilla es `PIECE_SIZE_FRACTION` (0,95).
+
+### Cómo se dibujan las piezas
+- Cada pieza es un `ImageVector` en una cuadrícula de 45 x 45, escrito como trazados SVG en el código. No hay ficheros de imagen.
+- Una pieza tiene partes con relleno (el color de la partida, `PieceColor`) y contorno azul marino, y detalles que se pintan solo con el color del contorno (la ranura del alfil, el ojo del caballo).
+- Todas las piezas comparten la misma base y la misma banda (`FOOT`), así que quedan alineadas en la casilla.
+- `PieceIcons.piece(tipo, relleno)` devuelve el dibujo, o `null` si esa pieza aún no está dibujada. Hoy están las cinco de la v1. El peón se dibuja con la mejora 7.
+- Por qué vectores y no Unicode: los símbolos Unicode cambian de aspecto en Android, Windows y Linux, y en Android pueden salir como emoji. Un vector se ve igual en los tres y admite el color de la partida.
+- `tmp/ama_tablero.png` es una guía de diseño. No es una base de dibujo: tiene el fondo integrado y las piezas de un solo color.
+
+### Tests de `shared`
+- `BoardViewTest`: orientación de las filas, color de las casillas y colores de las piezas.
+- `PieceIconsTest`: cada tipo de `PieceType` tiene dibujo, con la cuadrícula de 45 y el número de trazados esperado.
+- Lo que se ve en pantalla se comprueba a mano, en el emulador y en el móvil.
 
 ## 5. Cómo se identifican las piezas
 **Las piezas no tienen identidad.** No existe un objeto "la torre 1". El tablero solo sabe "en `a1` hay una torre".
@@ -303,5 +335,5 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
 ## 10. Lo que falta (según `PLAN.md`)
-- Fase 6: interfaz en `shared` (pantallas, sesión de partida y puente con `core`).
+- Fase 6, hecho: tableros, cinco piezas y pantalla provisional. Falta mover las piezas (tocar y tocar), usar `GameSession` en una partida real y arrastrar. El detalle está en `PLAN.md`.
 - Fase 7: interfaz completa (deshacer, pista y resto de funciones de `GUIA.md`).
