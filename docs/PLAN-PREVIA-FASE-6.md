@@ -143,7 +143,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
 - Rutas de la máquina en `AGENTS.md` y `TECNOLOGIA.md`: **decidido 19-11-2026, se mantienen.**
-- Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo e intercambiabilidad.
+- Reglas del peón: **decidido 19-11-2026** (GUIA §10, mejora 7). Una casilla en vertical, adelante o atrás; sin doble paso ni promoción; no depende del color; reversible; máximo 2; intercambiables; siguen siendo 5 piezas.
 - Pista: **decidido 19-11-2026** (GUIA §6). La jugada de pista suma 1. Deshacerla no cambia el contador. Hay contador de pistas. El contador ya no coincide con las jugadas aplicadas. No se guarda aparte: se calcula del historial de eventos (`moveCounter()`, `hintCount()`), y cada jugada indica si vino de una pista.
 - Caballo en `b2` en el primer Juego: **resuelto 19-11-2026.** Se vuelve a sortear el primer tablero con la misma semilla (GUIA §4). Solo cambian las partidas afectadas; el test dorado de la semilla 1 no cambia.
 - Rangos para un número de retos distinto de 7.

@@ -9,7 +9,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Dos tableros en pantalla: **Reto** (fijo, solo se mira) y **Juego** (interactivo).
 
 ## 2. Piezas
-- Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones en la v1.**
+- Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones en la v1.** El peón (P) llega con la mejora 7 (§10).
 - Máximo por tipo: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos.
 - Cada partida usa **5 piezas elegidas al azar** y **las mismas durante los 7 retos**.
 - Todas las piezas son del mismo color. El color se elige al azar por partida (solo estético) y más adelante será configurable por jugador.
@@ -109,7 +109,15 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 4. Visualizar partidas guardadas y repetir sus movimientos.
 5. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
 6. Gráficos bonitos en lugar de símbolos Unicode.
-7. Peones como variante (con movimiento adelante y atrás).
+7. Peones como variante. Reglas decididas el 19-11-2026:
+   - El peón (P) se mueve **una casilla en vertical, hacia delante o hacia atrás**, a elección del jugador. No se mueve en diagonal ni en horizontal.
+   - Sin doble paso y sin promoción.
+   - Su movimiento no depende del color de las piezas.
+   - Todo movimiento del peón es reversible, como el de las demás piezas: la jugada contraria lo deshace.
+   - Máximo 2 peones por partida. Dos peones son intercambiables, como dos torres (§4).
+   - La partida sigue teniendo **5 piezas** (§2). El peón solo añade un tipo más al sorteo de piezas.
+   - No necesita una regla como la del caballo en `b2`: en vertical siempre tiene una casilla vecina. Solo otra pieza puede bloquearla, y ese bloqueo se puede deshacer.
+   - Con la variante activada, las partidas guardadas sin peones se siguen cargando igual (§8).
 8. Hacer un tutorial o modo demo.
 9. Introducir sonido y animación cuando terminas el reto. Sonido más bonito si lo haces en el mínimo.
 10. Sonido nervioso cuando se te acaba el tiempo
@@ -117,13 +125,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 12. Animaciones al arrancar, empezar cada reto, terminar cada partida...
 
 ## 11. Pendiente de confirmar
-- **Reglas del peón** (mejora 7 de §10; sin decidir, el autor las completa):
-  - ¿El peón es simétrico (se mueve igual hacia los dos lados) o tiene dirección?
-  - ¿Su movimiento depende del color de las piezas?
-  - ¿Sus movimientos son reversibles? ¿Qué significa "adelante y atrás" sin capturas y sin promoción?
-  - ¿Cuántos peones puede haber como máximo en una partida?
-  - ¿Dos peones son intercambiables, como dos torres?
-  - ¿Puede un peón quedar inmóvil desde el primer Juego, como un caballo en `b2`?
+- **Reglas del peón:** **decidido 19-11-2026** (mejora 7 de §10).
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
 - Pista: **decidido 19-11-2026** (apartado 6). La jugada de pista suma 1; deshacerla no cambia el contador; hay contador de pistas.
 - Tamaño de las casillas y las piezas para personas mayores: probar con ellos.
