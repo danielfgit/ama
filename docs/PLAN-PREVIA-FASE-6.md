@@ -109,7 +109,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
 **Sin intervención del autor** (no cambian reglas de juego, versiones, build ni estructura):
 1. **Hecho 19-11-2026.** Hallazgo 31 (media): `decode` acepta un BOM UTF-8 al principio. `Board.parse` trata U+FEFF, U+200B, U+200E y U+200F como separadores. Primero GUIA §9 (notación) y después el código. Tests primero.
 2. **Hecho 19-11-2026.** Hallazgo 35 (media): `tools/solver-check/brute_solver.py` termina con código distinto de 0 si falla una autocomprobación. Actualizar su `README.md`.
-3. Hallazgo 37 (media): la conversión casilla–índice pasa a `Square` (`index` y `Square.at(i)`), sin depender del orden de `Square.ALL`. Hoy está en `Board` (`index`, `indexOrNull`, `SQUARES`, `raysFor`). El test dorado de la semilla 1 no debe cambiar.
+3. **Hecho 19-11-2026.** Hallazgo 37 (media): la conversión casilla–índice pasa a `Square` (`index` y `Square.at(i)`), sin depender del orden de `Square.ALL`. Hoy está en `Board` (`index`, `indexOrNull`, `SQUARES`, `raysFor`). El test dorado de la semilla 1 no debe cambiar.
 4. Hallazgo 39, resto (media): tableros de ejemplo repetidos entre ficheros de test pasan a `TestSupport.kt`.
 5. Hallazgo 49 (baja): `Range.toString` y vuelta con límites negativos. Hoy `GeneratorConfig` rechaza esos rangos; basta con un test que lo fije.
 6. Hallazgo 40 (baja): test exhaustivo de movimientos en `./gradlew test` contra una tabla generada, para no depender de la receta manual de `tools/solver-check`.
