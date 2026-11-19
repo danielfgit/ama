@@ -50,6 +50,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default` y se mide el tiempo en el móvil.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos.
 - Mensaje de felicitación al resolver.
+- Barra de estado con el modo oscuro del sistema (hallazgo 47): `MainActivity` usa `enableEdgeToEdge()` y `App` usa `MaterialTheme()` siempre con colores claros. Con el sistema en modo oscuro, los iconos de la barra pueden salir claros sobre fondo claro. Se prueba con la interfaz real, en el móvil, con el sistema en modo claro y en modo oscuro. Se arregla eligiendo un solo aspecto (siempre claro, mejor para contraste con personas mayores) o siguiendo el modo del sistema.
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
