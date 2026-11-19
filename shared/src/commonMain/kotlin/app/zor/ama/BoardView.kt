@@ -3,6 +3,8 @@ package app.zor.ama
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import app.zor.ama.core.Board
@@ -32,11 +37,21 @@ object BoardColors {
     val WhitePieces = Color(0xFFFFF8E7)
     val BlackPieces = Color(0xFF2B2B2B)
 
+    /** Dot on a legal destination. Green with a white ring: visible on light and on dark squares. */
+    val Target = Color(0xFF2E9E4F)
+    val TargetRing = Color(0xFFFFFFFF)
+
+    /** Background of the selected piece's square. */
+    val Selected = Color(0xFFFFD54F)
+
     fun piecesOf(color: PieceColor): Color = if (color == PieceColor.WHITE) WhitePieces else BlackPieces
 }
 
 /** Share of a square that a piece fills. One value to tune the piece size. */
 const val PIECE_SIZE_FRACTION = 0.95f
+
+/** Share of a square that the destination dot fills. One value to tune the highlight. */
+const val TARGET_DOT_FRACTION = 0.34f
 
 /**
  * The square shown at [displayRow] (0 = top of the screen) and [col]. Row 3 is at the top and a1 at the bottom left
@@ -54,6 +69,9 @@ fun BoardView(
     pieceColor: PieceColor,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
+    selected: Square? = null,
+    targets: Set<Square> = emptySet(),
+    onSquareTap: ((Square) -> Unit)? = null,
 ) {
     val fill = BoardColors.piecesOf(pieceColor)
     val frameWidth = if (highlighted) 6.dp else 3.dp
@@ -72,9 +90,28 @@ fun BoardView(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
-                            .background(if (isDarkSquare(square)) BoardColors.DarkSquare else BoardColors.LightSquare),
+                            .background(
+                                when {
+                                    square == selected -> BoardColors.Selected
+                                    isDarkSquare(square) -> BoardColors.DarkSquare
+                                    else -> BoardColors.LightSquare
+                                },
+                            )
+                            .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
+                            .semantics { if (square in targets) contentDescription = "Destino $square" },
                         contentAlignment = Alignment.Center,
                     ) {
+                        if (square in targets) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize(TARGET_DOT_FRACTION)
+                                    .clip(CircleShape)
+                                    .background(BoardColors.TargetRing)
+                                    .padding(3.dp)
+                                    .clip(CircleShape)
+                                    .background(BoardColors.Target),
+                            )
+                        }
                         val type = board.pieceAt(square)
                         val picture = type?.let { PieceIcons.piece(it, fill) }
                         if (picture != null) {

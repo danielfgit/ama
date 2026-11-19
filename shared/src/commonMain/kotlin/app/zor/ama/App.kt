@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.zor.ama.core.Board
 import app.zor.ama.core.PieceColor
+import app.zor.ama.core.Square
 import org.jetbrains.compose.resources.painterResource
 
 /** The app picture (chess pieces on a 3x3 board). The desktop window also uses it as its icon. */
@@ -77,7 +79,22 @@ private fun PresentationScreen(onShowBoards: () -> Unit) {
 fun BoardsScreen(onBack: () -> Unit = {}) {
     // All five pieces, on dark and light squares, to tune the piece pictures.
     val challenge = Board.parse("Ra1 Db1 Tc1 Aa3 Cc3")
-    val game = Board.parse("Rb2 Da2 Tc2 Ab3 Cb1")
+    var game by remember { mutableStateOf(Board.parse("Rb2 Da2 Tc2 Ab3 Cb1")) }
+    var selected by remember { mutableStateOf<Square?>(null) }
+    var targets by remember { mutableStateOf(emptySet<Square>()) }
+    var moves by remember { mutableStateOf(0) }
+    val onTap = { square: Square ->
+        when (val result = tap(selected, square, game) { game.legalMoves(it) }) {
+            is TapResult.Select -> { selected = result.square; targets = result.targets }
+            is TapResult.Move -> {
+                game = game.move(result.from, result.to)
+                moves++
+                selected = null; targets = emptySet()
+            }
+            TapResult.Deselect -> { selected = null; targets = emptySet() }
+            TapResult.Ignore -> Unit
+        }
+    }
     Column(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.background)
@@ -95,17 +112,18 @@ fun BoardsScreen(onBack: () -> Unit = {}) {
                 val side = minOf((maxWidth - gap) / 2, maxHeight - labelHeight)
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                     LabelledBoard("Reto", challenge, side, highlighted = false)
-                    LabelledBoard("Juego", game, side, highlighted = true)
+                    LabelledBoard("Juego", game, side, highlighted = true, selected = selected, targets = targets, onSquareTap = onTap)
                 }
             } else {
                 // Portrait: one above the other.
                 val side = minOf(maxWidth, (maxHeight - gap) / 2 - labelHeight)
                 Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
                     LabelledBoard("Reto", challenge, side, highlighted = false)
-                    LabelledBoard("Juego", game, side, highlighted = true)
+                    LabelledBoard("Juego", game, side, highlighted = true, selected = selected, targets = targets, onSquareTap = onTap)
                 }
             }
         }
+        Text("Movimientos: $moves", style = MaterialTheme.typography.headlineMedium)
         Button(onClick = onBack) { Text("Volver") }
     }
 }
@@ -116,6 +134,9 @@ private fun LabelledBoard(
     board: Board,
     side: Dp,
     highlighted: Boolean,
+    selected: Square? = null,
+    targets: Set<Square> = emptySet(),
+    onSquareTap: ((Square) -> Unit)? = null,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
@@ -123,6 +144,9 @@ private fun LabelledBoard(
             board = board,
             pieceColor = PieceColor.WHITE,
             highlighted = highlighted,
+            selected = selected,
+            targets = targets,
+            onSquareTap = onSquareTap,
             modifier = Modifier.size(side),
         )
     }

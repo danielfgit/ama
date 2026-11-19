@@ -54,7 +54,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
   - Barra de progreso de los 7 retos en lugar de puntos, si resulta más sencilla de leer.
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos. Se hace en tres pasos:
-  1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles.
+  1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles. Hecho 19-11-2026 en código (`MoveInput.kt`, `BoardView`, `BoardsScreen`; 7 tests); falta probarlo en pantalla y ajustar el resalte con el autor.
   2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer.
   3. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores.
   - Panel lateral y encadenado de los 7 retos quedan para la fase 7.
@@ -66,7 +66,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - Encadenado de los 7 retos, resumen final y total.
 - Guardar, cargar y salir con aviso.
 - Enviar la partida (Compartir en Android, fichero en escritorio).
-- Deshacer y pista (entran en la v1).
+- Pista (entra en la v1). Deshacer entra en el paso 2 de la fase 6.
 - **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
 ## Fase 8 — Empaquetado y prueba con los padres
