@@ -26,7 +26,7 @@ class NotationTest {
     @Test
     fun `algebraic notation is piece letter plus destination (GUIA 9)`() {
         // Example challenge of the original document. The rook on a1 can only go to b1.
-        val board = board("Ta1 Ca2 Ab2 Db3 Rc1")
+        val board = EXAMPLE_CHALLENGE
         assertEquals("Tb1", Move(sq("a1"), sq("b1")).toAlgebraic(board))
         assertEquals("Dc2", Move(sq("b3"), sq("c2")).toAlgebraic(board))
     }
@@ -47,7 +47,7 @@ class NotationTest {
 
     @Test
     fun `algebraic notation needs a legal move (GUIA 3)`() {
-        val board = board("Ta1 Ca2 Ab2 Db3 Rc1")
+        val board = EXAMPLE_CHALLENGE
         assertFailsWith<IllegalArgumentException> { Move(sq("c3"), sq("b1")).toAlgebraic(board) } // empty origin
         assertFailsWith<IllegalArgumentException> { Move(sq("a1"), sq("a3")).toAlgebraic(board) } // blocked rook
     }

@@ -21,11 +21,11 @@ import kotlin.time.measureTime
  */
 class PerformanceTest {
     private val starts = listOf(
-        board("Ta1 Ca2 Ab2 Db3 Rc1"),
-        board("Ta1 Tb1 Ac3 Aa3 Rb2"),
+        EXAMPLE_CHALLENGE,
+        TWO_ROOKS_TWO_BISHOPS,
         board("Ca1 Cb1 Tc3 Aa3 Db2"),
         board("Ta1 Tb1 Ca2 Cb2 Rc3"),
-        board("Aa1 Ab1 Ca2 Cb2 Dc3"),
+        TWO_BISHOPS_TWO_KNIGHTS,
     )
 
     @Test
