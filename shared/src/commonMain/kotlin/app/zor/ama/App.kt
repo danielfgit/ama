@@ -31,8 +31,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.zor.ama.core.Board
 import app.zor.ama.core.PieceColor
-import app.zor.ama.core.PieceType
-import app.zor.ama.core.Square
 import org.jetbrains.compose.resources.painterResource
 
 /** The app picture (chess pieces on a 3x3 board). The desktop window also uses it as its icon. */
@@ -77,8 +75,9 @@ private fun PresentationScreen(onShowBoards: () -> Unit) {
 @Composable
 @Preview
 fun BoardsScreen(onBack: () -> Unit = {}) {
-    val challenge = Board.of(mapOf(Square.parse("a1") to PieceType.QUEEN))
-    val game = Board.of(mapOf(Square.parse("c3") to PieceType.QUEEN))
+    // All five pieces, on dark and light squares, to tune the piece pictures.
+    val challenge = Board.parse("Ra1 Db1 Tc1 Aa3 Cc3")
+    val game = Board.parse("Rb2 Da2 Tc2 Ab3 Cb1")
     Column(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.background)
