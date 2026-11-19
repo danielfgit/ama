@@ -79,10 +79,13 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 - Estructura de módulos si falla el spike (hallazgo 1): **sin decidir.** El spike no se ha ejecutado.
 - Reglas del peón: simétrico o con dirección, color, reversibilidad, máximo, intercambiabilidad.
 - La pista: ¿cuentan sus jugadas? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
-- Rangos para un número de retos distinto de 7. Puntuación del fin por tiempo.
+- Rangos para un número de retos distinto de 7.
+- Puntuación del fin por tiempo: **decidido 19-11-2026.** El jugador pierde la partida (GUIA §10, mejora 2).
 - Rutas de la máquina en documentos (hallazgo 45): **decidido 19-11-2026, se mantienen.**
 
 ## Cambios que sugiero al plan
+
+> **19-11-2026:** los cinco cambios ya están en `PLAN-PREVIA-FASE-6.md`. El 1 está hecho (bloque 2). El 5 está hecho en parte (tests de `SaveException`).
 
 1. Bloque 2: no borrar `drawPieces`; extraer `drawPieces(random)` (14).
 2. Antes del bloque 3: añadir `Board.move(Move)`, `Board.play` y la función de jugadas contadas (13).

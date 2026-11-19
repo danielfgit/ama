@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 5 (salvo restos y spike), el arreglo de `AGENTS.md` y el caballo en `b2` (hallazgo 4, commit `4ce01a6`). Ningún cambio de los bloques 2 a 4 ni de los tests del bloque 6.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y los tests de `SaveException` del bloque 6 (commit `969e488`). Pendiente: bloques 2b, 3 y 4, el resto del bloque 5 y el resto del bloque 6.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -49,7 +49,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - El deshacer pasa a ser un evento propio del historial.
 - `restore` convierte todos los errores en `SaveException`, incluidos rangos absurdos. Las comprobaciones baratas van antes de generar.
 - `GeneratorConfig` valida los rangos: rango vacío con mensaje propio, máximo de 15 (nivel más profundo), número máximo de rangos (por ejemplo 20). `GameGenerator` acota el filtro de `allowed` al rango alcanzable.
-- Se define en GUIA §8 cómo se guarda una partida terminada y un reto resuelto que espera "Siguiente". `SavedGame` comprueba sus invariantes (`currentChallenge` entre 1 y 7, tamaños del historial y de los tiempos).
+- Se define en GUIA §8 cómo se guarda una partida terminada, una partida perdida por tiempo (mejora 2 de §10) y un reto resuelto que espera "Siguiente". `SavedGame` comprueba sus invariantes (`currentChallenge` entre 1 y 7, tamaños del historial y de los tiempos).
 - Test que cita el objetivo del autor: un guardado v1 carga con un tipo de pieza más en la configuración.
 
 ### Bloque 4. Sesión de partida en `core`
@@ -66,7 +66,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Tests para color aleatorio, sorteo uniforme del mínimo, GUIA §7 y primer tablero aleatorio.
 - Test del bucle de reintentos del generador. Desde el 19-11-2026 el bucle también descarta los primeros tableros con un caballo en `b2` (~14 % de las partidas), y el test `GUIA 4 the first board never puts a knight on b2` ya lo ejercita. Las semillas 69 y 76 se calcularon con el generador antiguo: hay que recalcular cuáles necesitan un reintento en Kotlin.
 - Test que fija el orden de movimientos del rey.
-- Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos.
+- Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos. **Hecho 19-11-2026** (commit `969e488`).
 - Limpiezas menores del buscador de simplificación.
 
 ## Preguntas abiertas para el autor
@@ -76,7 +76,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Pista: ¿sus jugadas cuentan? ¿El "mínimo conseguido" cuenta los movimientos tras deshacer?
 - Caballo en `b2` en el primer Juego: **resuelto 19-11-2026.** Se vuelve a sortear el primer tablero con la misma semilla (GUIA §4). Solo cambian las partidas afectadas; el test dorado de la semilla 1 no cambia.
 - Rangos para un número de retos distinto de 7.
-- Fin por tiempo: cómo puntúa.
+- Fin por tiempo: **decidido 19-11-2026.** El jugador pierde la partida (GUIA §10, mejora 2). Es una mejora posterior a la v1. El bloque 3 debe dejar sitio en `SavedGame` para una partida perdida por tiempo, sin cambiar de versión.
 
 ## Nota para la fase 6
 `generate`, `restore` y `solve` bloquean el hilo. La interfaz las llama desde `Dispatchers.Default` y se mide el tiempo en el móvil.

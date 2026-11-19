@@ -93,7 +93,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 
 ## 10. Mejoras (después de la v1)
 1. Mostrar el mínimo de jugadas del reto en curso.
-2. Tiempo máximo por reto (2 min; si se agota termina la partida) y configuración de tiempo y número de retos.
+2. Tiempo máximo por reto (2 min) y configuración de tiempo y número de retos. Si el tiempo se agota, el jugador **pierde** la partida: la partida termina sin total de movimientos.
 3. Guardar y cargar varias partidas.
 4. Visualizar partidas guardadas y repetir sus movimientos.
 5. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
