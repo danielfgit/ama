@@ -159,6 +159,9 @@ def main():
     checks = self_checks()
     for name, ok in checks:
         print(("PASS " if ok else "FAIL ") + name)
+    if not all(ok for _, ok in checks):
+        # A broken self-check means the solver cannot be trusted: stop before the long run.
+        sys.exit("self-checks failed: no results written")
     lines = [l.rstrip("\n") for l in open(CASES, encoding="utf-8")]
     results = []
     for i, line in enumerate(lines):

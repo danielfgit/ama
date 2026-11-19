@@ -5,7 +5,7 @@ Un segundo solver, escrito sin ver el código de `core`, calcula los mismos caso
 
 ## Ficheros
 - `gen_cases.py`: genera 600 pares `inicio;reto` aleatorios con semilla fija. Respeta los máximos de `GUIA.md` apartado 2.
-- `brute_solver.py`: solver independiente en Python. Recorre todos los tableros posibles y repite la relajación de distancias (Bellman-Ford) hasta que no cambia nada. No usa cola ni BFS. Incluye 12 autocomprobaciones de movimientos.
+- `brute_solver.py`: solver independiente en Python. Recorre todos los tableros posibles y repite la relajación de distancias (Bellman-Ford) hasta que no cambia nada. No usa cola ni BFS. Incluye 12 autocomprobaciones de movimientos. Si falla alguna, termina con código 1 y no escribe resultados.
 
 Los dos scripts leen y escriben en `tmp/verify/` (ignorado por git). Solo usan la biblioteca estándar de Python.
 
