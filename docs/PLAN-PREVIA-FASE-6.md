@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloques 3 y 4 hechos el 19-11-2026 (`GameSession`). Bloque 5 hecho. Bloque 7 (rendimiento del BFS) cerrado sin cambios. Pendiente: bloque 8 (hallazgos menores).
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloques 3 y 4 hechos el 19-11-2026 (`GameSession`). Bloque 5 hecho. Bloque 7 (rendimiento del BFS) cerrado sin cambios. Bloque 8 (hallazgos menores) hecho salvo el 47, el 12 y el 46, que dependen del móvil o de la fase 6.
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -132,7 +132,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
   - Cambio: dejar en `./gradlew test` la aserción determinista (12.930 estados alcanzables, que comprueba las reglas) y mover las dos de tiempo a una tarea `:core:performanceTest`, con `@Tag("performance")` de JUnit 5 y `showStandardStreams = true` para ver los tiempos. `test` excluye esa etiqueta.
   - Coste: una tarea nueva en `core/build.gradle.kts` y que el test importe `org.junit.jupiter.api.Tag` (la regla de usar `kotlin.test` no lo cubre; `kotlin-test-junit5` ya lo trae). Alternativa sin cambio de build: dejarlo como está. El comentario del test ya acepta el riesgo.
   - Decide el autor: separar o dejar. Si se separa, `AGENTS.md` y `TECNOLOGIA.md` deben decir cómo se ejecuta.
-- **Hallazgo 51: `gradle.properties` (recomendado: añadir `parallel`, el resto no).**
+- **Hallazgo 51: `gradle.properties`. Hecho 19-11-2026** (decidido por el autor: solo `parallel`).
   - Medido el 19-11-2026 (8 núcleos, 15 GB de RAM, 6 GB libres): `./gradlew test --rerun-tasks` tarda 12,4 y 9,9 s sin `parallel`, y 10,2 y 8,7 s con él. Gana 1 a 1,5 s de unos 10 s. Con tres módulos, la ganancia es pequeña, pero no tiene riesgo conocido.
   - Montones: tras un `assembleDebug` completo, el demonio de Gradle usa 1,8 GB y el de Kotlin 1,0 GB. El tope de 3 GB sirve de margen para `assembleRelease` con R8 (no medido). No propongo bajarlo.
   - Cambio: una línea, `org.gradle.parallel=true`. Decide el autor: sí o no.
