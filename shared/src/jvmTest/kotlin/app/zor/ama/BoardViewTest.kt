@@ -7,6 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /** GUIA.md section 1: a1 is at the bottom left, row 3 at the top. */
 class BoardViewTest {
@@ -29,5 +31,23 @@ class BoardViewTest {
     @Test
     fun whiteAndBlackPiecesUseDifferentColours() {
         assertNotEquals(BoardColors.piecesOf(PieceColor.WHITE), BoardColors.piecesOf(PieceColor.BLACK))
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val (high, low) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (high + 0.05f) / (low + 0.05f)
+    }
+
+    /** Elderly players: each piece must stand out from both square colours (WCAG minimum 3:1 for graphics). */
+    @Test
+    fun everyPieceColourStandsOutOnLightAndDarkSquares() {
+        for (color in PieceColor.entries) {
+            val fill = BoardColors.piecesOf(color)
+            val outline = BoardColors.outlineOf(color)
+            for (square in listOf(BoardColors.LightSquare, BoardColors.DarkSquare)) {
+                val best = maxOf(contrast(fill, square), contrast(outline, square))
+                assertTrue(best >= 3f, "$color piece on $square: contrast $best")
+            }
+        }
     }
 }
