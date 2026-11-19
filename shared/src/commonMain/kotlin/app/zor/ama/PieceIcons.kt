@@ -65,11 +65,21 @@ object PieceIcons {
         details = listOf("M26 13.5 L27.6 15.1 L21.6 21.1 L20 19.5 Z"),
     )
 
+    /** Knight: horse head in profile, looking left, with an ear and an eye. */
+    internal val KNIGHT = Shape(
+        listOf(
+            "M14 31 C14 26 17 23 19 21 L12 22 C9 22 7 20 7.5 17.5 L14 9.5 L18 7 L19.5 3 L22.5 6.5 " +
+                "C31 7.5 35.5 16 33 31 Z",
+        ) + FOOT,
+        details = listOf(circle(17f, 12f, 1.4f)),
+    )
+
     internal val SHAPES: Map<PieceType, Shape> = mapOf(
         PieceType.QUEEN to QUEEN,
         PieceType.KING to KING,
         PieceType.ROOK to ROOK,
         PieceType.BISHOP to BISHOP,
+        PieceType.KNIGHT to KNIGHT,
     )
 
     /** The picture of [type], or null while that piece is not drawn yet. */
