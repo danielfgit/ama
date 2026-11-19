@@ -138,7 +138,7 @@ Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubr
   - Cambio: una línea, `org.gradle.parallel=true`. Decide el autor: sí o no.
   - Aparte: `~/.gradle/gradle.properties` apunta a `/opt/java/jdk-25`, y `AGENTS.md` cita `/opt/java/adoptium/jdk-25.0.4.1+1`. Ese fichero es del autor. **Comprobado 19-11-2026:** `/opt/java/jdk-25` es un enlace al JDK de adoptium. `AGENTS.md` cita ahora el enlace.
 - **Hallazgo 47:** trasladado el 19-11-2026 a la fase 6 de `PLAN.md`. Se prueba con la interfaz real.
-- **Hallazgo 12:** nota para la fase 6 (medir en el móvil). **Hallazgo 46:** cerrado el 19-11-2026 por decisión del autor (se deja como está).
+- **Hallazgo 12:** `CoreTimingTest` (test de dispositivo en `shared`) mide `generate`, guardar y cargar, y `solve`, y escribe los tiempos en Logcat (etiqueta `AmaTiming`). Emulador (19-11-2026): ninguna llamada pasa de 115 ms; la primera de cada tipo es la más lenta. Falta el móvil real. **Hallazgo 46:** cerrado el 19-11-2026 por decisión del autor (se deja como está).
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.
