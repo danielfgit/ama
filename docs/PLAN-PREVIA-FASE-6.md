@@ -1,6 +1,6 @@
 # Plan previa a la fase 6
 
-Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloques 3 y 4 hechos el 19-11-2026 (`GameSession`). Pendiente: el resto del bloque 5 y el bloque 7 (rendimiento del BFS) cerrado sin cambios.
+Fecha: 17-11-2026 (actualizado el 19-11-2026). Estado: **en curso**. Hecho: bloque 1 (documentación), bloque 2 (commit `a0e9a74`), bloque 2b, bloque 5 salvo restos y spike, el caballo en `b2` (hallazgo 4, commit `4611447`) y el bloque 6 (tests de `SaveException`, commit `969e488`; el resto el 19-11-2026). Bloques 3 y 4 hechos el 19-11-2026 (`GameSession`). Bloque 5 hecho. Bloque 7 (rendimiento del BFS) cerrado sin cambios. Pendiente: bloque 8 (hallazgos menores).
 Los hallazgos están en `REVISION-PREVIA-FASE-6.md`.
 
 ## Objetivo
@@ -57,7 +57,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - Nueva clase pura `GameSession`: jugar, deshacer, pedir pista, detectar "resuelto", avanzar de reto y convertir a `SavedGame`. Debe respetar el modelo del bloque 3: el reto 7 resuelto es `FINISHED` y nunca pasa a 8; la lista de eventos del reto siguiente se añade solo al pulsar "Siguiente".
 - Tests primero. La fase 6 usa esta clase y no escribe lógica de juego en Compose.
 
-### Bloque 5. Build (requiere confirmación del autor)
+### Bloque 5. Build (**hecho 19-11-2026**; los cambios de build requieren confirmación del autor)
 - `jvmTarget = 17` en `desktopApp` y en `jvm()` de `shared`. **Hecho** (commit `0f4938e`): plugin de convención `ama.jvm17` en `build-logic/`, decidido por el autor.
 - Limpieza de los restos de la plantilla de `shared`. **Hecho 19-11-2026:** sin `Greeting`, `Platform`, imagen de ejemplo ni tests `1 + 2`; cuatro alias sin uso fuera; `ui-tooling` ya no llega al APK de release. `App` muestra solo el título.
 - Comprobar con un spike si `shared` puede depender de `core` desde `commonMain`. Si falla, el autor decide entre convertir `core` en multiplataforma o declarar la dependencia por destino. **Hecho 19-11-2026:** funciona. Con `implementation(project(":core"))` en `commonMain`, una función común que llama a `GameGenerator.generate` compila en `compileCommonMainKotlinMetadata`, JVM y Android; `androidApp:assembleDebug` incluye las clases de `core` en el APK. Destinos de `shared`: solo JVM y Android, así que no hace falta convertir `core` en multiplataforma. El cambio se deshizo: la fase 6 añade la dependencia. Sin probar en un dispositivo.
@@ -70,7 +70,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 - `restore` estricto con el historial (hallazgo 30): jugadas deshechas legales y ninguna jugada tras llegar al objetivo. **Hecho 19-11-2026.**
 - Partida de prueba de `SaveFormatTest` (hallazgos 28 y 29). **Hecho 19-11-2026** (commits `ef0a752` y `24b194b`). La semilla 42 ya no es degenerada tras el arreglo del caballo en `b2` (3.360 tableros, antes 210); un test lo exige. La partida se genera una vez (`by lazy` en el `companion`).
 - Tests de los caminos de `SaveException`: rangos, tiempo negativo, jugada ilegal y textos erróneos. **Hecho 19-11-2026** (commit `969e488`).
-- Limpiezas menores del buscador de simplificación. **Hecho 19-11-2026** (también los tests que no comprobaban lo que decían, hallazgos 17, 36, 39 y 42). Queda aparte: tableros de ejemplo repetidos entre ficheros (hallazgo 39) El hallazgo 23 se resolvió cambiando GUIA §5 (19-11-2026).
+- Limpiezas menores del buscador de simplificación. **Hecho 19-11-2026** (también los tests que no comprobaban lo que decían, hallazgos 17, 36, 39 y 42). Queda aparte: tableros de ejemplo repetidos entre ficheros (hallazgo 39, pasa al bloque 8). El hallazgo 23 se resolvió cambiando GUIA §5 (19-11-2026).
 
 ### Bloque 7. Rendimiento del BFS (hallazgos 26 y 27; **cerrado 19-11-2026: medido, no compensa; sin cambios de código**)
 Fecha del plan: 19-11-2026. Es opcional: hoy una partida se genera en ~10 ms y los dos hallazgos son de confianza media (deducidos, no medidos). Por eso el primer paso mide y el último decide.
@@ -102,7 +102,24 @@ Fecha del plan: 19-11-2026. Es opcional: hoy una partida se genera en ~10 ms y l
    - Este bloque: cifras reales y commit.
 6. **Verificación.** `JAVA_HOME=/opt/java/adoptium/jdk-25.0.4.1+1 ./gradlew test --rerun`: 0 fallos. Un commit para el bloque.
 
-**Decisión del autor (19-11-2026):** la ganancia es pequeña, así que se cierran sin cambiar código.
+
+### Bloque 8. Hallazgos menores pendientes (añadido 19-11-2026)
+Son los hallazgos abiertos de `LISTA-UNICA-HALLAZGOS.md` que ningún bloque cubría. Orden: gravedad y después número. Un commit por hallazgo.
+
+**Sin intervención del autor** (no cambian reglas de juego, versiones, build ni estructura):
+1. Hallazgo 31 (media): `decode` acepta un BOM UTF-8 al principio. `Board.parse` trata U+FEFF, U+200B, U+200E y U+200F como separadores. Primero GUIA §9 (notación) y después el código. Tests primero.
+2. Hallazgo 35 (media): `tools/solver-check/brute_solver.py` termina con código distinto de 0 si falla una autocomprobación. Actualizar su `README.md`.
+3. Hallazgo 37 (media): la conversión casilla–índice pasa a `Square` (`index` y `Square.at(i)`), sin depender del orden de `Square.ALL`. Hoy está en `Board` (`index`, `indexOrNull`, `SQUARES`, `raysFor`). El test dorado de la semilla 1 no debe cambiar.
+4. Hallazgo 39, resto (media): tableros de ejemplo repetidos entre ficheros de test pasan a `TestSupport.kt`.
+5. Hallazgo 49 (baja): `Range.toString` y vuelta con límites negativos. Hoy `GeneratorConfig` rechaza esos rangos; basta con un test que lo fije.
+6. Hallazgo 40 (baja): test exhaustivo de movimientos en `./gradlew test` contra una tabla generada, para no depender de la receta manual de `tools/solver-check`.
+7. Hallazgo 48 (baja): comprobar si el MSI exige WiX Toolset y anotarlo en `TECNOLOGIA.md`.
+
+**Con intervención del autor:**
+- Hallazgo 41 (media): `PerformanceTest` en la suite normal. Hoy es una limitación aceptada (comentario del test). Sacarlo de `./gradlew test` cambia el build.
+- Hallazgos 38, 50 y 51 (baja): versión de la aplicación en un solo sitio, `-Xjdk-release` y `gradle.properties`. Son cambios de build; `~/.gradle/gradle.properties` es del autor.
+- Hallazgo 47 (baja): iconos de la barra de estado con modo oscuro. Hace falta probar en el teléfono.
+- Hallazgo 12: nota para la fase 6 (medir en el móvil). Hallazgo 46: `notas/` no se toca.
 
 ## Preguntas abiertas para el autor
 - Estructura de módulos: **resuelto 19-11-2026.** El spike funciona; `core` sigue como módulo JVM.

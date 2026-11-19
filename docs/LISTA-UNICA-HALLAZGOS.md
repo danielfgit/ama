@@ -5,6 +5,8 @@ Fuentes: **An** = análisis de mejoras, **Si** = simplificación, **Co** = conve
 Confianza (alta/media/baja) y gravedad siguen las leyendas de la revisión. El bloque indica dónde lo cubre `PLAN-PREVIA-FASE-6.md` (— = no cubierto).
 Los hallazgos no pasaron por la verificación final de `/code-review max`.
 
+> **Actualización 19-11-2026:** el hallazgo 3 está resuelto por el bloque 2. Los hallazgos abiertos sin bloque pasan al bloque 8 del plan.
+>
 > **Actualización 18-11-2026:** los hallazgos 7, 8 y 20 están resueltos. El 7 con el plugin `ama.jvm17` (bytecode 61). El 8 con `shared` en `./gradlew test`. El 20 con `AGENTS.md`. Ver las filas.
 
 ## Gravedad alta
@@ -13,7 +15,7 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 |---|---|---|---|---|
 | 1 | **Resuelto 19-11-2026** (spike del bloque 5: `commonMain` de `shared` depende de `core` y compila en metadata, JVM y Android; sin probar en dispositivo). Antes: `core` es un módulo JVM puro y la fase 6 lo quiere en `commonMain` de `shared`. Puede no resolverse. Cambiar la estructura exige aprobación | C, A, An | Baja | 5 (spike) |
 | 2 | **Resuelto 19-11-2026** (bloque 3). El guardado lleva `generatorVersion`, el primer Juego, el color y el objetivo y el mínimo de cada Reto. `restore` usa esos Retos y no regenera, así que un cambio del generador no cambia un guardado. Antes: El guardado no lleva versión del generador ni los retos. Si el generador cambia, un guardado reanuda otro Reto sin aviso (81 de 200 semillas cambian el Reto 1) | C, E, An | Media | 3 |
-| 3 | Un tipo nuevo en `PieceType` (peón) cambia la partida de cada semilla | An | Alta | 2 |
+| 3 | **Resuelto 19-11-2026** (bloque 2). `GeneratorConfig.pieceTypes` vale por defecto los 5 tipos de la v1, así que un tipo nuevo no cambia ninguna semilla hasta que una configuración lo incluya. Test `GUIA 8 a v1 save loads when the config has one more piece type`. Las reglas del peón siguen pendientes del autor. Antes: Un tipo nuevo en `PieceType` (peón) cambia la partida de cada semilla | An | Alta | 2 |
 | 4 | **Resuelto 19-11-2026.** Caballo congelado: el primer Juego podía poner un caballo en `b2` sin movimientos (13,7–14 % de las partidas). `attempt` descarta ese primer tablero y el bucle de `generate` sortea otro con la misma semilla. Solo cambian las partidas afectadas. Regla en `GUIA.md` §4; test `GUIA 4 the first board never puts a knight on b2` | A, E | Media | 2 |
 | 5 | **Resuelto 19-11-2026** (bloque 3). `SavedGame` comprueba sus reglas en `init` (reto actual, tamaños, tiempos, piezas, mínimos, deshacer vacío). El estado se deduce del tablero: `PLAYING`, `CHALLENGE_SOLVED` y `FINISHED`; el reto 7 resuelto sigue siendo el 7. `outcome` queda reservado para la partida perdida por tiempo. Documentado en GUIA §8 y ARQUITECTURA §6. Antes: `SavedGame` no impone sus reglas. Guardar con `currentChallenge = 8` o sin entradas vacías produce un fichero que `restore` rechaza. No hay representación de partida terminada ni de "reto resuelto, esperando Siguiente" | E, D | Media | 3 y 4 (parcial) |
 | 6 | **Resuelto 19-11-2026.** `GameSession` en `core` (jugar, deshacer, pista, avanzar, tiempo y guardar), con 14 tests. Reto resuelto o partida terminada no admiten jugar, deshacer ni pista (GUIA §6). Antes: No existe `GameSession` en `core`: la lógica de jugar, deshacer y avanzar iría dentro de Compose | An | Alta | 4 |
@@ -51,27 +53,27 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 28 | **Resuelto 19-11-2026.** La partida de `SaveFormatTest` está en el `companion` con `by lazy`: se genera una vez. Antes: `SaveFormatTest` regenera la partida en cada método (propiedad de instancia, no `by lazy`) | Ef | Alta | — |
 | 29 | **Resuelto 19-11-2026** (efecto del hallazgo 4; no hizo falta cambiar de semilla). Con el descarte del caballo en `b2`, la semilla 42 es otra partida (`Q R B N N`) con 3.360 tableros alcanzables, no 210. Test nuevo en `SaveFormatTest` que exige más de 1.000, para que no vuelva a degenerar. Antes: La semilla 42 de `SaveFormatTest` es una partida degenerada (dos piezas inmóviles). Los tests de guardado no prueban una partida normal | E | Alta | — |
 | 30 | **Resuelto 19-11-2026.** `restore` repite el historial con una función propia: cada jugada, también la deshecha, debe ser legal, y ninguna jugada puede hacerse con el tablero ya en el objetivo. Regla en `GUIA.md` §8. Dos tests nuevos; sin el arreglo fallan. Antes: `restore` acepta una jugada deshecha que nunca fue legal y jugadas de ida y vuelta sobrantes | E | Baja | — |
-| 31 | BOM UTF-8 hace fallar `decode`; `Board.parse` no trata U+FEFF, U+200B ni U+200E/F como separadores | E, D | Media | — |
+| 31 | BOM UTF-8 hace fallar `decode`; `Board.parse` no trata U+FEFF, U+200B ni U+200E/F como separadores | E, D | Media | 8 |
 | 32 | **Resuelto 19-11-2026** (bloque 3). Mensaje propio para el rango vacío. Antes: `GeneratorConfig`: un rango vacío (`5..4`) da el mensaje equivocado | A | Alta | — |
 | 33 | **Resuelto 19-11-2026** (bloque 5: fuera de `androidMain`; comprobado en el APK de release). Antes: `ui-tooling` en `androidMain` llega a la versión de release | A, D, Ef | Baja | 5 (parcial) |
 | 34 | **Resuelto 19-11-2026** (bloque 5). Antes: restos de la plantilla en `shared`: `Greeting`, tres tests `1 + 2`, cinco alias sin uso, dependencias repetidas | Si, Co, Re | Media | 5 |
-| 35 | `brute_solver.py` termina con código 0 aunque falle una autocomprobación | A | Media | — |
+| 35 | `brute_solver.py` termina con código 0 aunque falle una autocomprobación | A | Media | 8 |
 | 36 | **Resuelto 19-11-2026.** `SolverTest.moves` usa `Move.parse` (rechaza `"a1-b3-c2"`) y se borra el test duplicado de la notación larga, que ya está en `NotationTest`. Antes: `SolverTest.moves` acepta `"a1-b3-c2"` sin error; test duplicado en `SolverTest.kt:98` | Re | Alta | — |
-| 37 | La conversión casilla–índice está en seis sitios; `SQUARES` depende del orden de `Square.ALL` | Re | Media | — |
-| 38 | La versión de la aplicación está repetida (Android y MSI) | Re | Baja | — |
-| 39 | Parcial 19-11-2026: las aserciones `"x" in e.message!!` de `BoardTest` usan `assertContains`. **Pendiente:** tableros de ejemplo repetidos entre ficheros. Antes: aserciones de mensajes con `"x" in e.message!!`; tableros de ejemplo repetidos entre ficheros | Re | Media | 6 (parcial) |
-| 40 | `tools/solver-check`: la mitad en Kotlin es una receta manual. Sin test exhaustivo de movimientos en `./gradlew test` | Re, D | Baja | — |
-| 41 | `PerformanceTest` comprueba tiempos reales (150 ms y 500 ms) en la suite normal. Gradle oculta `println` | D, Ef | Media | — |
+| 37 | La conversión casilla–índice está en seis sitios; `SQUARES` depende del orden de `Square.ALL` | Re | Media | 8 |
+| 38 | La versión de la aplicación está repetida (Android y MSI) | Re | Baja | 8 |
+| 39 | Parcial 19-11-2026: las aserciones `"x" in e.message!!` de `BoardTest` usan `assertContains`. **Pendiente:** tableros de ejemplo repetidos entre ficheros. Antes: aserciones de mensajes con `"x" in e.message!!`; tableros de ejemplo repetidos entre ficheros | Re | Media | 6 (parcial), resto en 8 |
+| 40 | `tools/solver-check`: la mitad en Kotlin es una receta manual. Sin test exhaustivo de movimientos en `./gradlew test` | Re, D | Baja | 8 |
+| 41 | `PerformanceTest` comprueba tiempos reales (150 ms y 500 ms) en la suite normal. Gradle oculta `println` | D, Ef | Media | 8 |
 | 42 | **Resuelto 19-11-2026.** Comentario "23 s por partida" corregido; `Board.parse` sin doble negación; `attempt` sin mapa copiado a lista (mismo orden, la partida de la semilla 1 no cambia); la rama `else` de `toAlgebraic` se conserva con un comentario: es inalcanzable con 2 piezas iguales, pero un tipo con más piezas (peones) la necesita. Antes: comentarios antiguos en tests (23 s por partida); `Board.parse` con doble negación; `attempt` con mapa copiado a lista; rama `else` inalcanzable en `toAlgebraic` | Si, E | Media | — |
 | 43 | **Resuelto 19-11-2026** (bloque 1). Antes: `SEGUIMIENTO.md`: fase 5b "En curso", 95 frente a 96 (real 98) tests. `PLAN.md` línea 33 contradice `SEGUIMIENTO.md` línea 189 | Co, E | Media | 1 |
 | 44 | **Resuelto 19-11-2026** (bloque 1). Antes: `APRENDER_KOTLIN.md`: código del `Board` antiguo; el ejercicio 2 contradice `BoardTest.kt:138`; el ejercicio 3 ya está hecho | Co, E, Re | Alta | 1 |
 | 45 | **Decidido 19-11-2026:** se mantienen las rutas de la máquina en `AGENTS.md`, `TECNOLOGIA.md` y `PLAN-PREVIA-FASE-6.md`. La regla de `AGENTS.md` sobre rutas se refiere a dónde escribe el agente, no a las rutas que aparecen en los documentos | Co, D | Media | — |
 | 46 | `notas/` está en `.gitignore`, pero cuatro ficheros siguen versionados y documentos los citan. `CONSEJOS_CLAUDE.md` está desactualizado | Co, D | Media | — (no se toca) |
-| 47 | `enableEdgeToEdge()` con modo oscuro del sistema: iconos claros sobre fondo claro (sin probar) | D | Baja | — |
-| 48 | `TECNOLOGIA.md` no menciona que el MSI exige WiX Toolset (deducido) | D | Baja | — |
-| 49 | `Range.toString` y vuelta falla con límites negativos (sin impacto hoy) | E | Alta | — |
-| 50 | Sin `-Xjdk-release`: una API de JDK 21 compila pero falla en Android < 15. Hoy no hay casos | C, D | Baja | — |
-| 51 | `gradle.properties`: sin `parallel`; montones de 3 GB cada uno (consejo) | Ef | Baja | — |
+| 47 | `enableEdgeToEdge()` con modo oscuro del sistema: iconos claros sobre fondo claro (sin probar) | D | Baja | 8 |
+| 48 | `TECNOLOGIA.md` no menciona que el MSI exige WiX Toolset (deducido) | D | Baja | 8 |
+| 49 | `Range.toString` y vuelta falla con límites negativos (sin impacto hoy) | E | Alta | 8 |
+| 50 | Sin `-Xjdk-release`: una API de JDK 21 compila pero falla en Android < 15. Hoy no hay casos | C, D | Baja | 8 |
+| 51 | `gradle.properties`: sin `parallel`; montones de 3 GB cada uno (consejo) | Ef | Baja | 8 |
 
 ## Decisiones que dependen del autor
 
