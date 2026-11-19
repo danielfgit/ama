@@ -58,7 +58,7 @@ Dejar una base sólida antes de construir la interfaz de la fase 6. Se hacen aho
 
 ### Bloque 5. Build (requiere confirmación del autor)
 - `jvmTarget = 17` en `desktopApp` y en `jvm()` de `shared`. **Hecho** (commit `0f4938e`): plugin de convención `ama.jvm17` en `build-logic/`, decidido por el autor.
-- Limpieza de los restos de la plantilla de `shared`.
+- Limpieza de los restos de la plantilla de `shared`. **Hecho 19-11-2026:** sin `Greeting`, `Platform`, imagen de ejemplo ni tests `1 + 2`; cuatro alias sin uso fuera; `ui-tooling` ya no llega al APK de release. `App` muestra solo el título.
 - Comprobar con un spike si `shared` puede depender de `core` desde `commonMain`. Si falla, el autor decide entre convertir `core` en multiplataforma o declarar la dependencia por destino.
 - Comprobar qué tests ejecuta `./gradlew test` y corregir `AGENTS.md`. **Hecho** (commit `b95e7ec`): `shared` añade `jvmTest` y `testAndroidHostTest`. Los tests de dispositivo quedan fuera.
 

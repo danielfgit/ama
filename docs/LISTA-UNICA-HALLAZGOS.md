@@ -53,8 +53,8 @@ Los hallazgos no pasaron por la verificación final de `/code-review max`.
 | 30 | `restore` acepta una jugada deshecha que nunca fue legal y jugadas de ida y vuelta sobrantes | E | Baja | — |
 | 31 | BOM UTF-8 hace fallar `decode`; `Board.parse` no trata U+FEFF, U+200B ni U+200E/F como separadores | E, D | Media | — |
 | 32 | `GeneratorConfig`: un rango vacío (`5..4`) da el mensaje equivocado | A | Alta | — |
-| 33 | `ui-tooling` en `androidMain` llega a la versión de release | A, D, Ef | Baja | 5 (parcial) |
-| 34 | Restos de la plantilla en `shared`: `Greeting`, tres tests `1 + 2`, cinco alias sin uso, dependencias repetidas | Si, Co, Re | Media | 5 |
+| 33 | **Resuelto 19-11-2026** (bloque 5: fuera de `androidMain`; comprobado en el APK de release). Antes: `ui-tooling` en `androidMain` llega a la versión de release | A, D, Ef | Baja | 5 (parcial) |
+| 34 | **Resuelto 19-11-2026** (bloque 5). Antes: restos de la plantilla en `shared`: `Greeting`, tres tests `1 + 2`, cinco alias sin uso, dependencias repetidas | Si, Co, Re | Media | 5 |
 | 35 | `brute_solver.py` termina con código 0 aunque falle una autocomprobación | A | Media | — |
 | 36 | `SolverTest.moves` acepta `"a1-b3-c2"` sin error; test duplicado en `SolverTest.kt:98` | Re | Alta | 6 (parcial) |
 | 37 | La conversión casilla–índice está en seis sitios; `SQUARES` depende del orden de `Square.ALL` | Re | Media | — |
