@@ -102,6 +102,13 @@ class SolverTest {
     }
 
     @Test
+    fun `GUIA 3 the BFS reaches the known number of boards from 5 starts`() {
+        // The number depends only on the movement rules. If it changes, the rules changed.
+        val states = SAMPLE_STARTS.sumOf { start -> Solver.levels(start).sumOf { it.size } }
+        assertEquals(SAMPLE_STARTS_STATES, states, "Reachable states changed: the movement rules changed")
+    }
+
+    @Test
     fun `GUIA 5 levels with maxDepth equal the first levels of the full search, in the same order`() {
         for (start in listOf(exampleStart, TWO_ROOKS_TWO_BISHOPS, TWO_BISHOPS_TWO_KNIGHTS)) {
             val full = Solver.levels(start)

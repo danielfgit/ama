@@ -288,7 +288,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - Ubicación: `core/src/test/kotlin/app/zor/ama/core/`.
 - Un fichero por pieza (`KingMovesTest`…) y por regla (`BlockingTest`, `NoCapturesTest`, `BoardTest`, `SquareTest`).
 - `SolverTest` comprueba el solver, incluido el ejemplo de `notas/AMA.txt` (mínimo 8).
-- `PerformanceTest` mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina.
+- `PerformanceTest` (etiqueta `performance`) mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina. Solo se ejecuta con `./gradlew :core:performanceTest`. El recuento de tableros alcanzables está en `SolverTest` y sí corre en `./gradlew test`.
 - `GameGeneratorTest` y `SeededRandomTest` comprueban el generador, con una partida dorada de la semilla 1 y valores de referencia de SplitMix64.
 - `NotationTest` comprueba la notación larga y la algebraica. `SaveFormatTest` comprueba el guardado JSON y la restauración. `GameSessionTest` comprueba jugar, deshacer, pista, avanzar y reanudar.
 - `BoardTest`, `BlockingTest`, `NoCapturesTest` y las pruebas de cada pieza cubren las reglas de movimiento.

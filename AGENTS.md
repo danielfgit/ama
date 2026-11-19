@@ -34,7 +34,7 @@ Read only what the task needs:
 
 ### Tests
 - `./gradlew test` runs the `core` tests and the `shared` `jvmTest` and `testAndroidHostTest` tasks.
-- Device tests (`connectedAndroidDeviceTest`) need a phone or emulator and are not in it.
+- The time-limit tests (`PerformanceTest`, tag `performance`) are not in it: run `./gradlew :core:performanceTest`. Device tests (`connectedAndroidDeviceTest`) need a phone or emulator and are not in it either.
 - Write tests with `kotlin.test`. They run on JUnit 5. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 
 ### Versions

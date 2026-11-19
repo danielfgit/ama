@@ -125,7 +125,7 @@ Requisitos para `Board`:
 - Dentro de `Board`, el estado es un `Int` compacto (3 bits por casilla) y los movimientos usan una tabla de rayos (fase 5b). La codificación, la tabla y la razón del cambio están en `docs/ARQUITECTURA.md`. Si se cambia, el orden de los sucesores debe quedar igual, o cambian las partidas de cada semilla.
 - `Board.pieceCounts()` cuenta las piezas por tipo sin copiar el mapa.
 - Aleatorio: `core` usa `SeededRandom` (SplitMix64), no `kotlin.random.Random`, porque su algoritmo puede cambiar entre versiones de Kotlin.
-- El BFS ya usa la representación compacta. Si vuelve a ser lento, mide primero con `PerformanceTest`.
+- El BFS ya usa la representación compacta. Si vuelve a ser lento, mide primero con `./gradlew :core:performanceTest`, que imprime los tiempos. Esa tarea no forma parte de `./gradlew test`, porque un tiempo depende de la máquina. El número de tableros alcanzables (12.930) sí se comprueba en `./gradlew test` (`SolverTest`).
 
 ## Específico por plataforma
 - **Guardar y cargar ficheros:** diálogo de ficheros en escritorio; almacenamiento privado de la app en Android.
