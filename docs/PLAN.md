@@ -59,14 +59,20 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
   3. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores.
   - Panel lateral y encadenado de los 7 retos quedan para la fase 7.
 - Mensaje de felicitación al resolver.
-- Barra de estado con el modo oscuro del sistema (hallazgo 47): **hecho 19-11-2026.** La app es siempre clara (mejor contraste para personas mayores). `MainActivity` pide iconos oscuros en la barra de estado y en la de navegación con `SystemBarStyle.light`, también con el móvil en modo oscuro. Probado en un Cubot KingKong 9 en modo oscuro.
+- Barra de estado (hallazgo 47): **cambiado el 20-11-2026.** La app es siempre oscura, azul marino con dorado, como `tmp/ama_tablero.png`. Antes era siempre clara; se probaron los dos estilos con capturas y el autor eligió el oscuro. `MainActivity` pide iconos claros en la barra de estado y en la de navegación con `SystemBarStyle.dark`, también con el móvil en modo claro. Sin probar en el Cubot KingKong 9 con el estilo nuevo. El botón para cambiar de modo es la mejora 13 de `GUIA.md`.
+- Diseño de la pantalla (20-11-2026, `Theme.kt`, `GameScreen.kt`):
+  - Sin títulos "Reto" y "Juego". El Reto se ve apagado con un velo azul marino (`RETO_DIM_ALPHA`). El marco del Juego brilla con una animación lenta y suave (`FRAME_PULSE_MILLIS`, `FRAME_GLOW_ALPHA`). Con el reto resuelto la animación para y el Reto se ve normal.
+  - Vertical: el Reto va pequeño arriba con las tarjetas al lado (Reto n / N con barra de progreso, Movimientos, Pistas); el Juego va grande debajo. Apaisado: los dos tableros lado a lado y un panel a la derecha.
+  - Botones grandes: Deshacer, Pista y Volver. Con el reto resuelto, "Siguiente" ocupa el sitio de "Pista". Debajo de los tableros hay una zona de mensajes de altura fija: "¡Reto completado!" o el aviso breve de casilla ilegal (1,5 s).
+  - Pista y "Siguiente" entran en la fase 6 (solo el botón). El encadenado completo, el guardado y el resumen final siguen en la fase 7.
+  - No hay modo debug: la tarjeta "Dificultad" de la imagen se queda fuera.
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
 - Encadenado de los 7 retos, resumen final y total.
 - Guardar, cargar y salir con aviso.
 - Enviar la partida (Compartir en Android, fichero en escritorio).
-- Pista (entra en la v1). Deshacer entra en el paso 2 de la fase 6.
+- Guardado entre retos y resumen final. Pista, deshacer y el botón "Siguiente" ya están en la fase 6.
 - **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
 ## Fase 8 — Empaquetado y prueba con los padres

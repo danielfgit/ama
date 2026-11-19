@@ -4,9 +4,11 @@ import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.Solver
+import app.zor.ama.core.Square
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -94,5 +96,97 @@ class GameStateTest {
         state.undo()
         assertNull(state.selected)
         assertTrue(state.targets.isEmpty())
+    }
+
+    @Test
+    fun hintPlaysTheNextMoveOfASolutionAndCountsAsAMoveAndAHint() {
+        val state = newState()
+        val first = solution(state).first()
+        val expected = state.board.move(first)
+        state.hint()
+        assertEquals(expected, state.board)
+        assertEquals(1, state.moveCounter)
+        assertEquals(1, state.hintCount)
+    }
+
+    @Test
+    fun undoingAHintKeepsBothCounters() {
+        // GUIA.md section 6: asking for a hint and undoing it costs 1.
+        val state = newState()
+        val before = state.board
+        state.hint()
+        state.undo()
+        assertEquals(before, state.board)
+        assertEquals(1, state.moveCounter)
+        assertEquals(1, state.hintCount)
+    }
+
+    @Test
+    fun hintsInARowSolveTheChallenge() {
+        val state = newState()
+        repeat(state.challenge.minMoves) { state.hint() }
+        assertTrue(state.solved)
+        assertEquals(state.challenge.minMoves, state.hintCount)
+    }
+
+    @Test
+    fun aSolvedChallengeGivesNoHint() {
+        val state = newState()
+        repeat(state.challenge.minMoves) { state.hint() }
+        val board = state.board
+        state.hint()
+        assertEquals(board, state.board)
+        assertEquals(state.challenge.minMoves, state.hintCount)
+    }
+
+    @Test
+    fun nextGoesToTheFollowingChallengeOnlyWhenSolved() {
+        val state = newState()
+        assertFalse(state.canNext)
+        state.next()
+        assertEquals(1, state.challengeNumber)
+        repeat(state.challenge.minMoves) { state.hint() }
+        assertTrue(state.canNext)
+        state.next()
+        assertEquals(2, state.challengeNumber)
+        assertEquals(0, state.moveCounter)
+        assertEquals(0, state.hintCount)
+        assertFalse(state.solved)
+    }
+
+    @Test
+    fun theLastChallengeSolvedFinishesTheGameAndHasNoNext() {
+        val state = newState()
+        repeat(state.challengeCount - 1) {
+            repeat(state.challenge.minMoves) { state.hint() }
+            state.next()
+        }
+        assertEquals(state.challengeCount, state.challengeNumber)
+        repeat(state.challenge.minMoves) { state.hint() }
+        assertEquals(GameStatus.FINISHED, state.status)
+        assertTrue(state.finished)
+        assertFalse(state.canNext)
+    }
+
+    @Test
+    fun tappingAnIllegalSquareShowsANoticeAndKeepsTheBoard() {
+        val state = newState()
+        val board = state.board
+        val move = solution(state).first()
+        state.onTap(move.from)
+        val illegal = (board.occupied.keys + Square.ALL).first { it != move.from && it !in state.targets && board.pieceAt(it) == null }
+        state.onTap(illegal)
+        assertNotNull(state.notice)
+        assertEquals(board, state.board)
+        assertEquals(0, state.moveCounter)
+    }
+
+    @Test
+    fun aLegalMoveShowsNoNotice() {
+        val state = newState()
+        val move = solution(state).first()
+        state.onTap(move.from)
+        state.onTap(move.to)
+        assertNull(state.notice)
     }
 }

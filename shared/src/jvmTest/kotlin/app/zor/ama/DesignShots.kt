@@ -1,0 +1,54 @@
+package app.zor.ama
+
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import app.zor.ama.core.GameGenerator
+import app.zor.ama.core.GameSession
+import app.zor.ama.core.Solver
+import app.zor.ama.core.Square
+import java.io.File
+import kotlin.test.Test
+import org.jetbrains.skia.EncodedImageFormat
+
+/**
+ * Design tool, not a test of the game: draws the game screen in several states and writes PNG files to `tmp/`.
+ * It only runs with the environment variable AMA_SHOTS set, so `./gradlew test` skips it.
+ */
+class DesignShots {
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun shot(file: String, width: Int, height: Int, setup: (GameState) -> Unit) {
+        val state = GameState(GameSession.start(GameGenerator.generate(1L)))
+        setup(state)
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.Noche) }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            val out = File("../tmp/$file")
+            out.parentFile.mkdirs()
+            out.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    private fun selectFirstPiece(state: GameState) =
+        state.onTap(Solver.solve(state.board, state.challenge.target)!!.moves.first().from)
+
+    private fun illegalTap(state: GameState) {
+        selectFirstPiece(state)
+        state.onTap(Square.ALL.first { state.board.pieceAt(it) == null && it !in state.targets })
+    }
+
+    private fun solve(state: GameState) = repeat(state.challenge.minMoves) { state.hint() }
+
+    @Test
+    fun writeShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        shot("pantalla-vertical.png", 1080, 2340) { selectFirstPiece(it) }
+        shot("pantalla-vertical-resuelto.png", 1080, 2340) { solve(it) }
+        shot("pantalla-vertical-aviso.png", 1080, 2340) { illegalTap(it) }
+        shot("pantalla-apaisado.png", 2340, 1080) { selectFirstPiece(it) }
+        shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
+    }
+}

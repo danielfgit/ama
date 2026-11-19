@@ -7,13 +7,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,9 +49,10 @@ fun App() {
 
 @Composable
 private fun PresentationScreen(onPlay: () -> Unit) {
+    val palette = AmaPalettes.Noche
     Column(
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .background(palette.background)
             .safeContentPadding()
             .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -63,6 +64,8 @@ private fun PresentationScreen(onPlay: () -> Unit) {
             contentScale = ContentScale.Fit,
             modifier = Modifier.weight(1f, fill = false).padding(24.dp).widthIn(max = 480.dp),
         )
-        Button(onClick = onPlay) { Text("Jugar") }
+        CompositionLocalProvider(LocalAmaPalette provides palette) {
+            AmaButton("Jugar", onPlay, palette.back, palette.onBack, Modifier.fillMaxWidth(0.6f).padding(bottom = 16.dp))
+        }
     }
 }

@@ -24,7 +24,17 @@ class GameState(private val session: GameSession) {
     var targets by mutableStateOf(emptySet<Square>())
         private set
 
+    /**
+     * Short message for an illegal tap (GUIA.md section 6). [noticeId] changes with every message, so the screen
+     * can clear it after a moment even when the same text comes twice.
+     */
+    var notice by mutableStateOf<String?>(null)
+        private set
+    var noticeId by mutableIntStateOf(0)
+        private set
+
     val seed: Long get() = session.game.seed
+    val challengeCount: Int get() = session.game.challenges.size
     val pieceColor get() = session.game.color
 
     val challenge: Challenge
@@ -37,9 +47,21 @@ class GameState(private val session: GameSession) {
         get() { version; return session.moveCounter }
     val canUndo: Boolean
         get() { version; return session.canUndo }
+    val hintCount: Int
+        get() { version; return session.hintCount }
+    val challengeNumber: Int
+        get() { version; return session.challengeNumber }
+    val totalMoves: Int
+        get() { version; return session.totalMoves }
 
     /** The challenge is solved (waiting for "Siguiente", or the last one). The board is locked. */
     val solved: Boolean get() = status != GameStatus.PLAYING
+
+    /** The last challenge is solved: there is no "Siguiente". */
+    val finished: Boolean get() = status == GameStatus.FINISHED
+
+    /** The challenge is solved and there are more (GUIA.md section 6). */
+    val canNext: Boolean get() = status == GameStatus.CHALLENGE_SOLVED
 
     /** A tap on a square of the Juego board (GUIA.md section 6). */
     fun onTap(square: Square) {
@@ -50,8 +72,11 @@ class GameState(private val session: GameSession) {
                 session.play(result.from, result.to)
                 changed()
             }
-            TapResult.Deselect -> clearSelection()
-            TapResult.Ignore -> Unit
+            TapResult.Deselect -> {
+                if (square != selected) showNotice("Esa casilla no vale")
+                clearSelection()
+            }
+            TapResult.Ignore -> if (board.pieceAt(square) != null) showNotice("Esa pieza no se puede mover")
         }
     }
 
@@ -59,9 +84,29 @@ class GameState(private val session: GameSession) {
         if (session.undo()) changed()
     }
 
+    /** The game makes the next move of a shortest solution (GUIA.md section 6). */
+    fun hint() {
+        if (session.hint() != null) changed()
+    }
+
+    /** Goes on to the next challenge. Only when the current one is solved. */
+    fun next() {
+        if (session.next()) changed()
+    }
+
+    fun clearNotice() {
+        notice = null
+    }
+
     private fun changed() {
         version++
+        notice = null
         clearSelection()
+    }
+
+    private fun showNotice(text: String) {
+        notice = text
+        noticeId++
     }
 
     private fun clearSelection() {

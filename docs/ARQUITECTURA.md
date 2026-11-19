@@ -177,10 +177,11 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 | Elemento | Fichero | Responsabilidad |
 |---|---|---|
 | `App` | `App.kt` | Pantalla de entrada. Muestra la imagen de presentación y el botón "Jugar", que elige una semilla al azar. Guarda la semilla con `rememberSaveable`, para que girar el móvil no cambie la partida ni vuelva al inicio. |
-| `GameScreen` | `GameScreen.kt` | Pantalla de juego: tablero Reto (fijo), tablero Juego (se toca), contador, botón "Deshacer" y "Volver". Genera la partida con la semilla en `Dispatchers.Default`. En apaisado los tableros van lado a lado; en vertical, uno sobre otro. Con el reto resuelto muestra "¡Reto completado!", los movimientos y el mínimo. |
-| `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada y sus destinos. No tiene reglas de juego: legalidad, contador, deshacer y "resuelto" salen de `GameSession`. |
+| `GameScreen` | `GameScreen.kt` | Pantalla de juego: tablero Reto (fijo y apagado), tablero Juego (se toca), tarjetas de reto, movimientos y pistas, y botones "Deshacer", "Pista" (o "Siguiente" con el reto resuelto) y "Volver". Genera la partida con la semilla en `Dispatchers.Default`. En apaisado los tableros van lado a lado con un panel a la derecha; en vertical, el Reto pequeño arriba con las tarjetas al lado y el Juego grande debajo. `GameContent` dibuja una partida ya generada. Una zona de altura fija muestra "¡Reto completado!" o el aviso de casilla ilegal. |
+| `Theme.kt` | `Theme.kt` | `AmaPalette` (hoy solo `Noche`), `InfoCard`, `ProgressCard` y `AmaButton` (botón grande). |
+| `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada, sus destinos y el aviso breve de una casilla ilegal. No tiene reglas de juego: legalidad, contadores, deshacer, pista, "Siguiente" y "resuelto" salen de `GameSession`. |
 | `tap`, `TapResult` | `MoveInput.kt` | Función pura: qué hace un toque en una casilla (seleccionar, quitar la selección, mover o ignorar). |
-| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador. `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. |
+| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador con un marco que brilla despacio. `dimmed` pone un velo azul marino (el Reto). `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. |
 | `squareAt`, `isDarkSquare` | `BoardView.kt` | Funciones puras: la casilla que se ve en una fila de pantalla y el color de una casilla. |
 | `BoardColors` | `BoardView.kt` | Colores del tablero, del marco (activo y apagado) y de las piezas blancas y negras. |
 | `PieceIcons` | `PieceIcons.kt` | Dibujo vectorial de cada tipo de pieza. |
@@ -201,6 +202,8 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 
 ### Tests de `shared`
 - `BoardViewTest`: orientación de las filas, color de las casillas y colores de las piezas.
+- `GameStateTest`: tocar y tocar, contador, deshacer, pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal.
+- `DesignShots`: no es un test del juego. Dibuja la pantalla a PNG en `tmp/` si existe la variable `AMA_SHOTS`.
 - `PieceIconsTest`: cada tipo de `PieceType` tiene dibujo, con la cuadrícula de 45 y el número de trazados esperado.
 - Lo que se ve en pantalla se comprueba a mano, en el emulador y en el móvil.
 
