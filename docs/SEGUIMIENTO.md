@@ -15,7 +15,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
 | 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
 | 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 116 tests correctos (comprobado 19-11-2026, tras el bloque 6 del plan previo a la fase 6; eran 103), suma de tests 1,5 s (antes 47 s) |
-| 5c | Preparación de la fase 6 | En curso | `docs/PLAN-PREVIA-FASE-6.md` |
+| 5c | Preparación de la fase 6 | En curso | `revisiones/backend_01/PLAN-PREVIA-FASE-6.md` |
 | 6 | Pantalla de juego | Sin empezar | — |
 | 7 | Partida completa | Sin empezar | — |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |

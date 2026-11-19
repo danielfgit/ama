@@ -1,7 +1,7 @@
 # Informe final: Buscador de eficiencia
 
 Texto íntegro del último mensaje del agente, extraído de su transcripción.
-Transcripción completa: `tmp/informes/buscador-eficiencia-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
+Transcripción completa: `../../../../tmp/informes/buscador-eficiencia-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
 El informe está en inglés, tal como lo escribió el agente. Fecha de la revisión: 18-11-2026.
 
 ---
@@ -42,14 +42,14 @@ All timings are derived from PerformanceTest's own numbers: 12,930 states in 9-1
 - **Evidence:** `repeat(MAX_ATTEMPTS) {`; `throw IllegalStateException("No game found for seed $seed after $MAX_ATTEMPTS attempts")`.
 - **Basis:** [read] + [mem].
 
-**3. `shared/build.gradle.kts:11` and `desktopApp/build.gradle.kts` (high)**
+**3. `shared/build.gradle.kts:11` and `../../../../desktopApp/build.gradle.kts` (high)**
 - **Summary:** The `jvm()` target of `shared` and all of `desktopApp` set no `jvmTarget`. This breaks the rule "All modules compile with an explicit `jvmTarget = 17`". It is a conventions item found while checking build settings, not an efficiency item.
 - **Scenario:**
   - Class files read from existing build output: `desktopApp/.../MainKt.class` has major version 69. `shared/build/classes/kotlin/jvm/main/.../AppKt.class` has 69.
   - `shared`'s android classes have 61. `core`'s `Board.class` has 61.
   - The shell has `JAVA_HOME=/java/jdk-21`, so the same call would give 65 [inferred].
-  - Daemon logs show the project's 3 GB daemons ran on `/java/jdk-21.0.6` (daemon-93964, project dir) and on JDK 25 (daemon-21935). `tmp/run.log` line 1 says "JVM has changed".
-  - `~/.gradle/gradle.properties` does not exist. `local.properties` line 2 holds `org.gradle.java.home=...jdk-25...`.
+  - Daemon logs show the project's 3 GB daemons ran on `/java/jdk-21.0.6` (daemon-93964, project dir) and on JDK 25 (daemon-21935). `../../../../tmp/run.log` line 1 says "JVM has changed".
+  - `~/.gradle/gradle.properties` does not exist. `../../../../local.properties` line 2 holds `org.gradle.java.home=...jdk-25...`.
   - Gradle does not read that file as a properties source [inferred; I could not run Gradle]. So a plain `./gradlew` uses the shell JDK.
 - **Fix:** add an explicit `jvmTarget` in both places, as `core` and `androidApp` already do. Or change the docs.
 - **Basis:** class versions, logs and files [read]; "local.properties is inert" [inferred].
@@ -96,7 +96,7 @@ All timings are derived from PerformanceTest's own numbers: 12,930 states in 9-1
 **8. `docs/ARQUITECTURA.md:220` (high)**
 - **Summary:** The generator section says "unos 0,4 s por partida". Phase 5b made that about 40 times too high.
 - **Scenario:**
-  - Section 4 of the same file says 52 ms for 5 games. PerformanceTest and `notas/INFORME-TESTS.md` agree, at about 10 ms per game.
+  - Section 4 of the same file says 52 ms for 5 games. PerformanceTest and `../../../INFORME-TESTS.md` agree, at about 10 ms per game.
   - Other stale lines in the same file:
     - Line 4: "Estado: fase 4 hecha. Solo existe `core` con reglas, solver y generador".
     - Line 24: generator, notation and save format listed as "Después".
@@ -108,7 +108,7 @@ All timings are derived from PerformanceTest's own numbers: 12,930 states in 9-1
 **9. `core/src/test/.../SaveFormatTest.kt:11` (low)**
 - **Summary:** `private val game = GameGenerator.generate(seed)` is an instance property, so JUnit 5 regenerates the game for every test method.
 - **Scenario:**
-  - 9 generations of seed 42 instead of 1. No `@TestInstance` annotation exists in `core/src/test`.
+  - 9 generations of seed 42 instead of 1. No `@TestInstance` annotation exists in `../../../../core/src/test`.
   - The saving is at most about 40 ms, because the whole class took 0.046 s in the last XML.
   - `GameGeneratorTest` already documents this pitfall and uses a companion `by lazy`.
 - **Basis:** [read].
@@ -184,9 +184,9 @@ All timings are derived from PerformanceTest's own numbers: 12,930 states in 9-1
   - The test worker uses the default 512 MB heap, which is enough [read in daemon log].
 - **Gradle caches:**
   - Configuration cache and build cache are on (`gradle.properties:7-8`).
-  - Saved logs show config-cache misses only after `libs.versions.toml` / `shared/build.gradle.kts` edits and one JVM change. No `FROM-CACHE` line appears [read].
+  - Saved logs show config-cache misses only after `libs.versions.toml` / `../../../../shared/build.gradle.kts` edits and one JVM change. No `FROM-CACHE` line appears [read].
 - **Template code** in `shared`, `androidApp` and `desktopApp`: no startup work beyond the sample greeting [read].
-- **`tools/solver-check` (Python):** offline, outside the build. About 20 s per README [read].
+- **`../../../../tools/solver-check` (Python):** offline, outside the build. About 20 s per README [read].
 - **JDK 21 API risk:** no `java.*` imports in `core`. `Solver.kt:27` uses Kotlin's own `ArrayDeque` (no import), so `removeFirst()` is a member function and has no Android problem [read, grep].
 
 ## Not checked
@@ -194,4 +194,4 @@ All timings are derived from PerformanceTest's own numbers: 12,930 states in 9-1
 - Real phone timings and cold-start cost.
 - R8 and release APK size.
 - Windows MSI.
-- Anything that needs a Gradle run. This includes whether Gradle ignores `org.gradle.java.home` in `local.properties`, and whether ui-tooling ships in release.
+- Anything that needs a Gradle run. This includes whether Gradle ignores `org.gradle.java.home` in `../../../../local.properties`, and whether ui-tooling ships in release.

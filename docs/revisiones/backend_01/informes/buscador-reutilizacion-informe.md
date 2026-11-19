@@ -1,12 +1,12 @@
 # Informe final: Buscador de reutilización
 
 Texto íntegro del último mensaje del agente, extraído de su transcripción.
-Transcripción completa: `tmp/informes/buscador-reutilizacion-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
+Transcripción completa: `../../../../tmp/informes/buscador-reutilizacion-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
 El informe está en inglés, tal como lo escribió el agente. Fecha de la revisión: 18-11-2026.
 
 ---
 
-Task: finish the REUSE (cleanup) finder angle and report all findings, what was verified, and what is clean. HEAD moved from `7b1c26a` to `edde310` while I was paused. Only `docs/` and `.gitignore` changed, so every source and build line below is unchanged. `docs/REVISION-PREVIA-FASE-6.md` lists this angle as "Nada", so `already_recorded` points to its sections. I created, edited and deleted nothing, and I ran no Gradle and made no commits.
+Task: finish the REUSE (cleanup) finder angle and report all findings, what was verified, and what is clean. HEAD moved from `7b1c26a` to `edde310` while I was paused. Only `../../../../docs` and `.gitignore` changed, so every source and build line below is unchanged. `../REVISION-PREVIA-FASE-6.md` lists this angle as "Nada", so `already_recorded` points to its sections. I created, edited and deleted nothing, and I ran no Gradle and made no commits.
 
 ```json
 [
@@ -155,7 +155,7 @@ Task: finish the REUSE (cleanup) finder angle and report all findings, what was 
 
 **Verified vs inferred**
 - **In-memory checks run:**
-  - Class-file major versions read with `od` from the existing `build/` output.
+  - Class-file major versions read with `od` from the existing `../../../../build` output.
   - The direction tables in `Board.kt` compared with `brute_solver.py`, using regex and `exec` of four assignment lines.
   - Catalog aliases scanned against every tracked `*.kts`.
   - An emulation of Kotlin destructuring on `split('-')`.
@@ -165,14 +165,14 @@ Task: finish the REUSE (cleanup) finder angle and report all findings, what was 
   - The `desktopMain` compiler error message.
   - `assertContains` exists for `CharSequence`.
   - Windows Installer behaviour for a repeated version.
-- **Not reviewed:** `docs/informes/*`, added after my first pass.
+- **Not reviewed:** ``, added after my first pass.
 
 **Checked and found clean (reuse angle)**
 - **Direction tables.**
   - `Board.kt` and `brute_solver.py` have the same rook, bishop and knight tables, in the same order.
   - The king's eight directions are the same set in a different order, which does not matter.
   - The duplication is intentional, because `brute_solver.py` was written independently (checked in memory).
-- **BFS loops.** `Solver.solve` and `Solver.levels` are two loops but are cross-tested. `SolverTest` checks that levels agree with `solve`, `PerformanceTest` runs the real `levels`, and `tools/solver-check` compares them independently.
+- **BFS loops.** `Solver.solve` and `Solver.levels` are two loops but are cross-tested. `SolverTest` checks that levels agree with `solve`, `PerformanceTest` runs the real `levels`, and `../../../../tools/solver-check` compares them independently.
 - **Move generation.** `legalMoves`, `successors` and `successorsWithMoves` all share `forEachMove` and `forEachSuccessor`, so move logic is written once.
 - **Parsing.** `Move.parse` calls `Square.parse`. `Board.parse` calls `Square.parse` and `PieceType.fromLetter`.
 - **Whitespace in `Board.parse`.**

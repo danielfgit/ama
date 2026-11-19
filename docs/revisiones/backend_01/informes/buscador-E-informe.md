@@ -1,7 +1,7 @@
 # Informe final: Buscador E (envoltorios, adaptadores y pares inversos)
 
 Texto íntegro del último mensaje del agente, extraído de su transcripción.
-Transcripción completa: `tmp/informes/buscador-E-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
+Transcripción completa: `../../../../tmp/informes/buscador-E-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
 El informe está en inglés, tal como lo escribió el agente. Fecha de la revisión: 17-11-2026.
 
 ---
@@ -15,7 +15,7 @@ I stayed read-only: no repo files written, no Gradle, no Kotlin run.
 - **M** = in-memory Python check. This is a port of Board, Solver and GameGenerator that reproduces the seed-1 golden game, plus a transcription of `restore`'s control flow.
 - **I** = inferred.
 
-**Repo state.** The code is unchanged since 7b1c26a (core, shared, desktopApp, androidApp, gradle, AGENTS.md). Three docs-only commits arrived while I worked: 38db8c0, c9fc789 and d754fe3. I re-checked every line number below after them. Before computing my frozen-knight numbers I had not seen `docs/REVISION-PREVIA-FASE-6.md`. I later saw one row of it by grep (line 99, the frozen-knight row), and its numbers match mine.
+**Repo state.** The code is unchanged since 7b1c26a (core, shared, desktopApp, androidApp, gradle, AGENTS.md). Three docs-only commits arrived while I worked: 38db8c0, c9fc789 and d754fe3. I re-checked every line number below after them. Before computing my frozen-knight numbers I had not seen `../REVISION-PREVIA-FASE-6.md`. I later saw one row of it by grep (line 99, the frozen-knight row), and its numbers match mine.
 
 ## Findings
 
@@ -71,7 +71,7 @@ I stayed read-only: no repo files written, no Gradle, no Kotlin run.
 - **Confidence:** high on the facts. Whether to change it is a design decision.
 
 ### F3. `jvmTarget`
-- **Location:** `shared/build.gradle.kts:11`; `desktopApp/build.gradle.kts` (whole file, no `kotlin {}` block)
+- **Location:** `shared/build.gradle.kts:11`; `../../../../desktopApp/build.gradle.kts` (whole file, no `kotlin {}` block)
 - **Summary:** The `jvm()` target of `shared` and the `desktopApp` module have no explicit `jvmTarget`, so they compile to Java 25 bytecode. AGENTS.md says every module has an explicit `jvmTarget = 17`.
 - **Evidence (R):**
   - `shared/build.gradle.kts:16-18` sets `jvmTarget = JVM_17` only inside `android { compilerOptions {} }`.

@@ -35,7 +35,7 @@ Cada fase termina con algo que se puede probar.
 - **Listo cuando:** hay un informe de tiempos con causas, `./gradlew :core:test` corre con JUnit 5 con el mismo número de tests correctos, y la suite normal es más rápida.
 
 ## Fase 5c — Preparación de la fase 6
-Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detalle, el orden y el estado están en `PLAN-PREVIA-FASE-6.md`; los hallazgos, en `REVISION-PREVIA-FASE-6.md`.
+Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detalle, el orden y el estado están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`; los hallazgos, en `revisiones/backend_01/REVISION-PREVIA-FASE-6.md`.
 - Documentación al día. Deshacer y pista entran en la v1.
 - Proteger las semillas: tipos de pieza en `GeneratorConfig` y `drawPieces`.
 - Ayudantes de jugadas (`Board.move(Move)`, `Board.play`) y una sola regla para las jugadas que cuentan.

@@ -1,7 +1,7 @@
 # Informe final: Buscador A (línea a línea)
 
 Texto íntegro del último mensaje del agente, extraído de su transcripción.
-Transcripción completa: `tmp/informes/buscador-A-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
+Transcripción completa: `../../../../tmp/informes/buscador-A-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
 El informe está en inglés, tal como lo escribió el agente. Fecha de la revisión: 17-11-2026.
 
 ---

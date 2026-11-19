@@ -1,7 +1,7 @@
 # Informe final: Buscador D (trampas del lenguaje, JVM y Android)
 
 Texto íntegro del último mensaje del agente, extraído de su transcripción.
-Transcripción completa: `tmp/informes/buscador-D-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
+Transcripción completa: `../../../../tmp/informes/buscador-D-transcripcion.jsonl` (una línea JSON por evento). No está en git (`tmp/` se ignora).
 El informe está en inglés, tal como lo escribió el agente. Fecha de la revisión: 18-11-2026.
 
 ---
@@ -11,8 +11,8 @@ El informe está en inglés, tal como lo escribió el agente. Fecha de la revisi
 I stayed read-only and ran no Gradle. All checks were file reads, bytecode inspection of existing build outputs, and in-memory Python run from stdin.
 
 Scope notes:
-- HEAD is now `858545c`; my baseline was `7b1c26a`. Since then only `docs/` and `.gitignore` changed, so every code line number below is unchanged. I re-checked the doc line numbers at HEAD.
-- I did not open the finder reports in `docs/informes/` or `docs/REVISION-PREVIA-FASE-6.md`, so this list stays independent. One grep hit from `docs/PLAN-PREVIA-FASE-6.md:71` appears in finding 10.
+- HEAD is now `858545c`; my baseline was `7b1c26a`. Since then only `../../../../docs` and `.gitignore` changed, so every code line number below is unchanged. I re-checked the doc line numbers at HEAD.
+- I did not open the finder reports in `` or `../REVISION-PREVIA-FASE-6.md`, so this list stays independent. One grep hit from `docs/PLAN-PREVIA-FASE-6.md:71` appears in finding 10.
 - One of my earlier commands included `mktemp -d`. The permission system blocked it before it ran, and I re-ran without it. I created, edited and deleted nothing.
 - The kotlinx-serialization jar I inspected earlier is no longer in `~/.gradle/caches`. Its lexer results were observed earlier in this session, but I could not repeat them.
 
@@ -27,13 +27,13 @@ This report supersedes my earlier JSON array. Items 1 to 8 below carry the same 
   - `jvmTarget = JVM_17` exists only inside the `android {}` block (line 17). The bytecode level changes with the shell.
   - A plain `./gradlew` on the system JDK 21 should give major 65. `JAVA_HOME` set to JDK 25 gives 69.
   - Running or debugging the desktop classes on an older JDK throws `UnsupportedClassVersionError`.
-  - `~/.gradle/gradle.properties` does not exist. `local.properties` holds an `org.gradle.java.home` key that Gradle does not read, so the AGENTS.md setup is not in effect.
+  - `~/.gradle/gradle.properties` does not exist. `../../../../local.properties` holds an `org.gradle.java.home` key that Gradle does not read, so the AGENTS.md setup is not in effect.
 - Evidence:
-  - `shared/build/libs/shared-jvm.jar` and `desktopApp/build/libs/desktopApp.jar` have class major 69.
-  - `core/build/libs/core.jar` and the shared Android classes have major 61.
+  - `../../../../shared/build/libs/shared-jvm.jar` and `desktopApp/build/libs/desktopApp.jar` have class major 69.
+  - `../../../../core/build/libs/core.jar` and the shared Android classes have major 61.
   - AGENTS.md says "All modules compile with an explicit `jvmTarget = 17`", and `docs/TECNOLOGIA.md:73` says the same.
 - Confidence: high.
-- Basis: Verified by bytecode (`od` on jar entries), by reading the build files, and by `git log -p`, which shows the only `jvmTarget` ever added to shared is the Android one. Inferred: the major 65 outcome, and that Gradle ignores `local.properties` for this key.
+- Basis: Verified by bytecode (`od` on jar entries), by reading the build files, and by `git log -p`, which shows the only `jvmTarget` ever added to shared is the Android one. Inferred: the major 65 outcome, and that Gradle ignores `../../../../local.properties` for this key.
 
 **2. `SaveFormat.restore` lets `IllegalStateException` escape (reported by others; added detail)**
 - File: `core/src/main/kotlin/app/zor/ama/core/SaveFormat.kt:85`
@@ -41,7 +41,7 @@ This report supersedes my earlier JSON array. Items 1 to 8 below carry the same 
 - Scenario:
   - Ranges `["50-60"]` x 7 pass validation: non-empty, first >= 1, maxima not decreasing.
   - Every attempt returns null, because the BFS has at most 13 levels. That means 1000 BFS runs, then the exception at `GameGenerator.kt:41`.
-  - In memory this was 1000 runs and 4,951,800 visited states. By the speed measured in `tmp/perf-new.txt`, that is about 3.8 s on the dev PC. A phone would be slower, and the main thread would hit an ANR.
+  - In memory this was 1000 runs and 4,951,800 visited states. By the speed measured in `../../../../tmp/perf-new.txt`, that is about 3.8 s on the dev PC. A phone would be slower, and the main thread would hit an ANR.
   - A range like `1-2000000000` makes `allowed.filter` at `GameGenerator.kt:60` walk about 2e9 integers per challenge.
   - No test covers invalid ranges.
 - Evidence: `val game = GameGenerator.generate(saved.seed, config)` sits outside any `try`.
@@ -113,14 +113,14 @@ This report supersedes my earlier JSON array. Items 1 to 8 below carry the same 
   - `~/Android/Sdk` in `AGENTS.md:18`.
 - Confidence: low (the rule is arguably about build config only). Basis: `git grep`.
 
-**11. `notas/` is git-ignored but tracked and cited (new)**
+**11. `../../..` is git-ignored but tracked and cited (new)**
 - File: `.gitignore`
-- Summary: Commit `858545c` ignores `notas/`, but four files in it stay tracked. Deliverable text still cites them:
+- Summary: Commit `858545c` ignores `../../..`, but four files in it stay tracked. Deliverable text still cites them:
   - `core/.../Board.kt:9`
   - `docs/ARQUITECTURA.md:154`
   - `docs/SEGUIMIENTO.md:187,196`
   - `README.md:14`
-- Scenario: New notes are not tracked, and a later `git rm --cached` would break those references. AGENTS.md calls `notas/` "not part of the deliverable".
+- Scenario: New notes are not tracked, and a later `git rm --cached` would break those references. AGENTS.md calls `../../..` "not part of the deliverable".
 - Confidence: low. Basis: reading and `git ls-files`.
 
 **12. Packaging prerequisite not documented (new)**
@@ -152,11 +152,11 @@ This report supersedes my earlier JSON array. Items 1 to 8 below carry the same 
 ### Checked and found clean
 
 - **Move rules.**
-  - I ran a differential check in memory. My Python port of the `Board.kt` ray tables was compared with the independent coordinate oracle from `tools/solver-check/brute_solver.py`.
+  - I ran a differential check in memory. My Python port of the `Board.kt` ray tables was compared with the independent coordinate oracle from `../../../../tools/solver-check/brute_solver.py`.
   - It covered every placement of all 22 piece sets (139,860 boards) and found 0 mismatches in successor sets.
   - The port is tied to the Kotlin binary because it reproduces the saved Kotlin output:
-    - All 60 games for seeds 1 to 60 in `tmp/games-dump.txt`, 0 differences.
-    - The level sizes in `tmp/levels-depth.txt`, plus the 12,930 states in `PerformanceTest`.
+    - All 60 games for seeds 1 to 60 in `../../../../tmp/games-dump.txt`, 0 differences.
+    - The level sizes in `../../../../tmp/levels-depth.txt`, plus the 12,930 states in `PerformanceTest`.
     - The successor order that `BoardTest` fixes.
 - **Generator retries.**
   - Over seeds 1 to 20,000 in the port, 19,808 games succeeded first time, 186 needed a second attempt and 6 needed a third. The maximum was 3.
@@ -181,7 +181,7 @@ This report supersedes my earlier JSON array. Items 1 to 8 below carry the same 
   - The launcher activity has `exported="true"`.
   - Minify is off, so no R8 issue today.
   - The R8 rules inside kotlinx could not be re-checked.
-- **Wrapper and git.** `gradlew` is tracked as 100755. `distributionSha256Sum` is present. `.gitattributes` handles the `gradlew` and `.bat` line endings. `.gitignore` covers keystores and `local.properties`.
+- **Wrapper and git.** `gradlew` is tracked as 100755. `distributionSha256Sum` is present. `.gitattributes` handles the `gradlew` and `.bat` line endings. `../../../../.gitignore` covers keystores and `local.properties`.
 - **Tests as recorded.** There are 98 `@Test` annotations, matching the docs. The result XML on disk (from 11-15 17:36, not re-run by me) shows 15 suites with 0 failures or errors. JUnit uses the BOM plus an explicit launcher in `core`. The companion `lazy` fixture is shared across the per-test instances.
 - **Compose Desktop.** `mainClass` matches `MainKt`. `packageVersion = "1.0.0"` is a valid MSI format. The Deb package name is valid.
 - **Gradle warnings.** The only item in the problems report is a plugin deprecation, `Configuration.setVisible`, already noted at `docs/TECNOLOGIA.md:43`.
@@ -189,4 +189,4 @@ This report supersedes my earlier JSON array. Items 1 to 8 below carry the same 
 ### Not verified
 - I did not run Gradle, the emulator, or a release build. Findings 7 and 9 therefore rest on reading plus knowledge.
 - kotlinx runtime behaviors (quoted numbers, duplicate keys) were not executed.
-- The WiX requirement in finding 12 and the Gradle handling of `local.properties` in finding 1 come from my knowledge, not from a check.
+- The WiX requirement in finding 12 and the Gradle handling of `../../../../local.properties` in finding 1 come from my knowledge, not from a check.
