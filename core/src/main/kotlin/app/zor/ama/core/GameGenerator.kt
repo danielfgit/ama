@@ -25,7 +25,7 @@ object GameGenerator {
         val color = PieceColor.entries[random.nextInt(PieceColor.entries.size)]
         repeat(MAX_ATTEMPTS) {
             val challenges = attempt(random, pieces, config)
-            if (challenges != null) return Game(seed, pieces, color, challenges)
+            if (challenges != null) return Game(seed, pieces, color, challenges, config.ranges)
         }
         throw IllegalStateException("No game found for seed $seed after $MAX_ATTEMPTS attempts")
     }
