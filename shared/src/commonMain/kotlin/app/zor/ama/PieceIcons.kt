@@ -56,10 +56,20 @@ object PieceIcons {
         ) + FOOT,
     )
 
+    /** Bishop: drop-shaped mitre with a ball on top and a diagonal slit. */
+    internal val BISHOP = Shape(
+        listOf(
+            "M22.5 8 C32.5 13 35 23 30.5 31 L14.5 31 C10 23 12.5 13 22.5 8 Z",
+            circle(22.5f, 5.5f, 3.2f),
+        ) + FOOT,
+        details = listOf("M26 13.5 L27.6 15.1 L21.6 21.1 L20 19.5 Z"),
+    )
+
     internal val SHAPES: Map<PieceType, Shape> = mapOf(
         PieceType.QUEEN to QUEEN,
         PieceType.KING to KING,
         PieceType.ROOK to ROOK,
+        PieceType.BISHOP to BISHOP,
     )
 
     /** The picture of [type], or null while that piece is not drawn yet. */

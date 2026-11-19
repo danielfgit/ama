@@ -27,4 +27,7 @@ class PieceIconsTest {
 
     @Test
     fun rookIsDrawn() = assertDrawn(PieceType.ROOK)
+
+    @Test
+    fun bishopIsDrawn() = assertDrawn(PieceType.BISHOP)
 }
