@@ -133,6 +133,9 @@ class BoardTest {
         // Non-breaking space, as in text pasted from WhatsApp or email, plus tab and newline.
         assertEquals(board("Ta1 Ca2 Ab2"), board("Ta1\u00A0Ca2\tAb2\n"))
         assertEquals(board("Ta1 Ca2"), board("\u00A0Ta1\u2007Ca2\u202F"))
+        // GUIA 9: zero-width space and direction marks, from pasted chat text.
+        assertEquals(board("Ta1 Ca2"), board("\u200BTa1\u200BCa2\u200E\u200F"))
+        assertEquals(board("Ta1 Ca2"), board("\uFEFFTa1 Ca2"))
     }
 
     @Test

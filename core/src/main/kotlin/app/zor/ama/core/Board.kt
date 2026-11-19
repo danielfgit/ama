@@ -108,6 +108,8 @@ class Board private constructor(private val code: Int) {
         private const val CELLS = Square.SIZE * Square.SIZE
         private const val BITS = 3
         private const val MASK = (1 shl BITS) - 1
+        // Byte order mark, zero-width space, left-to-right and right-to-left marks.
+        private const val INVISIBLE_SEPARATORS = "\uFEFF\u200B\u200E\u200F"
 
         private val PIECE_TYPES = PieceType.entries
         // Square.ALL is built row by row, so the list index is row * 3 + col.
@@ -167,8 +169,10 @@ class Board private constructor(private val code: Int) {
         /** Parses "Ta1 Ca2 Ab2 Db3 Rc1" (Spanish letters, GUIA.md section 9). */
         fun parse(text: String): Board {
             val map = mutableMapOf<Square, PieceType>()
-            // Treat every Unicode space (for example the non-breaking space of a pasted message) as a separator.
-            val tokens = text.map { if (it.isWhitespace()) ' ' else it }.joinToString("").split(' ').filter { it.isNotEmpty() }
+            // Every Unicode space (for example the non-breaking space of a pasted message) and the invisible
+            // characters of pasted text separate pieces (GUIA.md section 9).
+            val tokens = text.map { if (it.isWhitespace() || it in INVISIBLE_SEPARATORS) ' ' else it }
+                .joinToString("").split(' ').filter { it.isNotEmpty() }
             for (token in tokens) {
                 require(token.length == 3) { "Invalid piece: '$token'. Expected a letter and a square, for example 'Ta1'" }
                 val letter = token[0]

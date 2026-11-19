@@ -129,6 +129,12 @@ class SaveFormatTest {
     }
 
     @Test
+    fun `GUIA 9 a save with a UTF-8 byte order mark at the start loads`() {
+        val saved = progress(solved = 2)
+        assertEquals(saved, SaveFormat.decode("\uFEFF" + SaveFormat.encode(saved)))
+    }
+
+    @Test
     fun `invalid JSON gives a clear error (GUIA 8)`() {
         assertFailsWith<SaveException> { SaveFormat.decode("esto no es JSON") }
         assertFailsWith<SaveException> { SaveFormat.decode("{}") }

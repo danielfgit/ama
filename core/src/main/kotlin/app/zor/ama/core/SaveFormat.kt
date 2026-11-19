@@ -70,7 +70,7 @@ object SaveFormat {
     /** Reads a save. Every problem, also a game that breaks its own rules, is a [SaveException]. */
     fun decode(text: String): SavedGame {
         try {
-            val element = json.parseToJsonElement(text)
+            val element = json.parseToJsonElement(text.removePrefix("\uFEFF")) // GUIA.md section 9: ignore a UTF-8 byte order mark
             // Read the version first: a newer file may have fields this version does not know.
             val version = element.jsonObject["formatVersion"]?.jsonPrimitive?.intOrNull
             if (version != null && version != VERSION) {
