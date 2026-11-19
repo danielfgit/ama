@@ -16,7 +16,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
 | 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 116 tests correctos (comprobado 19-11-2026, tras el bloque 6 del plan previo a la fase 6; eran 103), suma de tests 1,5 s (antes 47 s) |
 | 5c | Preparación de la fase 6 | En curso | `revisiones/backend_01/PLAN-PREVIA-FASE-6.md` |
-| 6 | Pantalla de juego | Sin empezar | — |
+| 6 | Pantalla de juego | En curso | Rama `board-queen-piece`: tableros y 5 piezas dibujados; falta mover las piezas |
 | 7 | Partida completa | Sin empezar | — |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
 | 9 | Instrucciones para el usuario | Sin empezar | — |
@@ -210,20 +210,27 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
-**Estado:** Sin empezar
+**Estado:** En curso
+
+**Hecho** (19-11-2026, rama `board-queen-piece`)
+- [x] Dos tableros dibujados en Compose (`BoardView`), con la orientación de `GUIA.md` §1 (`a1` abajo a la izquierda).
+- [x] Las cinco piezas de la v1 como vectores propios (`PieceIcons`): dama, rey, torre, alfil y caballo.
+- [x] Pantalla provisional `BoardsScreen`, con el botón "Ver tableros" en la pantalla de inicio. Se mantiene la pantalla de presentación.
+- [x] `shared` depende de `core` en `commonMain`.
+- [x] Probado en el emulador (vertical y apaisado) y en el KingKong 9. El estado de la pantalla sobrevive al giro (`rememberSaveable`).
+- [x] Tests: orientación y colores de casillas (`BoardViewTest`) y un dibujo por tipo de pieza (`PieceIconsTest`).
 
 **Pendiente**
-- [ ] Dos tableros con símbolos Unicode.
-- [ ] Tocar y tocar, arrastrar, casillas legales resaltadas.
-- [ ] Contador de movimientos.
-- [ ] Mensaje de felicitación al resolver.
+- [ ] Tocar y tocar, casillas legales resaltadas, contador (paso 1 del plan).
+- [ ] Partida real con `GameSession` y mensaje de felicitación (paso 2).
+- [ ] Arrastrar (paso 3).
+- [ ] Barra de progreso de los 7 retos.
+- [ ] Peón: no se dibuja hasta la mejora 7.
 
 **Comentarios, decisiones y divergencias**
-
-> _(hueco libre)_
->
->
->
+- Divergencia con el plan inicial: las piezas no son símbolos Unicode, sino vectores dibujados en código. Los símbolos cambian entre sistemas y en Android pueden salir como emoji.
+- `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
+- Valores a ajustar a mano: `PIECE_SIZE_FRACTION` (tamaño de la pieza en la casilla) y los colores de `BoardColors`.
 
 ---
 

@@ -53,7 +53,11 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
   - Tablero con casillas y marco en Compose, sin imágenes. La imagen `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
   - Barra de progreso de los 7 retos en lugar de puntos, si resulta más sencilla de leer.
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
-- Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos.
+- Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos. Se hace en tres pasos:
+  1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles.
+  2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer.
+  3. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores.
+  - Panel lateral y encadenado de los 7 retos quedan para la fase 7.
 - Mensaje de felicitación al resolver.
 - Barra de estado con el modo oscuro del sistema (hallazgo 47): **hecho 19-11-2026.** La app es siempre clara (mejor contraste para personas mayores). `MainActivity` pide iconos oscuros en la barra de estado y en la de navegación con `SystemBarStyle.light`, también con el móvil en modo oscuro. Probado en un Cubot KingKong 9 en modo oscuro.
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
