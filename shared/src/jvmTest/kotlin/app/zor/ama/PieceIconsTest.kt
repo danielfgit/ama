@@ -2,18 +2,26 @@ package app.zor.ama
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.VectorPath
+import app.zor.ama.core.PieceType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class PieceIconsTest {
-    @Test
-    fun queenBuildsOnA45GridWithAllItsParts() {
-        val queen = PieceIcons.queen(Color.White)
-        assertEquals(45f, queen.viewportWidth)
-        assertEquals(45f, queen.viewportHeight)
-        val paths = queen.root.filterIsInstance<VectorPath>()
-        assertEquals(PieceIcons.QUEEN_PATHS.size, paths.size)
+    private fun assertDrawn(type: PieceType) {
+        val picture = assertNotNull(PieceIcons.piece(type, Color.White), "$type has no picture")
+        assertEquals(45f, picture.viewportWidth)
+        assertEquals(45f, picture.viewportHeight)
+        val shape = PieceIcons.SHAPES.getValue(type)
+        val paths = picture.root.filterIsInstance<VectorPath>()
+        assertEquals(shape.parts.size + shape.details.size, paths.size)
         assertTrue(paths.all { it.pathData.isNotEmpty() })
     }
+
+    @Test
+    fun queenIsDrawn() = assertDrawn(PieceType.QUEEN)
+
+    @Test
+    fun kingIsDrawn() = assertDrawn(PieceType.KING)
 }
