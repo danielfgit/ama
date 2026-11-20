@@ -38,10 +38,16 @@ data class Settings(
     val difficulty: Difficulty = Difficulty.EASY,
     /** Improvement 28: "Personalizado". The challenge count and the time limit by hand replace those of the level. */
     val custom: Boolean = false,
+    /** Improvement 7: pawns can come out in new games. Off by default. */
+    val pawns: Boolean = false,
 ) {
-    /** The generator config of a new game (improvement 28): the package of the level, or [challengeCount] if [custom]. */
+    /** The generator config of a new game (improvements 7 and 28): the level, [challengeCount] if [custom], and the pawns if [pawns]. */
     fun newGameConfig(): GeneratorConfig =
-        GeneratorConfig.forLevel(difficulty, if (custom) challengeCount.coerceIn(1, difficulty.maxChallenges) else difficulty.packChallenges)
+        GeneratorConfig.forLevel(
+            difficulty,
+            if (custom) challengeCount.coerceIn(1, difficulty.maxChallenges) else difficulty.packChallenges,
+            if (pawns) GeneratorConfig.WITH_PAWNS else GeneratorConfig.V1_PIECE_TYPES,
+        )
 
     /** The time limit rule of a new game (improvement 28): that of the level, or the one by hand if [custom]. */
     fun newGameTimeLimit(): TimeLimit? = if (custom) gameTimeLimit else difficulty.packTime
