@@ -378,6 +378,11 @@ Rama `version-1.3-reto-del-dia`, desde `main`. Plan: `tmp/plan-versiones-1.3-1.5
 - [x] Paso 3 (20-11-2026): semilla del día en `core`. `DayDate`, `DailyChallenge.seed`, `dateOf`, `game` y `randomSeed` (11 tests en `DailyChallengeTest`). `./gradlew test`: 216 tests en `core`, 0 fallos.
 - [x] Paso 4 (20-11-2026): reto del día en la interfaz. `today()` (`expect/actual`), botón «Reto del día» en el menú (verde, entre Continuar y Nueva partida), `GameState.dailyDate`, línea «Reto del día 20-11-2026» en el resumen y «Nueva partida» con `DailyChallenge.randomSeed()`. 3 tests nuevos en `shared`. Capturas `tmp/menu-vertical.png` y `tmp/menu-apaisado.png`.
 - [x] Paso 5 (20-11-2026): compartir el resultado (17) y nombre del jugador. `Settings.playerName` con `cleanName` (20 caracteres, sin espacios alrededor, sin cortar un carácter a la mitad; 5 tests), `resultText` y `shareMessage` (`ShareText.kt`, 7 tests), `GameFiles.shareText` (Android: menú Compartir con `text/plain`; escritorio: portapapeles), botón «Compartir resultado» en el resumen y fila «Tu nombre» en Ajustes. `./gradlew test`: 221 tests en `core`, 122 en `shared`, 0 fallos. Capturas `tmp/resumen-reto-del-dia.png` y `tmp/ajustes.png`.
+- [x] Paso 6 (20-11-2026): `ama.version` 1.3.0 y documentos (GUIA §10, PLAN, ARQUITECTURA, TECNOLOGIA). `./gradlew test`: 221 tests en `core`, 122 en `shared`, 0 fallos; `:core:performanceTest`: 2 tests correctos.
+- [x] Probado en el emulador (Android 15, 20-11-2026): el menú con «Reto del día»; el reto del día de hoy tiene el mismo Reto y el mismo Juego que la captura de escritorio de la semilla `20261120`; una pista y «Reiniciar» pregunta «¿Reiniciar el reto?» (sobrevive al giro y conserva la jugada), confirmar devuelve el tablero al inicio con el contador en 1 y Pistas en 1 y desactiva Deshacer y Reiniciar; la partida entera con pistas llega al resumen con «Reto del día 20-11-2026»; «Compartir resultado» abre el menú Compartir con el texto de cuatro líneas; «¿Guardar la partida antes de salir?» sigue funcionando con `ChoiceDialog`; «Tu nombre» escribe `playerName` en `ajustes.json`. Sin errores de la app en `logcat`. Capturas `tmp/emu-1.3-*.png`.
+- [x] El escritorio (`./gradlew :desktopApp:run`) arranca y sigue vivo a los 40 s, sin errores (`tmp/desktop-run-1.3.log`).
+- [ ] Sin probar a mano en escritorio: «Compartir resultado» (portapapeles) ni «Reiniciar».
+- [ ] Pendiente del autor: comparar el reto del día con otra persona por WhatsApp (criterio «Listo cuando»). El nombre en el texto compartido solo se vio en los tests, no en el emulador.
 
 **Comentarios, decisiones y divergencias**
 
@@ -396,7 +401,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 |---|---|---|
 | 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Hecha (20-11-2026, 1.1.0, rama `version-1.1-menu-ajustes`); falta el texto definitivo de la dedicatoria |
 | 1.2 | Sonido y animaciones, jugadas que faltan | Hecha en código (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); falta oír y ver los resultados y la canción del padre |
-| 1.3 | Reto del día, compartir resultado, reiniciar reto | Sin empezar |
+| 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Sin empezar |
 | 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Sin empezar |
 | 1.6 | Medallas, ayuda, tutorial | Sin empezar |
