@@ -467,7 +467,8 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Hecha (20-11-2026, 1.4.0, rama `version-1.4-varias-partidas`); falta probarla en escritorio a mano y en un móvil real |
 | 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Hecha (20-11-2026, 1.5.0, rama `version-1.5-tiempo-accesibilidad`); falta oír el tic-tac y la vibración en un móvil real y la prueba con los padres |
-| 1.6 | Medallas, ayuda, tutorial | Sin empezar |
+| 1.6 | Medallas y resaltado del mejor y peor reto | En curso (rama `version-1.6-medallas-resaltado`) |
+| 2.1 | Ayuda y tutorial | Sin empezar |
 | 2.0 | Peones, multijugador | Sin empezar |
 
 **Pendientes del autor**

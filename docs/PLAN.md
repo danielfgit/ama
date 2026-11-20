@@ -151,14 +151,25 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - Paso 6: versión 1.5.0 y pruebas en el emulador.
 - **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero (esto último se comprueba en la fase 8).
 
-### Versión 1.6 — Medallas, ayuda y tutorial
-- Medallas (11), necesitan las estrellas (14) y las estadísticas (21).
-- Ayuda y acerca de (27), con el botón Ayuda en el menú.
-- Tutorial o modo demo (8). Se hace cuando la interfaz ya no cambia mucho.
-- **Listo cuando:** una persona nueva aprende a jugar sin ayuda.
+### Versión 1.6 — Medallas y resaltado
+Rama `version-1.6-medallas-resaltado`, desde el último commit de la 1.5. Un commit por paso. Plan detallado: `tmp/plan-version-1.6.md`. Decidido el 20-11-2026: medallas por partida, acumuladas y del reto del día, sin retroactivas y derivadas de las estadísticas; pantalla propia en Mis partidas; el resaltado marca la mejor y la peor fila del resumen.
+- Medallas (11), reglas completas en `GUIA.md` §10.11: por partida («Sin pistas», «Casi perfecta», «Perfecta»), acumuladas (partidas 1/10/50, retos de oro 1/10/50/100, estrellas 50/100/250) y del reto del día (completado, rachas de 3 y 7 días). Sin medalla propia por reto. Derivadas de `estadisticas.json`, sin retroactivas (campo `forMedals`), sin medallas por partidas perdidas.
+- Mejor y peor reto en el resumen (`GUIA.md` §7): se marcan dos filas con las palabras «Mejor» y «Peor», por jugadas de más y pistas. No se marca una jugada suelta, porque el solver da muchos empates.
+- Paso 0: documentos (`GUIA.md` §7 y §10.11).
+- Paso 1: mejor y peor reto en `core` (`Highlights.kt`).
+- Paso 2: resaltado en el resumen.
+- Paso 3: medallas en `core` (`Medals.kt`, campo `forMedals`).
+- Paso 4: pantalla «Medallas» y medallas nuevas en el resumen.
+- Paso 5: versión 1.6.0 y pruebas en el emulador.
+- **Listo cuando:** una persona se ve recompensada.
 
 ### Versión 2.0 — Peones y multijugador
 Cambian el `core` y son grandes. Se planifican con detalle antes de empezar.
 - Peones (7): generador, guardado y dibujo. Cambia `GeneratorConfig.pieceTypes` y la versión del generador.
 - Multijugador (5), necesita la 3, la 16, la 17 y la 21.
 - **Listo cuando:** se decide al empezar la versión.
+
+### Versión 2.1 — ayuda y tutorial
+- Ayuda y acerca de (27), con el botón Ayuda en el menú.
+- Tutorial o modo demo (8). Se hace cuando la interfaz ya no cambia mucho.
+- **Listo cuando:** una persona nueva aprende a jugar sin ayuda.

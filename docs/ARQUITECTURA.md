@@ -382,5 +382,5 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 ## 10. Lo que falta (según `PLAN.md`)
 - Fase 7 hecha en código el 20-11-2026. Falta probar en escritorio a mano y cargar una partida en otro dispositivo real.
-- Versiones 1.1 a 1.5 hechas el 20-11-2026 (ramas `version-1.1-…` a `version-1.5-tiempo-accesibilidad`). Siguen la 1.6 (medallas, ayuda y tutorial) y la 2.0 (peones y multijugador).
+- Versiones 1.1 a 1.5 hechas el 20-11-2026 (ramas `version-1.1-…` a `version-1.5-tiempo-accesibilidad`). Sigue la 1.6 (medallas y resaltado, en curso), la 2.0 (peones y multijugador) y la 2.1 (ayuda y tutorial).
 - Después de la 1.0: las mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`.
