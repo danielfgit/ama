@@ -11,15 +11,17 @@ The documents in `docs/` are in Spanish. `docs/GUIA.md` holds the game rules, an
 ### What to read for each task
 Read only what the task needs:
 - **Bug:** the code, its test, and the rule that they cite in `docs/GUIA.md`. If the code breaks the rule, correct the code. If the rule is wrong or missing, treat the task as a rule change.
-- **Feature or rule change:** the rule in `docs/GUIA.md`, the sections that it cites, and the rows of `docs/ARQUITECTURA.md` for the classes that you touch. Change the document first, then the code.
-- **Code review:** the diff and the rules that it cites.
+- **Feature or rule change:** the improvement in `docs/GUIA.md`, the sections that it cites, and the rows of `docs/ARQUITECTURA.md` for the classes that you touch. Change the document first, then the code.
+- **Code review:** the diff, the rules that it cites, and section 5 of `docs/METODOLOGIA.md`.
 - **Build or dependencies:** `docs/TECNOLOGIA.md`.
-- **New phase:** `docs/PLAN.md`. Work one phase at a time.
+- **New phase or version:** `docs/PLAN.md` and `docs/METODOLOGIA.md`. Work one phase or one version step at a time.
 
 ### How to read
-- Find the section first, then read only that section. The code cites rules as "GUIA.md section N", and test names as "GUIA N".
+- Find the section first, then read only that section. The code cites rules as "GUIA.md section N" or "improvement N", and test names as "GUIA N". Improvement N is the heading `### 10.N` of `docs/GUIA.md`: `grep -n '^### 10.25 ' docs/GUIA.md`.
 - Read more when a rule cites another rule, when two sources disagree, or when you are not sure. Do not guess a rule.
-- `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user.
+- Read `docs/GUIA.md` in full only to review a complete version or to write the user instructions.
+- `docs/GLOSARIO.md` defines the project terms. Look up a term when you need it.
+- `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user. Exception: `notas/SEGUIMIENTO.md` holds the status of each phase and version; update it when a step closes.
 
 ## Stack
 - Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
@@ -37,8 +39,9 @@ Read only what the task needs:
 - The time-limit tests (`PerformanceTest`, tag `performance`) are not in it: run `./gradlew :core:performanceTest`. Device tests (`connectedAndroidDeviceTest`) need a phone or emulator and are not in it either.
 - Write tests with `kotlin.test`. They run on JUnit 5. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 
-### Versions
+### Versions and releases
 - The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module.
+- Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 8) and we must protect installations and saved games. Until then: no git tags for milestones, and never lower `ama.version` (a phone may refuse a lower number).
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
@@ -49,13 +52,15 @@ Read only what the task needs:
 - Keep it small: no dependency injection, no database, no Spring.
 
 ## Game rules, short version
-3x3 board; 5 pieces (K, Q, R, B, N; no pawns in v1); no captures; same pieces for all 7 chained challenges; the game only advances when a challenge is solved; every generated challenge must be solvable (verified by BFS) with minimum moves in a per-challenge range. Full detail in `docs/GUIA.md`.
+3x3 board; no captures; the game only advances when a challenge is solved; every generated challenge must be solvable (verified by BFS). The pieces, the number of challenges, the difficulty levels and the ranges are in `docs/GUIA.md`: read them there, do not copy them here.
 
 ## Working conventions
 - Every rule in `docs/GUIA.md` should have a test in `core` that cites it.
 - Write tests first for `core` logic, then run `./gradlew test` and report the real output.
 - Report failures honestly, and never claim something works without running it.
-- One commit per finished phase. Do not commit or push unless asked.
+- One commit per finished phase or version step. Do not commit or push unless asked.
+- Merge a branch into `main` with `git merge --no-ff`, so the history shows the branch returning. Do not fast-forward or rebase into `main`. Merge stacked branches in order, oldest first.
+- When a version is closed, check that this file is still true. Keep stable rules and links here; keep rules of the game and status in `docs/`.
 - Never put signing keys or passwords in the repo (`*.jks`, `*.keystore`, `keystore.properties` and `local.properties` are git-ignored). Machine paths that already appear in documents (for example in this file and `TECNOLOGIA.md`) stay as they are, by the author's decision. This rule limits where the agent writes files: never outside the repository. Scratch files go in `tmp/`.
 - Do not change game rules, pinned versions or the module structure without asking the user.
 
