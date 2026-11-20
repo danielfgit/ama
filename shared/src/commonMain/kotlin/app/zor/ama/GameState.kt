@@ -112,8 +112,35 @@ class GameState(
     var showingSummary by mutableStateOf(false)
         private set
 
-    /** The challenge is solved (waiting for "Siguiente", or the last one). The board is locked. */
-    val solved: Boolean get() = status != GameStatus.PLAYING
+    /** The challenge is solved (waiting for "Siguiente", or the last one). */
+    val solved: Boolean get() = status == GameStatus.CHALLENGE_SOLVED || status == GameStatus.FINISHED
+
+    /** The time of the challenge ran out and the game is lost (GUIA.md section 10, improvement 2). */
+    val lost: Boolean get() = status == GameStatus.LOST
+
+    /** The board is locked: the challenge is solved, the game is finished or it is lost. */
+    val locked: Boolean get() = status != GameStatus.PLAYING
+
+    /** The game has a time limit (improvement 2). It is a rule of the game, so it never changes. */
+    val hasTimeLimit: Boolean get() = session.toSaved().timeLimit != null
+
+    private var tickVersion by mutableIntStateOf(0)
+
+    /** The game was already lost when this state was made, or the loss was announced: it is announced only once. */
+    private var lostAnnounced = session.status == GameStatus.LOST
+
+    /**
+     * Time left for the current challenge, in milliseconds, or null without a time limit. It counts the time that the
+     * clock has not added yet, and it changes with every [tick].
+     */
+    val remainingMillis: Long?
+        get() {
+            version
+            tickVersion
+            val left = session.remainingMillis ?: return null
+            val running = if (session.status == GameStatus.PLAYING) clockMark?.let { (timeSource.markNow() - it).inWholeMilliseconds } ?: 0L else 0L
+            return (left - running).coerceAtLeast(0L)
+        }
 
     /** Stars of the challenge on screen once it is solved (GUIA.md section 10, improvement 14), or null. */
     val challengeStars: Int? get() = if (solved) stars(moveCounter, challenge.minMoves, hintCount) else null
@@ -130,7 +157,7 @@ class GameState(
         when (result) {
             is TapResult.Select -> { selected = result.square; targets = result.targets }
             is TapResult.Move -> {
-                flushClock()
+                flushAndCheck()
                 if (session.play(result.from, result.to)) played() else changed()
             }
             TapResult.Deselect -> {
@@ -167,7 +194,7 @@ class GameState(
             square == from -> Unit
             square == null -> clearSelection()
             square in targets -> {
-                flushClock()
+                flushAndCheck()
                 if (session.play(from, square)) played() else changed()
             }
             else -> {
@@ -178,7 +205,7 @@ class GameState(
     }
 
     fun undo() {
-        flushClock()
+        flushAndCheck()
         if (session.undo()) played()
     }
 
@@ -187,19 +214,19 @@ class GameState(
      * player first, because a restart cannot be undone.
      */
     fun restart() {
-        flushClock()
+        flushAndCheck()
         if (session.restart()) played()
     }
 
     /** The game makes the next move of a shortest solution (GUIA.md section 6). */
     fun hint() {
-        flushClock()
+        flushAndCheck()
         if (session.hint() != null) played()
     }
 
     /** Goes on to the next challenge. Only when the current one is solved. */
     fun next() {
-        flushClock() // The wait with the challenge solved does not count: the session ignores it.
+        flushAndCheck() // The wait with the challenge solved does not count: the session ignores it.
         if (session.next()) changed()
     }
 
@@ -209,6 +236,15 @@ class GameState(
      */
     fun startClock() {
         if (clockMark == null) clockMark = timeSource.markNow()
+    }
+
+    /**
+     * The screen calls it a few times a second while the game has a time limit (GUIA.md section 10, improvement 2). It
+     * adds the running time, redraws the remaining time and, when the time ran out, announces that the game is lost.
+     */
+    fun tick() {
+        flushAndCheck()
+        if (session.status == GameStatus.PLAYING && hasTimeLimit) tickVersion++
     }
 
     /** The app is in the background or closed: the time so far is added, the clock stops and the game is saved. */
@@ -242,9 +278,19 @@ class GameState(
         clockMark = now
     }
 
-    /** Shows the final summary. Only when the game is finished. */
+    /** Adds the running time and, if it ran out the time of the challenge, announces the loss once. */
+    private fun flushAndCheck() {
+        flushClock()
+        if (!lostAnnounced && session.status == GameStatus.LOST) {
+            lostAnnounced = true
+            changed()
+            onFinished()
+        }
+    }
+
+    /** Shows the summary. Only when the game is finished or lost. */
     fun openSummary() {
-        if (finished) showingSummary = true
+        if (finished || lost) showingSummary = true
     }
 
     fun closeSummary() {

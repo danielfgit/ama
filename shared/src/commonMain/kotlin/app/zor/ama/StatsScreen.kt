@@ -61,7 +61,7 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit) {
     ) {
         Text("Estadísticas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
-        if (statistics.gamesFinished == 0) {
+        if (statistics.gamesFinished == 0 && statistics.gamesLost == 0) {
             Text(
                 "Todavía no has terminado ninguna partida.\nCuando termines una, saldrá aquí.",
                 color = p.onBackground,
@@ -73,7 +73,9 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit) {
             InfoCard("Partidas terminadas", statistics.gamesFinished.toString(), rows)
             InfoCard("Retos en el mínimo", ratio(statistics.challengesAtMinimum, statistics.challengesSolved), rows)
             InfoCard("Estrellas", ratio(statistics.stars, statistics.maxStars), rows)
-            Column(
+            // Games lost by time count apart (GUIA.md section 10, improvements 2 and 21).
+            if (statistics.gamesLost > 0) InfoCard("Perdidas por tiempo", statistics.gamesLost.toString(), rows)
+            if (statistics.gamesFinished > 0) Column(
                 modifier = rows
                     .background(p.card, RoundedCornerShape(14.dp))
                     .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))

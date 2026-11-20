@@ -10,6 +10,8 @@ import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
 import app.zor.ama.core.Statistics
+import app.zor.ama.core.TimeLimit
+import app.zor.ama.core.timeLimitMillis
 import app.zor.ama.core.StatsRecord
 import app.zor.ama.core.Square
 import java.io.File
@@ -28,9 +30,10 @@ class DesignShots {
         height: Int,
         settings: Settings = Settings(),
         seed: Long = 1L,
+        session: GameSession = GameSession.start(GameGenerator.generate(seed)),
         setup: (GameState) -> Unit,
     ) {
-        val state = GameState(GameSession.start(GameGenerator.generate(seed)))
+        val state = GameState(session)
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
@@ -191,6 +194,19 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.5: the time limit (improvement 2).
+        fun timedSession(addedMillis: Long): GameSession {
+            val timed = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL)
+            timed.addTime(addedMillis)
+            return timed
+        }
+        val normalLimit = timeLimitMillis(GameSession.start(GameGenerator.generate(1L)).challenge.minMoves, TimeLimit.NORMAL)
+        shot("tiempo-vertical.png", 1080, 2340, session = timedSession(30_000)) { playFirstMove(it) }
+        shot("tiempo-apaisado.png", 2340, 1080, session = timedSession(30_000)) { playFirstMove(it) }
+        shot("tiempo-urgente.png", 1080, 2340, session = timedSession(normalLimit - 10_000)) { playFirstMove(it) }
+        shot("tiempo-perdida.png", 1080, 2340, session = timedSession(normalLimit)) { }
+        shot("claro-tiempo-urgente.png", 1080, 2340, Settings(lightMode = true), session = timedSession(normalLimit - 10_000)) { playFirstMove(it) }
+        settingsShot("ajustes-tiempo.png", 1080, 2340, Settings(challengeCount = 9, timeLimitOn = true, timeLimit = TimeLimit.HARD))
         // Version 1.4: Mis partidas.
         libraryShot("mis-partidas.png", 1080, 2340, sampleCards)
         libraryShot("mis-partidas-apaisado.png", 2340, 1080, sampleCards)

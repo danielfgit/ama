@@ -52,7 +52,7 @@ fun SummaryContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            if (summary.finished) "¡Partida terminada!" else "Resumen de la partida",
+            summaryTitle(summary),
             color = p.onBackground,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
@@ -81,7 +81,8 @@ fun SummaryContent(
                     stars = result.stars,
                 )
             }
-            SummaryRow(
+            // A game lost by time has no total of moves (GUIA.md section 10, improvement 2).
+            if (!summary.lost) SummaryRow(
                 listOf(
                     "Total",
                     summary.totalMoves.toString(),
@@ -93,13 +94,15 @@ fun SummaryContent(
                 bold = true,
             )
         }
-        Text(
-            summaryLine(summary),
-            color = p.onBackground,
-            fontSize = 22.sp,
-            textAlign = TextAlign.Center,
-        )
-        Text(starsLine(summary), color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center)
+        if (!summary.lost) {
+            Text(
+                summaryLine(summary),
+                color = p.onBackground,
+                fontSize = 22.sp,
+                textAlign = TextAlign.Center,
+            )
+            Text(starsLine(summary), color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center)
+        }
         // The result as text, for WhatsApp or email (GUIA.md section 10, improvement 17). Only a finished game.
         if (onShare != null && summary.finished) {
             AmaButton(
@@ -112,11 +115,18 @@ fun SummaryContent(
             shareNote?.let { Text(it, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center) }
         }
         // A new game with the same challenges (GUIA.md section 10, improvement 4).
-        if (onAgain != null && summary.finished) {
+        if (onAgain != null && (summary.finished || summary.lost)) {
             AmaButton("Jugar otra vez", onAgain, p.undo, p.onUndo, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         }
         AmaButton("Volver al tablero", onClose, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
     }
+}
+
+/** The title of the summary: how the game ended (GUIA.md section 7, and section 10, improvement 2). */
+internal fun summaryTitle(summary: GameSummary): String = when {
+    summary.lost -> "Partida perdida por tiempo"
+    summary.finished -> "¡Partida terminada!"
+    else -> "Resumen de la partida"
 }
 
 /** The line under the title of a daily challenge (GUIA.md section 10, improvement 16), or null for a normal game. */

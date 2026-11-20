@@ -23,11 +23,11 @@ private fun read(text: String?): SavedGame? = try {
 internal fun libraryRows(library: GameLibrary): List<LibraryRow> =
     library.list().map { LibraryRow(it.id, it.modifiedMillis, read(library.load(it.id))) }
 
-/** The newest game that is not finished (GUIA.md section 8, "Continuar"), or null. Damaged games are skipped. */
+/** The newest game that is not over (GUIA.md section 8, "Continuar"), or null. Damaged and lost games are skipped. */
 internal fun latestUnfinished(library: GameLibrary): LibraryRow? {
     for (entry in library.list()) {
         val saved = read(library.load(entry.id)) ?: continue
-        if (saved.status != GameStatus.FINISHED) return LibraryRow(entry.id, entry.modifiedMillis, saved)
+        if (saved.status != GameStatus.FINISHED && saved.status != GameStatus.LOST) return LibraryRow(entry.id, entry.modifiedMillis, saved)
     }
     return null
 }
@@ -66,6 +66,6 @@ internal fun migrateLegacy(legacy: TextStore, library: GameLibrary): Boolean = t
  * call it away from the main thread.
  */
 internal fun playAgain(saved: SavedGame, id: String): GameState {
-    val fresh = saved.copy(currentChallenge = 1, board = saved.firstBoard, history = listOf(emptyList()), timesMillis = listOf(0L))
+    val fresh = saved.copy(currentChallenge = 1, board = saved.firstBoard, history = listOf(emptyList()), timesMillis = listOf(0L), lostByTime = false)
     return GameState(GameSession.resume(fresh), id = id)
 }

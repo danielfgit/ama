@@ -17,6 +17,8 @@ data class LibraryCard(
     val status: String,
     val finished: Boolean,
     val damaged: Boolean,
+    /** The game was lost by time (GUIA.md section 10, improvement 2). It is over too, so [finished] is true. */
+    val lost: Boolean = false,
 )
 
 /** The card of [row]. [formatDate] writes the time of the last save. A game that does not read is damaged. */
@@ -25,14 +27,17 @@ internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::forma
     val whenText = formatDate(row.modifiedMillis)
     if (saved == null) return LibraryCard(row.id, "Partida dañada", whenText, "Solo se puede borrar", finished = false, damaged = true)
     val title = DailyChallenge.dateOf(saved.seed)?.let { "Reto del día $it" } ?: "Partida"
-    val finished = saved.status == GameStatus.FINISHED
-    val status = if (finished) {
+    val lost = saved.status == GameStatus.LOST
+    val finished = saved.status == GameStatus.FINISHED || lost
+    val status = if (lost) {
+        "Perdida por tiempo"
+    } else if (finished) {
         val summary = saved.summary
         "Terminada · ${movesText(summary.totalMoves)} · ${summary.totalStars} de ${summary.solvedCount * MAX_STARS} estrellas"
     } else {
         "Reto ${saved.currentChallenge} / ${saved.ranges.size}"
     }
-    return LibraryCard(row.id, title, whenText, status, finished, damaged = false)
+    return LibraryCard(row.id, title, whenText, status, finished, damaged = false, lost = lost)
 }
 
 /** What the player can do with a game of Mis partidas. */
