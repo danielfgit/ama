@@ -122,6 +122,8 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
+        shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".
         shot("resumen-reto-del-dia.png", 1080, 2340, seed = 20261120L) { finish(it); it.openSummary() }
         menuShot("menu-vertical.png", 1080, 2340, hasSave = true)
