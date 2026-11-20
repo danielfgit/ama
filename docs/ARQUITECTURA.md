@@ -304,6 +304,11 @@ Ejemplos (índices de casilla):
 - Ningún rango empieza por encima de `MAX_LEVEL` (15, el nivel más profundo). Un rango que termina por encima es válido: el generador lo recorta a 15, así que `2..Int.MAX_VALUE` no recorre dos mil millones de enteros.
 - Como máximo `MAX_RANGES` (20) rangos.
 
+### Desafío (versión 2.1, `GUIA.md` §8 y mejora 5)
+- `SavedGame.player` y `SavedGame.challengeFrom` son campos opcionales del guardado (`SaveFormat`: `player`, `challengeFrom`).
+- `SavedGame.restarted()` es la partida desde el reto 1 con los mismos Retos (lo usa «Jugar otra vez»). `SavedGame.asChallenge(from)` la envía como desafío.
+- `compare(a, b)` (`Comparison.kt`) da la tabla reto a reto y el ganador, o null si las partidas no se pueden comparar.
+
 ### Dificultad (versión 2.0, `GUIA.md` §5 y mejora 28)
 - `Difficulty` (`EASY`, `NORMAL`, `HARD`, `EXPERT`) tiene el nivel *k*, los retos y el tiempo del paquete y el tope de retos de Personalizado.
 - `GeneratorConfig.forLevel(level, count, pieceTypes)` da los rangos. `forChallenges(count)` es `forLevel(EASY, count)` y `DEFAULT` no cambia, así que las semillas de Fácil dan la misma partida.
