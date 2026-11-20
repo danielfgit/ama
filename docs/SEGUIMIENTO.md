@@ -60,7 +60,7 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 
 - [x] Paso 1 (20-11-2026): menú principal (26) y dedicatoria (23) en `MenuScreen.kt`. Texto provisional en `DEDICATION`. Capturas `tmp/menu-vertical.png`, `tmp/menu-apaisado.png` y `tmp/menu-sin-partida.png` (`DesignShots`).
 - [x] Paso 2 (20-11-2026): ajustes (25) y piezas en su sitio (15). `Settings`/`SettingsFormat` y `Board.placedSquares` en `core` (10 tests). Probado en el emulador: el botón Ajustes, el interruptor escribe `ajustes.json`, girar conserva la pantalla y Atrás vuelve al menú. Capturas `tmp/ajustes.png` y `tmp/pantalla-marcas.png`.
-- [ ] Paso 3: mínimo del reto (1).
+- [x] Paso 3 (20-11-2026): mínimo del reto (1). `statCards` (2 tests en `StatCardsTest`). Divergencia con el plan: el mínimo es una línea dentro de la tarjeta Movimientos, no una tarjeta propia, porque en vertical el texto de tres tarjetas se partía. Capturas `tmp/pantalla-minimo-vertical.png` y `tmp/pantalla-minimo-apaisado.png`.
 - [ ] Paso 4: estrellas (14).
 - [ ] Paso 5: modo claro y oscuro (13).
 - [ ] Paso 6: cierre, versión 1.1.0 y pruebas en el emulador.

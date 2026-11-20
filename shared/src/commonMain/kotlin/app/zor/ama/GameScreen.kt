@@ -211,19 +211,31 @@ private fun JuegoBoard(game: GameState, side: Dp) {
 /** Challenge number with progress, moves and hints. */
 @Composable
 private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = Modifier) {
+    val cards = statCards(game.moveCounter, game.hintCount, game.challenge.minMoves, LocalSettings.current.showMinimum)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ProgressCard(game.challengeNumber, game.challengeCount, Modifier.fillMaxWidth())
         if (pairInRow) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                InfoCard("Movimientos", game.moveCounter.toString(), Modifier.weight(1f))
-                InfoCard("Pistas", game.hintCount.toString(), Modifier.weight(1f))
+                for (card in cards) InfoCard(card.label, card.value, Modifier.weight(1f), card.detail)
             }
         } else {
-            InfoCard("Movimientos", game.moveCounter.toString(), Modifier.fillMaxWidth())
-            InfoCard("Pistas", game.hintCount.toString(), Modifier.fillMaxWidth())
+            for (card in cards) InfoCard(card.label, card.value, Modifier.fillMaxWidth(), card.detail)
         }
     }
 }
+
+/** One card of the panel: a label, a big value and an optional small line under it. */
+internal data class StatCard(val label: String, val value: String, val detail: String? = null)
+
+/**
+ * The cards beside the boards: moves and hints. With the option of GUIA.md section 10, improvement 1 (off by
+ * default, because it gives information), the moves card also shows the minimum of the challenge. A line inside the
+ * card, not a card of its own: in portrait the panel beside the small Reto has no room for a third card.
+ */
+internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean): List<StatCard> = listOf(
+    StatCard("Movimientos", moves.toString(), if (showMinimum) "Mínimo: $minMoves" else null),
+    StatCard("Pistas", hints.toString()),
+)
 
 /**
  * "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). With the game finished the

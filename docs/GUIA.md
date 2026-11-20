@@ -128,7 +128,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
 ## 10. Mejoras (después de la v1)
-1. Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026).
+1. Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026). **Hecho** en la versión 1.1: una línea «Mínimo: N» dentro de la tarjeta Movimientos.
 2. Tiempo máximo por reto y configuración del número de retos (rangos para otro número de retos en §5).
    - El tiempo máximo es **opcional** y viene desactivado por defecto (decidido el 20-11-2026). Sin él, el tiempo solo se registra (§7).
    - El tiempo máximo crece con la dificultad (decidido el 20-11-2026): **60 s + 30 s × mínimo de jugadas del reto**. Un reto de 2 jugadas da 2:00 y uno de 10 jugadas da 6:00.

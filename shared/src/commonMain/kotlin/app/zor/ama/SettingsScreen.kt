@@ -60,6 +60,12 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
             onCheckedChange = { onChange(settings.copy(markPlaced = it)) },
             modifier = rows,
         )
+        SettingRow(
+            text = "Mostrar el mínimo de jugadas del reto",
+            checked = settings.showMinimum,
+            onCheckedChange = { onChange(settings.copy(showMinimum = it)) },
+            modifier = rows,
+        )
         if (message != null) {
             Text(message, color = p.onBackground, fontSize = 20.sp, modifier = Modifier.padding(8.dp))
         }

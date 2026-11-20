@@ -79,9 +79,12 @@ object AmaPalettes {
 
 val LocalAmaPalette = staticCompositionLocalOf { AmaPalettes.Noche }
 
-/** A rounded card with a label and a big value, like "Movimientos 3" in the design picture. */
+/**
+ * A rounded card with a label and a big value, like "Movimientos 3" in the design picture. [detail] is an optional
+ * small line under the value, for example "Mínimo: 4".
+ */
 @Composable
-fun InfoCard(label: String, value: String, modifier: Modifier = Modifier) {
+fun InfoCard(label: String, value: String, modifier: Modifier = Modifier, detail: String? = null) {
     val p = LocalAmaPalette.current
     Column(
         modifier = modifier
@@ -92,6 +95,7 @@ fun InfoCard(label: String, value: String, modifier: Modifier = Modifier) {
     ) {
         Text(label, color = p.onCard, fontSize = 15.sp)
         Text(value, color = p.onCard, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        if (detail != null) Text(detail, color = p.onCard, fontSize = 15.sp)
     }
 }
 
