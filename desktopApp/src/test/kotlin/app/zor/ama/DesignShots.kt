@@ -120,7 +120,7 @@ class DesignShots {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 LibraryScreen(
                     cards = cards, busy = false, message = null,
-                    onOpen = {}, onView = {}, onAgain = {}, onSend = {}, onDelete = {}, onStats = {}, onMedals = {}, onOpenFile = {}, onBack = {},
+                    onOpen = {}, onView = {}, onAgain = {}, onChallenge = {}, onSend = {}, onDelete = {}, onStats = {}, onMedals = {}, onOpenFile = {}, onBack = {},
                 )
             }
         }

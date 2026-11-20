@@ -48,6 +48,7 @@ fun LibraryScreen(
     onOpen: (String) -> Unit,
     onView: (String) -> Unit,
     onAgain: (String) -> Unit,
+    onChallenge: (String) -> Unit,
     onSend: (String) -> Unit,
     onDelete: (String) -> Unit,
     onStats: () -> Unit,
@@ -138,6 +139,7 @@ fun LibraryScreen(
                     LibraryAction.OPEN -> p.back to p.onBack
                     LibraryAction.VIEW -> p.undo to p.onUndo
                     LibraryAction.AGAIN -> p.hint to p.onHint
+                    LibraryAction.CHALLENGE -> p.hint to p.onHint
                     LibraryAction.SEND -> p.card to p.onCard
                     LibraryAction.DELETE -> p.danger to p.onDanger
                     LibraryAction.CANCEL -> p.card to p.onCard
@@ -148,6 +150,7 @@ fun LibraryScreen(
                         LibraryAction.OPEN -> onOpen(selected.id)
                         LibraryAction.VIEW -> onView(selected.id)
                         LibraryAction.AGAIN -> onAgain(selected.id)
+                        LibraryAction.CHALLENGE -> onChallenge(selected.id)
                         LibraryAction.SEND -> onSend(selected.id)
                         LibraryAction.DELETE -> deletingId = selected.id
                         LibraryAction.CANCEL -> Unit

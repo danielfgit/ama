@@ -65,6 +65,7 @@ internal fun migrateLegacy(legacy: TextStore, library: GameLibrary): Boolean = t
  * generator has changed, and the game keeps its seed and its generator version. It runs the BFS of the restore, so
  * call it away from the main thread.
  */
-internal fun playAgain(saved: SavedGame, id: String): GameState {
-    return GameState(GameSession.resume(saved.restarted()), id = id)
+internal fun playAgain(saved: SavedGame, id: String, player: String? = null): GameState {
+    // The player is who plays now (GUIA.md section 10, improvement 5), not the one of the original game.
+    return GameState(GameSession.resume(saved.restarted().copy(player = player)), id = id)
 }
