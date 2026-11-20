@@ -218,7 +218,7 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 - `SummaryTest`: el resumen final, el detalle del reto resuelto y el formato del tiempo.
 - `ClockTest`: el reloj corre solo con el reto en juego y la app visible, y sigue desde el tiempo guardado. Usa `TestTimeSource`.
 - `SaveTest`: cambios sin guardar, guardar y abrir, fichero roto y `FileGameStore` (escribe en `build/test-files/`, nunca en la carpeta temporal del sistema).
-- `DesignShots`: no es un test del juego. Dibuja la pantalla a PNG en `tmp/` si existe la variable `AMA_SHOTS`.
+- `DesignShots` (en `desktopApp/src/test`, no en `shared`): no es un test del juego. Dibuja la pantalla a PNG en `tmp/` si existe la variable `AMA_SHOTS`. Así `shared` no depende de Skia nativo.
 - `PieceIconsTest`: cada tipo de `PieceType` tiene dibujo, con la cuadrícula de 45 y el número de trazados esperado.
 - Lo que se ve en pantalla se comprueba a mano, en el emulador y en el móvil.
 
