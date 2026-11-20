@@ -38,7 +38,8 @@ data class DayDate(val year: Int, val month: Int, val day: Int) {
 /**
  * The daily challenge (GUIA.md section 10, improvement 16): every player gets the same game on the same day, with no
  * network. The seed is the date as a number, `year * 10000 + month * 100 + day`, so 20-11-2026 is `20261120`. The game
- * always has the 7 challenges of [GeneratorConfig.DEFAULT] and no time limit: the options of the player do not change it.
+ * always has 7 challenges of the hard level, no pawns and no time limit (improvement 28): the options of the player do not
+ * change it. Up to version 1.6 it was the easy level, so the daily games of 2.0 differ from those of 1.6.
  */
 object DailyChallenge {
     /** The seed of [date]. */
@@ -53,8 +54,10 @@ object DailyChallenge {
         return try { DayDate(year, month, day) } catch (e: IllegalArgumentException) { null }
     }
 
-    /** The game of [date]: always the same, with 7 challenges. */
-    fun game(date: DayDate): Game = GameGenerator.generate(seed(date), GeneratorConfig.DEFAULT)
+    /** The game of [date]: always the same, with 7 challenges of the hard level. */
+    fun game(date: DayDate): Game = GameGenerator.generate(seed(date), DAILY_CONFIG)
+
+    private val DAILY_CONFIG = GeneratorConfig.forLevel(Difficulty.HARD, 7)
 
     /**
      * A seed for a normal game. A seed that looks like a date is drawn again, so a daily challenge is known by its

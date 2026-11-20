@@ -70,10 +70,13 @@ class DailyChallengeTest {
     }
 
     @Test
-    fun `GUIA 10-16 the daily game has 7 challenges, no matter what else is set`() {
+    fun `GUIA 10-16 the daily game has 7 challenges of the hard level, no matter what else is set`() {
         val game = DailyChallenge.game(DayDate(2026, 11, 20))
         assertEquals(7, game.challenges.size)
-        assertEquals(GeneratorConfig.DEFAULT.ranges, game.ranges)
+        assertEquals(GeneratorConfig.forLevel(Difficulty.HARD, 7).ranges, game.ranges)
+        assertEquals(Difficulty.HARD, Difficulty.of(game.ranges))
+        // Without pawns, and without the sets that the hard level never draws.
+        assertTrue(game.pieces.none { it.letter == 'P' })
         assertEquals(20261120L, game.seed)
     }
 
@@ -81,7 +84,7 @@ class DailyChallengeTest {
     fun `GUIA 10-16 two calls on the same day give the same game`() {
         val date = DayDate(2026, 11, 20)
         assertEquals(DailyChallenge.game(date), DailyChallenge.game(date))
-        assertEquals(GameGenerator.generate(20261120L), DailyChallenge.game(date))
+        assertEquals(GameGenerator.generate(20261120L, GeneratorConfig.forLevel(Difficulty.HARD, 7)), DailyChallenge.game(date))
     }
 
     @Test
