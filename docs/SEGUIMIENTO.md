@@ -408,10 +408,15 @@ Rama `version-1.4-varias-partidas`, desde la 1.3. Plan: `tmp/plan-versiones-1.3-
 - [x] Probado en el emulador: «Ver jugadas» abre el visor («Reto 1 / 7», «Paso 1 de 1», «Pista Ca3»); «Volver» deja en «Mis partidas». Un fichero recibido con el selector («Abrir un fichero») entra en la biblioteca con un identificador nuevo y se abre sin preguntar nada.
 - [x] Paso 5 (20-11-2026): «Jugar otra vez» (4) en los cuatro sitios. `playAgain` (`LibraryIndex.kt`; parte de los Retos guardados, conserva la semilla y la versión del generador; 6 tests en `PlayAgainTest`), la acción «Jugar otra vez» del diálogo de «Mis partidas», un botón en el visor, otro en el resumen final y el icono `AgainButton` (flecha circular dibujada en código) arriba en la pantalla de juego, con la pregunta «¿Empezar esta partida otra vez desde el reto 1?» (`AgainDialog`). `./gradlew test`: 244 tests en `core`, 163 en `shared`, 0 fallos. Capturas `tmp/pantalla-reiniciar-*.png` y `tmp/icono-otra-vez.png`.
 - [x] Probado en el emulador: «Jugar otra vez» desde «Mis partidas» abre una partida con el mismo Reto y Juego del reto 1, y tras una pista la biblioteca pasa de 3 a 4 ficheros; el icono arriba a la derecha abre la pregunta, «Seguir jugando» la cierra.
+- [x] Paso 6 (20-11-2026): `ama.version` 1.4.0 y documentos (GUIA §10, PLAN, ARQUITECTURA, TECNOLOGIA). `./gradlew test`: 244 tests en `core`, 163 en `shared`, 0 fallos; `:core:performanceTest`: 2 tests correctos.
+- [x] Probado en el emulador (Android 15, 1.4.0), resumen: migración de `partida.json`; recuperar la partida tras `am force-stop` («Listo cuando» de la versión); «Mis partidas» con tres y cuatro partidas, el diálogo, «¿Borrar esta partida?» y el borrado; un fichero recibido con el selector; estadísticas escritas al terminar una partida; el visor; «Jugar otra vez» desde «Mis partidas» y desde el icono; girar el móvil en el visor conserva el paso. Sin errores de la app en `logcat`.
+- [x] El escritorio arranca y sigue vivo a los 45 s sin errores. Al arrancar migró el `partida.json` antiguo de esta máquina a `~/.local/share/ama/partidas/`.
+- [ ] Sin probar a mano en escritorio: los diálogos y «Compartir resultado» (portapapeles).
+- [ ] Sin probar en un móvil real: el guardado tras cerrar la app desde el sistema (el emulador usó `am force-stop`) ni «Abrir con» desde WhatsApp.
 
 **Comentarios, decisiones y divergencias**
 
-- En el diálogo de «Mis partidas», «Cancelar» pasa a color crema para que el verde sea «Jugar otra vez».
+- En el diálogo de «Mis partidas», «Cancelar" pasa a color crema para que el verde sea «Jugar otra vez».
 - Al volver de un fichero recibido el jugador llega al menú, no a «Mis partidas» (el fichero se abre desde cualquier pantalla).
 - El registro no guarda la fecha del reto del día: sale de la semilla (`DailyChallenge.dateOf`).
 - Una partida recibida que ya estaba terminada no entra en las estadísticas: solo cuenta la que se termina con una jugada en este dispositivo (`onFinished` solo sale de `played()`).
@@ -429,7 +434,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Hecha (20-11-2026, 1.1.0, rama `version-1.1-menu-ajustes`); falta el texto definitivo de la dedicatoria |
 | 1.2 | Sonido y animaciones, jugadas que faltan | Hecha en código (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); falta oír y ver los resultados y la canción del padre |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
-| 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Sin empezar |
+| 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Hecha (20-11-2026, 1.4.0, rama `version-1.4-varias-partidas`); falta probarla en escritorio a mano y en un móvil real |
 | 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Sin empezar |
 | 1.6 | Medallas, ayuda, tutorial | Sin empezar |
 | 2.0 | Peones, multijugador | Sin empezar |
