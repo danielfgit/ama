@@ -152,6 +152,8 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero (esto último se comprueba en la fase 8).
 
 ### Versión 1.6 — Medallas y resaltado
+**Hecha (20-11-2026, `ama.version` 1.6.0, rama `version-1.6-medallas-resaltado`).** Falta jugar partidas reales hasta ganar medallas en un móvil.
+
 Rama `version-1.6-medallas-resaltado`, desde el último commit de la 1.5. Un commit por paso. Plan detallado: `tmp/plan-version-1.6.md`. Decidido el 20-11-2026: medallas por partida, acumuladas y del reto del día, sin retroactivas y derivadas de las estadísticas; pantalla propia en Mis partidas; el resaltado marca la mejor y la peor fila del resumen.
 - Medallas (11), reglas completas en `GUIA.md` §10.11: por partida («Sin pistas», «Casi perfecta», «Perfecta»), acumuladas (partidas 1/10/50, retos de oro 1/10/50/100, estrellas 50/100/250) y del reto del día (completado, rachas de 3 y 7 días). Sin medalla propia por reto. Derivadas de `estadisticas.json`, sin retroactivas (campo `forMedals`), sin medallas por partidas perdidas.
 - Mejor y peor reto en el resumen (`GUIA.md` §7): se marcan dos filas con las palabras «Mejor» y «Peor», por jugadas de más y pistas. No se marca una jugada suelta, porque el solver da muchos empates.

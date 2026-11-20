@@ -465,6 +465,14 @@ Plan: `tmp/plan-version-1.6.md`. Rama `version-1.6-medallas-resaltado`.
 - [x] Paso 2 (20-11-2026): resaltado en el resumen (`SummaryScreen.kt`: `RowMark`, `rowMark`). Borde y fondo con `p.hint` (mejor) y `p.danger` (peor) de la paleta, sin colores nuevos, y la palabra «Mejor reto» / «Peor reto» en `onCard`. 1 test nuevo en `SummaryTest`. `./gradlew test`: 0 fallos. Capturas `tmp/pantalla-resumen.png` y `tmp/claro-resumen.png`; falta ver el alto contraste.
 - [x] Paso 3 (20-11-2026): medallas en `core` (`Medals.kt`: `Medal`, `MedalGroup`, `medalsOf`; `Statistics.medals` y `newMedals`; `StatsRecord.forMedals`; `DayDate.epochDay` para las rachas). 17 tests nuevos (`MedalsTest`). `./gradlew test`: 0 fallos.
 - [x] Paso 4 (20-11-2026): pantalla «Medallas» (`MedalsScreen.kt`: tarjetas ganadas en dorado, con ✓, y las que faltan apagadas, con –; tres grupos) y botón «Medallas» en Mis partidas. Resumen final con «¡Medallas nuevas!» (`NewMedals`), calculado con `Statistics.medalsEarnedBy(gameId)` (derivado, así sale igual al girar el móvil o reabrir el resumen). Capturas `tmp/medallas*.png`, `tmp/claro-medallas.png`, `tmp/contraste-medallas.png`, `tmp/resumen-medallas.png`. Divergencia con el plan: `newMedals(record)` se sustituyó por `medalsEarnedBy(gameId)`. `./gradlew test`: 0 fallos.
+- [x] Paso 5 (20-11-2026): `ama.version` 1.6.0 y documentos (GUIA, PLAN, ARQUITECTURA, TECNOLOGIA). `./gradlew test`: 326 tests en `core`, 198 en `shared`, 0 fallos; `:core:performanceTest` correcto.
+- [x] Probado en el emulador (Android 15, 1.6.0, alto contraste): `versionName` 1.6.0; el botón «Medallas» en Mis partidas y la pantalla con 0 de 16 medallas con las partidas de la 1.5 (sin retroactivas). Capturas `tmp/emu-1.6-*.png`.
+- [ ] Sin probar a mano: ganar una medalla jugando una partida entera en el emulador o en un móvil, y el resumen con «¡Medallas nuevas!» en pantalla real (se comprobó solo con `DesignShots` y con los tests de `core`).
+
+**Comentarios, decisiones y divergencias (1.6)**
+
+- `newMedals(record)` del plan se sustituyó por `Statistics.medalsEarnedBy(gameId)`: se deriva de los registros, así el resumen muestra lo mismo al girar el móvil o reabrirlo.
+- Las marcas del resumen usan los colores `hint` y `danger` de cada paleta, sin colores nuevos.
 
 ## Versiones después de la 1.0
 
@@ -477,7 +485,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Hecha (20-11-2026, 1.4.0, rama `version-1.4-varias-partidas`); falta probarla en escritorio a mano y en un móvil real |
 | 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Hecha (20-11-2026, 1.5.0, rama `version-1.5-tiempo-accesibilidad`); falta oír el tic-tac y la vibración en un móvil real y la prueba con los padres |
-| 1.6 | Medallas y resaltado del mejor y peor reto | En curso (rama `version-1.6-medallas-resaltado`) |
+| 1.6 | Medallas y resaltado del mejor y peor reto | Hecha (20-11-2026, 1.6.0, rama `version-1.6-medallas-resaltado`); falta ganar medallas jugando en un móvil real |
 | 2.1 | Ayuda y tutorial | Sin empezar |
 | 2.0 | Peones, multijugador | Sin empezar |
 
