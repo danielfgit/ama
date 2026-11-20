@@ -2,6 +2,7 @@
 
 Reglas en `GUIA.md`, tecnología en `TECNOLOGIA.md`.
 Cada fase termina con algo que se puede probar.
+Las fases 1 a 9 forman la versión 1.0. Las mejoras de `GUIA.md` §10 se agrupan en versiones posteriores (apartado "Versiones después de la 1.0", al final).
 
 ## Fase 1 — Proyecto base
 - Proyecto Gradle KMP con el módulo `shared`. El módulo `core` se crea en la fase 2.
@@ -43,15 +44,16 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - `GameSession` en `core` (hecho 19-11-2026): jugar, deshacer, pista, reto resuelto, avanzar y guardar. La interfaz no escribe lógica de juego.
 - Build: `jvmTarget` 17 en todos los módulos (hecho), limpieza de `shared` y spike de `shared` → `core`.
 - Tests que faltan y limpiezas menores.
+- **Hecha (cerrada el 20-11-2026):** los hallazgos abiertos (12, 46 y 47) están resueltos.
 - **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
 
 ## Fase 6 — Pantalla de juego
 - Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino. Las piezas oscuras (`PieceColor.BLACK`) son granate con contorno crema (19-11-2026): el negro se perdía sobre las casillas azul marino.
   - Propuesta (19-11-2026, rama `board-queen-piece`): empezar por la dama con formas simples (corona de cinco puntas, bolas, banda y base). Revisar el resultado en pantalla antes de dibujar las demás.
-  - Hecho 19-11-2026: pantalla provisional de tableros (`BoardsScreen` y `BoardView` en `shared`), con la dama en cada tablero. Se abre con el botón "Ver tableros" de la pantalla de inicio, que se mantiene. Probada en el emulador, en vertical y apaisado. `shared` ya depende de `core` en `commonMain`. El tamaño de la pieza es `PIECE_SIZE_FRACTION`.
+  - Hecho 19-11-2026: pantalla provisional de tableros (`BoardsScreen` y `BoardView` en `shared`), con la dama en cada tablero. Probada en el emulador, en vertical y apaisado. `GameScreen` la sustituyó en el paso 2 y el botón "Ver tableros" ya no existe: la pantalla de inicio solo tiene "Jugar". `shared` ya depende de `core` en `commonMain`. El tamaño de la pieza es `PIECE_SIZE_FRACTION`.
   - Las demás piezas (rey, torre, alfil, caballo y peón cuando entre en la v1) siguen el mismo estilo. Hecho 19-11-2026: las cinco piezas de la v1 están dibujadas y probadas en el emulador. El peón queda para la mejora 7.
   - Tablero con casillas y marco en Compose, sin imágenes. La imagen `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
-  - Barra de progreso de los 7 retos en lugar de puntos, si resulta más sencilla de leer.
+  - Barra de progreso de los retos en lugar de puntos. Hecha (`ProgressCard`).
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos. Se hace en tres pasos:
   1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles. Hecho 19-11-2026 en código (`MoveInput.kt`, `BoardView`, `BoardsScreen`; 7 tests); probado en el KingKong 9. Falta ajustar el resalte con el autor.
@@ -74,7 +76,8 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
-- Encadenado de los 7 retos, resumen final y total.
+- Encadenado de los retos, resumen final y total. El resumen muestra las pistas usadas y cuántos retos se resolvieron sin pistas (`GUIA.md` §7).
+- Reloj por reto (`GUIA.md` §7): corre solo con el reto en juego y la aplicación visible. Se para con el reto resuelto, con la partida terminada y con la aplicación en segundo plano. Al cargar sigue desde el tiempo guardado (`GameSession.addTime`). Falta decidir cómo se conecta al ciclo de vida de cada plataforma.
 - Guardar, cargar y salir con aviso.
 - Enviar la partida (Compartir en Android, fichero en escritorio).
 - Guardado entre retos y resumen final. Pista, deshacer y el botón "Siguiente" ya están en la fase 6.
@@ -88,5 +91,53 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 ## Fase 9 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas, en un lenguaje sencillo y letra grande.
 
-## Después
-Mejoras del apartado 10 de `GUIA.md`, por orden de prioridad.
+## Versiones después de la 1.0
+Cada versión agrupa mejoras de `GUIA.md` §10. El número entre paréntesis es el de la mejora, y no cambia. El orden sale de la tabla "Orden de implementación" de `GUIA.md`. Cada versión se prueba y se empaqueta (APK y MSI) antes de empezar la siguiente.
+
+La versión de la aplicación (`ama.version`) sube el número menor en cada versión. Antes de cada una se decide el contenido exacto con el autor.
+
+### Versión 1.1 — Menú y ajustes
+Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
+- Menú principal (26) con Continuar y Nueva partida, y la dedicatoria (23).
+- Pantalla de ajustes (25), construida con su primera opción: piezas en su sitio (15), desactivada por defecto.
+- Mínimo del reto (1), como opción de ajustes desactivada por defecto.
+- Estrellas por reto (14).
+- Modo claro y oscuro (13), segunda opción de ajustes.
+- **Listo cuando:** el menú y los ajustes funcionan y las opciones se guardan en un fichero aparte de las partidas.
+
+### Versión 1.2 — Sonido, animaciones y ayuda de juego
+- Sonido y animaciones (9). El sonido necesita código por plataforma (`expect/actual`).
+- Jugadas que faltan (19), opción de ajustes.
+- **Listo cuando:** el sonido y las animaciones funcionan en Android y escritorio, y hay opción para desactivarlos.
+
+### Versión 1.3 — Jugar con otra persona
+- Reto del día (16), entra en el menú.
+- Compartir el resultado como texto (17), con las estrellas.
+- Reiniciar el reto (18).
+- **Listo cuando:** dos personas juegan el mismo reto del día y comparan el resultado por WhatsApp.
+
+### Versión 1.4 — Varias partidas
+- Guardado automático (24).
+- Varias partidas guardadas (3), con "Mis partidas" en el menú.
+- Estadísticas (21).
+- Ver y repetir partidas (4).
+- **Listo cuando:** se cierra la aplicación sin aviso y la partida se recupera.
+
+### Versión 1.5 — Tiempo y accesibilidad
+- Tiempo máximo y número de retos (2), opciones de ajustes. La fórmula está decidida en `GUIA.md` §10.
+- Aviso de tiempo (10), necesita la 2 y la 9.
+- Accesibilidad (20), reutiliza los temas de la 13.
+- Rehacer (22), prioridad baja.
+- **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero.
+
+### Versión 1.6 — Medallas, ayuda y tutorial
+- Medallas (11), necesitan las estrellas (14) y las estadísticas (21).
+- Ayuda y acerca de (27), con el botón Ayuda en el menú.
+- Tutorial o modo demo (8). Se hace cuando la interfaz ya no cambia mucho.
+- **Listo cuando:** una persona nueva aprende a jugar sin ayuda.
+
+### Versión 2.0 — Peones y multijugador
+Cambian el `core` y son grandes. Se planifican con detalle antes de empezar.
+- Peones (7): generador, guardado y dibujo. Cambia `GeneratorConfig.pieceTypes` y la versión del generador.
+- Multijugador (5), necesita la 3, la 16, la 17 y la 21.
+- **Listo cuando:** se decide al empezar la versión.
