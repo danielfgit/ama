@@ -20,12 +20,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SettingsFormat
-import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -198,7 +198,20 @@ fun App(
                         scope.launch {
                             // Generating blocks the thread (about 150 ms on a phone).
                             game = withContext(Dispatchers.Default) {
-                                GameState(GameSession.start(GameGenerator.generate(Random.nextLong())))
+                                GameState(GameSession.start(GameGenerator.generate(DailyChallenge.randomSeed())))
+                            }
+                            fromStore = false
+                            busy = false
+                        }
+                    },
+                    onDaily = {
+                        message = null
+                        busy = true
+                        scope.launch {
+                            // The game of today: the same on every device (GUIA.md section 10, improvement 16).
+                            val date = today()
+                            game = withContext(Dispatchers.Default) {
+                                GameState(GameSession.start(DailyChallenge.game(date)))
                             }
                             fromStore = false
                             busy = false

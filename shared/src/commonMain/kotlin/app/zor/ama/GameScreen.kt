@@ -88,7 +88,7 @@ fun GameContent(
                 }
                 if (game.showingSummary) {
                     Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
-                        SummaryContent(game.summary, game::closeSummary)
+                        SummaryContent(game.summary, game::closeSummary, game.dailyDate)
                     }
                 } else {
                     val onRestart = { askingRestart = true }

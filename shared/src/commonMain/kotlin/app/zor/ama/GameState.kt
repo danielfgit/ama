@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.zor.ama.core.Board
 import app.zor.ama.core.Challenge
+import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.GameSummary
@@ -60,6 +62,9 @@ class GameState(
         private set
 
     val seed: Long get() = session.game.seed
+
+    /** The day of the daily challenge (GUIA.md section 10, improvement 16), or null for a normal game. */
+    val dailyDate: DayDate? get() = DailyChallenge.dateOf(seed)
     val challengeCount: Int get() = session.game.challenges.size
     val pieceColor get() = session.game.color
 

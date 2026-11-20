@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,7 +30,7 @@ const val DEDICATION = ""
 
 /**
  * The main menu (GUIA.md section 10, improvement 26): the app picture, the dedication (23) and the buttons.
- * "Continuar" only with a saved game (section 8). "Ajustes" opens the settings (25). Portrait: everything in one column. Landscape: the picture on the
+ * "Continuar" only with a saved game (section 8). "Reto del día" (16) starts the game of the day. "Ajustes" opens the settings (25). Portrait: everything in one column. Landscape: the picture on the
  * left, the dedication and the buttons on the right, so the picture does not shrink.
  */
 @Composable
@@ -38,6 +40,7 @@ fun MenuScreen(
     message: String?,
     onNew: () -> Unit,
     onContinue: () -> Unit,
+    onDaily: () -> Unit,
     onOpenFile: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -57,13 +60,14 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onOpenFile, onSettings) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onOpenFile, onSettings) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 picture(Modifier.weight(1f).fillMaxHeight())
+                // Scrolls: on a phone turned sideways the buttons are taller than the screen.
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) { options(this) }
@@ -89,6 +93,7 @@ private fun ColumnScope.MenuOptions(
     message: String?,
     onNew: () -> Unit,
     onContinue: () -> Unit,
+    onDaily: () -> Unit,
     onOpenFile: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -106,6 +111,8 @@ private fun ColumnScope.MenuOptions(
     }
     val buttons = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp).padding(bottom = 16.dp)
     if (hasSave) AmaButton("Continuar", onContinue, palette.back, palette.onBack, buttons, enabled = !busy)
+    // The same game for everyone on the same day (GUIA.md section 10, improvement 16).
+    AmaButton("Reto del día", onDaily, palette.hint, palette.onHint, buttons, enabled = !busy)
     AmaButton(
         if (hasSave) "Nueva partida" else "Jugar",
         onNew,
