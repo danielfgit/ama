@@ -230,10 +230,10 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] `DesignShots` (test de `shared`): dibuja la pantalla a PNG en `tmp/`. Solo corre con `AMA_SHOTS=1`. Por eso `jvmTest` depende de `compose.desktop.currentOs` (Skia nativo).
 
 **Pendiente**
-- [ ] Tocar y tocar, casillas legales resaltadas, contador (paso 1 del plan).
-- [ ] Partida real con `GameSession` y mensaje de felicitación (paso 2).
-- [ ] Arrastrar (paso 3).
-- [ ] Probar el diseño nuevo en el Cubot KingKong 9 y con los padres (tamaños, contraste, animación del marco).
+- [x] Devolver la pieza a mano es deshacer, en `core` (paso 3 del plan; `GUIA.md` §6 y §8). Hecho 20-11-2026: 4 tests en `core` y 1 en `shared`.
+- [ ] Arrastrar (paso 4 del plan).
+- [x] Probar el diseño nuevo en el móvil (Cubot KingKong 9 y móvil de los padres; comprobado 20-11-2026).
+- [ ] Probar tamaños, contraste y animación del marco con los padres. Pasa a la fase 8 (decisión del autor, 20-11-2026).
 - [ ] Peón: no se dibuja hasta la mejora 7.
 
 **Comentarios, decisiones y divergencias**

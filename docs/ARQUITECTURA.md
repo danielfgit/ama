@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared` tiene la pantalla de presentación y, desde la fase 6, una pantalla provisional con los dos tableros y las cinco piezas dibujadas (sección 4b); `androidApp` y `desktopApp` la muestran. Las piezas todavía no se mueven. La interfaz completa llega en las fases 6 y 7.
+Estado (20-11-2026): fases 1 a 5c hechas, fase 6 en curso. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta arrastrar (fase 6) y la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -72,7 +72,7 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `GameStatus` | `SavedGame.kt` | `PLAYING`, `CHALLENGE_SOLVED` (espera "Siguiente") o `FINISHED`. Se deduce del tablero. |
 | `SavedGame` | `SavedGame.kt` | Progreso de una partida: versión del generador, semilla, rangos, color, primer Juego, objetivos y mínimos, reto actual, tablero, historial y tiempos. Comprueba sus reglas en `init`. `SavedGame.start(game)` crea el guardado inicial. `toGame()` reconstruye la partida. |
 | `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` comprueba el progreso contra los Retos guardados y devuelve la partida, sin ejecutar el generador. `VERSION` vale 1. |
-| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play`, `undo`, `hint`, `next`, `addTime`, `legalMoves`, `toSaved`. `start(game)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
+| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play` (devolver la pieza a mano es `undo`), `undo`, `hint`, `next`, `addTime`, `legalMoves`, `toSaved`. `start(game)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 
 ### `Square`: la casilla
@@ -286,7 +286,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 **Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
 
-**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista y `<` deshace la última jugada aplicada. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
+**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista y `<` deshace la última jugada aplicada. Devolver a mano la pieza de la última jugada aplicada a su origen también se guarda como `<` (`GUIA.md` §6): `GameSession.play` lo convierte en deshacer y `isHandReturn` es el único sitio de esa regla. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
 
 **El lector ignora los campos que no conoce** (`ignoreUnknownKeys`). `decode` analiza el texto una sola vez. El campo `outcome` está reservado para la partida perdida por tiempo (GUIA §10).
 
@@ -296,7 +296,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - El guardado lleva el primer Juego y los Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
 - Los tipos de pieza van como texto (`Ta1`), no como números. Un tipo nuevo, como el peón, no cambia el significado de los guardados antiguos.
 
-**Comprobaciones de `SavedGame`.** Al construirse (también desde `decode`) comprueba: rangos válidos (`GeneratorConfig`), `currentChallenge` entre 1 y el número de retos, eventos y tiempos con `currentChallenge` elementos, tiempos sin negativos, mismas piezas en todos los tableros, cada mínimo dentro de su rango y ningún deshacer sin jugada. Un `SavedGame` que rompe una regla lanza `IllegalArgumentException`; `decode` lo convierte en `SaveException`.
+**Comprobaciones de `SavedGame`.** Al construirse (también desde `decode`) comprueba: rangos válidos (`GeneratorConfig`), `currentChallenge` entre 1 y el número de retos, eventos y tiempos con `currentChallenge` elementos, tiempos sin negativos, mismas piezas en todos los tableros, cada mínimo dentro de su rango ningún deshacer sin jugada y ninguna jugada del jugador que devuelve a mano la última jugada aplicada (`GUIA.md` §6 y §8; esa jugada se guarda como `<`). Una pista que hace ese mismo camino sí es una jugada: no es a mano. Un `SavedGame` que rompe una regla lanza `IllegalArgumentException`; `decode` lo convierte en `SaveException`.
 
 **Estados.** `status` se deduce del tablero: `PLAYING`, `CHALLENGE_SOLVED` (tablero igual al objetivo y quedan retos; espera "Siguiente") o `FINISHED` (objetivo del último reto, con `currentChallenge` igual al último; no existe el reto 8). La lista de eventos del reto siguiente se añade solo al pulsar "Siguiente".
 
@@ -340,5 +340,6 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
 ## 10. Lo que falta (según `PLAN.md`)
-- Fase 6, hecho: tableros, cinco piezas y pantalla provisional. Falta mover las piezas (tocar y tocar), usar `GameSession` en una partida real y arrastrar. El detalle está en `PLAN.md`.
-- Fase 7: interfaz completa (deshacer, pista y resto de funciones de `GUIA.md`).
+- Fase 6: arrastrar.
+- Fase 7: encadenado completo de los retos, resumen final, reloj, guardar, cargar y enviar la partida.
+- Después de la 1.0: las mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`.
