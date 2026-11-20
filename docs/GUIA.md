@@ -198,7 +198,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Android abre el menú Compartir. Escritorio copia el texto al portapapeles.
 18. **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
     - Reiniciar es un evento propio del historial, como deshacer. No borra las jugadas anteriores. Se guarda como `!` (§9).
-    - Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas aplicadas en él (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6).
+    - Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas usadas en él, también las que se deshicieron (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6).
     - El contador de pistas no baja, igual que con deshacer (§6).
     - Las estrellas (14) no cambian: salen del contador y de las pistas.
     - El reloj no se para ni se reinicia.

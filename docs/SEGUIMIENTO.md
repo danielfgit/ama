@@ -368,6 +368,17 @@ Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Un comm
 
 ---
 
+### Versión 1.3 — Jugar con otra persona
+
+Rama `version-1.3-reto-del-dia`, desde `main`. Plan: `tmp/plan-versiones-1.3-1.5.md` (cubre 1.3, 1.4 y 1.5). Un commit por paso.
+
+- [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` §10 (mejoras 16, 17, 18 y 25) y `PLAN.md`.
+- [x] Paso 1 (20-11-2026): reiniciar el reto (18) en `core`. `HistoryEvent.Restart` (`!`), `GameSession.restart()` y `canRestart`. 10 tests nuevos en `GameSessionTest` y `SaveFormatTest`. `./gradlew test`: 205 tests en `core`, 108 en `shared`, 0 fallos.
+
+**Comentarios, decisiones y divergencias**
+
+- Aclaración de `GUIA.md` §10.18: tras reiniciar, el contador vale las pistas usadas en el reto, también las que se deshicieron. Antes decía «aplicadas», que no cubría una pista deshecha.
+
 ## Versiones después de la 1.0
 
 Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.
