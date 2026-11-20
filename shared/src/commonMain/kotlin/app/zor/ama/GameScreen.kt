@@ -24,26 +24,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.zor.ama.core.GameGenerator
-import app.zor.ama.core.GameSession
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /** Share of the Juego board that the Reto board takes when they are one above the other. */
 const val RETO_SCALE = 0.75f
@@ -55,22 +46,9 @@ private val MESSAGE_HEIGHT = 60.dp
 private const val NOTICE_MILLIS = 1500L
 
 /**
- * Game screen: a real challenge generated from [seed]. The Reto board is fixed and dimmed; the Juego board moves by
- * tap and tap. Generating blocks the thread (about 150 ms on a phone), so it runs on [Dispatchers.Default].
+ * Game screen: the Reto board is fixed and dimmed; the Juego board moves by tap and tap or by dragging.
+ * [game] is null only in previews, before a game is ready.
  */
-@Composable
-@Preview
-fun GameScreen(seed: Long = 1L, onBack: () -> Unit = {}, palette: AmaPalette = AmaPalettes.Noche) {
-    var state by remember(seed) { mutableStateOf<GameState?>(null) }
-    LaunchedEffect(seed) {
-        state = withContext(Dispatchers.Default) {
-            GameState(GameSession.start(GameGenerator.generate(seed)))
-        }
-    }
-    GameContent(state, onBack, palette)
-}
-
-/** The screen for a game already generated. [game] is null while it is being generated. */
 @Composable
 fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
     CompositionLocalProvider(LocalAmaPalette provides palette) {
