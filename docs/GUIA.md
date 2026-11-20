@@ -248,7 +248,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
 
 ### 10.26 Menú principal (mejora 26)
-**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23).
+**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la fase 7 (`PLAN.md`): la pantalla de entrada ya tiene Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). Falta el diseño de menú, Ajustes y la dedicatoria.
 
 ### 10.27 Ayuda y acerca de (mejora 27)
 **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
@@ -259,7 +259,7 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 
 | Orden | Mejora | Motivo |
 |---|---|---|
-| 1 | 26. Menú principal | Visual. Es la puerta de entrada de todo lo demás. Empieza con Nueva partida y Continuar. |
+| 1 | 26. Menú principal | Visual. Es la puerta de entrada de todo lo demás. Continuar, Nueva partida y Abrir partida ya están (fase 7). |
 | 2 | 23. Dedicatoria | Visual y trivial. Va en el menú. |
 | 3 | 25. Pantalla de ajustes | Visual. Las demás opciones cuelgan de ella. Se construye junto a la primera opción (15). |
 | 4 | 15. Piezas en su sitio | Visual y sencilla. Primera opción de la pantalla de ajustes. Desactivada por defecto. |
