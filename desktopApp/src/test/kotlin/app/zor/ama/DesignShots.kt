@@ -70,7 +70,7 @@ class DesignShots {
     private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
-                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onOpenFile = {}, onSettings = {})
+                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onOpenFile = {}, onSettings = {})
             }
         }
         try {

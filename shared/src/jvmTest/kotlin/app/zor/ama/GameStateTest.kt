@@ -1,5 +1,7 @@
 package app.zor.ama
 
+import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
@@ -353,5 +355,15 @@ class GameStateTest {
         val saved = state.toSaved()
         assertEquals(state.board, saved.board)
         assertEquals(app.zor.ama.core.HistoryEvent.Restart, saved.history.last().last())
+    }
+
+    // GUIA.md section 10, improvement 16: the daily challenge is known by its seed.
+
+    @Test
+    fun aGameWithTheSeedOfADateIsTheDailyChallenge() {
+        val daily = GameState(GameSession.start(DailyChallenge.game(DayDate(2026, 11, 20))))
+        assertEquals(DayDate(2026, 11, 20), daily.dailyDate)
+        assertEquals(7, daily.challengeCount)
+        assertNull(newState(seed = 1L).dailyDate)
     }
 }

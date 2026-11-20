@@ -376,12 +376,14 @@ Rama `version-1.3-reto-del-dia`, desde `main`. Plan: `tmp/plan-versiones-1.3-1.5
 - [x] Paso 1 (20-11-2026): reiniciar el reto (18) en `core`. `HistoryEvent.Restart` (`!`), `GameSession.restart()` y `canRestart`. 10 tests nuevos en `GameSessionTest` y `SaveFormatTest`. `./gradlew test`: 205 tests en `core`, 108 en `shared`, 0 fallos.
 - [x] Paso 2 (20-11-2026): reiniciar en la interfaz. `GameState.restart()`, `ChoiceDialog` y `RestartDialog` (`Dialogs.kt`; `App.kt` usa `ChoiceDialog` para la pregunta de guardar), botón «Reiniciar» en la fila pequeña (vertical) y en el panel (apaisado). 4 tests nuevos en `GameStateTest`. `./gradlew test`: 205 tests en `core`, 112 en `shared`, 0 fallos. Capturas `tmp/pantalla-reiniciar-*.png` y `tmp/claro-reiniciar.png`.
 - [x] Paso 3 (20-11-2026): semilla del día en `core`. `DayDate`, `DailyChallenge.seed`, `dateOf`, `game` y `randomSeed` (11 tests en `DailyChallengeTest`). `./gradlew test`: 216 tests en `core`, 0 fallos.
+- [x] Paso 4 (20-11-2026): reto del día en la interfaz. `today()` (`expect/actual`), botón «Reto del día» en el menú (verde, entre Continuar y Nueva partida), `GameState.dailyDate`, línea «Reto del día 20-11-2026» en el resumen y «Nueva partida» con `DailyChallenge.randomSeed()`. 3 tests nuevos en `shared`. Capturas `tmp/menu-vertical.png` y `tmp/menu-apaisado.png`.
 
 **Comentarios, decisiones y divergencias**
 
 - Aclaración de `GUIA.md` §10.18: tras reiniciar, el contador vale las pistas usadas en el reto, también las que se deshicieron. Antes decía «aplicadas», que no cubría una pista deshecha.
 - `DesignShots` dibujaba los tableros invisibles desde la 1.2: `ImageComposeScene` no avanza el reloj de las animaciones y `appear` empieza en transparente. Ahora dibuja con Animaciones desactivado y con el botón «Enviar».
 - Los tres botones de la fila pequeña (Volver, Reiniciar, Enviar) usan texto de 18 sp y 4 dp de relleno (`AmaButton` gana `fontSize` y `horizontalPadding`): a 22 sp «Reiniciar» no cabe en 360 dp. En apaisado, Reiniciar y Enviar comparten una fila; el panel sigue desplazándose en un móvil de 360 dp de alto, como antes.
+- Menú apaisado: con cinco botones la columna de la derecha se desplaza en un móvil de 360 dp de alto (Ajustes queda abajo). Sin partida guardada, «Reto del día» queda el primero y «Jugar» el segundo, como pedía el plan (entre Continuar y Nueva partida).
 - El diálogo «¿Reiniciar el reto?» no sale en las capturas (es una ventana aparte). Se prueba en el emulador en el paso 6.
 
 ## Versiones después de la 1.0

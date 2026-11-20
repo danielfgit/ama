@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
 
@@ -32,7 +33,7 @@ import app.zor.ama.core.MAX_STARS
  * challenges were solved without hints. [onClose] goes back to the game screen.
  */
 @Composable
-fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
+fun SummaryContent(summary: GameSummary, onClose: () -> Unit, dailyDate: DayDate? = null) {
     val p = LocalAmaPalette.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -46,6 +47,7 @@ fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
+        dailyLine(dailyDate)?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -90,6 +92,9 @@ fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
         AmaButton("Volver al tablero", onClose, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
     }
 }
+
+/** The line under the title of a daily challenge (GUIA.md section 10, improvement 16), or null for a normal game. */
+internal fun dailyLine(date: DayDate?): String? = date?.let { "Reto del día $it" }
 
 /** Column titles of the summary table. */
 internal val SUMMARY_HEADER = listOf("Reto", "Movimientos", "Mínimo", "Pistas", "Tiempo", "Estrellas")
