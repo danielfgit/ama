@@ -28,7 +28,9 @@ class DesignShots {
     ) {
         val state = GameState(GameSession.start(GameGenerator.generate(1L)))
         setup(state)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(settings.lightMode), settings = settings) }
+        // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
+        val drawn = settings.copy(animations = false)
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, settings = drawn) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -128,6 +130,9 @@ class DesignShots {
         shot("pantalla-minimo-vertical.png", 1080, 2340, Settings(showMinimum = true)) { playFirstMove(it) }
         shot("pantalla-minimo-apaisado.png", 2340, 1080, Settings(showMinimum = true)) { playFirstMove(it) }
         shot("pantalla-estrellas.png", 1080, 2340) { solveByHand(it) }
+        // Version 1.3: the small row with Reiniciar (enabled after a move).
+        shot("pantalla-reiniciar-vertical.png", 1080, 2340) { playFirstMove(it) }
+        shot("pantalla-reiniciar-apaisado.png", 2340, 1080) { playFirstMove(it) }
         // Light mode (improvement 13).
         val light = Settings(lightMode = true, markPlaced = true, showMinimum = true)
         menuShot("claro-menu.png", 1080, 2340, hasSave = true, lightMode = true)
@@ -136,6 +141,7 @@ class DesignShots {
         shot("claro-resuelto.png", 1080, 2340, light) { solveByHand(it) }
         shot("claro-aviso.png", 1080, 2340, light) { illegalTap(it) }
         shot("claro-apaisado.png", 2340, 1080, light) { playFirstMove(it) }
+        shot("claro-reiniciar.png", 1080, 2340, light) { playFirstMove(it) }
         shot("claro-resumen.png", 1080, 2340, light) { finish(it); it.openSummary() }
     }
 }
