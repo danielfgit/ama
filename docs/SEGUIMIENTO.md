@@ -227,7 +227,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] `Theme.kt` (paleta, tarjetas, barra de progreso, botones grandes), Reto apagado y marco animado en `BoardView`, disposición vertical y apaisada en `GameScreen`.
 - [x] Pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal en `GameState`, con 8 tests nuevos que citan `GUIA.md` §6.
 - [x] Probado en el emulador (vertical y apaisado): pista, reto resuelto, "Siguiente" y giro.
-- [x] `DesignShots` (test de `shared`): dibuja la pantalla a PNG en `tmp/`. Solo corre con `AMA_SHOTS=1`. Por eso `jvmTest` depende de `compose.desktop.currentOs` (Skia nativo).
+- [x] `DesignShots` (test de `desktopApp`): dibuja la pantalla a PNG en `tmp/`. Solo corre con `AMA_SHOTS=1`. `desktopApp` ya tenía `compose.desktop.currentOs` (Skia nativo), así `shared` no lo necesita (revisión de la fase 7, defecto 5).
 
 **Pendiente**
 - [x] Devolver la pieza a mano es deshacer, en `core` (paso 3 del plan; `GUIA.md` §6 y §8). Hecho 20-11-2026: 4 tests en `core` y 1 en `shared`.
