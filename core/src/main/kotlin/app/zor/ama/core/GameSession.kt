@@ -71,6 +71,13 @@ class GameSession private constructor(private var saved: SavedGame) {
         return move
     }
 
+    /**
+     * Moves left from the current Juego to the Reto (GUIA.md section 10, improvement 19): the length of a shortest
+     * solution, 0 when the challenge is solved or the game is finished. It changes nothing in the game.
+     */
+    fun movesLeft(): Int =
+        if (status != GameStatus.PLAYING) 0 else Solver.solve(board, challenge.target)?.moves?.size ?: 0
+
     /** Goes on to the next challenge. Only when the current one is solved. The new events list starts empty. */
     fun next(): Boolean {
         if (status != GameStatus.CHALLENGE_SOLVED) return false

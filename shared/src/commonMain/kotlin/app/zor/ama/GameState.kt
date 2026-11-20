@@ -9,6 +9,7 @@ import app.zor.ama.core.Challenge
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.GameSummary
+import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
 import app.zor.ama.core.stars
@@ -33,6 +34,12 @@ class GameState(
         private set
 
     private var version by mutableIntStateOf(0)
+
+    /**
+     * Called with each sound the game makes. The screen sets it and plays only with the Sound option on. It runs on
+     * the thread of the interface.
+     */
+    var onSound: (Sound) -> Unit = {}
 
     /** Start of the time not yet added to the challenge. Null while the clock is stopped. */
     private var clockMark: ComparableTimeMark? = null
@@ -75,6 +82,19 @@ class GameState(
     val summary: GameSummary
         get() { version; flushClock(); return session.summary }
 
+    /** Moves left to the Reto (GUIA.md section 10, improvement 19). The BFS runs once per change of the game. */
+    val movesLeft: Int
+        get() {
+            val current = version
+            if (movesLeftVersion != current) {
+                movesLeftCache = session.movesLeft()
+                movesLeftVersion = current
+            }
+            return movesLeftCache
+        }
+    private var movesLeftCache = 0
+    private var movesLeftVersion = -1
+
     /** The final summary is on screen instead of the boards (GUIA.md section 7). */
     var showingSummary by mutableStateOf(false)
         private set
@@ -98,14 +118,13 @@ class GameState(
             is TapResult.Select -> { selected = result.square; targets = result.targets }
             is TapResult.Move -> {
                 flushClock()
-                session.play(result.from, result.to)
-                changed()
+                if (session.play(result.from, result.to)) played() else changed()
             }
             TapResult.Deselect -> {
-                if (square != selected) showNotice("Esa casilla no vale")
+                if (square != selected) illegal("Esa casilla no vale")
                 clearSelection()
             }
-            TapResult.Ignore -> if (board.pieceAt(square) != null) showNotice("Esa pieza no se puede mover")
+            TapResult.Ignore -> if (board.pieceAt(square) != null) illegal("Esa pieza no se puede mover")
         }
     }
 
@@ -116,7 +135,7 @@ class GameState(
     fun onDragStart(square: Square): Boolean {
         val destinations = session.legalMoves(square)
         if (board.pieceAt(square) == null || destinations.isEmpty()) {
-            if (board.pieceAt(square) != null) showNotice("Esa pieza no se puede mover")
+            if (board.pieceAt(square) != null) illegal("Esa pieza no se puede mover")
             return false
         }
         selected = square
@@ -136,11 +155,10 @@ class GameState(
             square == null -> clearSelection()
             square in targets -> {
                 flushClock()
-                session.play(from, square)
-                changed()
+                if (session.play(from, square)) played() else changed()
             }
             else -> {
-                showNotice("Esa casilla no vale")
+                illegal("Esa casilla no vale")
                 clearSelection()
             }
         }
@@ -148,13 +166,13 @@ class GameState(
 
     fun undo() {
         flushClock()
-        if (session.undo()) changed()
+        if (session.undo()) played()
     }
 
     /** The game makes the next move of a shortest solution (GUIA.md section 6). */
     fun hint() {
         flushClock()
-        if (session.hint() != null) changed()
+        if (session.hint() != null) played()
     }
 
     /** Goes on to the next challenge. Only when the current one is solved. */
@@ -236,6 +254,26 @@ class GameState(
 
     fun clearNotice() {
         notice = null
+    }
+
+    /**
+     * The board changed by a move, an undo or a hint: the sound is the move, or the one of the challenge or the game
+     * solved by it (GUIA.md section 10, improvement 9).
+     */
+    private fun played() {
+        changed()
+        onSound(
+            when {
+                finished -> Sound.FINISHED
+                solved -> if (challengeStars == MAX_STARS) Sound.SOLVED_THREE_STARS else Sound.SOLVED
+                else -> Sound.MOVE
+            },
+        )
+    }
+
+    private fun illegal(text: String) {
+        showNotice(text)
+        onSound(Sound.ILLEGAL)
     }
 
     private fun changed() {

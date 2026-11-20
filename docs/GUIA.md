@@ -156,10 +156,15 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
    - No necesita una regla como la del caballo en `b2`: en vertical siempre tiene una casilla vecina. Solo otra pieza puede bloquearla, y ese bloqueo se puede deshacer.
    - Con la variante activada, las partidas guardadas sin peones se siguen cargando igual (§8).
 8. Hacer un tutorial o modo demo.
-9. Sonido y animaciones. Incluye la antigua mejora 12 (unidas el 20-11-2026).
-   - Sonido y animación al terminar un reto. Sonido más bonito si se resuelve en el mínimo.
-   - Animaciones al arrancar, al empezar cada reto y al terminar cada partida.
-10. Sonido de aviso cuando se acaba el tiempo. Es opcional y solo existe con el tiempo máximo activado (mejora 2).
+9. **Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
+   - Los sonidos se generan en código (tonos sintetizados), sin ficheros. La única excepción es la canción de la pantalla de presentación.
+   - Sonidos: al mover (también al deshacer y con la pista), de casilla ilegal (junto al aviso breve), de reto resuelto, de reto resuelto con 3 estrellas (más bonito, mejora 14) y de partida terminada (el más vistoso).
+   - Canción: suena entera y en bucle en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. La aporta el autor (la de su padre).
+   - Animaciones: al arrancar, al empezar cada reto, al resolver un reto y al terminar la partida. La pieza se desliza hasta su destino al tocar, al deshacer y con la pista; al arrastrar no, porque ya sigue al dedo.
+   - Dos opciones de ajustes (25): **Sonido** (todos los sonidos y la canción) y **Animaciones** (todas, también el deslizamiento). Las dos están **activadas** por defecto. Con una desactivada no queda nada de lo suyo: las animaciones cambian al instante.
+10. **Sonidos del tiempo** (decidido el 20-11-2026). Solo existen con el tiempo máximo activado (mejora 2) y con Sonido activado (mejora 9):
+    - Aviso nervioso en los últimos 15 s del reto: un tic-tac que se acelera hasta el final.
+    - Sonido de fallo cuando el tiempo se agota y la partida se pierde.
 11. Sistema de premios/medallas.
 12. Unida a la mejora 9. El número se conserva para no cambiar las referencias.
 13. Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
@@ -183,7 +188,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - El reloj no se para ni se reinicia.
     - Con el reto resuelto o la partida terminada no se puede reiniciar (§6).
     - Sin jugadas aplicadas, el botón no hace nada. El guardado no admite ningún reinicio sin jugada que reiniciar (§8).
-19. **Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador.
+19. **Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador, **desactivada por defecto** (decidido el 20-11-2026). Se muestra como línea «Faltan: N» en la tarjeta de Movimientos, como el mínimo (1).
 20. **Accesibilidad.** Tamaño del texto y del tablero configurable, vibración al mover en Android y modo de alto contraste.
 21. **Estadísticas.** Partidas jugadas, mejores totales y retos resueltos en el mínimo.
 22. **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja.
@@ -193,6 +198,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
     - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
+    - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
     - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
 26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.

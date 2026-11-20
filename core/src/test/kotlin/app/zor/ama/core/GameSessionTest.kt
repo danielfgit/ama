@@ -235,4 +235,38 @@ class GameSessionTest {
         // In the companion: JUnit makes a new instance per test, and the game is generated only once.
         val GAME: Game by lazy { GameGenerator.generate(42L) }
     }
+
+    // GUIA.md section 10, improvement 19: moves left from the current Juego to the Reto.
+
+    @Test
+    fun `moves left at the start is the minimum of the challenge (GUIA 10-19)`() {
+        val s = session()
+        assertEquals(s.challenge.minMoves, s.movesLeft())
+    }
+
+    @Test
+    fun `a move along the solution takes 1 off the moves left (GUIA 10-19)`() {
+        val s = session()
+        val before = s.movesLeft()
+        val first = Solver.solve(s.board, s.challenge.target)!!.moves.first()
+        assertTrue(s.play(first.from, first.to))
+        assertEquals(before - 1, s.movesLeft())
+    }
+
+    @Test
+    fun `moves left is 0 when the challenge is solved and asking does not change the game (GUIA 10-19)`() {
+        val s = session()
+        s.playSolution()
+        val saved = s.toSaved()
+        assertEquals(0, s.movesLeft())
+        assertEquals(saved, s.toSaved())
+    }
+
+    @Test
+    fun `moves left does not count as a hint (GUIA 10-19)`() {
+        val s = session()
+        s.movesLeft()
+        assertEquals(0, s.hintCount)
+        assertEquals(0, s.moveCounter)
+    }
 }

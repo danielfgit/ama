@@ -344,6 +344,28 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 >
 >
 
+### Versión 1.2 — Sonido, animaciones y jugadas que faltan
+
+Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Un commit por paso.
+
+- [x] Documentos (20-11-2026): decisiones en `GUIA.md` (mejoras 9, 10, 19 y 25) y `PLAN.md`.
+- [x] Paso 1: `Settings` gana `sound`, `animations` (activadas) y `showMovesLeft` (desactivada). `GameSession.movesLeft()` (4 tests en `GameSessionTest`, 3 en `SettingsTest`).
+- [x] Paso 2: `SoundBank` genera los cinco sonidos con tonos sinusoidales (6 tests en `SoundBankTest`).
+- [x] Paso 3: `SoundPlayer` (interfaz en `commonMain`), `DesktopSoundPlayer` (`javax.sound`) y `AndroidSoundPlayer` (`AudioTrack` y `MediaPlayer`). `MenuMusic` repite `presentacion.wav` en el menú y los ajustes, y para en segundo plano. La canción es **provisional**: 29 s generados con un script (`tmp/make_song.py`, fuera de Git).
+- [x] Paso 4: `GameState.onSound` avisa de jugada, casilla ilegal, reto resuelto, reto con 3 estrellas y partida terminada (11 tests en `GameSoundsTest`). `App` solo reproduce con Sonido activado.
+- [x] Paso 5: animaciones. La pieza se desliza (`singleMove`, 5 tests en `SlideTest`; no al soltar un arrastre), los tableros y el menú aparecen, el tablero Juego «salta» al resolver y más al terminar, y el resumen aparece. Con Animaciones desactivado también se quieta el brillo del marco.
+- [x] Paso 6: tres filas nuevas en Ajustes. «Faltan: N» es una segunda línea de la tarjeta Movimientos (2 tests en `StatCardsTest`, 1 en `GameStateTest`). El BFS corre solo con la opción activada y una vez por cambio.
+- [x] Paso 7: `ama.version` 1.2.0.
+- [x] Probado en el emulador (Android 15, sin audio, 20-11-2026): el menú aparece, `dumpsys media.player` muestra la canción en bucle (`looping(true)`) y para al entrar en la partida; con cuatro pistas el reto se resuelve («2 de 3 estrellas») sin errores en `logcat`. Capturas `tmp/emu-1.2-*.png`.
+- [ ] Sin oír en un dispositivo real: el emulador va sin audio. El escritorio arrancó 60 s sin errores, pero tampoco se probó a mano. Falta probar el volumen, el bucle de la canción y el fin de cada sonido en el móvil de los padres y en Windows.
+- [ ] Pendiente del autor: la canción de su padre. Se sustituye `shared/src/commonMain/composeResources/files/presentacion.wav` (WAV mono, unos 2,6 MB por minuto).
+
+**Comentarios, decisiones y divergencias**
+
+- Divergencia con el plan: la canción no se genera con `ffmpeg` sino con un script de Python, porque una melodía corta es más fácil de escribir como script. La canción real sí se convierte con `ffmpeg`.
+- El sonido «con 3 estrellas» exige el mínimo y ninguna pista (`stars()`).
+- El `AndroidSoundPlayer` no libera los `AudioTrack` al cerrar la actividad; el sistema los libera con el proceso.
+
 ---
 
 ## Versiones después de la 1.0
@@ -353,7 +375,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | Versión | Contenido | Estado |
 |---|---|---|
 | 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Hecha (20-11-2026, 1.1.0, rama `version-1.1-menu-ajustes`); falta el texto definitivo de la dedicatoria |
-| 1.2 | Sonido y animaciones, jugadas que faltan | Sin empezar |
+| 1.2 | Sonido y animaciones, jugadas que faltan | Hecha en código (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); falta oír y ver los resultados y la canción del padre |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Sin empezar |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Sin empezar |
 | 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Sin empezar |
