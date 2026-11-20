@@ -115,7 +115,9 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** el menú y los ajustes funcionan y las opciones se guardan en un fichero aparte de las partidas.
 
 ### Versión 1.2 — Sonido, animaciones y ayuda de juego
-- Sonido y animaciones (9). El sonido necesita código por plataforma (`expect/actual`).
+Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Los sonidos se generan en código; la canción de la presentación es provisional hasta que el autor dé la definitiva.
+- Sonido y animaciones (9): sonidos de jugada, casilla ilegal, reto resuelto, reto con 3 estrellas y partida terminada; canción en bucle en la presentación; pieza que se desliza y animaciones de arranque, reto y final. El sonido necesita código por plataforma: una interfaz `SoundPlayer` en `commonMain` con una implementación por plataforma, pasada a `App` (como `GameFiles` y `TextStore`).
+- Ajustes: Sonido y Animaciones (activadas) y Jugadas que faltan (desactivada).
 - Jugadas que faltan (19), opción de ajustes.
 - **Listo cuando:** el sonido y las animaciones funcionan en Android y escritorio, y hay opción para desactivarlos.
 
@@ -134,7 +136,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 
 ### Versión 1.5 — Tiempo y accesibilidad
 - Tiempo máximo y número de retos (2), opciones de ajustes. La fórmula está decidida en `GUIA.md` §10.
-- Aviso de tiempo (10), necesita la 2 y la 9.
+- Aviso de tiempo (10), necesita la 2 y la 9: tic-tac en los últimos 15 s que se acelera y sonido de fallo al agotarse el tiempo.
 - Accesibilidad (20), reutiliza los temas de la 13.
 - Rehacer (22), prioridad baja.
 - **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero.
