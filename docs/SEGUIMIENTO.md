@@ -456,6 +456,13 @@ Rama `version-1.5-tiempo-accesibilidad`, desde la 1.4. Plan: `tmp/plan-versiones
 - El campo reservado `outcome` de la 1.0 ya no se ignora: `lost-by-time` es la partida perdida. Un valor que la versión no conoce se ignora, y un guardado con `outcome` sin `timeLimit` o con otro tiempo que el máximo es un error de guardado.
 - Un guardado con tiempo máximo exige que el tiempo de todo reto sea menor que su máximo, salvo el del reto perdido, que es justo el máximo.
 
+### Versión 1.6 — Medallas y resaltado
+
+Plan: `tmp/plan-version-1.6.md`. Rama `version-1.6-medallas-resaltado`.
+
+- [x] Paso 0 (20-11-2026): documentos (`GUIA.md` §7 y §10.11, `PLAN.md`, `ARQUITECTURA.md`).
+- [x] Paso 1 (20-11-2026): mejor y peor reto en `core` (`Highlights.kt`: `GameSummary.bestChallenge` y `worstChallenge`). 7 tests nuevos (`HighlightsTest`). `./gradlew test`: 0 fallos.
+
 ## Versiones después de la 1.0
 
 Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.
