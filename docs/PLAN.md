@@ -115,7 +115,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** el menú y los ajustes funcionan y las opciones se guardan en un fichero aparte de las partidas.
 
 ### Versión 1.2 — Sonido, animaciones y ayuda de juego
-Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Los sonidos se generan en código; la canción de la presentación es provisional hasta que el autor dé la definitiva.
+**Hecha en código (20-11-2026, `ama.version` 1.2.0, rama `version-1.2-sonido-animaciones`).** Falta oír el resultado en dispositivos reales y la canción del padre. Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Los sonidos se generan en código; la canción de la presentación es provisional hasta que el autor dé la definitiva.
 - Sonido y animaciones (9): sonidos de jugada, casilla ilegal, reto resuelto, reto con 3 estrellas y partida terminada; canción en bucle en la presentación; pieza que se desliza y animaciones de arranque, reto y final. El sonido necesita código por plataforma: una interfaz `SoundPlayer` en `commonMain` con una implementación por plataforma, pasada a `App` (como `GameFiles` y `TextStore`).
 - Ajustes: Sonido y Animaciones (activadas) y Jugadas que faltan (desactivada).
 - Jugadas que faltan (19), opción de ajustes.
