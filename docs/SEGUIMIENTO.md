@@ -462,6 +462,7 @@ Plan: `tmp/plan-version-1.6.md`. Rama `version-1.6-medallas-resaltado`.
 
 - [x] Paso 0 (20-11-2026): documentos (`GUIA.md` §7 y §10.11, `PLAN.md`, `ARQUITECTURA.md`).
 - [x] Paso 1 (20-11-2026): mejor y peor reto en `core` (`Highlights.kt`: `GameSummary.bestChallenge` y `worstChallenge`). 7 tests nuevos (`HighlightsTest`). `./gradlew test`: 0 fallos.
+- [x] Paso 2 (20-11-2026): resaltado en el resumen (`SummaryScreen.kt`: `RowMark`, `rowMark`). Borde y fondo con `p.hint` (mejor) y `p.danger` (peor) de la paleta, sin colores nuevos, y la palabra «Mejor reto» / «Peor reto» en `onCard`. 1 test nuevo en `SummaryTest`. `./gradlew test`: 0 fallos. Capturas `tmp/pantalla-resumen.png` y `tmp/claro-resumen.png`; falta ver el alto contraste.
 
 ## Versiones después de la 1.0
 
