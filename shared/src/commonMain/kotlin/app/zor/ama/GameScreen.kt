@@ -63,6 +63,7 @@ fun GameContent(
     onBack: () -> Unit,
     palette: AmaPalette,
     onSend: (() -> Unit)? = null,
+    onShareResult: ((String) -> ShareResult)? = null,
     settings: Settings = Settings(),
 ) {
     // "¿Reiniciar el reto?" is open. It survives turning the phone (GUIA.md section 10, improvement 18).
@@ -88,7 +89,15 @@ fun GameContent(
                 }
                 if (game.showingSummary) {
                     Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
-                        SummaryContent(game.summary, game::closeSummary, game.dailyDate)
+                        SummaryContent(
+                            game.summary,
+                            game::closeSummary,
+                            game.dailyDate,
+                            // The text is made when the player taps, with the name of the settings at that moment.
+                            onShare = onShareResult?.let { share ->
+                                { share(resultText(game.summary, game.dailyDate, settings.playerName)) }
+                            },
+                        )
                     }
                 } else {
                     val onRestart = { askingRestart = true }
