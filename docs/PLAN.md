@@ -100,7 +100,7 @@ La versión de la aplicación (`ama.version`) sube el número menor en cada vers
 
 ### Versión 1.1 — Menú y ajustes
 Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
-- Menú principal (26) con Continuar y Nueva partida, y la dedicatoria (23). "Continuar", "Nueva partida" y "Abrir partida" ya están en la pantalla de entrada desde la fase 7: aquí falta el menú con la dedicatoria y el acceso a los ajustes.
+- Menú principal (26) con Continuar y Nueva partida, y la dedicatoria (23). "Continuar", "Nueva partida" y "Abrir partida" ya están en la pantalla de entrada desde la fase 7: aquí falta el menú con la dedicatoria y el acceso a los ajustes. Paso 1 hecho (20-11-2026): `MenuScreen` con la dedicatoria (texto provisional) y diseño apaisado. El botón Ajustes llega en el paso 2.
 - Pantalla de ajustes (25), construida con su primera opción: piezas en su sitio (15), desactivada por defecto.
 - Mínimo del reto (1), como opción de ajustes desactivada por defecto.
 - Estrellas por reto (14).

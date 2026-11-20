@@ -54,6 +54,18 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] `./gradlew run` cambiado por `./gradlew :desktopApp:run` en `PLAN.md` y `TECNOLOGIA.md`.
 - [x] `TECNOLOGIA.md`: "JVM puro o KMP" quitado de "Pendiente de decidir".
 
+### Versión 1.1 — Menú y ajustes
+
+Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
+
+- [x] Paso 1 (20-11-2026): menú principal (26) y dedicatoria (23) en `MenuScreen.kt`. Texto provisional en `DEDICATION`. Capturas `tmp/menu-vertical.png`, `tmp/menu-apaisado.png` y `tmp/menu-sin-partida.png` (`DesignShots`).
+- [ ] Paso 2: ajustes (25) y piezas en su sitio (15).
+- [ ] Paso 3: mínimo del reto (1).
+- [ ] Paso 4: estrellas (14).
+- [ ] Paso 5: modo claro y oscuro (13).
+- [ ] Paso 6: cierre, versión 1.1.0 y pruebas en el emulador.
+- [ ] Pendiente del autor: el texto definitivo de la dedicatoria.
+
 **Comentarios, decisiones y divergencias**
 
 > _(hueco libre)_
@@ -333,7 +345,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 
 | Versión | Contenido | Estado |
 |---|---|---|
-| 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Sin empezar |
+| 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | En curso (rama `version-1.1-menu-ajustes`) |
 | 1.2 | Sonido y animaciones, jugadas que faltan | Sin empezar |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Sin empezar |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Sin empezar |

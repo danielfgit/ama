@@ -2,15 +2,12 @@ package app.zor.ama
 
 import ama.shared.generated.resources.Res
 import ama.shared.generated.resources.presentation
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -163,7 +159,7 @@ fun App(
                     },
                 )
             } else {
-                PresentationScreen(
+                MenuScreen(
                     hasSave = hasSave,
                     busy = busy,
                     message = message,
@@ -301,47 +297,6 @@ internal val LeaveSaver = Saver<MutableState<Leave?>, List<String>>(
  * does not come from it ([fromStore] is false: a new game, or a game from a file).
  */
 internal fun saveReplacesOther(hasSave: Boolean, fromStore: Boolean): Boolean = hasSave && !fromStore
-
-@Composable
-private fun PresentationScreen(
-    hasSave: Boolean,
-    busy: Boolean,
-    message: String?,
-    onNew: () -> Unit,
-    onContinue: () -> Unit,
-    onOpenFile: () -> Unit,
-) {
-    val palette = LocalAmaPalette.current
-    Column(
-        modifier = Modifier
-            .background(palette.background)
-            .safeContentPadding()
-            .fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Image(
-            painter = appPicture(),
-            contentDescription = "Ajedrez Maestro y Aprendiz",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.weight(1f, fill = false).padding(24.dp).widthIn(max = 480.dp),
-        )
-        if (message != null) {
-            Text(message, color = palette.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
-        }
-        val buttons = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp).padding(bottom = 16.dp)
-        if (hasSave) AmaButton("Continuar", onContinue, palette.back, palette.onBack, buttons, enabled = !busy)
-        AmaButton(
-            if (hasSave) "Nueva partida" else "Jugar",
-            onNew,
-            if (hasSave) palette.undo else palette.back,
-            if (hasSave) palette.onUndo else palette.onBack,
-            buttons,
-            enabled = !busy,
-        )
-        AmaButton("Abrir partida", onOpenFile, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
-    }
-}
 
 /**
  * "¿Guardar la partida?" when leaving a game with changes, and the warning before replacing the other saved game

@@ -47,6 +47,26 @@ class DesignShots {
         solve(state)
     }
 
+    /** Draws the main menu, with and without a saved game. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onOpenFile = {})
+        }
+        try {
+            scene.render(0)
+            // The picture is a resource: give it time to load before the frame that is written.
+            Thread.sleep(500)
+            scene.render(100_000_000L)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            val out = File("../tmp/$file")
+            out.parentFile.mkdirs()
+            out.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun writeShots() {
         if (System.getenv("AMA_SHOTS") == null) return
@@ -57,5 +77,8 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        menuShot("menu-vertical.png", 1080, 2340, hasSave = true)
+        menuShot("menu-apaisado.png", 2340, 1080, hasSave = true)
+        menuShot("menu-sin-partida.png", 1080, 2340, hasSave = false)
     }
 }
