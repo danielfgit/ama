@@ -166,6 +166,8 @@ Rama `version-1.6-medallas-resaltado`, desde el último commit de la 1.5. Un com
 - **Listo cuando:** una persona se ve recompensada.
 
 ### Versión 2.0 — Peones y dificultad
+**Hecha (20-11-2026, `ama.version` 2.0.0, rama `version-2.0-peones-dificultad`).** Probada en el emulador: ajustes (cuatro niveles, Personalizado, Peones), partida Difícil de 10 retos con peones y tiempo, pistas y reto del día en Difícil. Falta arrancar el escritorio a mano, jugar en un móvil real y que los padres prueben los niveles (fase 8). La sonda de niveles está en `tmp/informes/sonda-niveles-2.0.txt`: Experto con peones da p99 de 7 intentos, y el límite de la prueba se subió de 5 a 10 solo con peones (unos 10 ms por partida). En el paso 2 se partió «Reto 1 / 10» en dos líneas (`ProgressCard`), porque no cabía.
+
 Rama `version-2.0-peones-dificultad`, desde el último commit de la 1.6 (`cecbe05`). Un commit por paso. Plan detallado: `~/.claude/plans/haz-el-plan-para-parsed-kernighan.md`. Decidido el 20-11-2026: dificultad como paquete (Fácil, Normal, Difícil, Experto; mejora 28) con «Personalizado»; peones como opción de ajustes desactivada; el reto del día pasa a Difícil. Los niveles se miden con una sonda antes de darlos por buenos: si sale distinto de la simulación, se pregunta al autor.
 - Paso 0: documentos (`GUIA.md`, `PLAN.md`, `ARQUITECTURA.md`).
 - Paso 1: niveles en `core` (`Difficulty`, `GeneratorConfig.forLevel`, ajustes y migración) y sonda de rendimiento.
