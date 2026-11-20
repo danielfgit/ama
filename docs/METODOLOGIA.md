@@ -35,7 +35,7 @@ Una sesión de preguntas no toca código.
 ## 5. Revisiones de código
 - La revisión va en una sesión limpia, distinta de la que escribió el código.
 - Una revisión pequeña al cerrar cada hito, no una grande al final.
-- Nivel `high` por defecto. `max` solo si el autor lo pide.
+- Nivel `high` por defecto. `xhigh` si el cambio cruza varios ficheros. `max` solo si el autor lo pide.
 - Uno o dos subagentes a la vez. Cada uno escribe su resultado a disco al terminar.
 - Si hay un punto concreto que revisar, se indica al empezar.
 - Se comprueba el nivel en la respuesta. Un nivel mal escrito no da error: la revisión usa el último nivel válido.
