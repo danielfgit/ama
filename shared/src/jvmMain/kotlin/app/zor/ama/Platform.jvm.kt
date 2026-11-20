@@ -9,6 +9,13 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
 
 actual fun today(): DayDate = java.time.LocalDate.now().let { DayDate(it.year, it.monthValue, it.dayOfMonth) }
 
+actual fun nowMillis(): Long = System.currentTimeMillis()
+
+actual fun formatDateTime(millis: Long): String =
+    java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(millis), java.time.ZoneId.systemDefault()).let {
+        "%02d-%02d-%04d %02d:%02d".format(it.dayOfMonth, it.monthValue, it.year, it.hour, it.minute)
+    }
+
 /**
  * The folder of the app data on desktop: the saved game and the settings. Windows: `%APPDATA%\AMA`. Linux:
  * `$XDG_DATA_HOME/ama`, or `~/.local/share/ama`.
@@ -20,8 +27,11 @@ fun desktopDataDir(): File = desktopSaveDir(
     home = System.getProperty("user.home"),
 )
 
-/** The file of the saved game on desktop (GUIA.md section 8). */
+/** The saved game of version 1.3 or older on desktop. It moves to the library (GUIA.md section 8). */
 fun desktopSaveFile(): File = File(desktopDataDir(), "partida.json")
+
+/** The folder of the saved games on desktop, one file per game (GUIA.md section 8, Mis partidas). */
+fun desktopLibraryDir(): File = File(desktopDataDir(), "partidas")
 
 /** The file of the settings on desktop, apart from the games (GUIA.md section 10, improvement 25). */
 fun desktopSettingsFile(): File = File(desktopDataDir(), "ajustes.json")

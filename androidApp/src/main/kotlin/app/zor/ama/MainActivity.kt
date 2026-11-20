@@ -24,8 +24,10 @@ class MainActivity : ComponentActivity() {
         setSystemBars(lightMode = false)
         super.onCreate(savedInstanceState)
 
-        // The saved game lives in the private files of the app (GUIA.md section 8).
-        val store = FileTextStore(File(filesDir, "partida.json"))
+        // The saved games live in the private files of the app, one file each (GUIA.md section 8, Mis partidas).
+        val library = FileGameLibrary(File(filesDir, "partidas"))
+        // The only saved game of version 1.3 or older moves to the library the first time.
+        val legacyStore = FileTextStore(File(filesDir, "partida.json"))
         // The settings live in another file, so opening a game never changes them (GUIA.md section 10, improvement 25).
         val settingsStore = FileTextStore(File(filesDir, "ajustes.json"))
         // Registers the file picker, so it must be built here, before the activity starts.
@@ -35,7 +37,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) deliver(intent)
         setContent {
             App(
-                store = store,
+                library = library,
+                legacyStore = legacyStore,
                 settingsStore = settingsStore,
                 files = files,
                 events = events,
