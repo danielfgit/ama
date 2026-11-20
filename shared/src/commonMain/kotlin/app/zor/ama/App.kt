@@ -50,24 +50,35 @@ import org.jetbrains.compose.resources.painterResource
 fun appPicture(): Painter = painterResource(Res.drawable.presentation)
 
 /**
- * The platform asks to close the app (on desktop, the close button of the window). [App] closes at once, or first
- * asks to save if the open game has changes (GUIA.md section 8).
+ * Events that come from the platform. [exitRequested]: the desktop window asks to close. [received]: Android gives
+ * the text of a file opened with AMA ("Abrir con", Share). [App] handles them and clears them. Both first ask to
+ * save if the open game has changes (GUIA.md section 8).
  */
-class ExitRequest {
-    var pending by mutableStateOf(false)
+class AppEvents {
+    var exitRequested by mutableStateOf(false)
+    var received by mutableStateOf<String?>(null)
 }
 
-/** Where leaving the game goes: back to the entry screen, or out of the app. */
-private enum class Leave { HOME, APP }
+/** Where leaving the game goes: back to the entry screen, out of the app, or to a game received as [text]. */
+private sealed interface Leave {
+    data object Home : Leave
+    data object App : Leave
+    class Open(val text: String) : Leave
+}
+
+/** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
+internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 
 /**
- * The app: the entry screen, or a game. [store] holds the saved game. [onExit] closes the app (desktop only).
- * The open game survives turning the phone: it is kept as save text, so the moves are not lost.
+ * The app: the entry screen, or a game. [store] holds the saved game; [files] sends and opens games as files.
+ * [onExit] closes the app (desktop only). The open game survives turning the phone: it is kept as save text, so
+ * the moves are not lost.
  */
 @Composable
 fun App(
     store: GameStore = remember { MemoryGameStore() },
-    exit: ExitRequest = remember { ExitRequest() },
+    files: GameFiles = NoGameFiles,
+    events: AppEvents = remember { AppEvents() },
     onExit: () -> Unit = {},
 ) {
     MaterialTheme {
@@ -80,10 +91,25 @@ fun App(
         var hasSave by remember { mutableStateOf(store.load() != null) }
         val scope = rememberCoroutineScope()
 
+        /** Opens a game received as a file. It is not in the store, so leaving it asks to save. */
+        fun openReceived(text: String) {
+            message = null
+            busy = true
+            scope.launch {
+                val opened = withContext(Dispatchers.Default) { openSave(text) }
+                if (opened == null) message = NOT_A_GAME else game = opened.also { it.forgetSaved() }
+                busy = false
+            }
+        }
+
         fun leave(where: Leave) {
             leaving = null
             game = null
-            if (where == Leave.APP) onExit()
+            when (where) {
+                Leave.Home -> Unit
+                Leave.App -> onExit()
+                is Leave.Open -> openReceived(where.text)
+            }
         }
 
         fun askToLeave(where: Leave) {
@@ -91,18 +117,30 @@ fun App(
             if (current == null || !current.hasUnsavedChanges) leave(where) else leaving = where
         }
 
-        LaunchedEffect(exit.pending) {
-            if (exit.pending) {
-                exit.pending = false
-                askToLeave(Leave.APP)
+        LaunchedEffect(events.exitRequested) {
+            if (events.exitRequested) {
+                events.exitRequested = false
+                askToLeave(Leave.App)
             }
+        }
+        LaunchedEffect(events.received) {
+            val text = events.received ?: return@LaunchedEffect
+            events.received = null
+            askToLeave(Leave.Open(text))
         }
 
         CompositionLocalProvider(LocalAmaPalette provides palette) {
             val current = game
             if (current != null) {
-                PlatformBackHandler(enabled = true) { askToLeave(Leave.HOME) }
-                GameContent(current, onBack = { askToLeave(Leave.HOME) }, palette = palette)
+                PlatformBackHandler(enabled = true) { askToLeave(Leave.Home) }
+                GameContent(
+                    current,
+                    onBack = { askToLeave(Leave.Home) },
+                    palette = palette,
+                    onSend = {
+                        if (!files.send(SaveFormat.encode(current.toSaved()))) current.showError("No se pudo enviar la partida")
+                    },
+                )
             } else {
                 PresentationScreen(
                     hasSave = hasSave,
@@ -128,6 +166,9 @@ fun App(
                             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
                             busy = false
                         }
+                    },
+                    onOpenFile = {
+                        files.open { text -> if (text != null) openReceived(text) }
                     },
                 )
             }
@@ -188,6 +229,7 @@ private fun PresentationScreen(
     message: String?,
     onNew: () -> Unit,
     onContinue: () -> Unit,
+    onOpenFile: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
     Column(
@@ -217,6 +259,7 @@ private fun PresentationScreen(
             buttons,
             enabled = !busy,
         )
+        AmaButton("Abrir partida", onOpenFile, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
     }
 }
 

@@ -50,7 +50,7 @@ private const val NOTICE_MILLIS = 1500L
  * [game] is null only in previews, before a game is ready.
  */
 @Composable
-fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
+fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette, onSend: (() -> Unit)? = null) {
     CompositionLocalProvider(LocalAmaPalette provides palette) {
         Box(
             modifier = Modifier
@@ -74,7 +74,7 @@ fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
                     SummaryContent(game.summary, game::closeSummary)
                 } else {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        if (maxWidth > maxHeight) Landscape(game, onBack) else Portrait(game, onBack)
+                        if (maxWidth > maxHeight) Landscape(game, onBack, onSend) else Portrait(game, onBack, onSend)
                     }
                 }
             }
@@ -109,7 +109,7 @@ private fun ChallengeClock(game: GameState) {
 
 /** Reto small at the top with the cards beside it, Juego big below, then message, buttons and "Volver". */
 @Composable
-private fun Portrait(game: GameState, onBack: () -> Unit) {
+private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?) {
     val p = LocalAmaPalette.current
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -135,13 +135,20 @@ private fun Portrait(game: GameState, onBack: () -> Unit) {
         }
         MessageArea(game)
         Controls(game, vertical = false, height = 64.dp)
-        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.6f), height = 44.dp)
+        if (onSend == null) {
+            AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.6f), height = 44.dp)
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AmaButton("Volver", onBack, p.back, p.onBack, Modifier.weight(1f), height = 44.dp)
+                AmaButton("Enviar", onSend, p.card, p.onCard, Modifier.weight(1f), height = 44.dp)
+            }
+        }
     }
 }
 
 /** Boards side by side on the left; the panel with cards and buttons on the right. */
 @Composable
-private fun Landscape(game: GameState, onBack: () -> Unit) {
+private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?) {
     val p = LocalAmaPalette.current
     Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(modifier = Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,6 +168,7 @@ private fun Landscape(game: GameState, onBack: () -> Unit) {
         ) {
             StatCards(game, pairInRow = true)
             Controls(game, vertical = true, height = 52.dp)
+            if (onSend != null) AmaButton("Enviar", onSend, p.card, p.onCard, Modifier.fillMaxWidth(), height = 52.dp)
             AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 52.dp)
         }
     }
