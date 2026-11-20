@@ -71,7 +71,7 @@ class DesignShots {
     private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
-                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onOpenFile = {}, onSettings = {})
+                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
             }
         }
         try {
@@ -105,6 +105,33 @@ class DesignShots {
         }
     }
 
+    /** Draws Mis partidas with [cards]. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun libraryShot(file: String, width: Int, height: Int, cards: List<LibraryCard>?, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                LibraryScreen(
+                    cards = cards, busy = false, message = null,
+                    onOpen = {}, onSend = {}, onDelete = {}, onOpenFile = {}, onBack = {},
+                )
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    private val sampleCards = listOf(
+        LibraryCard("p-4", "Reto del día 20-11-2026", "20-11-2026 14:23", "Reto 3 / 7", finished = false, damaged = false),
+        LibraryCard("p-3", "Partida", "19-11-2026 21:05", "Terminada · 41 jugadas · 17 de 21 estrellas", finished = true, damaged = false),
+        LibraryCard("p-2", "Partida", "19-11-2026 18:40", "Reto 6 / 7", finished = false, damaged = false),
+        LibraryCard("p-1", "Partida dañada", "18-11-2026 10:00", "Solo se puede borrar", finished = false, damaged = true),
+    )
+
     /** Plays the first move of the solution, so at least one piece is usually in place. */
     private fun playFirstMove(state: GameState) {
         val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
@@ -122,6 +149,11 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.4: Mis partidas.
+        libraryShot("mis-partidas.png", 1080, 2340, sampleCards)
+        libraryShot("mis-partidas-apaisado.png", 2340, 1080, sampleCards)
+        libraryShot("mis-partidas-vacio.png", 1080, 2340, emptyList())
+        libraryShot("claro-mis-partidas.png", 1080, 2340, sampleCards, lightMode = true)
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".

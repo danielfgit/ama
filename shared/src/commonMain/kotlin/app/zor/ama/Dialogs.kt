@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -28,7 +31,7 @@ internal class DialogButton(val text: String, val container: Color, val content:
  * button does.
  */
 @Composable
-internal fun ChoiceDialog(title: String, buttons: List<DialogButton>, onDismiss: () -> Unit) {
+internal fun ChoiceDialog(title: String, buttons: List<DialogButton>, onDismiss: () -> Unit, buttonHeight: Dp = 64.dp) {
     val p = LocalAmaPalette.current
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -36,6 +39,7 @@ internal fun ChoiceDialog(title: String, buttons: List<DialogButton>, onDismiss:
                 .widthIn(max = 420.dp)
                 .background(p.banner, RoundedCornerShape(20.dp))
                 .border(2.dp, p.cardBorder, RoundedCornerShape(20.dp))
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -47,7 +51,7 @@ internal fun ChoiceDialog(title: String, buttons: List<DialogButton>, onDismiss:
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            for (button in buttons) AmaButton(button.text, button.onClick, button.container, button.content, Modifier.fillMaxWidth())
+            for (button in buttons) AmaButton(button.text, button.onClick, button.container, button.content, Modifier.fillMaxWidth(), height = buttonHeight)
         }
     }
 }
