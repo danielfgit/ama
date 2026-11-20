@@ -11,7 +11,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 ## 2. Piezas
 - Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones en la v1.** El peón (P) llega con la mejora 7 (§10).
 - Máximo por tipo: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos.
-- Cada partida usa **5 piezas elegidas al azar** y **las mismas durante los 7 retos**.
+- Cada partida usa **5 piezas elegidas al azar** y **las mismas durante todos los retos**.
 - **Cómo se eligen las 5 piezas:** se forman todos los conjuntos de 5 piezas que respetan los máximos por tipo. Son 22. Se sortea uno, y todos tienen la misma probabilidad. Este sorteo forma parte de la versión del generador (§8).
 - Todas las piezas son del mismo color. El color se elige al azar por partida (solo estético) y más adelante será configurable por jugador.
 
@@ -72,7 +72,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   | 7 | 6–9 | 7–9 | 8 |
 
   Los valores de la tabla se ajustarán tras generar muestras reales. Con 5 piezas en 9 casillas el espacio es pequeño, así que el BFS es instantáneo.
-- Toda la partida es **determinista a partir de una semilla** (piezas, color, primer Juego y los 7 retos). Los movimientos del jugador no influyen, porque el Juego siempre acaba igual que el Reto. Con la semilla se resuelven el multijugador y el envío de partidas.
+- Toda la partida es **determinista a partir de una semilla** (piezas, color, primer Juego y todos los retos). Los movimientos del jugador no influyen, porque el Juego siempre acaba igual que el Reto. Con la semilla se resuelven el multijugador y el envío de partidas.
 
 ## 6. Interacción
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
@@ -84,10 +84,9 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - **La pista es determinista:** si hay varias jugadas óptimas, se elige siempre la misma. Es la primera que encuentra el BFS, que recorre las jugadas en un orden fijo. Desde el mismo tablero y con el mismo Reto, la pista es siempre la misma, en cualquier dispositivo.
 - **Contador de pistas** (v1): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
 - **Contador e historial:** el contador de jugadas ya no coincide con el número de jugadas que siguen aplicadas. Cada jugada del historial indica si vino de una pista, y el contador y el de pistas se calculan a partir del historial, así que nunca lo contradicen.
-- **Modo debug:** la interfaz puede mostrar, para cada reto, el número de reto (1 a 7), su rango posible (por ejemplo 3–5, según el reto anterior) y el mínimo de jugadas que salió. Más adelante se decidirá si se usa como pista para el jugador.
 
 ## 7. Puntuación
-- Total = suma de movimientos de los 7 retos (menos es mejor). Se guarda también el mínimo posible de cada reto.
+- Total = suma de movimientos de todos los retos (menos es mejor). Se guarda también el mínimo posible de cada reto.
 - **Resumen con pistas aparte** (v1). Cada jugada de pista suma 1, como una jugada normal. Por eso el total no distingue la ayuda: resolver un reto solo con pistas da justo el mínimo. El resumen de cada reto y el resumen final muestran también las pistas usadas. El resumen final indica cuántos retos se resolvieron sin ninguna pista.
 - **Estrellas por reto** (mejora 14, §10).
 - Se registra el tiempo por reto aunque no haya límite.
@@ -107,7 +106,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - **Estado de la partida.** No se guarda: se deduce del tablero.
   - *En juego:* el tablero de Juego no es el objetivo del reto actual.
   - *Reto resuelto, esperando "Siguiente":* el tablero es el objetivo y quedan retos. El reto actual no cambia hasta pulsar "Siguiente".
-  - *Terminada:* el tablero es el objetivo del último reto. El reto actual sigue siendo el último (nunca existe el reto 8).
+  - *Terminada:* el tablero es el objetivo del último reto. El reto actual sigue siendo el último (nunca existe un reto después del último).
 - **Perdida por tiempo (mejora 2, §10).** Se reserva el campo opcional `outcome` (por ejemplo `"lost-by-time"`). Añadirlo no cambia la versión del formato. La versión 1 lo ignora.
 - **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
 - **Compatibilidad.** Una partida guardada con una versión anterior del juego se debe poder cargar siempre, también cuando existan nuevas piezas (como el peón). Un fichero con datos que esta versión no conoce se carga y esos datos se ignoran.
@@ -122,7 +121,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
 ## 10. Mejoras (después de la v1)
-1. Mostrar el mínimo de jugadas del reto en curso.
+1. Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026).
 2. Tiempo máximo por reto y configuración del número de retos (rangos para otro número de retos en §5).
    - El tiempo máximo es **opcional** y viene desactivado por defecto (decidido el 20-11-2026). Sin él, el tiempo solo se registra (§7).
    - El tiempo máximo crece con la dificultad (decidido el 20-11-2026): **60 s + 30 s × mínimo de jugadas del reto**. Un reto de 2 jugadas da 2:00 y uno de 10 jugadas da 6:00.
@@ -169,7 +168,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 17. **Compartir el resultado como texto**, por WhatsApp o email. Por ejemplo: "AMA 20-11-2026: 41 jugadas, mínimo 36, 0 pistas". Encaja con la mejora 16.
 18. **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
     - Reiniciar es un evento propio del historial, como deshacer. No borra las jugadas anteriores. Se guarda como `!` (§9).
-    - Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto es 0.
+    - Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas aplicadas en él (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6).
     - El contador de pistas no baja, igual que con deshacer (§6).
     - Las estrellas (14) no cambian: salen del contador y de las pistas.
     - El reloj no se para ni se reinicia.
@@ -182,13 +181,15 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 23. **Dedicatoria** en la pantalla de inicio.
 24. **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" (§8) no llega a aplicarse. Fuera de la v1 (decidido el 20-11-2026).
 25. **Pantalla de ajustes** (propuesta del 20-11-2026). Un solo sitio para las opciones del jugador:
-    - Marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
+    - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
+    - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
 26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23).
 27. **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
 
 ### Orden de implementación
+Las versiones que agrupan estas mejoras están en `PLAN.md`.
 El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
 
 | Orden | Mejora | Motivo |
@@ -197,7 +198,7 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 | 2 | 23. Dedicatoria | Visual y trivial. Va en el menú. |
 | 3 | 25. Pantalla de ajustes | Visual. Las demás opciones cuelgan de ella. Se construye junto a la primera opción (15). |
 | 4 | 15. Piezas en su sitio | Visual y sencilla. Primera opción de la pantalla de ajustes. Desactivada por defecto. |
-| 5 | 1. Mínimo del reto | Casi hecha: el modo debug ya lo muestra. |
+| 5 | 1. Mínimo del reto | Sencilla: el reto ya lleva su mínimo (`Challenge.minMoves`). |
 | 6 | 14. Estrellas | Visual. Se calcula con el contador y el mínimo. |
 | 7 | 13. Modo claro y oscuro | Visual. `Theme.kt` ya tiene los colores. Segunda opción de ajustes y base del alto contraste (20). |
 | 8 | 9. Sonido y animaciones | Visual. Usa las estrellas para el sonido del mínimo. El sonido necesita código por plataforma. |

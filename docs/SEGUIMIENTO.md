@@ -1,6 +1,6 @@
 # AMA — Seguimiento del plan
 
-Última actualización: 19-11-2026
+Última actualización: 20-11-2026
 Plan: `docs/PLAN.md`. Reglas: `docs/GUIA.md`. Tecnología: `docs/TECNOLOGIA.md`.
 
 Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
@@ -146,7 +146,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 > - "Distancia" y "dificultad" son un solo concepto: el mínimo de jugadas.
 > - Modo debug: `Challenge` ya trae número, rango posible y mínimo. La interfaz se hace en las fases 6–7.
 > - Muestra de 60 semillas (retos 1 a 7, mínimo: nº de retos): reto 1 {2:34, 3:26}; reto 4 {4:9, 5:27, 6:24}; reto 7 {6:4, 7:17, 8:22, 9:17}. Todos los valores de cada rango salen. Con "el mínimo no baja" los valores bajos de cada rango salen menos. Tabla de `GUIA.md` sin cambios por ahora.
-> - Rendimiento: unos 0,4 s por partida en el PC. En el móvil falta medirlo.
+> - Rendimiento: unos 0,4 s por partida en el PC (hoy unos 10 ms, tras la fase 5b). Medido en el móvil el 19-11-2026: ninguna llamada pasa de 152 ms.
 > - Para la fase 5: el JSON debe guardar la configuración del generador o una versión. Sin ella la semilla no reproduce la partida si cambia la tabla.
 > - La excepción de SplitMix64 ya está anotada en `AGENTS.md` (apartado "Architecture rules").
 
@@ -166,10 +166,10 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Comentarios, decisiones y divergencias**
 
-> - Se guardan la semilla, los rangos del generador y el progreso. Los retos se regeneran con la semilla.
-> - `restore` regenera la partida y comprueba el progreso: reproduce las jugadas de cada reto. Los retos completados deben llegar a su Reto. El actual debe llegar al tablero guardado. Si algo no cuadra, lanza `SaveException`.
+> - Se guardan la semilla, los rangos del generador y el progreso. Los retos se regeneran con la semilla. **Superado el 19-11-2026:** hoy el guardado también lleva el primer Juego y los Retos como texto (`GUIA.md` §8).
+> - (Superado el 19-11-2026: `restore` ya no regenera, usa los Retos guardados; ver `ARQUITECTURA.md`.) `restore` regenera la partida y comprueba el progreso: reproduce las jugadas de cada reto. Los retos completados deben llegar a su Reto. El actual debe llegar al tablero guardado. Si algo no cuadra, lanza `SaveException`.
 > - El fichero lleva `formatVersion` (hoy 1). Una versión desconocida da error.
-> - El total de movimientos no se guarda. Es una propiedad derivada del historial (`SavedGame.totalMoves`), para que nunca contradiga las jugadas. Diverge de la letra de `GUIA.md` apartado 8, que lista el total entre el contenido.
+> - El total de movimientos no se guarda. Es una propiedad derivada del historial (`SavedGame.totalMoves`), para que nunca contradiga las jugadas. Antes divergía de `GUIA.md` apartado 8. Desde el 19-11-2026 la guía dice que el total no se guarda y la divergencia ya no existe.
 > - Una jugada deshecha queda en el historial con `~` delante (`~a1-b3`) y no cuenta (`GUIA.md` apartado 6). **Cambiado el 19-11-2026 (bloque 3 previo a la fase 6):** deshacer es un evento propio (`<`), una jugada de pista lleva `*`, el guardado incluye los Retos y `SavedGame` comprueba sus reglas. Ver `ARQUITECTURA.md` "Formato de guardado".
 > - Dependencia nueva: `kotlinx-serialization-json` 1.13.0 y su plugin (misma versión que Kotlin). Compila con Kotlin 2.4.21 y `jvmTarget` 17.
 > - Notación algebraica: letra y destino (`Dc2`). Si otra pieza igual llega a la misma casilla se añade la columna, o la fila si comparten columna, o la casilla entera.
@@ -253,10 +253,11 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 **Estado:** Sin empezar
 
 **Pendiente**
-- [ ] Encadenar los 7 retos, con resumen final y total.
+- [ ] Encadenar los retos, con resumen final, total y pistas aparte (`GUIA.md` §7).
+- [ ] Reloj por reto (`GUIA.md` §7).
 - [ ] Guardar, cargar y salir con aviso.
 - [ ] Enviar la partida (Compartir en Android, fichero en escritorio).
-- [ ] Deshacer y pista (entran en la v1, ver `GUIA.md` §6).
+- Deshacer, pista y "Siguiente" ya están hechos en la fase 6.
 
 **Comentarios, decisiones y divergencias**
 
@@ -305,9 +306,19 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 ---
 
-## Después
+## Versiones después de la 1.0
 
-Mejoras del apartado 10 de `GUIA.md`, por orden de prioridad.
+Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.
+
+| Versión | Contenido | Estado |
+|---|---|---|
+| 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Sin empezar |
+| 1.2 | Sonido y animaciones, jugadas que faltan | Sin empezar |
+| 1.3 | Reto del día, compartir resultado, reiniciar reto | Sin empezar |
+| 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Sin empezar |
+| 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Sin empezar |
+| 1.6 | Medallas, ayuda, tutorial | Sin empezar |
+| 2.0 | Peones, multijugador | Sin empezar |
 
 **Comentarios, decisiones y divergencias**
 
