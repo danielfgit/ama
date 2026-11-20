@@ -24,13 +24,14 @@ class DesignShots {
         width: Int,
         height: Int,
         settings: Settings = Settings(),
+        seed: Long = 1L,
         setup: (GameState) -> Unit,
     ) {
-        val state = GameState(GameSession.start(GameGenerator.generate(1L)))
+        val state = GameState(GameSession.start(GameGenerator.generate(seed)))
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, settings = drawn) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, onShareResult = { ShareResult.SHARED }, settings = drawn) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -121,10 +122,12 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.3: the summary of the daily challenge, with "Compartir resultado".
+        shot("resumen-reto-del-dia.png", 1080, 2340, seed = 20261120L) { finish(it); it.openSummary() }
         menuShot("menu-vertical.png", 1080, 2340, hasSave = true)
         menuShot("menu-apaisado.png", 2340, 1080, hasSave = true)
         menuShot("menu-sin-partida.png", 1080, 2340, hasSave = false)
-        settingsShot("ajustes.png", 1080, 2340, Settings(markPlaced = true, showMinimum = false))
+        settingsShot("ajustes.png", 1080, 2340, Settings(markPlaced = true, showMinimum = false, playerName = "Maica"))
         settingsShot("ajustes-apaisado.png", 2340, 1080, Settings())
         shot("pantalla-marcas.png", 1080, 2340, Settings(markPlaced = true)) { playFirstMove(it); selectFirstPiece(it) }
         shot("pantalla-minimo-vertical.png", 1080, 2340, Settings(showMinimum = true)) { playFirstMove(it) }

@@ -21,7 +21,17 @@ data class Settings(
     val animations: Boolean = true,
     /** Improvement 19: show the moves left from the Juego to the Reto. Gives information, so off by default. */
     val showMovesLeft: Boolean = false,
-)
+    /** Improvement 17: the name that goes in the result the player shares. Empty by default, see [cleanName]. */
+    val playerName: String = "",
+) {
+    companion object {
+        /** The most characters of a name (GUIA.md section 10, improvement 17). */
+        const val NAME_MAX = 20
+
+        /** [raw] without spaces around it and cut to [NAME_MAX] characters, never in the middle of one character. */
+        fun cleanName(raw: String): String = raw.trim().take(NAME_MAX).dropLastWhile { it.isHighSurrogate() }.trimEnd()
+    }
+}
 
 /** The settings file as JSON. It never fails: a missing option takes its default and a broken file gives [Settings]. */
 object SettingsFormat {
@@ -35,7 +45,8 @@ object SettingsFormat {
     fun encode(settings: Settings): String = json.encodeToString(Settings.serializer(), settings)
 
     fun decode(text: String): Settings = try {
-        json.decodeFromString(Settings.serializer(), text)
+        // A name in the file is cleaned like one typed in the app.
+        json.decodeFromString(Settings.serializer(), text).let { it.copy(playerName = Settings.cleanName(it.playerName)) }
     } catch (e: Exception) {
         Settings()
     }

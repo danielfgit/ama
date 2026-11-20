@@ -163,6 +163,7 @@ fun App(
                     onSend = {
                         if (!files.send(SaveFormat.encode(current.toSaved()))) current.showError("No se pudo enviar la partida")
                     },
+                    onShareResult = files::shareText,
                     settings = settings,
                 )
             } else if (showingSettings) {

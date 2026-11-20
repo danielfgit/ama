@@ -39,6 +39,17 @@ class AndroidGameFiles(private val activity: ComponentActivity, private val even
         false
     }
 
+    override fun shareText(text: String): ShareResult = try {
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        activity.startActivity(Intent.createChooser(share, "Compartir el resultado"))
+        ShareResult.SHARED
+    } catch (e: Exception) {
+        ShareResult.FAILED
+    }
+
     override fun open() {
         // Any type: WhatsApp and email apps do not always keep application/json.
         picker.launch(arrayOf("*/*"))
