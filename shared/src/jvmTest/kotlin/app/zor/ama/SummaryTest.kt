@@ -43,4 +43,12 @@ class SummaryTest {
     fun theSolvedDetailShowsTheMinimumAndTheHints() {
         assertEquals("Mínimo: 4 · Pistas: 1", solvedDetail(4, 1))
     }
+
+    @Test
+    fun timesShowMinutesAndSeconds() {
+        assertEquals("0:00", formatTime(999))
+        assertEquals("1:05", formatTime(65_000))
+        assertEquals("59:59", formatTime(3_599_999))
+        assertEquals("1:00:07", formatTime(3_607_000))
+    }
 }
