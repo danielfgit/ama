@@ -13,7 +13,7 @@ fun main() = application {
         title = "AMA",
         icon = appPicture(),
     ) {
-        val files = remember { DesktopGameFiles { window } }
+        val files = remember { DesktopGameFiles(events) { window } }
         App(store = store, files = files, events = events, onExit = ::exitApplication)
     }
 }

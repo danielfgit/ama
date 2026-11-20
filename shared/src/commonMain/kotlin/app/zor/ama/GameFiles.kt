@@ -8,15 +8,18 @@ interface GameFiles {
     /** Sends the save [text]: Share menu on Android, a file chosen by the player on desktop. False on an error. */
     fun send(text: String): Boolean
 
-    /** Asks the player for a file and calls [onText] with its text, or with null if the player cancels. */
-    fun open(onText: (String?) -> Unit)
+    /**
+     * Asks the player for a file. The chosen file arrives in [AppEvents.received] (also the files that other apps
+     * give to AMA). If the player cancels, nothing arrives.
+     */
+    fun open()
 }
 
 /** No sending and no opening, for tests and previews. */
 object NoGameFiles : GameFiles {
     override fun send(text: String) = true
 
-    override fun open(onText: (String?) -> Unit) = onText(null)
+    override fun open() = Unit
 }
 
 /** Name of the file that is sent. */

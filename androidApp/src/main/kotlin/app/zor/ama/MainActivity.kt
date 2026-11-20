@@ -15,6 +15,7 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val events = AppEvents()
+    private lateinit var files: AndroidGameFiles
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The app is always dark navy (phase 6 design), so the system bars always use light icons, also when the
@@ -28,12 +29,24 @@ class MainActivity : ComponentActivity() {
         // The saved game lives in the private files of the app (GUIA.md section 8).
         val store = FileGameStore(File(filesDir, "partida.json"))
         // Registers the file picker, so it must be built here, before the activity starts.
-        val files = AndroidGameFiles(this)
+        files = AndroidGameFiles(this, events)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
-        if (savedInstanceState == null) receivedFile(intent)?.let { uri -> events.received = files.readText(uri) }
+        if (savedInstanceState == null) deliver(intent)
         setContent {
             App(store = store, files = files, events = events)
         }
+    }
+
+    /** AMA is already open and another app gives it a file ("Abrir con", Share): see `launchMode` in the manifest. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        deliver(intent)
+    }
+
+    /** Gives the file of the intent, if any, to the app. [App] asks to save first if the open game has changes. */
+    private fun deliver(intent: Intent?) {
+        receivedFile(intent)?.let(files::received)
     }
 
     /** The file of a "VIEW" (Abrir con) or "SEND" (Compartir) intent, or null. */

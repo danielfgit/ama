@@ -10,6 +10,7 @@
         android:theme="@style/Theme.Ama">
         <activity
             android:exported="true"
+            android:launchMode="singleTask"
             android:name=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

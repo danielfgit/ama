@@ -50,21 +50,36 @@ import org.jetbrains.compose.resources.painterResource
 fun appPicture(): Painter = painterResource(Res.drawable.presentation)
 
 /**
- * Events that come from the platform. [exitRequested]: the desktop window asks to close. [received]: Android gives
- * the text of a file opened with AMA ("Abrir con", Share). [App] handles them and clears them. Both first ask to
- * save if the open game has changes (GUIA.md section 8).
+ * Events that come from the platform. [exitRequested]: the desktop window asks to close. [received]: a file that the
+ * player chose, or that another app gave to AMA ("Abrir con", Share). It is a function that reads the file, so [App]
+ * runs it away from the main thread (GUIA.md section 8, "Abrir un fichero"). [App] handles them and clears them.
+ * Both first ask to save if the open game has changes.
  */
 class AppEvents {
     var exitRequested by mutableStateOf(false)
-    var received by mutableStateOf<String?>(null)
+    var received by mutableStateOf<(() -> OpenedFile)?>(null)
 }
 
-/** Where leaving the game goes: back to the entry screen, out of the app, or to a game received as [text]. */
+/** Where leaving the game goes: back to the entry screen, out of the app, or to the game [game] that was received. */
 private sealed interface Leave {
     data object Home : Leave
     data object App : Leave
-    class Open(val text: String) : Leave
+    class Open(val game: GameState) : Leave
 }
+
+/** What came of a received file: a game ready to open, or the message for the player. */
+private sealed interface Received {
+    class Opened(val game: GameState) : Received
+    class Failed(val message: String) : Received
+}
+
+/** Reads a received file and checks it as a save. Not in the store, so the game starts as "never saved". */
+private fun readReceived(read: () -> OpenedFile): Received =
+    when (val file = runCatching(read).getOrElse { OpenedFile.Error(FILE_UNREADABLE) }) {
+        is OpenedFile.Error -> Received.Failed(file.message)
+        is OpenedFile.Text -> openSave(file.text)?.also { it.forgetSaved() }?.let(Received::Opened)
+            ?: Received.Failed(NOT_A_GAME)
+    }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -91,24 +106,14 @@ fun App(
         var hasSave by remember { mutableStateOf(store.load() != null) }
         val scope = rememberCoroutineScope()
 
-        /** Opens a game received as a file. It is not in the store, so leaving it asks to save. */
-        fun openReceived(text: String) {
-            message = null
-            busy = true
-            scope.launch {
-                val opened = withContext(Dispatchers.Default) { openSave(text) }
-                if (opened == null) message = NOT_A_GAME else game = opened.also { it.forgetSaved() }
-                busy = false
-            }
-        }
-
         fun leave(where: Leave) {
             leaving = null
             game = null
             when (where) {
                 Leave.Home -> Unit
                 Leave.App -> onExit()
-                is Leave.Open -> openReceived(where.text)
+                // Not in the store, so leaving it asks to save.
+                is Leave.Open -> game = where.game
             }
         }
 
@@ -124,9 +129,19 @@ fun App(
             }
         }
         LaunchedEffect(events.received) {
-            val text = events.received ?: return@LaunchedEffect
+            val read = events.received ?: return@LaunchedEffect
             events.received = null
-            askToLeave(Leave.Open(text))
+            // Own scope: this effect restarts when `received` changes, and the reading must finish.
+            scope.launch {
+                busy = true
+                // Reading and the BFS of the save check block the thread, so they run in the background.
+                val result = withContext(Dispatchers.Default) { readReceived(read) }
+                busy = false
+                when (result) {
+                    is Received.Opened -> askToLeave(Leave.Open(result.game))
+                    is Received.Failed -> game?.showError(result.message) ?: run { message = result.message }
+                }
+            }
         }
 
         CompositionLocalProvider(LocalAmaPalette provides palette) {
@@ -168,7 +183,8 @@ fun App(
                         }
                     },
                     onOpenFile = {
-                        files.open { text -> if (text != null) openReceived(text) }
+                        message = null
+                        files.open()
                     },
                 )
             }
