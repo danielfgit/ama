@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,12 +39,13 @@ import kotlin.math.sin
 
 /**
  * Colours of the screen around the boards (phase 6 design). The boards, pieces and frames do not change with the
- * palette ([BoardColors]). There is one palette today; a button to switch mode is in the improvements (GUIA.md section 10).
+ * palette ([BoardColors]). Two palettes: [AmaPalettes.Noche] (dark, the default) and [AmaPalettes.Dia] (light), chosen in
+ * the settings (GUIA.md section 10, improvement 13). Every "on" colour is the text on the colour of the same name.
  */
 class AmaPalette(
     val name: String,
-    private val backgroundTop: Color,
-    private val backgroundBottom: Color,
+    val backgroundTop: Color,
+    val backgroundBottom: Color,
     val onBackground: Color,
     val card: Color,
     val cardBorder: Color,
@@ -85,6 +87,34 @@ object AmaPalettes {
         progressDone = Color(0xFFFFD54F),
         progressPending = Color(0xFF3A4678),
     )
+
+    /**
+     * Light mode (GUIA.md section 10, improvement 13): cream background, white cards, navy text and gold. Every text
+     * has a WCAG contrast of 4.5:1 or more on its background (PaletteTest). Needs dark status bar icons.
+     */
+    val Dia = AmaPalette(
+        name = "Día",
+        backgroundTop = Color(0xFFFFF8E7),
+        backgroundBottom = Color(0xFFF1E3BF),
+        onBackground = Color(0xFF14246B),
+        card = Color(0xFFFFFFFF),
+        cardBorder = Color(0xFFC9940A),
+        onCard = Color(0xFF1B2440),
+        undo = Color(0xFF2459C4),
+        onUndo = Color(0xFFFFFFFF),
+        back = Color(0xFFFFD54F),
+        onBack = Color(0xFF1B2440),
+        disabled = Color(0xFFD6D9E6),
+        onDisabled = Color(0xFF4A5270),
+        hint = Color(0xFF1F7A3A),
+        onHint = Color(0xFFFFFFFF),
+        banner = Color(0xFFFFFFFF),
+        progressDone = Color(0xFFC9940A),
+        progressPending = Color(0xFFD6D9E6),
+    )
+
+    /** The palette of the settings: [Dia] in light mode, [Noche] otherwise. */
+    fun of(lightMode: Boolean): AmaPalette = if (lightMode) Dia else Noche
 }
 
 val LocalAmaPalette = staticCompositionLocalOf { AmaPalettes.Noche }
@@ -153,6 +183,9 @@ fun AmaButton(
         enabled = enabled,
         modifier = modifier.heightIn(min = height),
         contentPadding = PaddingValues(horizontal = 12.dp),
+        // A button with the card colour gets the gold border of the cards: in light mode a white button on cream
+        // would hardly show its edge.
+        border = if (enabled && container == p.card) BorderStroke(2.dp, p.cardBorder) else null,
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = content,

@@ -66,6 +66,12 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
             onCheckedChange = { onChange(settings.copy(showMinimum = it)) },
             modifier = rows,
         )
+        SettingRow(
+            text = "Modo claro",
+            checked = settings.lightMode,
+            onCheckedChange = { onChange(settings.copy(lightMode = it)) },
+            modifier = rows,
+        )
         if (message != null) {
             Text(message, color = p.onBackground, fontSize = 20.sp, modifier = Modifier.padding(8.dp))
         }

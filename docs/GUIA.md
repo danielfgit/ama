@@ -192,7 +192,7 @@ Sistema de premios/medallas.
 Unida a la mejora 9. El número se conserva para no cambiar las referencias.
 
 ### 10.13 Modo claro (mejora 13)
-Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026).
+Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
 
 ### 10.14 Estrellas por reto (mejora 14)
 **Estrellas por reto** (decidido el 20-11-2026). Al resolver un reto se dan de 1 a 3 estrellas según las jugadas del contador:

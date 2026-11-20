@@ -287,7 +287,7 @@ private fun MessageArea(game: GameState) {
             game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
             notice != null -> Text(
                 notice,
-                color = p.banner,
+                color = p.onBack,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
@@ -323,7 +323,7 @@ private fun Banner(title: String, detail: String, stars: Int? = null) {
             StarRow(stars, starSize = 20.dp, outline = p.onBackground)
         } else {
             Box(modifier = Modifier.size(40.dp).background(p.back, CircleShape), contentAlignment = Alignment.Center) {
-                Text("✓", color = p.banner, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("✓", color = p.onBack, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
         Column(modifier = Modifier.weight(1f)) {
