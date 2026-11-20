@@ -1,0 +1,54 @@
+package app.zor.ama
+
+import app.zor.ama.core.GameGenerator
+import app.zor.ama.core.GameSession
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** GUIA.md section 7: the final summary of the game and the detail of a solved challenge. */
+class SummaryTest {
+    private fun newState() = GameState(GameSession.start(GameGenerator.generate(1L)))
+
+    private fun GameState.solveWithHints() = repeat(challenge.minMoves) { hint() }
+
+    @Test
+    fun theSummaryOpensOnlyWhenTheGameIsFinished() {
+        val state = newState()
+        state.openSummary()
+        assertFalse(state.showingSummary)
+        repeat(state.challengeCount - 1) { state.solveWithHints(); state.next() }
+        state.solveWithHints()
+        assertTrue(state.finished)
+        state.openSummary()
+        assertTrue(state.showingSummary)
+        state.closeSummary()
+        assertFalse(state.showingSummary)
+    }
+
+    @Test
+    fun theSummaryHasOneRowPerChallengeAndTheHintsApart() {
+        val state = newState()
+        repeat(state.challengeCount - 1) { state.solveWithHints(); state.next() }
+        state.solveWithHints()
+        val summary = state.summary
+        assertEquals(state.challengeCount, summary.challenges.size)
+        assertEquals(summary.totalMinMoves, summary.totalMoves)
+        assertEquals(summary.totalMoves, summary.totalHints)
+        assertEquals("0 retos de 7 sin pistas", summaryLine(summary))
+    }
+
+    @Test
+    fun theSolvedDetailShowsTheMinimumAndTheHints() {
+        assertEquals("Mínimo: 4 · Pistas: 1", solvedDetail(4, 1))
+    }
+
+    @Test
+    fun timesShowMinutesAndSeconds() {
+        assertEquals("0:00", formatTime(999))
+        assertEquals("1:05", formatTime(65_000))
+        assertEquals("59:59", formatTime(3_599_999))
+        assertEquals("1:00:07", formatTime(3_607_000))
+    }
+}

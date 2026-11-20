@@ -1,0 +1,26 @@
+package app.zor.ama
+
+/**
+ * Sending and opening a game as a file (GUIA.md section 8). Android uses the Share menu and the file picker
+ * ([AndroidGameFiles]); desktop uses save and open dialogs ([DesktopGameFiles]).
+ */
+interface GameFiles {
+    /** Sends the save [text]: Share menu on Android, a file chosen by the player on desktop. False on an error. */
+    fun send(text: String): Boolean
+
+    /**
+     * Asks the player for a file. The chosen file arrives in [AppEvents.received] (also the files that other apps
+     * give to AMA). If the player cancels, nothing arrives.
+     */
+    fun open()
+}
+
+/** No sending and no opening, for tests and previews. */
+object NoGameFiles : GameFiles {
+    override fun send(text: String) = true
+
+    override fun open() = Unit
+}
+
+/** Name of the file that is sent. */
+const val SEND_FILE_NAME = "ama-partida.json"

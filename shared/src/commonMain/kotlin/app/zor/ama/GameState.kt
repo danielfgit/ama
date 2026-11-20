@@ -8,15 +8,33 @@ import app.zor.ama.core.Board
 import app.zor.ama.core.Challenge
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
+import app.zor.ama.core.GameSummary
+import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
+import kotlin.time.ComparableTimeMark
+import kotlin.time.TimeSource
 
 /**
  * Makes a [GameSession] observable by Compose and holds the selection of the piece. It has no game rules: legality,
  * counter, undo and "solved" come from [GameSession]. Every change bumps [version], so each getter that reads it
  * makes the screen draw again.
  */
-class GameState(private val session: GameSession) {
+class GameState(
+    private val session: GameSession,
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    saved: SavedGame? = session.toSaved(),
+) {
+    /**
+     * The progress in the store, or null if this game is not there. A new game starts equal to it, so leaving
+     * a game with no moves does not ask to save.
+     */
+    var lastSaved: SavedGame? = saved
+        private set
+
     private var version by mutableIntStateOf(0)
+
+    /** Start of the time not yet added to the challenge. Null while the clock is stopped. */
+    private var clockMark: ComparableTimeMark? = null
 
     /** Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. */
     var selected by mutableStateOf<Square?>(null)
@@ -53,6 +71,12 @@ class GameState(private val session: GameSession) {
         get() { version; return session.challengeNumber }
     val totalMoves: Int
         get() { version; return session.totalMoves }
+    val summary: GameSummary
+        get() { version; flushClock(); return session.summary }
+
+    /** The final summary is on screen instead of the boards (GUIA.md section 7). */
+    var showingSummary by mutableStateOf(false)
+        private set
 
     /** The challenge is solved (waiting for "Siguiente", or the last one). The board is locked. */
     val solved: Boolean get() = status != GameStatus.PLAYING
@@ -69,6 +93,7 @@ class GameState(private val session: GameSession) {
         when (result) {
             is TapResult.Select -> { selected = result.square; targets = result.targets }
             is TapResult.Move -> {
+                flushClock()
                 session.play(result.from, result.to)
                 changed()
             }
@@ -106,6 +131,7 @@ class GameState(private val session: GameSession) {
             square == from -> Unit
             square == null -> clearSelection()
             square in targets -> {
+                flushClock()
                 session.play(from, square)
                 changed()
             }
@@ -117,17 +143,91 @@ class GameState(private val session: GameSession) {
     }
 
     fun undo() {
+        flushClock()
         if (session.undo()) changed()
     }
 
     /** The game makes the next move of a shortest solution (GUIA.md section 6). */
     fun hint() {
+        flushClock()
         if (session.hint() != null) changed()
     }
 
     /** Goes on to the next challenge. Only when the current one is solved. */
     fun next() {
+        flushClock() // The wait with the challenge solved does not count: the session ignores it.
         if (session.next()) changed()
+    }
+
+    /**
+     * The app is visible: the clock of the challenge runs (GUIA.md section 7). It only adds time while the challenge
+     * is being played, because the session ignores time with the challenge solved or the game finished.
+     */
+    fun startClock() {
+        if (clockMark == null) clockMark = timeSource.markNow()
+    }
+
+    /** The app is in the background or closed: the time so far is added and the clock stops. */
+    fun stopClock() {
+        flushClock()
+        clockMark = null
+    }
+
+    /** The progress to save (GUIA.md section 8), with the running time added. */
+    fun toSaved(): SavedGame {
+        flushClock()
+        return session.toSaved()
+    }
+
+    /**
+     * There are moves, undos, hints or a "Siguiente" that are not in the store (GUIA.md section 8: leaving offers
+     * to save). The time alone does not count: it changes all the time.
+     */
+    val hasUnsavedChanges: Boolean
+        get() {
+            version
+            val last = lastSaved ?: return true
+            val now = session.toSaved()
+            return now.currentChallenge != last.currentChallenge || now.board != last.board || now.history != last.history
+        }
+
+    /** The store now has [saved]. */
+    fun markSaved(saved: SavedGame) {
+        lastSaved = saved
+        version++
+    }
+
+    /** The store does not have this game (for example, it was never saved). */
+    fun forgetSaved() {
+        lastSaved = null
+        version++
+    }
+
+    /** Shows a short message under the boards, like the notice of an illegal tap. */
+    fun showError(text: String) = showNotice(text)
+
+    /** Time of each challenge started, in milliseconds, with the running time added. */
+    val elapsedMillis: List<Long>
+        get() { flushClock(); return session.elapsedMillis }
+
+    /**
+     * Adds the time since the last mark to the challenge. Called before every change of the board, so a challenge
+     * gets its time up to the move that solves it.
+     */
+    private fun flushClock() {
+        val mark = clockMark ?: return
+        val now = timeSource.markNow()
+        session.addTime((now - mark).inWholeMilliseconds)
+        clockMark = now
+    }
+
+    /** Shows the final summary. Only when the game is finished. */
+    fun openSummary() {
+        if (finished) showingSummary = true
+    }
+
+    fun closeSummary() {
+        showingSummary = false
     }
 
     fun clearNotice() {

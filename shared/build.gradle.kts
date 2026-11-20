@@ -36,13 +36,15 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(project(":core"))
         }
+        androidMain.dependencies {
+            // BackHandler: the back button asks before leaving a game (GUIA.md section 8).
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
         jvmTest.dependencies {
             implementation(project.dependencies.platform(libs.junit.bom))
-            // Native Skia: only `DesignShots` needs it, to draw the screen to PNG files.
-            implementation(compose.desktop.currentOs)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)

@@ -22,24 +22,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.zor.ama.core.GameGenerator
-import app.zor.ama.core.GameSession
-import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /** Share of the Juego board that the Reto board takes when they are one above the other. */
 const val RETO_SCALE = 0.75f
@@ -51,24 +46,11 @@ private val MESSAGE_HEIGHT = 60.dp
 private const val NOTICE_MILLIS = 1500L
 
 /**
- * Game screen: a real challenge generated from [seed]. The Reto board is fixed and dimmed; the Juego board moves by
- * tap and tap. Generating blocks the thread (about 150 ms on a phone), so it runs on [Dispatchers.Default].
+ * Game screen: the Reto board is fixed and dimmed; the Juego board moves by tap and tap or by dragging.
+ * [game] is null only in previews, before a game is ready.
  */
 @Composable
-@Preview
-fun GameScreen(seed: Long = 1L, onBack: () -> Unit = {}, palette: AmaPalette = AmaPalettes.Noche) {
-    var state by remember(seed) { mutableStateOf<GameState?>(null) }
-    LaunchedEffect(seed) {
-        state = withContext(Dispatchers.Default) {
-            GameState(GameSession.start(GameGenerator.generate(seed)))
-        }
-    }
-    GameContent(state, onBack, palette)
-}
-
-/** The screen for a game already generated. [game] is null while it is being generated. */
-@Composable
-fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
+fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette, onSend: (() -> Unit)? = null) {
     CompositionLocalProvider(LocalAmaPalette provides palette) {
         Box(
             modifier = Modifier
@@ -80,6 +62,7 @@ fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
             if (game == null) {
                 AmaButton("Volver", onBack, palette.back, palette.onBack, Modifier.align(Alignment.Center))
             } else {
+                ChallengeClock(game)
                 // The notice goes away by itself.
                 LaunchedEffect(game.noticeId) {
                     if (game.notice != null) {
@@ -87,17 +70,46 @@ fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
                         game.clearNotice()
                     }
                 }
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    if (maxWidth > maxHeight) Landscape(game, onBack) else Portrait(game, onBack)
+                if (game.showingSummary) {
+                    SummaryContent(game.summary, game::closeSummary)
+                } else {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        if (maxWidth > maxHeight) Landscape(game, onBack, onSend) else Portrait(game, onBack, onSend)
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * Runs the clock of the challenge while the app is visible (GUIA.md section 7). On Android, ON_STOP comes when the
+ * app goes to the background or the screen turns off. On desktop, when the window is minimised. Leaving the screen
+ * stops the clock too.
+ */
+@Composable
+private fun ChallengeClock(game: GameState) {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(game, owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> game.startClock()
+                Lifecycle.Event.ON_STOP -> game.stopClock()
+                else -> Unit
+            }
+        }
+        // Adding the observer sends ON_START at once if the app is already visible.
+        owner.lifecycle.addObserver(observer)
+        onDispose {
+            owner.lifecycle.removeObserver(observer)
+            game.stopClock()
+        }
+    }
+}
+
 /** Reto small at the top with the cards beside it, Juego big below, then message, buttons and "Volver". */
 @Composable
-private fun Portrait(game: GameState, onBack: () -> Unit) {
+private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?) {
     val p = LocalAmaPalette.current
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -123,13 +135,20 @@ private fun Portrait(game: GameState, onBack: () -> Unit) {
         }
         MessageArea(game)
         Controls(game, vertical = false, height = 64.dp)
-        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.6f), height = 44.dp)
+        if (onSend == null) {
+            AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.6f), height = 44.dp)
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AmaButton("Volver", onBack, p.back, p.onBack, Modifier.weight(1f), height = 44.dp)
+                AmaButton("Enviar", onSend, p.card, p.onCard, Modifier.weight(1f), height = 44.dp)
+            }
+        }
     }
 }
 
 /** Boards side by side on the left; the panel with cards and buttons on the right. */
 @Composable
-private fun Landscape(game: GameState, onBack: () -> Unit) {
+private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?) {
     val p = LocalAmaPalette.current
     Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(modifier = Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -149,6 +168,7 @@ private fun Landscape(game: GameState, onBack: () -> Unit) {
         ) {
             StatCards(game, pairInRow = true)
             Controls(game, vertical = true, height = 52.dp)
+            if (onSend != null) AmaButton("Enviar", onSend, p.card, p.onCard, Modifier.fillMaxWidth(), height = 52.dp)
             AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 52.dp)
         }
     }
@@ -196,7 +216,10 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
     }
 }
 
-/** "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). */
+/**
+ * "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). With the game finished the
+ * second button opens the final summary (section 7).
+ */
 @Composable
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
@@ -206,6 +229,8 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val second: @Composable (Modifier) -> Unit = {
         if (game.canNext) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
+        } else if (game.finished) {
+            AmaButton("Resumen", game::openSummary, p.back, p.onBack, it, height = height)
         } else {
             AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.solved, height = height)
         }
@@ -237,10 +262,7 @@ private fun MessageArea(game: GameState) {
                 "¡Partida terminada!",
                 "Total: ${game.totalMoves} movimientos",
             )
-            game.solved -> Banner(
-                "¡Reto completado!",
-                "${game.moveCounter} movimientos · Mínimo: ${game.challenge.minMoves}",
-            )
+            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount))
             notice != null -> Text(
                 notice,
                 color = p.banner,
@@ -254,6 +276,12 @@ private fun MessageArea(game: GameState) {
         }
     }
 }
+
+/**
+ * Detail of the congratulation (GUIA.md sections 4 and 7): the minimum and the hints used. The moves are on the
+ * "Movimientos" card beside it, so the line stays short.
+ */
+internal fun solvedDetail(minMoves: Int, hints: Int): String = "Mínimo: $minMoves · Pistas: $hints"
 
 @Composable
 private fun Banner(title: String, detail: String) {

@@ -113,6 +113,13 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
   - Android: menú Compartir.
   - Escritorio: guardar y abrir fichero.
+- **Abrir un fichero.** Antes de leerlo, la aplicación hace dos comprobaciones y nunca se cierra por un fichero malo:
+  - *Tamaño:* un fichero de más de 1 MB no se abre («Ese fichero es demasiado grande para ser una partida de AMA»). Un guardado real pesa unos pocos KB. La lectura también se detiene al pasar el límite cuando el tamaño no se conoce.
+  - *Extensión:* si el nombre tiene extensión y no es `.json`, no se abre («Ese fichero no es una partida de AMA»). Un nombre sin extensión sí pasa, porque WhatsApp y el correo a veces la quitan. En ese caso decide la comprobación del guardado (arriba).
+  - Un fichero que no se puede leer da el mensaje «No se pudo leer el fichero». Cancelar el selector no da ningún mensaje.
+  - Si hay una partida abierta con cambios, abrir un fichero recibido primero pregunta si se guarda (también en Android con la aplicación ya abierta).
+- **Un solo hueco de guardado.** La versión 1 guarda una sola partida (varias partidas son la mejora 3, §10). Guardar sustituye la anterior. Si la partida abierta no viene del hueco (es nueva o se abrió desde un fichero) y ya hay otra guardada, «Guardar» avisa antes: «Ya tienes otra partida guardada. Si guardas esta, se pierde la otra». Las opciones son «Guardar y reemplazar», «No guardar» y «Seguir jugando». Si la partida viene del hueco, se guarda sin avisar.
+- **Girar el teléfono** (o cualquier recreación de la pantalla) no pierde nada: ni las jugadas, ni el resumen final abierto, ni la pregunta «¿Guardar la partida?» con su destino (volver, salir o abrir el fichero recibido).
 
 ## 9. Notación
 - Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
@@ -185,7 +192,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
     - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
-26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23).
+26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la fase 7 (`PLAN.md`): la pantalla de entrada ya tiene Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). Falta el diseño de menú, Ajustes y la dedicatoria.
 27. **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
 
 ### Orden de implementación
@@ -194,7 +201,7 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 
 | Orden | Mejora | Motivo |
 |---|---|---|
-| 1 | 26. Menú principal | Visual. Es la puerta de entrada de todo lo demás. Empieza con Nueva partida y Continuar. |
+| 1 | 26. Menú principal | Visual. Es la puerta de entrada de todo lo demás. Continuar, Nueva partida y Abrir partida ya están (fase 7). |
 | 2 | 23. Dedicatoria | Visual y trivial. Va en el menú. |
 | 3 | 25. Pantalla de ajustes | Visual. Las demás opciones cuelgan de ella. Se construye junto a la primera opción (15). |
 | 4 | 15. Piezas en su sitio | Visual y sencilla. Primera opción de la pantalla de ajustes. Desactivada por defecto. |

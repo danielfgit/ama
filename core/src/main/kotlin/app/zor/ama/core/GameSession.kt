@@ -36,6 +36,9 @@ class GameSession private constructor(private var saved: SavedGame) {
 
     val elapsedMillis: List<Long> get() = saved.timesMillis
 
+    /** Result of each challenge started and totals, for the summaries (GUIA.md section 7). */
+    val summary: GameSummary get() = saved.summary
+
     val canUndo: Boolean get() = status == GameStatus.PLAYING && events.appliedPlays().isNotEmpty()
 
     /** Squares the piece on [from] can move to. Empty when the challenge is solved or the game is finished. */
