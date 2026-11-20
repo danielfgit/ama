@@ -187,6 +187,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
    - Al abrir una partida terminada de otra persona, si hay una propia terminada con los mismos retos, se ofrece «Comparar»: tabla reto a reto.
    - Gana quien hizo menos jugadas (los mínimos son iguales). Empate: menos pistas y, después, menos tiempo. Cada reto se compara con la misma regla. Si todo empata, es empate.
    - Solo se pueden comparar dos partidas **terminadas** con el mismo primer Juego y los mismos Retos (no importa la semilla ni el nombre). Una partida perdida por tiempo no se compara.
+   - Si las dos partidas tienen el mismo nombre (por ejemplo, una partida y su «Jugar otra vez»), la tabla los llama «Nombre (1)» y «Nombre (2)».
    - Un desafío es la partida sin jugar: los mismos Retos desde el reto 1, con el tiempo máximo de la original. Lleva el nombre de quien lo envía (`challengeFrom`).
    - Sin nombre en los ajustes, los nombres de la tabla son «Jugador 1» y «Jugador 2».
    - «Desafiar» necesita un nombre en los ajustes: sin él, la aplicación pide escribirlo antes.
@@ -218,6 +219,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - **Por partida**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo) y «Perfecta» (0 jugadas de más y 0 pistas).
     - **Acumuladas:** partidas terminadas 1, 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
     - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado **el mismo día de su fecha**. La fecha del reto sale de la semilla; el día en que se terminó sale de la fecha local del dispositivo al terminar. Jugar otra vez un reto viejo, o un desafío hecho con él, no suma. El registro de estadísticas lleva un campo opcional `dailyOnDay`; un registro sin él (anterior a la versión 2.1) cuenta por la semilla.
+    - **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día. Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta.
     - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
     - **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
     - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en dorado con ✓ y las que faltan apagadas con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
@@ -268,6 +270,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - **Alto contraste**, **desactivado** por defecto. Es una tercera paleta (`AltoContraste`: fondo negro, texto blanco, acentos amarillos) con un contraste de 7:1 o más en todo texto. Mientras está activado manda sobre «Modo claro». Los tableros y las piezas no cambian.
     - **Hecho** en la versión 1.5.
 21. **Estadísticas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `Statistics.kt` y `StatsScreen.kt`). Pantalla que se abre desde Mis partidas. Muestra las partidas terminadas, los retos resueltos en el mínimo, las estrellas y las 3 mejores partidas.
+    - **Mejores partidas:** solo entran las partidas que cuentan para las medallas por su paquete (mejora 11, `levelPack`). Los demás totales cuentan todas las partidas ganadas.
     - **Retos en el mínimo:** los retos con 3 estrellas (el mínimo de jugadas y ninguna pista, mejora 14).
     - **Mejor total:** el que tiene menos jugadas de más, es decir, el total menos la suma de los mínimos («3 jugadas de más»), porque cada partida tiene un mínimo distinto. Empate: menos pistas y, después, la más antigua. Cada mejor partida muestra la fecha, el total, el mínimo y las jugadas de más.
     - Las estadísticas van en un fichero aparte (`estadisticas.json`), con un registro por partida terminada, y se actualizan al terminar cada partida. Borrar una partida de Mis partidas no las cambia. Terminar dos veces la misma partida no cuenta dos veces; «Jugar otra vez» crea otra partida y sí cuenta.

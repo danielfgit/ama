@@ -44,6 +44,7 @@ internal fun replayChallenge(challenge: Challenge, events: List<HistoryEvent>): 
             }
             HistoryEvent.Undo -> {
                 require(board != challenge.target) { "Undo after the target was reached" }
+                require(previous.isNotEmpty()) { "Undo with no move to undo" }
                 undoneBoards += board
                 board = previous.removeLast()
             }

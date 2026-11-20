@@ -53,7 +53,7 @@ data class Settings(
     fun newGameTimeLimit(): TimeLimit? = if (custom) gameTimeLimit else difficulty.packTime
 
     /** The time limit rule of a new game: the chosen level when the option is on, else none. */
-    val gameTimeLimit: TimeLimit? get() = if (timeLimitOn) timeLimit else null
+    private val gameTimeLimit: TimeLimit? get() = if (timeLimitOn) timeLimit else null
 
     companion object {
         /** The most challenges of a game (GUIA.md section 10, improvement 2). */

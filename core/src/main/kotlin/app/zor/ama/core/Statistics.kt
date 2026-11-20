@@ -32,7 +32,16 @@ data class StatsRecord(
      * before version 2.1 counts by its seed (GUIA.md section 10, improvement 11). Optional.
      */
     val dailyOnDay: Boolean? = null,
+    /**
+     * The game is a level package (the challenges and the time of Fácil, Normal, Difícil or Experto) or a daily
+     * challenge. Only those count for the medals and the best games (GUIA.md section 10, improvements 11 and 21).
+     * Null when it is not known: a record before version 2.1.2 counts. Optional.
+     */
+    val levelPack: Boolean? = null,
 ) {
+    /** The record counts for the medals and the best games. */
+    internal val countsForRanking: Boolean get() = levelPack != false
+
     /** Moves above the sum of the minimums: how good the game was, whatever its difficulty. */
     val extraMoves: Int get() = totalMoves - totalMinMoves
 
@@ -41,6 +50,10 @@ data class StatsRecord(
          * The record of [saved] if the game is over (finished, or lost by time), else null. [finishedOn] is the local day
          * when it ended, or null if unknown; it only matters for a daily challenge ([dailyOnDay]).
          */
+        private fun isLevelPack(saved: SavedGame): Boolean =
+            DailyChallenge.dateOf(saved.seed) != null ||
+                Difficulty.of(saved.ranges)?.let { saved.ranges.size == it.packChallenges && saved.timeLimit == it.packTime } == true
+
         fun of(gameId: String, saved: SavedGame, finishedAtMillis: Long, finishedOn: DayDate? = null): StatsRecord? {
             val summary = saved.summary
             if (!summary.finished && !summary.lost) return null
@@ -57,6 +70,7 @@ data class StatsRecord(
                 lost = summary.lost,
                 forMedals = true,
                 dailyOnDay = finishedOn?.let { day -> DailyChallenge.dateOf(saved.seed)?.let { it == day } },
+                levelPack = isLevelPack(saved),
             )
         }
     }
@@ -91,7 +105,7 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
      * total would not be fair, because every game has another minimum.
      */
     val best: List<StatsRecord>
-        get() = won.sortedWith(compareBy<StatsRecord>({ it.extraMoves }, { it.hints }, { it.finishedAtMillis })).take(BEST_COUNT)
+        get() = won.filter { it.countsForRanking }.sortedWith(compareBy<StatsRecord>({ it.extraMoves }, { it.hints }, { it.finishedAtMillis })).take(BEST_COUNT)
 
     /** These statistics with [record]. A game that is already counted is not counted again. */
     fun add(record: StatsRecord): Statistics =

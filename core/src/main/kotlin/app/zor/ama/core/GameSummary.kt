@@ -63,12 +63,15 @@ data class GameSummary(val challenges: List<ChallengeResult>, val challengeCount
 val SavedGame.summary: GameSummary
     get() {
         val solvedUpTo = if (status == GameStatus.PLAYING || status == GameStatus.LOST) currentChallenge - 1 else currentChallenge
+        // Both are computed by a replay of the history: read each once.
+        val moves = movesPerChallenge
+        val hints = hintsPerChallenge
         val results = history.indices.map { i ->
             ChallengeResult(
                 number = i + 1,
-                moves = movesPerChallenge[i],
+                moves = moves[i],
                 minMoves = minMoves[i],
-                hints = hintsPerChallenge[i],
+                hints = hints[i],
                 timeMillis = timesMillis[i],
                 solved = i < solvedUpTo,
             )

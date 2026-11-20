@@ -75,6 +75,8 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 
 **Comentarios, decisiones y divergencias**
 
+- **Correcciones de la 2.1.2 tras la revisión de `core` (21-11-2026).** Hallazgos en `tmp/seg-review/findings-core-generator-stats.json`. Cambian `GUIA.md` (mejoras 5, 11 y 21): solo las partidas de un paquete de nivel o el reto del día dan medallas y entran en las mejores partidas (`StatsRecord.levelPack`; un registro sin el campo cuenta), y una comparación con dos nombres iguales los llama «Nombre (1)» y «Nombre (2)». Código: `Settings.gameTimeLimit` es privado, `GameSummary` lee los movimientos y las pistas una sola vez, `Medals` usa solo la biblioteca estándar y un `Undo` sin jugada previa lanza `IllegalArgumentException`.
+
 > _(hueco libre)_
 >
 >

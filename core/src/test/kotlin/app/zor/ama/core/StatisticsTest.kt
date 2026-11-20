@@ -222,4 +222,41 @@ class StatisticsTest {
         assertEquals(1, stats.gamesLost)
         assertEquals(stats, StatsFormat.decode(StatsFormat.encode(stats)))
     }
+
+    private fun levelPackOf(config: GeneratorConfig, timeLimit: TimeLimit?, seed: Long = 1L): Boolean? {
+        val s = GameSession.start(GameGenerator.generate(seed, config), timeLimit)
+        s.solveByHand()
+        return assertNotNull(StatsRecord.of("p-$seed", s.toSaved(), 5_000L)).levelPack
+    }
+
+    @Test
+    fun `GUIA 10-11 and 21 a game of a level package counts for the ranking`() {
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.RELAXED))
+    }
+
+    @Test
+    fun `GUIA 10-11 and 21 a Personalizado game with other challenges or time does not count`() {
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 1), null))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), null))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), TimeLimit.NORMAL))
+    }
+
+    @Test
+    fun `GUIA 10-11 and 21 a daily challenge counts for the ranking`() {
+        val date = DayDate(2026, 11, 20)
+        val s = GameSession.start(DailyChallenge.game(date))
+        s.solveByHand()
+        assertEquals(true, assertNotNull(StatsRecord.of("daily", s.toSaved(), 5_000L, date)).levelPack)
+    }
+
+    @Test
+    fun `GUIA 10-21 the best games leave out the ones that do not count and a record without levelPack counts`() {
+        val custom = record("custom", extra = 0).copy(levelPack = false)
+        val old = record("old", extra = 5)
+        val pack = record("pack", extra = 2).copy(levelPack = true)
+        val best = Statistics(listOf(custom, old, pack)).best
+        assertEquals(listOf("pack", "old"), best.map { it.gameId })
+        assertEquals(3, Statistics(listOf(custom, old, pack)).gamesFinished)
+    }
 }

@@ -40,7 +40,7 @@ internal const val ALMOST_PERFECT_EXTRA_MOVES = 3
  * 1.6 count ([StatsRecord.forMedals]): older records and games lost by time give no medal and add to none.
  */
 internal fun medalsOf(records: List<StatsRecord>): Set<Medal> {
-    val counted = records.filter { it.forMedals && !it.lost }
+    val counted = records.filter { it.forMedals && !it.lost && it.countsForRanking }
     val medals = mutableSetOf<Medal>()
     if (counted.any { it.hints == 0 }) medals += Medal.NO_HINTS
     if (counted.any { it.extraMoves <= ALMOST_PERFECT_EXTRA_MOVES }) medals += Medal.ALMOST_PERFECT
@@ -55,7 +55,7 @@ internal fun medalsOf(records: List<StatsRecord>): Set<Medal> {
     reached(counted.sumOf { it.stars }, 50 to Medal.STARS_50, 100 to Medal.STARS_100, 250 to Medal.STARS_250)
 
     // A daily challenge counts for the day of its date, and only if it was finished that day (dailyOnDay is not false).
-    val days = counted.filter { it.dailyOnDay != false }.mapNotNull { DailyChallenge.dateOf(it.seed)?.epochDay() }.toSortedSet().toList()
+    val days = counted.filter { it.dailyOnDay != false }.mapNotNull { DailyChallenge.dateOf(it.seed)?.epochDay() }.distinct().sorted()
     if (days.isNotEmpty()) medals += Medal.DAILY_DONE
     val streak = longestStreak(days)
     reached(streak, 3 to Medal.DAILY_STREAK_3, 7 to Medal.DAILY_STREAK_7)
