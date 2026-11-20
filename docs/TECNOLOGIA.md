@@ -129,12 +129,14 @@ Requisitos para `Board`:
 - El BFS ya usa la representación compacta. Si vuelve a ser lento, mide primero con `./gradlew :core:performanceTest`, que imprime los tiempos. Esa tarea no forma parte de `./gradlew test`, porque un tiempo depende de la máquina. El número de tableros alcanzables (12.930) sí se comprueba en `./gradlew test` (`SolverTest`).
 
 ## Específico por plataforma
-- **Guardar y cargar ficheros:** diálogo de ficheros en escritorio; almacenamiento privado de la app en Android.
-- **Enviar partida:** Android usa el menú Compartir (share intent); escritorio guarda un fichero o copia el texto.
+- **Guardar y cargar (fase 7):** una partida guardada en un fichero. Android: almacenamiento privado de la app (`filesDir`). Escritorio: `%APPDATA%\AMA` en Windows y `$XDG_DATA_HOME/ama` (o `~/.local/share/ama`) en Linux.
+- **Enviar partida (fase 7):** Android usa el menú Compartir con un `FileProvider` y abre un fichero recibido con el selector de ficheros o con "Abrir con" (filtros `VIEW` y `SEND` para `application/json`). Escritorio guarda y abre un fichero con los diálogos de AWT (`FileDialog`).
+- **Botón Atrás de Android:** `BackHandler` de `androidx.activity:activity-compose` (1.13.0, ya en el catálogo), en `androidMain` de `shared`.
+- **Reloj:** el ciclo de vida de `lifecycle-runtime-compose` (`LocalLifecycleOwner`) en las dos plataformas.
 
 ## Librerías previstas
 - `kotlinx-serialization` (JSON), en uso desde la fase 5 (1.13.0, módulo `core`).
-- `kotlinx-coroutines` (temporizador).
+- `kotlinx-coroutines`: tareas en segundo plano de la interfaz (`Dispatchers.Default`). El reloj no lo usa: usa `kotlin.time.TimeSource`.
 - Pruebas: JUnit 5.14.4 (con `junit-bom` y `useJUnitPlatform()`), más `kotlin-test`. Los tests de dispositivo Android (`androidDeviceTest`) siguen con JUnit 4, porque `AndroidJUnitRunner` no admite JUnit 5, y necesitan un móvil o emulador. `./gradlew test` ejecuta los tests de `core` y los de `shared` (`jvmTest` y `testAndroidHostTest`).
 - Sin inyección de dependencias, Spring ni base de datos. El proyecto es pequeño.
 
