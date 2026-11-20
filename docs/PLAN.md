@@ -142,11 +142,14 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** se cierra la aplicación sin aviso y la partida se recupera.
 
 ### Versión 1.5 — Tiempo y accesibilidad
-- Tiempo máximo y número de retos (2), opciones de ajustes. La fórmula está decidida en `GUIA.md` §10.
-- Aviso de tiempo (10), necesita la 2 y la 9: tic-tac en los últimos 15 s que se acelera y sonido de fallo al agotarse el tiempo.
-- Accesibilidad (20), reutiliza los temas de la 13.
-- Rehacer (22), prioridad baja.
-- **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero.
+Rama `version-1.5-tiempo-accesibilidad`, desde el último commit de la 1.4. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: sin tamaño de texto ni de tablero (ya se ven bien); vibración activada y alto contraste desactivado; rehacer solo justo después de deshacer (`>`); la dama gana el quinto pico.
+- Paso 1: número de retos y tiempo máximo en `core` (2): `GeneratorConfig.forChallenges`, `TimeLimit`, campos `timeLimit` y `outcome` del guardado, estado perdida por tiempo.
+- Paso 2: el tiempo en la interfaz: ajustes, etiqueta del tiempo, partida perdida y estadísticas.
+- Paso 3: aviso de tiempo (10): sonidos `TICK` y `TIME_UP`.
+- Paso 4: accesibilidad (20): alto contraste, vibración, y el quinto pico de la dama.
+- Paso 5: rehacer (22).
+- Paso 6: versión 1.5.0 y pruebas en el emulador.
+- **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero (esto último se comprueba en la fase 8).
 
 ### Versión 1.6 — Medallas, ayuda y tutorial
 - Medallas (11), necesitan las estrellas (14) y las estadísticas (21).
