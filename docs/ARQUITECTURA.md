@@ -332,7 +332,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - `BoardTest`, `BlockingTest`, `NoCapturesTest` y las pruebas de cada pieza cubren las reglas de movimiento.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.
-- Se ejecutan con `./gradlew :core:test`. Hay 98 anotaciones `@Test`.
+- Se ejecutan con `./gradlew :core:test`. El 20-11-2026 pasan 159 tests, sin fallos. `PerformanceTest` no entra: se ejecuta con `:core:performanceTest`.
 
 ## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.

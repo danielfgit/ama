@@ -100,7 +100,7 @@ AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plu
   - Generador de partidas con semilla.
   - Notación y guardado (JSON).
   - Tests JUnit 5 (`kotlin-test-junit5`).
-- `shared`: módulo de interfaz (Compose Multiplatform): pantallas, tableros y estado. Depende de `core` desde `commonMain` (19-11-2026: probado en un emulador y en un móvil Android; en escritorio compila y pasan los tests, pero la ventana aún no se ha probado).
+- `shared`: módulo de interfaz (Compose Multiplatform): pantallas, tableros y estado. Depende de `core` desde `commonMain` (19-11-2026: probado en un emulador y en un móvil Android; en escritorio compila y pasan los tests. La ventana abrió en la fase 1, pero con `core` y la pantalla de juego no se ha comprobado a mano).
 - `androidApp`: el módulo de aplicación Android.
 - `desktopApp`: la aplicación de escritorio (o equivalente de la plantilla).
 
