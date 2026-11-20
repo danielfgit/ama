@@ -166,6 +166,34 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 23. **Dedicatoria** en la pantalla de inicio.
 24. **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" (§8) no llega a aplicarse. Fuera de la v1 (decidido el 20-11-2026).
 
+### Orden de implementación
+El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9.
+
+| Orden | Mejora | Motivo |
+|---|---|---|
+| 1 | 15. Piezas en su sitio | Visual y sencilla: compara el Juego con el Reto. Antes hay que decidir el valor por defecto (§11). |
+| 2 | 1. Mínimo del reto | Casi hecha: el modo debug ya lo muestra. |
+| 3 | 14. Estrellas | Visual. Se calcula con el contador y el mínimo. |
+| 4 | 23. Dedicatoria | Visual y trivial. |
+| 5 | 9. Sonido y animaciones | Visual. Usa las estrellas para el sonido del mínimo. El sonido necesita código por plataforma. |
+| 6 | 13. Modo claro y oscuro | Visual. `Theme.kt` ya tiene los colores. Es la base del alto contraste (20). |
+| 7 | 19. Jugadas que faltan | Sencilla: un BFS desde el Juego actual. |
+| 8 | 16. Reto del día | Sencilla: semilla a partir de la fecha. Da mucho valor a dos jugadores sin red. |
+| 9 | 17. Compartir resultado | Completa la 16. Reutiliza el menú Compartir de §8. Incluye las estrellas. |
+| 10 | 18. Reiniciar el reto | Antes hay que decidir la regla del contador (§11). |
+| 11 | 24. Guardado automático | Base de la 3, la 21 y la 4. |
+| 12 | 3. Varias partidas | Necesita el guardado automático. |
+| 13 | 21. Estadísticas | Necesita varias partidas guardadas. |
+| 14 | 4. Ver y repetir partidas | Necesita varias partidas guardadas. |
+| 15 | 2. Tiempo y número de retos | Necesita una pantalla de configuración. Antes hay que decidir la fórmula del tiempo (§11). |
+| 16 | 10. Aviso de tiempo | Necesita la 2 y la 9. |
+| 17 | 20. Accesibilidad | Reutiliza la configuración de la 2 y los temas de la 13. |
+| 18 | 22. Rehacer | Poco aporte. |
+| 19 | 11. Medallas | Necesita las estrellas (14) y las estadísticas (21). |
+| 20 | 8. Tutorial | Mucho aporte, pero enseña la interfaz. Se hace cuando la interfaz ya no cambia mucho. |
+| 21 | 7. Peones | Cambia el `core`: generador, guardado y dibujo. Es independiente, pero grande. |
+| 22 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. |
+
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
 - Tamaño de las casillas y las piezas para personas mayores: probar con ellos.
