@@ -142,7 +142,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** se cierra la aplicación sin aviso y la partida se recupera.
 
 ### Versión 1.5 — Tiempo y accesibilidad
-Rama `version-1.5-tiempo-accesibilidad`, desde el último commit de la 1.4. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: sin tamaño de texto ni de tablero (ya se ven bien); vibración activada y alto contraste desactivado; rehacer solo justo después de deshacer (`>`); la dama gana el quinto pico.
+**Hecha (20-11-2026, `ama.version` 1.5.0, rama `version-1.5-tiempo-accesibilidad`).** Falta oír el tic-tac en un dispositivo real y que los padres lean el texto y el tablero (fase 8). Rama `version-1.5-tiempo-accesibilidad`, desde el último commit de la 1.4. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: sin tamaño de texto ni de tablero (ya se ven bien); vibración activada y alto contraste desactivado; rehacer solo justo después de deshacer (`>`); la dama gana el quinto pico.
 - Paso 1: número de retos y tiempo máximo en `core` (2): `GeneratorConfig.forChallenges`, `TimeLimit`, campos `timeLimit` y `outcome` del guardado, estado perdida por tiempo.
 - Paso 2: el tiempo en la interfaz: ajustes, etiqueta del tiempo, partida perdida y estadísticas.
 - Paso 3: aviso de tiempo (10): sonidos `TICK` y `TIME_UP`.
