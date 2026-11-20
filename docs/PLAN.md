@@ -132,10 +132,13 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** dos personas juegan el mismo reto del día y comparan el resultado por WhatsApp.
 
 ### Versión 1.4 — Varias partidas
-- Guardado automático (24).
-- Varias partidas guardadas (3), con "Mis partidas" en el menú.
-- Estadísticas (21).
-- Ver y repetir partidas (4).
+Rama `version-1.4-varias-partidas`, desde el último commit de la 1.3. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: se quitan la pregunta al salir y el aviso de reemplazar; «Mis partidas» es una pantalla propia con la lista, sin buscar ficheros; borrar con confirmación y estadísticas aparte; visor jugada a jugada y «Jugar otra vez» en cuatro sitios; mejor total = menos jugadas de más.
+- Paso 1: biblioteca de partidas y guardado automático (24).
+- Paso 2: pantalla «Mis partidas» (3), con borrar, enviar y abrir un fichero.
+- Paso 3: estadísticas (21).
+- Paso 4: ver partidas (4): visor jugada a jugada.
+- Paso 5: «Jugar otra vez» en cuatro sitios.
+- Paso 6: versión 1.4.0 y pruebas en el emulador.
 - **Listo cuando:** se cierra la aplicación sin aviso y la partida se recupera.
 
 ### Versión 1.5 — Tiempo y accesibilidad
