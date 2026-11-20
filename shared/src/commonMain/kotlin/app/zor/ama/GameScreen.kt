@@ -78,7 +78,9 @@ fun GameContent(
                     }
                 }
                 if (game.showingSummary) {
-                    SummaryContent(game.summary, game::closeSummary)
+                    Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
+                        SummaryContent(game.summary, game::closeSummary)
+                    }
                 } else {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         if (maxWidth > maxHeight) Landscape(game, onBack, onSend) else Portrait(game, onBack, onSend)
@@ -183,16 +185,20 @@ private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
 
 @Composable
 private fun RetoBoard(game: GameState, side: Dp) {
+    val animations = LocalSettings.current.animations
     BoardView(
         board = game.challenge.target,
         pieceColor = game.pieceColor,
         dimmed = !game.solved,
-        modifier = Modifier.size(side),
+        animations = animations,
+        // A new challenge: the Reto board appears (improvement 9).
+        modifier = Modifier.appear(game.challengeNumber, animations).size(side),
     )
 }
 
 @Composable
 private fun JuegoBoard(game: GameState, side: Dp) {
+    val animations = LocalSettings.current.animations
     BoardView(
         board = game.board,
         pieceColor = game.pieceColor,
@@ -204,7 +210,12 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         onSquareTap = if (game.solved) null else game::onTap,
         onDragStart = if (game.solved) null else game::onDragStart,
         onDrop = if (game.solved) null else game::onDrop,
-        modifier = Modifier.size(side),
+        animations = animations,
+        // The Juego board pops when the challenge is solved, and more when the game is finished.
+        modifier = Modifier
+            .appear(game.challengeNumber, animations)
+            .pop(game.solved, if (game.finished) POP_FINISHED else POP_SOLVED, animations)
+            .size(side),
     )
 }
 

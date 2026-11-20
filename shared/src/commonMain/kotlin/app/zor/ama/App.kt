@@ -5,6 +5,8 @@ import ama.shared.generated.resources.presentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -199,6 +201,8 @@ fun App(
                     },
                 )
             } else {
+                // The presentation appears when the app starts and each time the player comes back (improvement 9).
+                Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
                 MenuScreen(
                     hasSave = hasSave,
                     busy = busy,
@@ -239,6 +243,7 @@ fun App(
                         showingSettings = true
                     },
                 )
+                }
             }
             val where = leaving
             if (current != null && where != null) {
