@@ -269,4 +269,120 @@ class GameSessionTest {
         assertEquals(0, s.hintCount)
         assertEquals(0, s.moveCounter)
     }
+
+    // GUIA.md section 10, improvement 18: restart the challenge.
+
+    @Test
+    fun `GUIA 10-18 restart returns the Juego to the start of the challenge`() {
+        val s = session()
+        val start = s.board
+        repeat(3) { val m = s.anyMove(); assertTrue(s.play(m.from, m.to)) }
+        assertTrue(s.canRestart)
+        assertTrue(s.restart())
+        assertEquals(start, s.board)
+        assertEquals(0, s.moveCounter, "player moves are taken off like undone ones")
+        assertEquals(HistoryEvent.Restart, s.events.last())
+        assertEquals(4, s.events.size, "restart is an event: the moves before it stay in the history")
+    }
+
+    @Test
+    fun `GUIA 10-18 after a restart the counter is the hints used and hints are not given back`() {
+        val s = session()
+        val start = s.board
+        s.hint()
+        repeat(2) { val m = s.anyMove(); s.play(m.from, m.to) }
+        assertEquals(3, s.moveCounter)
+        assertTrue(s.restart())
+        assertEquals(start, s.board)
+        assertEquals(1, s.moveCounter, "asking for a hint and restarting costs 1, as with undo")
+        assertEquals(1, s.hintCount)
+    }
+
+    @Test
+    fun `GUIA 10-18 a hint that was undone before the restart still counts`() {
+        val s = session()
+        s.hint(); s.undo()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        assertTrue(s.restart())
+        assertEquals(1, s.moveCounter)
+        assertEquals(1, s.hintCount)
+    }
+
+    @Test
+    fun `GUIA 10-18 restart does nothing without applied moves`() {
+        val s = session()
+        assertFalse(s.canRestart)
+        assertFalse(s.restart())
+        val m = s.anyMove()
+        s.play(m.from, m.to); s.undo()
+        assertFalse(s.canRestart, "the move was undone, so there is nothing to restart")
+        assertFalse(s.restart())
+        assertEquals(listOf(HistoryEvent.Play(m), HistoryEvent.Undo), s.events)
+    }
+
+    @Test
+    fun `GUIA 10-18 and 6 restart is not allowed with the challenge solved or the game finished`() {
+        val s = session()
+        s.playSolution()
+        assertFalse(s.canRestart)
+        assertFalse(s.restart())
+        repeat(game.challenges.size - 1) { s.next(); s.playSolution() }
+        assertEquals(GameStatus.FINISHED, s.status)
+        assertFalse(s.restart())
+    }
+
+    @Test
+    fun `GUIA 10-18 undo has nothing to undo after a restart`() {
+        val s = session()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.restart()
+        assertFalse(s.canUndo)
+        assertFalse(s.undo())
+    }
+
+    @Test
+    fun `GUIA 10-18 and 6 after a restart no move is a hand return`() {
+        // The last applied move is gone, so the way back of the last move before the restart is a normal move.
+        val s = session()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.restart()
+        val again = Move(m.from, m.to)
+        assertTrue(s.play(again.from, again.to))
+        assertEquals(1, s.moveCounter)
+        assertEquals(listOf(HistoryEvent.Play(m), HistoryEvent.Restart, HistoryEvent.Play(m)), s.events)
+    }
+
+    @Test
+    fun `GUIA 10-18 stars do not change with a restart, they come from the counter and the hints`() {
+        val s = session()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.restart()
+        s.playSolution()
+        assertEquals(s.challenge.minMoves, s.moveCounter)
+        assertEquals(MAX_STARS, stars(s.moveCounter, s.challenge.minMoves, s.hintCount))
+    }
+
+    @Test
+    fun `GUIA 10-18 restart in the second challenge restarts only that challenge`() {
+        val s = session()
+        s.playSolution(); s.next()
+        val start = s.board
+        val m = s.anyMove(); s.play(m.from, m.to)
+        assertTrue(s.restart())
+        assertEquals(start, s.board)
+        assertEquals(game.challenges[0].minMoves, s.totalMoves, "the first challenge keeps its moves")
+    }
+
+    @Test
+    fun `GUIA 10-18 and 8 a game with restarts survives encode, decode and resume`() {
+        val s = session()
+        s.hint()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.restart()
+        s.play(m.from, m.to); s.undo()
+        val resumed = GameSession.resume(SaveFormat.decode(SaveFormat.encode(s.toSaved())))
+        assertEquals(s.toSaved(), resumed.toSaved())
+        assertEquals(s.moveCounter, resumed.moveCounter)
+        assertEquals(s.hintCount, resumed.hintCount)
+    }
 }

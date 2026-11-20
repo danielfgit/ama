@@ -3,16 +3,20 @@ package app.zor.ama.core
 /**
  * One event of the history of a challenge (GUIA.md section 6). The history only grows: undoing is an event too.
  * [Play] is a move of the player, or of a hint when [hint] is true. [Undo] cancels the last move that is still applied.
+ * [Restart] cancels every move that is still applied and returns the Juego to the start of the challenge (GUIA.md
+ * section 10, improvement 18).
  */
 sealed interface HistoryEvent {
     data class Play(val move: Move, val hint: Boolean = false) : HistoryEvent
     data object Undo : HistoryEvent
+    data object Restart : HistoryEvent
 }
 
 /**
  * The moves that are still applied after the undo events, in order. Replaying them on the start board gives the
- * current board. The only place of this rule. Throws if an [HistoryEvent.Undo] has nothing to undo, or if a move of
- * the player returns the last applied move by hand: that move is an undo (GUIA.md section 6, see [isHandReturn]).
+ * current board. The only place of this rule. Throws if an [HistoryEvent.Undo] or a [HistoryEvent.Restart] has nothing
+ * to cancel, or if a move of the player returns the last applied move by hand: that move is an undo (GUIA.md section 6,
+ * see [isHandReturn]).
  */
 fun List<HistoryEvent>.appliedPlays(): List<HistoryEvent.Play> {
     val stack = ArrayList<HistoryEvent.Play>()
@@ -24,6 +28,7 @@ fun List<HistoryEvent>.appliedPlays(): List<HistoryEvent.Play> {
             stack += event
         }
         HistoryEvent.Undo -> require(stack.isNotEmpty()) { "Undo with no move to undo" }.also { stack.removeLast() }
+        HistoryEvent.Restart -> require(stack.isNotEmpty()) { "Restart with no move to restart" }.also { stack.clear() }
     }
     return stack
 }
@@ -39,7 +44,9 @@ fun List<HistoryEvent>.appliedMoves(): List<Move> = appliedPlays().map { it.move
 
 /**
  * The move counter of a challenge (GUIA.md section 6). A move or a hint adds 1. Undoing a move of the player takes 1
- * away. Undoing a hint does not change it. Derived from the history, so it can never disagree with it.
+ * away. Undoing a hint does not change it. A restart takes away every applied move of the player, as if they were
+ * undone one by one, and leaves the hints (GUIA.md section 10, improvement 18). Derived from the history, so it can
+ * never disagree with it.
  */
 fun List<HistoryEvent>.moveCounter(): Int {
     val stack = ArrayList<HistoryEvent.Play>()
@@ -49,6 +56,11 @@ fun List<HistoryEvent>.moveCounter(): Int {
         HistoryEvent.Undo -> {
             require(stack.isNotEmpty()) { "Undo with no move to undo" }
             if (!stack.removeLast().hint) counter--
+        }
+        HistoryEvent.Restart -> {
+            require(stack.isNotEmpty()) { "Restart with no move to restart" }
+            counter -= stack.count { !it.hint }
+            stack.clear()
         }
     }
     return counter

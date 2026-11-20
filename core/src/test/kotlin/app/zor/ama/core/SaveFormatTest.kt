@@ -381,4 +381,64 @@ class SaveFormatTest {
         // would generate the game again in each test.
         val GAME: Game by lazy { GameGenerator.generate(SEED) }
     }
+
+    // GUIA.md section 10, improvement 18: "!" restarts the challenge.
+
+    @Test
+    fun `GUIA 9 and 10-18 a restart is saved as the text bang and loads back`() {
+        val ok = progress(solved = 1)
+        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val move = Move(from, ok.board.legalMoves(from).first())
+        val events = listOf(HistoryEvent.Play(move), HistoryEvent.Restart, HistoryEvent.Play(move, hint = true))
+        val saved = ok.copy(
+            history = ok.history.toMutableList().also { it[1] = events },
+            board = game.challenges[1].start.move(move),
+        )
+        val text = SaveFormat.encode(saved)
+        assertTrue("\"!\"" in text, text)
+        assertEquals(saved, SaveFormat.decode(text))
+        SaveFormat.restore(saved)
+    }
+
+    @Test
+    fun `GUIA 8 and 10-18 a restart with no move to restart cannot be built`() {
+        val ok = progress(solved = 1)
+        fun withCurrent(events: List<HistoryEvent>) = ok.copy(history = ok.history.toMutableList().also { it[1] = events })
+        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val move = Move(from, ok.board.legalMoves(from).first())
+        val error = assertFailsWith<IllegalArgumentException> { withCurrent(listOf(HistoryEvent.Restart)) }
+        assertTrue("Challenge 2" in error.message.orEmpty() && "Restart" in error.message.orEmpty(), error.message)
+        // After an undo there is nothing applied either.
+        assertFailsWith<IllegalArgumentException> {
+            withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Restart))
+        }
+        // Two restarts in a row: the second has nothing to restart.
+        assertFailsWith<IllegalArgumentException> {
+            withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Restart, HistoryEvent.Restart))
+        }
+        // The text form is a SaveException.
+        val text = SaveFormat.encode(withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Restart)))
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"$move\",\"!\"", "\"!\"")) }
+    }
+
+    @Test
+    fun `GUIA 8 and 10-18 no restart is allowed once the target is reached`() {
+        val ok = waiting(solved = 1)
+        val restarted = ok.history.toMutableList().also { it[0] = it[0] + HistoryEvent.Restart }
+        val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = restarted)) }
+        assertTrue("Restart after the target" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `GUIA 8 and 10-18 the moves after a restart must lead to the saved board`() {
+        val ok = progress(solved = 1)
+        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val move = Move(from, ok.board.legalMoves(from).first())
+        // The saved board is the one after the move, but a restart came after it: the board is the start again.
+        val saved = ok.copy(
+            history = ok.history.toMutableList().also { it[1] = listOf(HistoryEvent.Play(move), HistoryEvent.Restart) },
+            board = game.challenges[1].start.move(move),
+        )
+        assertFailsWith<SaveException> { SaveFormat.restore(saved) }
+    }
 }
