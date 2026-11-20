@@ -6,8 +6,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.luminance
 
 /** GUIA.md section 1: a1 is at the bottom left, row 3 at the top. */
@@ -18,6 +21,19 @@ class BoardViewTest {
         assertEquals(Square.parse("c3"), squareAt(displayRow = 0, col = 2))
         assertEquals(Square.parse("a1"), squareAt(displayRow = 2, col = 0))
         assertEquals(Square.parse("c1"), squareAt(displayRow = 2, col = 2))
+    }
+
+    @Test
+    fun theFingerPositionGivesTheSquareUnderIt() {
+        // GUIA.md section 6, drag: the drop square follows the orientation of section 1.
+        val size = IntSize(300, 300)
+        assertEquals(Square.parse("a3"), squareAtPosition(Offset(10f, 10f), size))
+        assertEquals(Square.parse("b2"), squareAtPosition(Offset(150f, 150f), size))
+        assertEquals(Square.parse("c1"), squareAtPosition(Offset(299f, 299f), size))
+        assertEquals(Square.parse("a1"), squareAtPosition(Offset(0f, 250f), size))
+        assertNull(squareAtPosition(Offset(-1f, 150f), size))
+        assertNull(squareAtPosition(Offset(150f, 300f), size))
+        assertNull(squareAtPosition(Offset(10f, 10f), IntSize.Zero))
     }
 
     @Test

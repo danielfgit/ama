@@ -17,9 +17,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -34,7 +42,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import app.zor.ama.core.Board
 import app.zor.ama.core.PieceColor
 import app.zor.ama.core.Square
@@ -85,6 +98,9 @@ const val FRAME_GLOW_ALPHA = 0.16f
 /** Share of a square that a piece fills. One value to tune the piece size. */
 const val PIECE_SIZE_FRACTION = 0.95f
 
+/** The dragged piece is a bit bigger than on its square, so it shows around the finger. */
+const val DRAG_SCALE = 1.15f
+
 /** Share of a square that the destination dot fills. One value to tune the highlight. */
 const val TARGET_DOT_FRACTION = 0.34f
 
@@ -94,12 +110,28 @@ const val TARGET_DOT_FRACTION = 0.34f
  */
 fun squareAt(displayRow: Int, col: Int): Square = Square(col, Square.SIZE - 1 - displayRow)
 
+/**
+ * The square under [position], a point inside the squares area of [size] (the board without its frame). Null when
+ * the point is outside the board.
+ */
+fun squareAtPosition(position: Offset, size: IntSize): Square? {
+    if (size.width <= 0 || size.height <= 0) return null
+    if (position.x < 0 || position.y < 0 || position.x >= size.width || position.y >= size.height) return null
+    val col = (position.x * Square.SIZE / size.width).toInt()
+    val displayRow = (position.y * Square.SIZE / size.height).toInt()
+    return squareAt(displayRow, col)
+}
+
 /** A square is dark when column + row is even (a1 is dark, as on a real board). */
 fun isDarkSquare(square: Square): Boolean = (square.col + square.row) % 2 == 0
 
 /**
  * The 3x3 board. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
  * does not distract. [dimmed] puts a navy veil over the board (the Reto).
+ *
+ * With [onDragStart] and [onDrop] a piece can be dragged (GUIA.md section 6). [onDragStart] says if the piece under
+ * the finger can move. While it moves, the piece follows the finger and its square shows empty. [onDrop] gets the
+ * square under the finger when it is let go, or null outside the board. A tap still goes to [onSquareTap].
  */
 @Composable
 fun BoardView(
@@ -111,7 +143,15 @@ fun BoardView(
     selected: Square? = null,
     targets: Set<Square> = emptySet(),
     onSquareTap: ((Square) -> Unit)? = null,
+    onDragStart: ((Square) -> Boolean)? = null,
+    onDrop: ((Square?) -> Unit)? = null,
 ) {
+    var dragFrom by remember { mutableStateOf<Square?>(null) }
+    var dragPosition by remember { mutableStateOf(Offset.Zero) }
+    var gridSize by remember { mutableStateOf(IntSize.Zero) }
+    val startDrag by rememberUpdatedState(onDragStart)
+    val drop by rememberUpdatedState(onDrop)
+    val draggable = onDragStart != null && onDrop != null
     val fill = BoardColors.piecesOf(pieceColor)
     val outline = BoardColors.outlineOf(pieceColor)
     val frameWidth = if (highlighted) 6.dp else 3.dp
@@ -127,7 +167,7 @@ fun BoardView(
         0f
     }
     val frameColor = if (highlighted) lerp(BoardColors.FrameActive, BoardColors.FrameGlow, pulse) else BoardColors.FrameIdle
-    Column(
+    Box(
         modifier = modifier
             .aspectRatio(1f)
             .drawBehind {
@@ -147,50 +187,95 @@ fun BoardView(
                 if (dimmed) drawRect(BoardColors.Dim.copy(alpha = RETO_DIM_ALPHA))
             }
             .border(frameWidth, frameColor, RoundedCornerShape(6.dp))
-            .padding(frameWidth),
+            .padding(frameWidth)
+            .let { inner ->
+                if (!draggable) return@let inner
+                inner.pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { start ->
+                            gridSize = size
+                            val square = squareAtPosition(start, size)
+                            if (square != null && startDrag?.invoke(square) == true) {
+                                dragFrom = square
+                                dragPosition = start
+                            }
+                        },
+                        onDrag = { change, amount ->
+                            if (dragFrom != null) {
+                                change.consume()
+                                dragPosition += amount
+                            }
+                        },
+                        onDragEnd = {
+                            if (dragFrom != null) drop?.invoke(squareAtPosition(dragPosition, size))
+                            dragFrom = null
+                        },
+                        onDragCancel = {
+                            if (dragFrom != null) drop?.invoke(null)
+                            dragFrom = null
+                        },
+                    )
+                }
+            },
     ) {
-        for (displayRow in 0 until Square.SIZE) {
-            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                for (col in 0 until Square.SIZE) {
-                    val square = squareAt(displayRow, col)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize()
-                            .background(
-                                when {
-                                    square == selected -> BoardColors.Selected
-                                    isDarkSquare(square) -> BoardColors.DarkSquare
-                                    else -> BoardColors.LightSquare
-                                },
-                            )
-                            .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
-                            .semantics { if (square in targets) contentDescription = "Destino $square" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (square in targets) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize(TARGET_DOT_FRACTION)
-                                    .clip(CircleShape)
-                                    .background(BoardColors.TargetRing)
-                                    .padding(3.dp)
-                                    .clip(CircleShape)
-                                    .background(BoardColors.Target),
-                            )
-                        }
-                        val type = board.pieceAt(square)
-                        val picture = type?.let { PieceIcons.piece(it, fill, outline) }
-                        if (picture != null) {
-                            Image(
-                                painter = rememberVectorPainter(picture),
-                                contentDescription = "$type en $square",
-                                modifier = Modifier.fillMaxSize(PIECE_SIZE_FRACTION),
-                            )
+        Column(modifier = Modifier.fillMaxSize()) {
+            for (displayRow in 0 until Square.SIZE) {
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    for (col in 0 until Square.SIZE) {
+                        val square = squareAt(displayRow, col)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxSize()
+                                .background(
+                                    when {
+                                        square == selected -> BoardColors.Selected
+                                        isDarkSquare(square) -> BoardColors.DarkSquare
+                                        else -> BoardColors.LightSquare
+                                    },
+                                )
+                                .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
+                                .semantics { if (square in targets) contentDescription = "Destino $square" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (square in targets) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize(TARGET_DOT_FRACTION)
+                                        .clip(CircleShape)
+                                        .background(BoardColors.TargetRing)
+                                        .padding(3.dp)
+                                        .clip(CircleShape)
+                                        .background(BoardColors.Target),
+                                )
+                            }
+                            val type = board.pieceAt(square).takeIf { square != dragFrom }
+                            val picture = type?.let { PieceIcons.piece(it, fill, outline) }
+                            if (picture != null) {
+                                Image(
+                                    painter = rememberVectorPainter(picture),
+                                    contentDescription = "$type en $square",
+                                    modifier = Modifier.fillMaxSize(PIECE_SIZE_FRACTION),
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+        val dragged = dragFrom?.let { board.pieceAt(it) }?.let { PieceIcons.piece(it, fill, outline) }
+        if (dragged != null && gridSize.width > 0) {
+            val pieceSide = gridSize.width / Square.SIZE.toFloat() * PIECE_SIZE_FRACTION * DRAG_SCALE
+            val pieceDp = with(LocalDensity.current) { pieceSide.toDp() }
+            Image(
+                painter = rememberVectorPainter(dragged),
+                contentDescription = null,
+                modifier = Modifier
+                    .offset {
+                        IntOffset((dragPosition.x - pieceSide / 2).roundToInt(), (dragPosition.y - pieceSide / 2).roundToInt())
+                    }
+                    .size(pieceDp),
+            )
         }
     }
 }

@@ -173,6 +173,8 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         selected = game.selected,
         targets = game.targets,
         onSquareTap = if (game.solved) null else game::onTap,
+        onDragStart = if (game.solved) null else game::onDragStart,
+        onDrop = if (game.solved) null else game::onDrop,
         modifier = Modifier.size(side),
     )
 }

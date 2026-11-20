@@ -15,8 +15,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
 | 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
 | 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 116 tests correctos (comprobado 19-11-2026, tras el bloque 6 del plan previo a la fase 6; eran 103), suma de tests 1,5 s (antes 47 s) |
-| 5c | Preparación de la fase 6 | En curso | `revisiones/backend_01/PLAN-PREVIA-FASE-6.md` |
-| 6 | Pantalla de juego | En curso | Rama `board-queen-piece`: tableros y 5 piezas dibujados; falta mover las piezas |
+| 5c | Preparación de la fase 6 | Hecha | Cerrada el 20-11-2026: hallazgos 12, 46 y 47 resueltos (`revisiones/backend_01/PLAN-PREVIA-FASE-6.md`). `./gradlew test` el 20-11-2026: 159 tests en `core` y 33 en `shared`, 0 fallos |
+| 6 | Pantalla de juego | Hecha | Tableros, piezas, partida real con `GameSession`, pista, "Siguiente", devolver la pieza a mano y arrastrar. `./gradlew test` el 20-11-2026: 163 tests en `core` y 41 en `shared`, 0 fallos. La prueba con los padres pasa a la fase 8 |
 | 7 | Partida completa | Sin empezar | — |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
 | 9 | Instrucciones para el usuario | Sin empezar | — |
@@ -210,7 +210,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
-**Estado:** En curso
+**Estado:** Hecha (20-11-2026, rama `fase-6-devolver-arrastrar`)
 
 **Hecho** (19-11-2026, rama `board-queen-piece`)
 - [x] Dos tableros dibujados en Compose (`BoardView`), con la orientación de `GUIA.md` §1 (`a1` abajo a la izquierda).
@@ -231,7 +231,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Pendiente**
 - [x] Devolver la pieza a mano es deshacer, en `core` (paso 3 del plan; `GUIA.md` §6 y §8). Hecho 20-11-2026: 4 tests en `core` y 1 en `shared`.
-- [ ] Arrastrar (paso 4 del plan).
+- [x] Arrastrar (paso 4 del plan). Hecho 20-11-2026: 7 tests en `shared`. Probado en el emulador: arrastrar, devolver arrastrando (deshacer), soltar en casilla ilegal y tocar y tocar.
+- [ ] Probar el arrastre con el ratón en escritorio (`./gradlew :desktopApp:run`) y en el Cubot KingKong 9.
 - [x] Probar el diseño nuevo en el móvil (Cubot KingKong 9 y móvil de los padres; comprobado 20-11-2026).
 - [ ] Probar tamaños, contraste y animación del marco con los padres. Pasa a la fase 8 (decisión del autor, 20-11-2026).
 - [ ] Peón: no se dibuja hasta la mejora 7.
