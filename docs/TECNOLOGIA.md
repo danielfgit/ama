@@ -38,7 +38,7 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 - **Subir el wrapper con checksum:** `./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum <sha>`. El checksum se descarga de `https://services.gradle.org/distributions/gradle-X-bin.zip.sha256`. Sin él, el comando falla porque el fichero ya lleva uno.
 
 ### Qué falta por comprobar
-- El MSI en Windows y el APK en el móvil real de los padres.
+- El MSI en Windows. El APK en el móvil real de los padres está probado (20-11-2026).
 - Ninguna página oficial dice "soporta JDK 25" para KGP, AGP o Compose. El umbral documentado es JDK 17, que JDK 25 supera. Un arreglo de AGP 9.5 trata un aviso con JDK 25.
 - Gradle 9.9.1 y AGP 9.5.1 con Kotlin 2.4.21 quedan por encima del rango probado. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos o funciones que no funcionen. No hay incompatibilidad documentada, pero tampoco garantía.
 - Compose Multiplatform 1.12.2 con Kotlin 2.4.21. JetBrains dice que la última versión de Compose es compatible con la última de Kotlin. El plugin del compilador de Compose debe tener la misma versión que Kotlin.
