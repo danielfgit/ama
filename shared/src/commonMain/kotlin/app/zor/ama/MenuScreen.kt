@@ -30,7 +30,7 @@ const val DEDICATION = ""
 
 /**
  * The main menu (GUIA.md section 10, improvement 26): the app picture, the dedication (23) and the buttons.
- * "Continuar" only with a saved game (section 8). "Reto del día" (16) starts the game of the day. "Ajustes" opens the settings (25). Portrait: everything in one column. Landscape: the picture on the
+ * "Continuar" only with a saved game (section 8). "Reto del día" (16) starts the game of the day. "Mis partidas" (3) opens the saved games. "Ajustes" opens the settings (25). Portrait: everything in one column. Landscape: the picture on the
  * left, the dedication and the buttons on the right, so the picture does not shrink.
  */
 @Composable
@@ -41,7 +41,7 @@ fun MenuScreen(
     onNew: () -> Unit,
     onContinue: () -> Unit,
     onDaily: () -> Unit,
-    onOpenFile: () -> Unit,
+    onLibrary: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
@@ -60,7 +60,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onOpenFile, onSettings) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -94,7 +94,7 @@ private fun ColumnScope.MenuOptions(
     onNew: () -> Unit,
     onContinue: () -> Unit,
     onDaily: () -> Unit,
-    onOpenFile: () -> Unit,
+    onLibrary: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
@@ -121,6 +121,6 @@ private fun ColumnScope.MenuOptions(
         buttons,
         enabled = !busy,
     )
-    AmaButton("Abrir partida", onOpenFile, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
+    AmaButton("Mis partidas", onLibrary, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
     AmaButton("Ajustes", onSettings, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
 }

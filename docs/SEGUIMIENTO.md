@@ -400,9 +400,13 @@ Rama `version-1.4-varias-partidas`, desde la 1.3. Plan: `tmp/plan-versiones-1.3-
 - [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` (§8 y §10, mejoras 3, 4, 21, 24 y 26) y `PLAN.md`.
 - [x] Paso 1 (20-11-2026): biblioteca de partidas y guardado automático (24). `GameLibrary`, `MemoryGameLibrary` y `FileGameLibrary` (un fichero por partida en `partidas/`), `LibraryIndex.kt` (`libraryRows`, `latestUnfinished`, `findBySeed`, `migrateLegacy`), `newGameId`, `TextStore.delete()`, `nowMillis()` y `formatDateTime()`. `GameState` gana `id`, `onSave`, `onFinished` y `hasEvents` y pierde `hasUnsavedChanges`, `markSaved` y `forgetSaved`. `App` guarda tras cada cambio, ya no pregunta al salir (se quitan `Leave`, `LeaveSaver`, `saveReplacesOther` y el diálogo de guardar) y «Continuar» abre la partida sin terminar más reciente. 16 tests nuevos (`GameLibraryTest`, `LibraryIndexTest`, `MigrationTest`, 5 en `GameStateTest`); `SaveTest` y `RestoreTest` adaptados. `./gradlew test`: 221 tests en `core`, 141 en `shared`, 0 fallos.
 - [x] Probado en el emulador (Android 15): un `partida.json` de la 1.3 pasa a `partidas/p-….json` y aparece «Continuar»; con una pista dada y la app matada con `am force-stop`, «Continuar» recupera el reto con Movimientos 1 y Pistas 1.
+- [x] Paso 2 (20-11-2026): «Mis partidas» (3). `LibraryScreen` (tarjetas, diálogo de botones y confirmación de borrar), `LibraryCard` (`libraryCard`, `libraryActions`, `libraryActionText`), `movesText`, `ChoiceDialog` con desplazamiento y altura de botón, y el botón «Mis partidas» en el menú en lugar de «Abrir partida» (que pasa a «Abrir un fichero» dentro de la pantalla). 6 tests nuevos en `LibraryCardTest`. `./gradlew test`: 221 tests en `core`, 148 en `shared`, 0 fallos. Capturas `tmp/mis-partidas*.png`.
+- [x] Probado en el emulador: la lista con tres partidas (reto del día y dos partidas), el diálogo de una partida (Continuar, Enviar, Borrar, Cancelar), «¿Borrar esta partida?» y el borrado (3 → 2 ficheros en `partidas/`).
 
 **Comentarios, decisiones y divergencias**
 
+- Divergencia con el plan: «Ver jugadas» y «Jugar otra vez» no están todavía en el diálogo; entran en los pasos 4 y 5. «Estadísticas» entra en el paso 3.
+- En apaisado, «Mis partidas» pone el título y los botones a la izquierda y la lista a la derecha, para ver más de una tarjeta.
 - Divergencia con el plan: `partida.json` se borra después de copiarlo (`TextStore.delete()`), no se renombra a `.migrada`. Solo se mueve si la partida abre (`openSave`), y un fichero roto se deja donde está.
 - Mientras no llega «Mis partidas» (paso 2), el menú conserva el botón «Abrir partida».
 

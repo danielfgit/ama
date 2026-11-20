@@ -63,7 +63,7 @@ private fun readReceived(read: () -> OpenedFile): Received =
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS }
+internal enum class Screen { MENU, SETTINGS, LIBRARY }
 
 /**
  * The app: the main menu, the settings, or a game. [library] holds the saved games (GUIA.md section 8, Mis partidas);
@@ -95,6 +95,8 @@ fun App(
         var message by remember { mutableStateOf<String?>(null) }
         // Grows with every save or delete of a game, so what depends on the library is read again.
         var libraryVersion by remember { mutableIntStateOf(0) }
+        // The cards of Mis partidas, null while they are being read (GUIA.md section 10, improvement 3).
+        var cards by remember { mutableStateOf<List<LibraryCard>?>(null) }
         // The game that "Continuar" opens: the newest that is not finished (GUIA.md section 8).
         var continueId by remember { mutableStateOf(runCatching { latestUnfinished(library)?.id }.getOrNull()) }
         // A missing or broken settings file gives the defaults (SettingsFormat never fails).
@@ -113,6 +115,14 @@ fun App(
         }
         LaunchedEffect(libraryVersion, game == null) {
             if (game == null) continueId = withContext(Dispatchers.Default) { runCatching { latestUnfinished(library)?.id }.getOrNull() }
+        }
+
+        LaunchedEffect(libraryVersion, game == null, screen) {
+            if (game == null && screen == Screen.LIBRARY) {
+                cards = withContext(Dispatchers.Default) {
+                    runCatching { libraryRows(library).map { libraryCard(it) } }.getOrDefault(emptyList())
+                }
+            }
         }
 
         /** Saves the game after a change (GUIA.md section 10, improvement 24). A game with no events is not saved. */
@@ -190,6 +200,39 @@ fun App(
                         settingsMessage = null
                     },
                 )
+            } else if (screen == Screen.LIBRARY) {
+                LibraryScreen(
+                    cards = cards,
+                    busy = busy,
+                    message = message,
+                    onOpen = { id ->
+                        message = null
+                        busy = true
+                        scope.launch {
+                            val loaded = withContext(Dispatchers.Default) { library.load(id)?.let { openSave(it, id) } }
+                            if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
+                            busy = false
+                        }
+                    },
+                    onSend = { id ->
+                        message = null
+                        val text = library.load(id)
+                        if (text == null || !files.send(text)) message = "No se pudo enviar la partida"
+                    },
+                    onDelete = { id ->
+                        message = null
+                        library.delete(id)
+                        libraryVersion++
+                    },
+                    onOpenFile = {
+                        message = null
+                        files.open()
+                    },
+                    onBack = {
+                        message = null
+                        screenName = Screen.MENU.name
+                    },
+                )
             } else {
                 // The presentation appears when the app starts and each time the player comes back (improvement 9).
                 Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
@@ -233,9 +276,10 @@ fun App(
                             busy = false
                         }
                     },
-                    onOpenFile = {
+                    onLibrary = {
                         message = null
-                        files.open()
+                        cards = null
+                        screenName = Screen.LIBRARY.name
                     },
                     onSettings = {
                         message = null
