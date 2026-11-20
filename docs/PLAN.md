@@ -54,9 +54,14 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
   - Barra de progreso de los 7 retos en lugar de puntos, si resulta más sencilla de leer.
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos. Se hace en tres pasos:
-  1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles. Hecho 19-11-2026 en código (`MoveInput.kt`, `BoardView`, `BoardsScreen`; 7 tests); falta probarlo en pantalla y ajustar el resalte con el autor.
-  2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer. Hecho 19-11-2026 en código (`GameState`, `GameScreen`, botón "Jugar" con semilla al azar; 7 tests); falta probarlo en el móvil. Sin "Siguiente" ni guardado (fase 7): al girar el móvil se conserva la semilla, pero no las jugadas.
-  3. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores.
+  1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles. Hecho 19-11-2026 en código (`MoveInput.kt`, `BoardView`, `BoardsScreen`; 7 tests); probado en el KingKong 9. Falta ajustar el resalte con el autor.
+  2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer. Hecho 19-11-2026 en código (`GameState`, `GameScreen`, botón "Jugar" con semilla al azar; 7 tests); probado en el emulador. Al girar el móvil se conserva la semilla, pero no las jugadas (el guardado es de la fase 7).
+  3. **Devolver la pieza a mano es deshacer** (`GUIA.md` §6 y §8). Se hace en `core`, con tests primero:
+     - `GameSession.play`: si la jugada devuelve la pieza desde el destino de la última jugada aplicada hasta su origen, se registra como deshacer (`<`) con el mismo efecto en el contador. Si esa jugada vino de una pista, el contador no cambia.
+     - `SavedGame`: rechaza un guardado con una jugada que devuelve a mano la última jugada aplicada.
+     - Documentar el cambio en `ARQUITECTURA.md` (formato de guardado).
+     - Hecho 20-11-2026 (`isHandReturn` en `SavedGame.kt`, `GameSession.play`; 5 tests). Una pista que hace el camino de vuelta sigue siendo una jugada de pista: no es a mano.
+  4. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores. Debe usar la misma regla del paso 3.
   - Panel lateral y encadenado de los 7 retos quedan para la fase 7.
 - Mensaje de felicitación al resolver.
 - Barra de estado (hallazgo 47): **cambiado el 20-11-2026.** La app es siempre oscura, azul marino con dorado, como `tmp/ama_tablero.png`. Antes era siempre clara; se probaron los dos estilos con capturas y el autor eligió el oscuro. `MainActivity` pide iconos claros en la barra de estado y en la de navegación con `SystemBarStyle.dark`, también con el móvil en modo claro. Sin probar en el Cubot KingKong 9 con el estilo nuevo. El botón para cambiar de modo es la mejora 13 de `GUIA.md`.
@@ -77,7 +82,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 
 ## Fase 8 — Empaquetado y prueba con los padres
 - APK firmado y MSI en el PC Windows.
-- Ajustar tamaños, contraste y textos con los padres.
+- Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
 ## Fase 9 — Instrucciones para el usuario

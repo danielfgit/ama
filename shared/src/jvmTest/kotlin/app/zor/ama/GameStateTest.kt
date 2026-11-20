@@ -87,6 +87,21 @@ class GameStateTest {
     }
 
     @Test
+    fun tappingThePieceBackIsUndo() {
+        // GUIA.md section 6: returning the piece by hand is undo, so the counter goes back as with the button.
+        val state = newState()
+        val before = state.board
+        val move = solution(state).first()
+        state.onTap(move.from)
+        state.onTap(move.to)
+        state.onTap(move.to)
+        state.onTap(move.from)
+        assertEquals(before, state.board)
+        assertEquals(0, state.moveCounter)
+        assertFalse(state.canUndo)
+    }
+
+    @Test
     fun undoClearsTheSelection() {
         val state = newState()
         val move = solution(state).first()

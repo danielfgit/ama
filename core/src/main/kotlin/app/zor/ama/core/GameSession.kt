@@ -41,9 +41,13 @@ class GameSession private constructor(private var saved: SavedGame) {
     /** Squares the piece on [from] can move to. Empty when the challenge is solved or the game is finished. */
     fun legalMoves(from: Square): Set<Square> = if (status == GameStatus.PLAYING) board.legalMoves(from) else emptySet()
 
-    /** Plays a move of the player. False, and nothing changes, if it is not legal or the challenge is solved. */
+    /**
+     * Plays a move of the player. False, and nothing changes, if it is not legal or the challenge is solved.
+     * A move that takes the piece of the last applied move back to its origin is an undo (GUIA.md section 6).
+     */
     fun play(from: Square, to: Square): Boolean {
         if (to !in legalMoves(from)) return false
+        if (isHandReturn(events.appliedPlays().lastOrNull(), Move(from, to))) return undo()
         apply(HistoryEvent.Play(Move(from, to)), board.move(from, to))
         return true
     }

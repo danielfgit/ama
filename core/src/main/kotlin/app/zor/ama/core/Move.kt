@@ -4,6 +4,9 @@ package app.zor.ama.core
 data class Move(val from: Square, val to: Square) {
     override fun toString(): String = "$from-$to"
 
+    /** The same piece going back: [to] to [from]. */
+    fun reversed(): Move = Move(to, from)
+
     companion object {
         /** Parses long notation such as "a1-c2". Inverse of [toString]. */
         fun parse(text: String): Move {

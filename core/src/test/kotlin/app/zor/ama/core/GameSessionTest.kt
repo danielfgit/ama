@@ -75,6 +75,62 @@ class GameSessionTest {
     }
 
     @Test
+    fun `returning the piece by hand is undo and restores the counter (GUIA 6)`() {
+        val s = session()
+        val start = s.board
+        val move = s.anyMove()
+        s.play(move.from, move.to)
+        assertTrue(s.play(move.to, move.from))
+        assertEquals(start, s.board)
+        assertEquals(0, s.moveCounter)
+        assertEquals(listOf(HistoryEvent.Play(move), HistoryEvent.Undo), s.events)
+    }
+
+    @Test
+    fun `returning a hint move by hand does not change the counter (GUIA 6)`() {
+        val s = session()
+        val start = s.board
+        val move = s.hint()!!
+        assertTrue(s.play(move.to, move.from))
+        assertEquals(start, s.board)
+        assertEquals(1, s.moveCounter, "the hint still costs 1, as with the Deshacer button")
+        assertEquals(1, s.hintCount)
+        assertEquals(listOf(HistoryEvent.Play(move, hint = true), HistoryEvent.Undo), s.events)
+    }
+
+    @Test
+    fun `only the last applied move is returned by hand, after an undo too (GUIA 6)`() {
+        // Piece X goes a to b, piece Y moves, then X goes back b to a: a normal move, X was not the last one.
+        val s = session()
+        val start = s.board
+        val (first, second) = start.legalPairs().first { (m1, m2) ->
+            m2.from != m1.to && m1.from in start.move(m1).move(m2).legalMoves(m1.to)
+        }
+        s.play(first.from, first.to)
+        s.play(second.from, second.to)
+        assertTrue(s.play(first.to, first.from))
+        assertEquals(3, s.moveCounter)
+        assertEquals(3, s.events.size)
+        assertTrue(s.events.all { it is HistoryEvent.Play })
+        // After an undo the last applied move is the first one again, so returning it by hand is undo.
+        val t = session()
+        t.play(first.from, first.to)
+        t.play(second.from, second.to)
+        t.undo()
+        assertTrue(t.play(first.to, first.from))
+        assertEquals(start, t.board)
+        assertEquals(0, t.moveCounter)
+        assertEquals(HistoryEvent.Undo, t.events.last())
+    }
+
+    /** Pairs of moves that can be played one after the other from this board. */
+    private fun Board.legalPairs(): Sequence<Pair<Move, Move>> = sequence {
+        for (m1 in moves()) for (m2 in move(m1).moves()) yield(m1 to m2)
+    }
+
+    private fun Board.moves(): List<Move> = Square.ALL.flatMap { from -> legalMoves(from).map { Move(from, it) } }
+
+    @Test
     fun `a hint plays the next move of a shortest solution and adds 1 (GUIA 6)`() {
         val s = session()
         val expected = Solver.solve(s.board, s.challenge.target)!!.moves.first()
