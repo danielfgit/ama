@@ -214,10 +214,26 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 **Marcar las piezas que ya están en su sitio** (decidido el 20-11-2026). Una pieza del tablero de Juego está en su sitio si en esa casilla el Reto tiene una pieza del mismo tipo. Dos torres (o dos alfiles/caballos) son intercambiables, como en §4. Esas piezas llevan una marca, por ejemplo un borde verde. Es una opción del jugador, porque da información. **Desactivada por defecto** (decidido el 20-11-2026): resolver sin esa ayuda es el reto del juego. **Hecho** en la versión 1.1: borde verde (`BoardColors.Placed`) en el tablero de Juego mientras se juega el reto (`Board.placedSquares`).
 
 ### 10.16 Reto del día (mejora 16)
-**Reto del día.** La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
+**Reto del día** (decidido el 20-11-2026). La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
+- Semilla: `año × 10000 + mes × 100 + día`, con la fecha local del dispositivo. El 20-11-2026 es la semilla `20261120`.
+- Siempre son 7 retos (`GeneratorConfig.DEFAULT`) y sin tiempo máximo. No usa el número de retos ni el tiempo de los ajustes (mejora 2), para que todos jueguen exactamente lo mismo.
+- Una partida normal nunca usa una semilla con forma de fecha: si el sorteo da una, se sortea otra. Así el reto del día se reconoce por su semilla.
+- Entra en el menú (26) con el botón «Reto del día».
 
 ### 10.17 Compartir el resultado (mejora 17)
-**Compartir el resultado como texto**, por WhatsApp o email. Por ejemplo: "AMA 20-11-2026: 41 jugadas, mínimo 36, 0 pistas". Encaja con la mejora 16.
+**Compartir el resultado como texto**, por WhatsApp o email (decidido el 20-11-2026). Encaja con la mejora 16. Botón «Compartir resultado» en el resumen final de cualquier partida terminada. Formato:
+
+```
+AMA · Reto del día 20-11-2026 · Maica
+41 jugadas (mínimo 36) · 0 pistas
+★★★ ★★☆ ★★★ ★☆☆ ★★★ ★★☆ ★★★
+17 de 21 estrellas
+```
+
+- La primera línea de una partida normal es «AMA · Partida de 7 retos» (con su número de retos).
+- El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 20 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
+- Las estrellas van como texto Unicode, porque las dibuja la aplicación que recibe el mensaje.
+- Android abre el menú Compartir. Escritorio copia el texto al portapapeles.
 
 ### 10.18 Reiniciar el reto (mejora 18)
 **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
@@ -228,6 +244,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 - El reloj no se para ni se reinicia.
 - Con el reto resuelto o la partida terminada no se puede reiniciar (§6).
 - Sin jugadas aplicadas, el botón no hace nada. El guardado no admite ningún reinicio sin jugada que reiniciar (§8).
+- **Pide confirmación** (decidido el 20-11-2026): «¿Reiniciar el reto?», con «Reiniciar» y «Seguir jugando». Reiniciar no se puede deshacer: tras reiniciar, Deshacer no tiene ninguna jugada.
 
 ### 10.19 Jugadas que faltan (mejora 19)
 **Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador, **desactivada por defecto** (decidido el 20-11-2026). Se muestra como línea «Faltan: N» en la tarjeta de Movimientos, como el mínimo (1).
@@ -252,6 +269,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
 - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
 - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
+- **Tu nombre** (17), texto de 20 caracteres como máximo, vacío por defecto. Sale en el resultado que se comparte.
 - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
 - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
 - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
