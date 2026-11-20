@@ -6,7 +6,8 @@ import androidx.compose.ui.window.application
 
 fun main() = application {
     val events = remember { AppEvents() }
-    val store = remember { FileTextStore(desktopSaveFile()) }
+    val library = remember { FileGameLibrary(desktopLibraryDir()) }
+    val legacyStore = remember { FileTextStore(desktopSaveFile()) }
     val sounds = remember { DesktopSoundPlayer() }
     val settingsStore = remember { FileTextStore(desktopSettingsFile()) }
     Window(
@@ -16,6 +17,6 @@ fun main() = application {
         icon = appPicture(),
     ) {
         val files = remember { DesktopGameFiles(events) { window } }
-        App(store = store, settingsStore = settingsStore, files = files, events = events, sounds = sounds, onExit = ::exitApplication)
+        App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, files = files, events = events, sounds = sounds, onExit = ::exitApplication)
     }
 }

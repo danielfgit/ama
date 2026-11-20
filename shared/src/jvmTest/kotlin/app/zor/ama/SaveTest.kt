@@ -12,9 +12,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** GUIA.md section 8: save, load, and leaving a game with changes offers to save. */
+/** GUIA.md section 8: the games are saved and open again as they were. */
 class SaveTest {
-    private fun newState() = GameState(GameSession.start(GameGenerator.generate(1L)))
+    private fun newState(id: String = "p-1-1111") = GameState(GameSession.start(GameGenerator.generate(1L)), id = id)
 
     private fun GameState.playFirstMove() {
         val move = Solver.solve(board, challenge.target)!!.moves.first()
@@ -22,33 +22,23 @@ class SaveTest {
     }
 
     @Test
-    fun aNewGameWithNoMovesHasNoUnsavedChanges() {
-        assertFalse(newState().hasUnsavedChanges)
+    fun aNewGameWithNoMovesHasNothingToSave() {
+        assertFalse(newState().hasEvents)
     }
 
     @Test
-    fun aMoveIsAnUnsavedChangeUntilTheGameIsSaved() {
+    fun aMoveGivesTheGameSomethingToSave() {
         val state = newState()
         state.playFirstMove()
-        assertTrue(state.hasUnsavedChanges)
-        state.markSaved(state.toSaved())
-        assertFalse(state.hasUnsavedChanges)
+        assertTrue(state.hasEvents)
     }
 
     @Test
-    fun anUndoAfterSavingIsAChangeToo() {
+    fun anUndoIsAnEventToo() {
         val state = newState()
         state.playFirstMove()
-        state.markSaved(state.toSaved())
         state.undo()
-        assertTrue(state.hasUnsavedChanges, "the history grew with the undo event")
-    }
-
-    @Test
-    fun aGameThatIsNotInTheStoreAlwaysAsks() {
-        val state = newState()
-        state.forgetSaved()
-        assertTrue(state.hasUnsavedChanges)
+        assertTrue(state.hasEvents, "the history grew with the undo event")
     }
 
     @Test
@@ -56,19 +46,19 @@ class SaveTest {
         val state = newState()
         state.playFirstMove()
         state.hint()
-        val store = MemoryTextStore()
-        store.save(SaveFormat.encode(state.toSaved()))
-        val loaded = assertNotNull(openSave(store.load()!!))
+        val library = MemoryGameLibrary()
+        library.save(state.id, SaveFormat.encode(state.toSaved()))
+        val loaded = assertNotNull(openSave(library.load(state.id)!!, state.id))
         assertEquals(state.toSaved(), loaded.toSaved())
         assertEquals(state.moveCounter, loaded.moveCounter)
         assertEquals(state.hintCount, loaded.hintCount)
-        assertFalse(loaded.hasUnsavedChanges, "the loaded game is the one in the store")
+        assertEquals(state.id, loaded.id)
     }
 
     @Test
     fun aBrokenSaveDoesNotOpen() {
-        assertNull(openSave("{}"))
-        assertNull(openSave("not json"))
+        assertNull(openSave("{}", "p-1-1111"))
+        assertNull(openSave("not json", "p-1-1111"))
     }
 
     @Test
@@ -82,6 +72,9 @@ class SaveTest {
         store.save("dos")
         assertEquals("dos", store.load())
         assertFalse(dir.resolve("sub/partida.json.tmp").exists())
+        store.delete()
+        assertNull(store.load())
+        store.delete() // Deleting what is not there is not an error.
         dir.deleteRecursively()
     }
 }

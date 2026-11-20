@@ -393,6 +393,19 @@ Rama `version-1.3-reto-del-dia`, desde `main`. Plan: `tmp/plan-versiones-1.3-1.5
 - Menú apaisado: con cinco botones la columna de la derecha se desplaza en un móvil de 360 dp de alto (Ajustes queda abajo). Sin partida guardada, «Reto del día» queda el primero y «Jugar» el segundo, como pedía el plan (entre Continuar y Nueva partida).
 - El diálogo «¿Reiniciar el reto?» no sale en las capturas (es una ventana aparte). Se prueba en el emulador en el paso 6.
 
+### Versión 1.4 — Varias partidas
+
+Rama `version-1.4-varias-partidas`, desde la 1.3. Plan: `tmp/plan-versiones-1.3-1.5.md`. Un commit por paso.
+
+- [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` (§8 y §10, mejoras 3, 4, 21, 24 y 26) y `PLAN.md`.
+- [x] Paso 1 (20-11-2026): biblioteca de partidas y guardado automático (24). `GameLibrary`, `MemoryGameLibrary` y `FileGameLibrary` (un fichero por partida en `partidas/`), `LibraryIndex.kt` (`libraryRows`, `latestUnfinished`, `findBySeed`, `migrateLegacy`), `newGameId`, `TextStore.delete()`, `nowMillis()` y `formatDateTime()`. `GameState` gana `id`, `onSave`, `onFinished` y `hasEvents` y pierde `hasUnsavedChanges`, `markSaved` y `forgetSaved`. `App` guarda tras cada cambio, ya no pregunta al salir (se quitan `Leave`, `LeaveSaver`, `saveReplacesOther` y el diálogo de guardar) y «Continuar» abre la partida sin terminar más reciente. 16 tests nuevos (`GameLibraryTest`, `LibraryIndexTest`, `MigrationTest`, 5 en `GameStateTest`); `SaveTest` y `RestoreTest` adaptados. `./gradlew test`: 221 tests en `core`, 141 en `shared`, 0 fallos.
+- [x] Probado en el emulador (Android 15): un `partida.json` de la 1.3 pasa a `partidas/p-….json` y aparece «Continuar»; con una pista dada y la app matada con `am force-stop`, «Continuar» recupera el reto con Movimientos 1 y Pistas 1.
+
+**Comentarios, decisiones y divergencias**
+
+- Divergencia con el plan: `partida.json` se borra después de copiarlo (`TextStore.delete()`), no se renombra a `.migrada`. Solo se mueve si la partida abre (`openSave`), y un fichero roto se deja donde está.
+- Mientras no llega «Mis partidas» (paso 2), el menú conserva el botón «Abrir partida».
+
 ## Versiones después de la 1.0
 
 Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.
