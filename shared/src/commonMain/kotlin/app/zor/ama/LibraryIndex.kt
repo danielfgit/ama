@@ -66,6 +66,5 @@ internal fun migrateLegacy(legacy: TextStore, library: GameLibrary): Boolean = t
  * call it away from the main thread.
  */
 internal fun playAgain(saved: SavedGame, id: String): GameState {
-    val fresh = saved.copy(currentChallenge = 1, board = saved.firstBoard, history = listOf(emptyList()), timesMillis = listOf(0L), lostByTime = false)
-    return GameState(GameSession.resume(fresh), id = id)
+    return GameState(GameSession.resume(saved.restarted()), id = id)
 }

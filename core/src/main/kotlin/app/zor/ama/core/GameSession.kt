@@ -140,7 +140,8 @@ class GameSession private constructor(private var saved: SavedGame) {
 
     companion object {
         /** A new game at challenge 1. [timeLimit] is the time limit rule of the game, or null for none (improvement 2). */
-        fun start(game: Game, timeLimit: TimeLimit? = null): GameSession = GameSession(SavedGame.start(game, timeLimit))
+        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null): GameSession =
+            GameSession(SavedGame.start(game, timeLimit, player))
 
         /** Continues a saved game. Throws [SaveException] if the save breaks the rules (see [SaveFormat.restore]). */
         fun resume(saved: SavedGame): GameSession {

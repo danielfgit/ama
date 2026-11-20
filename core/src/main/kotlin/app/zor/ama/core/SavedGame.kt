@@ -127,6 +127,9 @@ enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED, LOST }
  * [timeLimit] is the time limit rule of this game, or null for none (GUIA.md section 10, improvement 2). [lostByTime]
  * is true when the time of the current challenge ran out: the game is over and [timesMillis] of that challenge is its
  * limit. Both are optional in the file.
+ *
+ * [player] is the name of the player of this game and [challengeFrom] the name of who sent it as a challenge (GUIA.md
+ * section 8 and section 10, improvement 5). Both are optional in the file, at most [Settings.NAME_MAX] characters.
  */
 data class SavedGame(
     val generatorVersion: Int,
@@ -142,8 +145,13 @@ data class SavedGame(
     val timesMillis: List<Long>,
     val timeLimit: TimeLimit? = null,
     val lostByTime: Boolean = false,
+    val player: String? = null,
+    val challengeFrom: String? = null,
 ) {
     init {
+        for ((label, name) in listOf("player" to player, "challengeFrom" to challengeFrom)) {
+            require(name == null || (name.isNotBlank() && name.length <= Settings.NAME_MAX)) { "The $label name must have 1 to ${Settings.NAME_MAX} characters" }
+        }
         val count = ranges.size
         GeneratorConfig(ranges) // Checks the ranges: not empty, at most MAX_RANGES, valid.
         require(targets.size == count && minMoves.size == count) {
@@ -195,6 +203,23 @@ data class SavedGame(
     /** The game this save continues. It does not run the generator. */
     fun toGame(): Game = Game(seed, firstBoard.pieceCounts().flatMap { (type, n) -> List(n) { type } }, color, challenges, ranges)
 
+    /**
+     * The same game from challenge 1: same first board, same challenges, no moves and no time ("Jugar otra vez", GUIA.md
+     * section 10, improvement 4). It keeps the seed, the time limit and the names. A loss by time is dropped.
+     */
+    fun restarted(): SavedGame =
+        copy(currentChallenge = 1, board = firstBoard, history = listOf(emptyList()), timesMillis = listOf(0L), lostByTime = false)
+
+    /**
+     * This game as a challenge for another person (GUIA.md section 10, improvement 5): [restarted], with the name of who
+     * sends it ([from], cleaned like a name of the settings) and no player, because who opens it writes their own name.
+     */
+    fun asChallenge(from: String): SavedGame {
+        val name = Settings.cleanName(from)
+        require(name.isNotEmpty()) { "A challenge needs the name of who sends it" }
+        return restarted().copy(challengeFrom = name, player = null)
+    }
+
     /** Moves per challenge, as the counter shows them (GUIA.md sections 6 and 7). */
     val movesPerChallenge: List<Int> get() = history.map { it.moveCounter() }
 
@@ -214,8 +239,8 @@ data class SavedGame(
         }
 
     companion object {
-        /** A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null. */
-        fun start(game: Game, timeLimit: TimeLimit? = null): SavedGame = SavedGame(
+        /** A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null. [player] is the name of who plays. */
+        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null): SavedGame = SavedGame(
             generatorVersion = GameGenerator.VERSION,
             seed = game.seed,
             ranges = game.ranges,
@@ -228,6 +253,7 @@ data class SavedGame(
             history = listOf(emptyList()),
             timesMillis = listOf(0L),
             timeLimit = timeLimit,
+            player = player,
         )
     }
 }
