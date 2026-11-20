@@ -41,6 +41,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(project.dependencies.platform(libs.junit.bom))
+            // Native Skia: only `DesignShots` needs it, to draw the screen to PNG files.
+            implementation(compose.desktop.currentOs)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)

@@ -46,7 +46,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
 
 ## Fase 6 — Pantalla de juego
-- Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino.
+- Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino. Las piezas oscuras (`PieceColor.BLACK`) son granate con contorno crema (19-11-2026): el negro se perdía sobre las casillas azul marino.
   - Propuesta (19-11-2026, rama `board-queen-piece`): empezar por la dama con formas simples (corona de cinco puntas, bolas, banda y base). Revisar el resultado en pantalla antes de dibujar las demás.
   - Hecho 19-11-2026: pantalla provisional de tableros (`BoardsScreen` y `BoardView` en `shared`), con la dama en cada tablero. Se abre con el botón "Ver tableros" de la pantalla de inicio, que se mantiene. Probada en el emulador, en vertical y apaisado. `shared` ya depende de `core` en `commonMain`. El tamaño de la pieza es `PIECE_SIZE_FRACTION`.
   - Las demás piezas (rey, torre, alfil, caballo y peón cuando entre en la v1) siguen el mismo estilo. Hecho 19-11-2026: las cinco piezas de la v1 están dibujadas y probadas en el emulador. El peón queda para la mejora 7.
@@ -54,24 +54,35 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
   - Barra de progreso de los 7 retos en lugar de puntos, si resulta más sencilla de leer.
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos. Se hace en tres pasos:
-  1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles.
-  2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer.
-  3. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores.
+  1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles. Hecho 19-11-2026 en código (`MoveInput.kt`, `BoardView`, `BoardsScreen`; 7 tests); probado en el KingKong 9. Falta ajustar el resalte con el autor.
+  2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer. Hecho 19-11-2026 en código (`GameState`, `GameScreen`, botón "Jugar" con semilla al azar; 7 tests); probado en el emulador. Al girar el móvil se conserva la semilla, pero no las jugadas (el guardado es de la fase 7).
+  3. **Devolver la pieza a mano es deshacer** (`GUIA.md` §6 y §8). Se hace en `core`, con tests primero:
+     - `GameSession.play`: si la jugada devuelve la pieza desde el destino de la última jugada aplicada hasta su origen, se registra como deshacer (`<`) con el mismo efecto en el contador. Si esa jugada vino de una pista, el contador no cambia.
+     - `SavedGame`: rechaza un guardado con una jugada que devuelve a mano la última jugada aplicada.
+     - Documentar el cambio en `ARQUITECTURA.md` (formato de guardado).
+     - Hecho 20-11-2026 (`isHandReturn` en `SavedGame.kt`, `GameSession.play`; 5 tests). Una pista que hace el camino de vuelta sigue siendo una jugada de pista: no es a mano.
+  4. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores. Debe usar la misma regla del paso 3. Hecho 20-11-2026 (`GameState.onDragStart`/`onDrop`, `BoardView`; 7 tests). Probado en el emulador: mover, devolver (deshacer) y soltar en casilla ilegal. El ajuste fino con los padres va en la fase 8.
   - Panel lateral y encadenado de los 7 retos quedan para la fase 7.
 - Mensaje de felicitación al resolver.
-- Barra de estado con el modo oscuro del sistema (hallazgo 47): **hecho 19-11-2026.** La app es siempre clara (mejor contraste para personas mayores). `MainActivity` pide iconos oscuros en la barra de estado y en la de navegación con `SystemBarStyle.light`, también con el móvil en modo oscuro. Probado en un Cubot KingKong 9 en modo oscuro.
+- Barra de estado (hallazgo 47): **cambiado el 20-11-2026.** La app es siempre oscura, azul marino con dorado, como `tmp/ama_tablero.png`. Antes era siempre clara; se probaron los dos estilos con capturas y el autor eligió el oscuro. `MainActivity` pide iconos claros en la barra de estado y en la de navegación con `SystemBarStyle.dark`, también con el móvil en modo claro. Sin probar en el Cubot KingKong 9 con el estilo nuevo. El botón para cambiar de modo es la mejora 13 de `GUIA.md`.
+- Diseño de la pantalla (20-11-2026, `Theme.kt`, `GameScreen.kt`):
+  - Sin títulos "Reto" y "Juego". El Reto se ve apagado con un velo azul marino (`RETO_DIM_ALPHA`). El marco del Juego brilla con una animación lenta y suave (`FRAME_PULSE_MILLIS`, `FRAME_GLOW_ALPHA`). Con el reto resuelto la animación para y el Reto se ve normal.
+  - Vertical: el Reto va pequeño arriba con las tarjetas al lado (Reto n / N con barra de progreso, Movimientos, Pistas); el Juego va grande debajo. Apaisado: los dos tableros lado a lado y un panel a la derecha.
+  - Botones grandes: Deshacer, Pista y Volver. Con el reto resuelto, "Siguiente" ocupa el sitio de "Pista". Debajo de los tableros hay una zona de mensajes de altura fija: "¡Reto completado!" o el aviso breve de casilla ilegal (1,5 s).
+  - Pista y "Siguiente" entran en la fase 6 (solo el botón). El encadenado completo, el guardado y el resumen final siguen en la fase 7.
+  - No hay modo debug: la tarjeta "Dificultad" de la imagen se queda fuera.
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
 - Encadenado de los 7 retos, resumen final y total.
 - Guardar, cargar y salir con aviso.
 - Enviar la partida (Compartir en Android, fichero en escritorio).
-- Deshacer y pista (entran en la v1).
+- Guardado entre retos y resumen final. Pista, deshacer y el botón "Siguiente" ya están en la fase 6.
 - **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
 ## Fase 8 — Empaquetado y prueba con los padres
 - APK firmado y MSI en el PC Windows.
-- Ajustar tamaños, contraste y textos con los padres.
+- Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
 ## Fase 9 — Instrucciones para el usuario

@@ -11,16 +11,28 @@ sealed interface HistoryEvent {
 
 /**
  * The moves that are still applied after the undo events, in order. Replaying them on the start board gives the
- * current board. The only place of this rule. Throws if an [HistoryEvent.Undo] has nothing to undo.
+ * current board. The only place of this rule. Throws if an [HistoryEvent.Undo] has nothing to undo, or if a move of
+ * the player returns the last applied move by hand: that move is an undo (GUIA.md section 6, see [isHandReturn]).
  */
 fun List<HistoryEvent>.appliedPlays(): List<HistoryEvent.Play> {
     val stack = ArrayList<HistoryEvent.Play>()
     for (event in this) when (event) {
-        is HistoryEvent.Play -> stack += event
+        is HistoryEvent.Play -> {
+            require(event.hint || !isHandReturn(stack.lastOrNull(), event.move)) {
+                "Move ${event.move} returns the last move by hand and must be saved as undo"
+            }
+            stack += event
+        }
         HistoryEvent.Undo -> require(stack.isNotEmpty()) { "Undo with no move to undo" }.also { stack.removeLast() }
     }
     return stack
 }
+
+/**
+ * True when [move] takes the piece of [last] (the last applied move) from its destination back to its origin.
+ * The player's move is then an undo (GUIA.md section 6). A hint is never a move by hand.
+ */
+fun isHandReturn(last: HistoryEvent.Play?, move: Move): Boolean = last != null && move == last.move.reversed()
 
 /** The moves of [appliedPlays], without the hint mark. */
 fun List<HistoryEvent>.appliedMoves(): List<Move> = appliedPlays().map { it.move }
