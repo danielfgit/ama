@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.GeneratorConfig
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SavedGame
@@ -333,10 +334,14 @@ fun App(
                     onNew = {
                         message = null
                         busy = true
+                        // The options of a new game (GUIA.md section 10, improvement 2): the number of challenges and the time limit.
+                        val config = GeneratorConfig.forChallenges(settings.challengeCount)
+                        val timeLimit = settings.gameTimeLimit
                         scope.launch {
                             // Generating blocks the thread (about 150 ms on a phone).
                             game = withContext(Dispatchers.Default) {
-                                GameState(GameSession.start(GameGenerator.generate(DailyChallenge.randomSeed())), id = newGameId())
+                                val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
+                                GameState(GameSession.start(generated, timeLimit), id = newGameId())
                             }
                             busy = false
                         }
