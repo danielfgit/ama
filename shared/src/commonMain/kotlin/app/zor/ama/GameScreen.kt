@@ -282,8 +282,9 @@ private fun MessageArea(game: GameState) {
             game.finished -> Banner(
                 "¡Partida terminada!",
                 "Total: ${game.totalMoves} movimientos",
+                // No stars here: "¡Partida terminada!" needs the whole line, and the summary shows every challenge.
             )
-            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount))
+            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
             notice != null -> Text(
                 notice,
                 color = p.banner,
@@ -305,7 +306,7 @@ private fun MessageArea(game: GameState) {
 internal fun solvedDetail(minMoves: Int, hints: Int): String = "Mínimo: $minMoves · Pistas: $hints"
 
 @Composable
-private fun Banner(title: String, detail: String) {
+private fun Banner(title: String, detail: String, stars: Int? = null) {
     val p = LocalAmaPalette.current
     Row(
         modifier = Modifier
@@ -316,8 +317,14 @@ private fun Banner(title: String, detail: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(modifier = Modifier.size(40.dp).background(p.back, CircleShape), contentAlignment = Alignment.Center) {
-            Text("✓", color = p.banner, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        // The stars of the challenge just solved (GUIA.md section 10, improvement 14) take the place of the tick, so
+        // the title keeps its whole line.
+        if (stars != null) {
+            StarRow(stars, starSize = 20.dp, outline = p.onBackground)
+        } else {
+            Box(modifier = Modifier.size(40.dp).background(p.back, CircleShape), contentAlignment = Alignment.Center) {
+                Text("✓", color = p.banner, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)

@@ -43,6 +43,14 @@ class DesignShots {
 
     private fun solve(state: GameState) = repeat(state.challenge.minMoves) { state.hint() }
 
+    /** Solves the challenge with the moves of the solution, without hints: 3 stars. */
+    private fun solveByHand(state: GameState) {
+        for (move in Solver.solve(state.board, state.challenge.target)!!.moves) {
+            state.onTap(move.from)
+            state.onTap(move.to)
+        }
+    }
+
     private fun finish(state: GameState) {
         repeat(state.challengeCount - 1) { solve(state); state.next() }
         solve(state)
@@ -108,5 +116,6 @@ class DesignShots {
         shot("pantalla-marcas.png", 1080, 2340, Settings(markPlaced = true)) { playFirstMove(it); selectFirstPiece(it) }
         shot("pantalla-minimo-vertical.png", 1080, 2340, Settings(showMinimum = true)) { playFirstMove(it) }
         shot("pantalla-minimo-apaisado.png", 2340, 1080, Settings(showMinimum = true)) { playFirstMove(it) }
+        shot("pantalla-estrellas.png", 1080, 2340) { solveByHand(it) }
     }
 }

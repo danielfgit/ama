@@ -11,6 +11,7 @@ import app.zor.ama.core.GameStatus
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
+import app.zor.ama.core.stars
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
 
@@ -80,6 +81,9 @@ class GameState(
 
     /** The challenge is solved (waiting for "Siguiente", or the last one). The board is locked. */
     val solved: Boolean get() = status != GameStatus.PLAYING
+
+    /** Stars of the challenge on screen once it is solved (GUIA.md section 10, improvement 14), or null. */
+    val challengeStars: Int? get() = if (solved) stars(moveCounter, challenge.minMoves, hintCount) else null
 
     /** The last challenge is solved: there is no "Siguiente". */
     val finished: Boolean get() = status == GameStatus.FINISHED

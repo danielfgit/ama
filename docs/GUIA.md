@@ -203,6 +203,8 @@ Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azu
 
 Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se muestran al resolver el reto y en el resumen final. Encajan con la mejora 11 (medallas).
 
+**Hecho** en la versión 1.1 (`stars` en `core`): las estrellas salen en el aviso «¡Reto completado!» y en una columna del resumen, con la suma («14 estrellas de 21»). El aviso «¡Partida terminada!» no las lleva, porque el título necesita toda la línea; el resumen las muestra todas.
+
 ### 10.15 Marcar las piezas en su sitio (mejora 15)
 **Marcar las piezas que ya están en su sitio** (decidido el 20-11-2026). Una pieza del tablero de Juego está en su sitio si en esa casilla el Reto tiene una pieza del mismo tipo. Dos torres (o dos alfiles/caballos) son intercambiables, como en §4. Esas piezas llevan una marca, por ejemplo un borde verde. Es una opción del jugador, porque da información. **Desactivada por defecto** (decidido el 20-11-2026): resolver sin esa ayuda es el reto del juego. **Hecho** en la versión 1.1: borde verde (`BoardColors.Placed`) en el tablero de Juego mientras se juega el reto (`Board.placedSquares`).
 
