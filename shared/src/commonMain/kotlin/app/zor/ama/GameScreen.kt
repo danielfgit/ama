@@ -222,7 +222,15 @@ private fun JuegoBoard(game: GameState, side: Dp) {
 /** Challenge number with progress, moves and hints. */
 @Composable
 private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = Modifier) {
-    val cards = statCards(game.moveCounter, game.hintCount, game.challenge.minMoves, LocalSettings.current.showMinimum)
+    val settings = LocalSettings.current
+    val cards = statCards(
+        game.moveCounter,
+        game.hintCount,
+        game.challenge.minMoves,
+        settings.showMinimum,
+        // The BFS runs only with the option on (GUIA.md section 10, improvement 19).
+        if (settings.showMovesLeft) game.movesLeft else null,
+    )
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ProgressCard(game.challengeNumber, game.challengeCount, Modifier.fillMaxWidth())
         if (pairInRow) {
@@ -243,8 +251,13 @@ internal data class StatCard(val label: String, val value: String, val detail: S
  * default, because it gives information), the moves card also shows the minimum of the challenge. A line inside the
  * card, not a card of its own: in portrait the panel beside the small Reto has no room for a third card.
  */
-internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean): List<StatCard> = listOf(
-    StatCard("Movimientos", moves.toString(), if (showMinimum) "Mínimo: $minMoves" else null),
+internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean, movesLeft: Int?): List<StatCard> = listOf(
+    StatCard(
+        "Movimientos",
+        moves.toString(),
+        listOfNotNull(if (showMinimum) "Mínimo: $minMoves" else null, movesLeft?.let { "Faltan: $it" })
+            .joinToString("\n").ifEmpty { null },
+    ),
     StatCard("Pistas", hints.toString()),
 )
 

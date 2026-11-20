@@ -9,7 +9,7 @@ class StatCardsTest {
     fun withoutTheOptionThereAreMovesAndHints() {
         assertEquals(
             listOf(StatCard("Movimientos", "3"), StatCard("Pistas", "1")),
-            statCards(moves = 3, hints = 1, minMoves = 4, showMinimum = false),
+            statCards(moves = 3, hints = 1, minMoves = 4, showMinimum = false, movesLeft = null),
         )
     }
 
@@ -17,7 +17,24 @@ class StatCardsTest {
     fun withTheOptionTheMovesCardShowsTheMinimum() {
         assertEquals(
             listOf(StatCard("Movimientos", "3", "Mínimo: 4"), StatCard("Pistas", "1")),
-            statCards(moves = 3, hints = 1, minMoves = 4, showMinimum = true),
+            statCards(moves = 3, hints = 1, minMoves = 4, showMinimum = true, movesLeft = null),
+        )
+    }
+
+    @Test
+    fun withTheMovesLeftOptionTheMovesCardShowsThem() {
+        // GUIA.md section 10, improvement 19.
+        assertEquals(
+            listOf(StatCard("Movimientos", "3", "Faltan: 2"), StatCard("Pistas", "1")),
+            statCards(moves = 3, hints = 1, minMoves = 4, showMinimum = false, movesLeft = 2),
+        )
+    }
+
+    @Test
+    fun bothOptionsGiveTwoLines() {
+        assertEquals(
+            listOf(StatCard("Movimientos", "3", "Mínimo: 4\nFaltan: 2"), StatCard("Pistas", "1")),
+            statCards(moves = 3, hints = 1, minMoves = 4, showMinimum = true, movesLeft = 2),
         )
     }
 }
