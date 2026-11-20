@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
-import app.zor.ama.core.GeneratorConfig
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SavedGame
@@ -347,15 +346,19 @@ fun App(
                     onNew = {
                         message = null
                         busy = true
-                        // The options of a new game (GUIA.md section 10, improvement 2): the number of challenges and the time limit.
-                        val config = GeneratorConfig.forChallenges(settings.challengeCount)
-                        val timeLimit = settings.gameTimeLimit
+                        // The options of a new game (GUIA.md section 10, improvements 2 and 28): the level, the number of
+                        // challenges and the time limit.
+                        val config = settings.newGameConfig()
+                        val timeLimit = settings.newGameTimeLimit()
                         scope.launch {
-                            // Generating blocks the thread (about 150 ms on a phone).
-                            game = withContext(Dispatchers.Default) {
-                                val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
-                                GameState(GameSession.start(generated, timeLimit), id = newGameId())
+                            // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
+                            val created = withContext(Dispatchers.Default) {
+                                runCatching {
+                                    val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
+                                    GameState(GameSession.start(generated, timeLimit), id = newGameId())
+                                }.getOrNull()
                             }
+                            if (created != null) game = created else message = "No se pudo crear la partida"
                             busy = false
                         }
                     },

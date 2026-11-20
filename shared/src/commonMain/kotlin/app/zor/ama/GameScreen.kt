@@ -128,9 +128,10 @@ fun GameContent(
                             game.summary,
                             game::closeSummary,
                             game.dailyDate,
+                            level = game.level,
                             // The text is made when the player taps, with the name of the settings at that moment.
                             onShare = onShareResult?.let { share ->
-                                { share(resultText(game.summary, game.dailyDate, settings.playerName)) }
+                                { share(resultText(game.summary, game.dailyDate, settings.playerName, game.level)) }
                             },
                             onAgain = onAgain,
                             newMedals = newMedals,

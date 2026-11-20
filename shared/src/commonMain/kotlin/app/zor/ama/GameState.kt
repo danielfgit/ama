@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import app.zor.ama.core.Board
 import app.zor.ama.core.Challenge
 import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
@@ -77,6 +78,9 @@ class GameState(
 
     /** The day of the daily challenge (GUIA.md section 10, improvement 16), or null for a normal game. */
     val dailyDate: DayDate? get() = DailyChallenge.dateOf(seed)
+
+    /** The level of difficulty of the game, deduced from its ranges (GUIA.md section 10, improvement 28). Null if unknown. */
+    val level: Difficulty? get() = Difficulty.of(session.game.ranges)
     val challengeCount: Int get() = session.game.challenges.size
     val pieceColor get() = session.game.color
 

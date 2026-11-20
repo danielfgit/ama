@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.Settings
 import app.zor.ama.core.TimeLimit
 
@@ -71,20 +72,31 @@ fun SettingsScreen(
             onNameChange = { onChange(settings.copy(playerName = it.take(Settings.NAME_MAX))) },
             modifier = rows,
         )
-        StepperRow(
-            text = "Número de retos",
-            value = settings.challengeCount,
-            onChange = { onChange(settings.copy(challengeCount = stepChallengeCount(settings.challengeCount, it))) },
-            modifier = rows,
-        )
+        DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, rows)
         SettingRow(
-            text = "Tiempo máximo en cada reto",
-            checked = settings.timeLimitOn,
-            onCheckedChange = { onChange(settings.copy(timeLimitOn = it)) },
+            text = "Personalizado: elegir los retos y el tiempo",
+            checked = settings.custom,
+            onCheckedChange = { onChange(withCustom(settings, it)) },
             modifier = rows,
         )
-        if (settings.timeLimitOn) {
-            TimeLevelRow(settings.timeLimit, { onChange(settings.copy(timeLimit = it)) }, rows)
+        // The challenge count and the time by hand count only with Personalizado (GUIA.md section 10, improvement 28).
+        if (settings.custom) {
+            StepperRow(
+                text = "Número de retos",
+                value = settings.challengeCount,
+                max = settings.difficulty.maxChallenges,
+                onChange = { onChange(settings.copy(challengeCount = stepChallengeCount(settings.challengeCount, it, settings.difficulty.maxChallenges))) },
+                modifier = rows,
+            )
+            SettingRow(
+                text = "Tiempo máximo en cada reto",
+                checked = settings.timeLimitOn,
+                onCheckedChange = { onChange(settings.copy(timeLimitOn = it)) },
+                modifier = rows,
+            )
+            if (settings.timeLimitOn) {
+                TimeLevelRow(settings.timeLimit, { onChange(settings.copy(timeLimit = it)) }, rows)
+            }
         }
         SettingRow(
             text = "Marcar las piezas que ya están en su sitio",
@@ -145,12 +157,65 @@ fun SettingsScreen(
     }
 }
 
-/** The number of challenges after pressing "−" or "+" ([delta] is -1 or +1), kept between 1 and 20 (GUIA.md §10.2). */
-internal fun stepChallengeCount(current: Int, delta: Int): Int = (current + delta).coerceIn(1, Settings.MAX_CHALLENGES)
+/**
+ * The number of challenges after pressing "−" or "+" ([delta] is -1 or +1), kept between 1 and [max]: 20, or the cap of
+ * the level (GUIA.md §10.2 and §10.28).
+ */
+internal fun stepChallengeCount(current: Int, delta: Int, max: Int = Settings.MAX_CHALLENGES): Int = (current + delta).coerceIn(1, max)
+
+/** [settings] with another level. The count by hand stays inside the cap of the new level. */
+internal fun withDifficulty(settings: Settings, level: Difficulty): Settings =
+    settings.copy(difficulty = level, challengeCount = settings.challengeCount.let { if (settings.custom) it.coerceAtMost(level.maxChallenges) else it })
+
+/**
+ * [settings] with Personalizado on or off. Turning it on starts the options by hand from the package of the level, so
+ * the game does not change until the player changes something.
+ */
+internal fun withCustom(settings: Settings, on: Boolean): Settings = if (!on) settings.copy(custom = false) else {
+    val level = settings.difficulty
+    settings.copy(
+        custom = true,
+        challengeCount = level.packChallenges,
+        timeLimitOn = level.packTime != null,
+        timeLimit = level.packTime ?: settings.timeLimit,
+    )
+}
+
+/** The four levels as big buttons, with a line that tells the challenges and the time of the chosen one. */
+@Composable
+private fun DifficultyRow(selected: Difficulty, onSelect: (Difficulty) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(
+        modifier = modifier
+            .background(p.card, RoundedCornerShape(14.dp))
+            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Dificultad", color = p.onCard, fontSize = 22.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (level in Difficulty.entries) {
+                val chosen = level == selected
+                AmaButton(
+                    difficultyName(level),
+                    { onSelect(level) },
+                    if (chosen) p.back else p.undo,
+                    if (chosen) p.onBack else p.onUndo,
+                    Modifier.weight(1f),
+                    height = 56.dp,
+                    fontSize = 18.sp,
+                    horizontalPadding = 2.dp,
+                )
+            }
+        }
+        Text(difficultyDescription(selected), color = p.onCard, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Cuanto más alto, más jugadas necesita cada reto. Vale para las partidas nuevas.", color = p.onCard, fontSize = 18.sp)
+    }
+}
 
 /** "Número de retos" with a big "−" and a big "+" and the number between them. [onChange] gets -1 or +1. */
 @Composable
-private fun StepperRow(text: String, value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun StepperRow(text: String, value: Int, max: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Row(
         modifier = modifier
@@ -164,7 +229,7 @@ private fun StepperRow(text: String, value: Int, onChange: (Int) -> Unit, modifi
         Text(text, color = p.onCard, fontSize = 22.sp, modifier = Modifier.weight(1f))
         AmaButton("−", { onChange(-1) }, p.undo, p.onUndo, Modifier.width(56.dp), enabled = value > 1, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
         Text(value.toString(), color = p.onCard, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
-        AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(56.dp), enabled = value < Settings.MAX_CHALLENGES, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+        AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(56.dp), enabled = value < max, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
     }
 }
 

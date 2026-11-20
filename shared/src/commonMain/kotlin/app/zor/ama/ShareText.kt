@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import app.zor.ama.core.DayDate
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
 
@@ -15,13 +16,14 @@ import app.zor.ama.core.MAX_STARS
  * ```
  *
  * [dailyDate] is the day of a daily challenge, or null for a normal game. [playerName] is empty when the player has
- * not set one. The stars are Unicode characters: the app that receives the message draws them, not AMA.
+ * not set one. [level] is the difficulty of a normal game, when known (it follows the number of challenges). The stars are Unicode characters: the app that receives the message draws them, not AMA.
  */
-internal fun resultText(summary: GameSummary, dailyDate: DayDate?, playerName: String): String {
+internal fun resultText(summary: GameSummary, dailyDate: DayDate?, playerName: String, level: Difficulty? = null): String {
     val title = if (dailyDate != null) {
         "Reto del día $dailyDate"
     } else {
-        "Partida de ${summary.challengeCount} ${if (summary.challengeCount == 1) "reto" else "retos"}"
+        "Partida de ${summary.challengeCount} ${if (summary.challengeCount == 1) "reto" else "retos"}" +
+            (level?.let { " · ${difficultyName(it)}" } ?: "")
     }
     val name = playerName.trim().takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""
     val hints = summary.totalHints
