@@ -2,6 +2,7 @@ package app.zor.ama
 
 import ama.shared.generated.resources.Res
 import ama.shared.generated.resources.presentation
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.SavedGame
 import app.zor.ama.core.SettingsFormat
 import app.zor.ama.core.StatsFormat
 import app.zor.ama.core.StatsRecord
@@ -65,7 +67,7 @@ private fun readReceived(read: () -> OpenedFile): Received =
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS }
+internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS, REPLAY }
 
 /**
  * The app: the main menu, the settings, or a game. [library] holds the saved games (GUIA.md section 8, Mis partidas);
@@ -101,6 +103,9 @@ fun App(
         var libraryVersion by remember { mutableIntStateOf(0) }
         // The cards of Mis partidas, null while they are being read (GUIA.md section 10, improvement 3).
         var cards by remember { mutableStateOf<List<LibraryCard>?>(null) }
+        // The game being viewed (improvement 4): its id survives turning the phone and the game is read again from it.
+        var replayId by rememberSaveable { mutableStateOf<String?>(null) }
+        var replaySaved by remember { mutableStateOf<SavedGame?>(null) }
         // The game that "Continuar" opens: the newest that is not finished (GUIA.md section 8).
         var continueId by remember { mutableStateOf(runCatching { latestUnfinished(library)?.id }.getOrNull()) }
         // A missing or broken settings file gives the defaults (SettingsFormat never fails).
@@ -127,6 +132,20 @@ fun App(
             if (game == null && screen == Screen.LIBRARY) {
                 cards = withContext(Dispatchers.Default) {
                     runCatching { libraryRows(library).map { libraryCard(it) } }.getOrDefault(emptyList())
+                }
+            }
+        }
+
+        LaunchedEffect(replayId, screen) {
+            if (screen == Screen.REPLAY && game == null) {
+                val id = replayId
+                // The BFS of restore runs here, away from the main thread. A game that does not restore is not viewed.
+                replaySaved = withContext(Dispatchers.Default) {
+                    runCatching { id?.let { library.load(it) }?.let { SaveFormat.decode(it).also(SaveFormat::restore) } }.getOrNull()
+                }
+                if (replaySaved == null) {
+                    message = "No se pueden ver las jugadas de esa partida"
+                    screenName = Screen.LIBRARY.name
                 }
             }
         }
@@ -234,6 +253,12 @@ fun App(
                             busy = false
                         }
                     },
+                    onView = { id ->
+                        message = null
+                        replaySaved = null
+                        replayId = id
+                        screenName = Screen.REPLAY.name
+                    },
                     onSend = { id ->
                         message = null
                         val text = library.load(id)
@@ -257,6 +282,17 @@ fun App(
                         screenName = Screen.MENU.name
                     },
                 )
+            } else if (screen == Screen.REPLAY) {
+                val viewed = replaySaved
+                if (viewed != null) {
+                    ReplayScreen(
+                        viewed,
+                        animations = settings.animations,
+                        onBack = { replaySaved = null; replayId = null; screenName = Screen.LIBRARY.name },
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize().background(palette.background))
+                }
             } else if (screen == Screen.STATS) {
                 StatsScreen(stats, onBack = { screenName = Screen.LIBRARY.name })
             } else {

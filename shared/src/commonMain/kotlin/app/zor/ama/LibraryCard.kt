@@ -36,16 +36,17 @@ internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::forma
 }
 
 /** What the player can do with a game of Mis partidas. */
-internal enum class LibraryAction { OPEN, SEND, DELETE, CANCEL }
+internal enum class LibraryAction { OPEN, VIEW, SEND, DELETE, CANCEL }
 
 /** The buttons of the dialog of a game, in order. A damaged game can only be deleted. */
 internal fun libraryActions(card: LibraryCard): List<LibraryAction> =
     if (card.damaged) listOf(LibraryAction.DELETE, LibraryAction.CANCEL)
-    else listOf(LibraryAction.OPEN, LibraryAction.SEND, LibraryAction.DELETE, LibraryAction.CANCEL)
+    else listOf(LibraryAction.OPEN, LibraryAction.VIEW, LibraryAction.SEND, LibraryAction.DELETE, LibraryAction.CANCEL)
 
 /** The text of a button: "Continuar" for a game in progress, "Abrir" for a finished one. */
 internal fun libraryActionText(action: LibraryAction, card: LibraryCard): String = when (action) {
     LibraryAction.OPEN -> if (card.finished) "Abrir" else "Continuar"
+    LibraryAction.VIEW -> "Ver jugadas"
     LibraryAction.SEND -> "Enviar"
     LibraryAction.DELETE -> "Borrar"
     LibraryAction.CANCEL -> "Cancelar"
