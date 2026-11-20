@@ -34,7 +34,7 @@ class DesignShots {
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, onShareResult = { ShareResult.SHARED }, settings = drawn) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -115,7 +115,7 @@ class DesignShots {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 LibraryScreen(
                     cards = cards, busy = false, message = null,
-                    onOpen = {}, onView = {}, onSend = {}, onDelete = {}, onStats = {}, onOpenFile = {}, onBack = {},
+                    onOpen = {}, onView = {}, onAgain = {}, onSend = {}, onDelete = {}, onStats = {}, onOpenFile = {}, onBack = {},
                 )
             }
         }
@@ -150,7 +150,7 @@ class DesignShots {
     private fun replayShot(file: String, width: Int, height: Int, saved: SavedGame, challenge: Int, step: Int, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
-                ReplayScreen(saved, animations = false, onBack = {}, initialChallenge = challenge, initialStep = step)
+                ReplayScreen(saved, animations = false, onBack = {}, onAgain = {}, initialChallenge = challenge, initialStep = step)
             }
         }
         try {

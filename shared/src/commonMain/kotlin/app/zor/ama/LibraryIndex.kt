@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
@@ -56,4 +57,15 @@ internal fun migrateLegacy(legacy: TextStore, library: GameLibrary): Boolean = t
     }
 } catch (e: Exception) {
     false
+}
+
+/**
+ * A new game with the same challenges as [saved], from challenge 1, as the game [id] (GUIA.md section 10, improvement
+ * 4: "Jugar otra vez"). It uses the saved first board and challenges, not the generator, so it works even if the
+ * generator has changed, and the game keeps its seed and its generator version. It runs the BFS of the restore, so
+ * call it away from the main thread.
+ */
+internal fun playAgain(saved: SavedGame, id: String): GameState {
+    val fresh = saved.copy(currentChallenge = 1, board = saved.firstBoard, history = listOf(emptyList()), timesMillis = listOf(0L))
+    return GameState(GameSession.resume(fresh), id = id)
 }

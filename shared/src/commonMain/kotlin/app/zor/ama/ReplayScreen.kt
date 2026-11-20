@@ -73,7 +73,14 @@ internal fun replayStepValue(step: Int, lastStep: Int): String = when {
  * the game. [saved] must restore ([SaveFormat.restore]). [initialChallenge] and [initialStep] choose where it opens.
  */
 @Composable
-fun ReplayScreen(saved: SavedGame, animations: Boolean, onBack: () -> Unit, initialChallenge: Int = 0, initialStep: Int = 0) {
+fun ReplayScreen(
+    saved: SavedGame,
+    animations: Boolean,
+    onBack: () -> Unit,
+    onAgain: () -> Unit,
+    initialChallenge: Int = 0,
+    initialStep: Int = 0,
+) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     var challengeIndex by rememberSaveable { mutableIntStateOf(initialChallenge) }
@@ -122,6 +129,7 @@ fun ReplayScreen(saved: SavedGame, animations: Boolean, onBack: () -> Unit, init
         onPreviousChallenge = { playing = false; challengeIndex = challenge - 1; stepIndex = 0 },
         onNextChallenge = { playing = false; challengeIndex = challenge + 1; stepIndex = 0 },
         onBack = onBack,
+        onAgain = onAgain,
     )
 
     BoxWithConstraints(
@@ -160,6 +168,7 @@ private class ReplayActions(
     val onPreviousChallenge: () -> Unit,
     val onNextChallenge: () -> Unit,
     val onBack: () -> Unit,
+    val onAgain: () -> Unit,
 )
 
 /** The challenge and the step, in a card like the ones of the game screen: a small label and a big value each. */
@@ -246,7 +255,16 @@ private fun ReplayButtons(a: ReplayActions, stepHeight: Dp, smallHeight: Dp, sta
                 nextChallenge(Modifier.weight(1f))
             }
         }
-        AmaButton("Volver", a.onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 44.dp)
+        // "Jugar otra vez" starts a new game with these challenges (GUIA.md section 10, improvement 4).
+        if (stacked) {
+            AmaButton("Jugar otra vez", a.onAgain, p.hint, p.onHint, Modifier.fillMaxWidth(), height = smallHeight)
+            AmaButton("Volver", a.onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 44.dp)
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AmaButton("Volver", a.onBack, p.back, p.onBack, Modifier.weight(1f), height = 44.dp, fontSize = 18.sp, horizontalPadding = 4.dp)
+                AmaButton("Jugar otra vez", a.onAgain, p.hint, p.onHint, Modifier.weight(1f), height = 44.dp, fontSize = 18.sp, horizontalPadding = 4.dp)
+            }
+        }
     }
 }
 

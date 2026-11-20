@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * "Mis partidas" (GUIA.md section 10, improvement 3): one big card per saved game, the newest first, like the list of
- * an arcade machine. Tapping a card opens a list of big buttons (continue or open, send, delete, cancel). Deleting asks
+ * an arcade machine. Tapping a card opens a list of big buttons (continue or open, view, play again, send, delete, cancel). Deleting asks
  * first. [cards] is null while the games are being read. [message] shows an error, for example a game that does not
  * open. "Estadísticas" opens the statistics (improvement 21). "Abrir un fichero" is for a game that arrives another way
  * (GUIA.md section 8).
@@ -47,6 +47,7 @@ fun LibraryScreen(
     message: String?,
     onOpen: (String) -> Unit,
     onView: (String) -> Unit,
+    onAgain: (String) -> Unit,
     onSend: (String) -> Unit,
     onDelete: (String) -> Unit,
     onStats: () -> Unit,
@@ -134,15 +135,17 @@ fun LibraryScreen(
                 val (container, content) = when (action) {
                     LibraryAction.OPEN -> p.back to p.onBack
                     LibraryAction.VIEW -> p.undo to p.onUndo
+                    LibraryAction.AGAIN -> p.hint to p.onHint
                     LibraryAction.SEND -> p.card to p.onCard
                     LibraryAction.DELETE -> p.danger to p.onDanger
-                    LibraryAction.CANCEL -> p.hint to p.onHint
+                    LibraryAction.CANCEL -> p.card to p.onCard
                 }
                 DialogButton(libraryActionText(action, selected), container, content) {
                     dismiss()
                     when (action) {
                         LibraryAction.OPEN -> onOpen(selected.id)
                         LibraryAction.VIEW -> onView(selected.id)
+                        LibraryAction.AGAIN -> onAgain(selected.id)
                         LibraryAction.SEND -> onSend(selected.id)
                         LibraryAction.DELETE -> deletingId = selected.id
                         LibraryAction.CANCEL -> Unit
