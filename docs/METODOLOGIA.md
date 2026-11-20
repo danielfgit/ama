@@ -359,6 +359,50 @@ La opción A (9.4) revisa cada rama por su diff. El autor propuso otra, y se ano
 - **Cuidados:** una sesión por área, con `/rename` y `/clear` entre ellas, y comprobar al empezar si una ruta revisa el fichero entero o solo sus cambios.
 - **Ajustar sobre la marcha:** si `high` encuentra poco o deja dudas, subir o bajar el nivel en la siguiente área y anotarlo.
 
+
+### 9.6 Plan acordado y primer experimento (20-11-2026)
+
+**Plan decidido por el autor**
+1. **Experimento de nivel:** la misma área con Sonnet en `high` y en `xhigh`.
+2. **`core`** entero en una sesión (unas 935 líneas cambiadas).
+3. **`shared`** entero en otra (unas 3 500 líneas), sin plataforma ni sonido. Si la cobertura sale incompleta, se parte en dos.
+4. **Transversal:** compatibilidad del formato de guardado entre versiones, en sesión nueva, leyendo el informe de `core`.
+5. **Plataforma y sonido** al final.
+
+Para cada ejecución se anota: área, nivel, modelo, `/usage` antes y después, agentes lanzados, declaración de cobertura y hallazgos por gravedad (con los dudosos).
+
+**Frase para excluir plataforma y sonido** (dentro del prompt):
+
+```text
+Excluye del alcance, y no los incluyas en el informe: los tests; toda la carpeta
+shared/src/androidMain y shared/src/jvmMain; los módulos desktopApp y androidApp
+(incluido DesignShots.kt); y, dentro de shared/src/commonMain, estos ficheros de
+plataforma y sonido: SoundBank.kt, SoundPlayer.kt, MenuMusic.kt, Haptics.kt y Platform.kt.
+Puedes leerlos solo si necesitas contexto, pero no los revises. Al final, lista los
+ficheros que has revisado y los que no.
+```
+
+**Resultados del experimento** (informes en `tmp/seg-review/findings.json` y `tmp/seg-xreview/findings.json`)
+
+| | `high` | `xhigh` |
+| --- | --- | --- |
+| Hallazgos | 5 | 12 |
+| Importantes / menores | 1 / 4 | 2 / 10 |
+| Coste estimado de la sesión | 1,03 $ | 2,75 $ (2,7 veces) |
+| Salida de Sonnet | 33,5k tokens | 109,0k tokens (3,3 veces) |
+| Tiempo de API | 5 min 7 s | 14 min 45 s (2,9 veces) |
+| Coste por hallazgo | 0,21 $ | 0,23 $ |
+| Líneas añadidas por la sesión | 0 | 195 (sondas y registros) |
+| Caché | 83 % | 73 % |
+
+- **Coincidencias:** `xhigh` encontró 4 de los 5 hallazgos de `high` (el reloj en `GameState.kt`, el `timeLimit` desconocido en `SaveFormat.kt`, el reto recibido que no se guarda en `App.kt` y las medallas del reto del día en `Medals.kt`).
+- **Solo en `high`:** 1 menor (el coste de revalidar `SavedGame` en cada copia).
+- **Solo en `xhigh`:** 8, y entre ellos los dos importantes: `claimPlayer` escribe el nombre del retador en la partida de quien responde sin nombre (`GameSession.kt:138`), y abrir una partida con historial largo es cuadrático (`Replay.kt:61`; midió 4,1 s con 20 001 eventos).
+- **Desacuerdo de gravedad:** `high` marca como importante la partida perdida por tiempo sin avisar (`GameState.kt:299`); `xhigh` la marca como menor y la reprodujo con una fuente de tiempo de prueba.
+- **Lectura:** el coste por hallazgo es casi igual, y lo que cambia es lo que encuentra. `xhigh` ejecutó código, midió y encontró fallos que cruzan varios ficheros, incluidos los dos que marcó como importantes. **Valoración del autor:** prefiere `high`: tiene menos ruido, encontró casi los mismos hallazgos que `xhigh` y con la gravedad más ajustada. Considera poco probable el hallazgo de rendimiento (`Replay.kt`), que `xhigh` midió con 20 001 eventos. **Matiz:** "casi los mismos" vale para la lista de `high`; `xhigh` encontró además 8 que `high` no, entre ellos `claimPlayer` (`GameSession.kt:138`), que el autor aún no ha valorado.
+- **Cautelas:** una ejecución de cada nivel. El área exacta y el prompt no se anotaron aquí. `xhigh` ejecutó pruebas; no se sabe si `high` podía. Los tiempos de reloj no son comparables (hubo esperas). La gravedad la pone el modelo. Los hallazgos no están verificados: siguen sin ser "confirmados".
+- **Guardado:** los dos `findings.json` están en `docs/revisiones/versiones_1.1-2.1/` (`seg-high-findings.json` y `seg-xhigh-findings.json`). `notas/` está en `.gitignore`, así que no están en git. **Pendiente:** repetir una ejecución para medir el ruido.
+
 ---
 
 ## 10. Presupuesto, límites de uso y sesiones
@@ -508,6 +552,7 @@ Formato: **fecha — hecho.** Lección.
 - **20-11-2026 — Versiones 1.1 a 2.1.** Planes aprobados de una vez, ramas apiladas, emulador y móvil. Lección: el ritmo es muy alto y la revisión queda atrás.
 - **20-11-2026 — Este documento.** Escrito a partir del historial de sesiones, git y notas. Próximo: la revisión intensa de 1.1 a 2.1 por tramos.
 - **20-11-2026 — "Versión" es un hito, no una release.** El autor aclaró que las versiones 1.1 a 2.1 organizan el trabajo y que la release será la entrega a los padres. Se actualizaron `PLAN.md`, `AGENTS.md` y el glosario. Lección: definir en el plan qué significa "versión"; el agente debe preguntar cuando una palabra del plan implique usuarios.
+- **20-11-2026 — Primer experimento de nivel: `high` frente a `xhigh`.** 5 hallazgos por 1,03 $ frente a 12 por 2,75 $; el coste por hallazgo es casi igual y `xhigh` encontró los dos importantes, midiendo. Lección: el autor prefiere `high` por menos ruido y gravedad más ajustada, aunque `xhigh` encontró más; repetir para medir el ruido.
 
 ---
 
