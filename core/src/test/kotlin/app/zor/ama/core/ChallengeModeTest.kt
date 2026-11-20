@@ -244,4 +244,13 @@ class ChallengeModeTest {
         assertEquals("Maica", received.challengeFrom)
         assertEquals(Side.TIE, comparison.winner)
     }
+
+    @Test
+    fun `GUIA 10-5 two games with the same name get (1) and (2)`() {
+        val comparison = compare(finished("Maica"), finished("Maica"))!!
+        assertEquals("Maica (1)", comparison.firstName)
+        assertEquals("Maica (2)", comparison.secondName)
+        val nameless = compare(finished(null), finished(null))!!
+        assertEquals("Jugador 1", nameless.firstName)
+    }
 }

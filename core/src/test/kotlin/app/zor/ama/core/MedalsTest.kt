@@ -199,4 +199,19 @@ class MedalsTest {
         assertTrue(Medal.entries.all { it.title.isNotBlank() && it.description.isNotBlank() })
         assertEquals(MedalGroup.entries.toSet(), Medal.entries.map { it.group }.toSet())
     }
+
+    @Test
+    fun `GUIA 10-11 a game outside a level package gives no medal`() {
+        val custom = record(extra = 0).copy(levelPack = false)
+        assertEquals(emptySet(), stats(custom).medals)
+        assertTrue(Medal.GAMES_1 in stats(custom.copy(levelPack = true)).medals)
+        assertTrue(Medal.GAMES_1 in stats(custom.copy(levelPack = null)).medals, "a record without levelPack counts")
+    }
+
+    @Test
+    fun `GUIA 10-11 daily streak counts consecutive days once each`() {
+        val s = stats(daily(2026, 11, 20), daily(2026, 11, 18), daily(2026, 11, 19), daily(2026, 11, 19))
+        assertTrue(Medal.DAILY_STREAK_3 in s.medals)
+        assertFalse(Medal.DAILY_STREAK_7 in s.medals)
+    }
 }
