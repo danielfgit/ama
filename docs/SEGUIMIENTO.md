@@ -375,6 +375,7 @@ Rama `version-1.3-reto-del-dia`, desde `main`. Plan: `tmp/plan-versiones-1.3-1.5
 - [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` §10 (mejoras 16, 17, 18 y 25) y `PLAN.md`.
 - [x] Paso 1 (20-11-2026): reiniciar el reto (18) en `core`. `HistoryEvent.Restart` (`!`), `GameSession.restart()` y `canRestart`. 10 tests nuevos en `GameSessionTest` y `SaveFormatTest`. `./gradlew test`: 205 tests en `core`, 108 en `shared`, 0 fallos.
 - [x] Paso 2 (20-11-2026): reiniciar en la interfaz. `GameState.restart()`, `ChoiceDialog` y `RestartDialog` (`Dialogs.kt`; `App.kt` usa `ChoiceDialog` para la pregunta de guardar), botón «Reiniciar» en la fila pequeña (vertical) y en el panel (apaisado). 4 tests nuevos en `GameStateTest`. `./gradlew test`: 205 tests en `core`, 112 en `shared`, 0 fallos. Capturas `tmp/pantalla-reiniciar-*.png` y `tmp/claro-reiniciar.png`.
+- [x] Paso 3 (20-11-2026): semilla del día en `core`. `DayDate`, `DailyChallenge.seed`, `dateOf`, `game` y `randomSeed` (11 tests en `DailyChallengeTest`). `./gradlew test`: 216 tests en `core`, 0 fallos.
 
 **Comentarios, decisiones y divergencias**
 
