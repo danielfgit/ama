@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -163,6 +165,9 @@ fun App(
         CompositionLocalProvider(LocalAmaPalette provides palette) {
             val current = game
             if (current != null) {
+                // The sounds of the game, only with Sound on. The setting is read when the sound is made.
+                val soundOn by rememberUpdatedState(settings.sound)
+                SideEffect { current.onSound = { if (soundOn) sounds.play(it) } }
                 PlatformBackHandler(enabled = true) { askToLeave(Leave.Home) }
                 GameContent(
                     current,
