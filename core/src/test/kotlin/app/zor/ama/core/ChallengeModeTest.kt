@@ -119,6 +119,19 @@ class ChallengeModeTest {
         assertEquals(listOf(emptyList()), again.history)
     }
 
+    @Test
+    fun `GUIA 10-5 who opens a challenge writes their name once`() {
+        val session = GameSession.resume(finished("Maica").asChallenge("Maica"))
+        assertEquals(true, session.claimPlayer("  Ángel "))
+        assertEquals("Ángel", session.toSaved().player)
+        // A name that is already there stays; an empty name is nothing.
+        assertEquals(false, session.claimPlayer("Otro"))
+        assertEquals("Ángel", session.toSaved().player)
+        val another = GameSession.start(game)
+        assertEquals(false, another.claimPlayer("   "))
+        assertNull(another.toSaved().player)
+    }
+
     // Comparison (GUIA.md section 10, improvement 5).
 
     @Test

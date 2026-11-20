@@ -159,13 +159,22 @@ fun App(
             busy = true
             scope.launch {
                 // The restore runs the BFS, so it is away from the main thread.
-                val again = withContext(Dispatchers.Default) { runCatching { playAgain(saved, newGameId()) }.getOrNull() }
+                val again = withContext(Dispatchers.Default) { runCatching { playAgain(saved, newGameId(), playerNameOf(settings)) }.getOrNull() }
                 if (again == null) message = "No se puede empezar otra vez esa partida" else {
                     if (from != null) screenName = from.name
                     game = again
                 }
                 busy = false
             }
+        }
+
+        /**
+         * Sends [saved] as a challenge (GUIA.md section 10, improvement 5). Without a name in the settings it only tells
+         * the player to write one. [tell] shows the notice where the player is.
+         */
+        fun sendChallenge(saved: SavedGame, tell: (String) -> Unit) {
+            val text = challengeText(saved, settings.playerName)
+            if (text == null) tell(NEED_NAME_TO_CHALLENGE) else if (!files.send(text)) tell("No se pudo enviar el desafío")
         }
 
         /** Saves the game after a change (GUIA.md section 10, improvement 24). A game with no events is not saved. */
@@ -210,7 +219,8 @@ fun App(
                 busy = false
                 when (result) {
                     // A received game is one more game of the library. The open game is already saved.
-                    is Received.Opened -> { saveGame(result.game); screenName = Screen.MENU.name; game = result.game }
+                    // Who opens a challenge puts their name on it (GUIA.md section 10, improvement 5).
+                    is Received.Opened -> { playerNameOf(settings)?.let(result.game::claimPlayer); saveGame(result.game); screenName = Screen.MENU.name; game = result.game }
                     is Received.Failed -> game?.showError(result.message) ?: run { message = result.message }
                 }
             }
@@ -238,6 +248,7 @@ fun App(
                     },
                     onShareResult = files::shareText,
                     onAgain = { startAgain(current.toSaved()) },
+                    onChallenge = { sendChallenge(current.toSaved(), current::showError) },
                     settings = settings,
                     newMedals = stats.medalsEarnedBy(current.id).sortedBy { it.ordinal },
                 )
@@ -292,6 +303,11 @@ fun App(
                             busy = false
                             if (saved == null) message = "La partida guardada no se puede abrir" else startAgain(saved)
                         }
+                    },
+                    onChallenge = { id ->
+                        message = null
+                        val saved = runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull()
+                        if (saved == null) message = "La partida guardada no se puede abrir" else sendChallenge(saved) { message = it }
                     },
                     onSend = { id ->
                         message = null
@@ -350,12 +366,13 @@ fun App(
                         // challenges and the time limit.
                         val config = settings.newGameConfig()
                         val timeLimit = settings.newGameTimeLimit()
+                        val player = playerNameOf(settings)
                         scope.launch {
                             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
                             val created = withContext(Dispatchers.Default) {
                                 runCatching {
                                     val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
-                                    GameState(GameSession.start(generated, timeLimit), id = newGameId())
+                                    GameState(GameSession.start(generated, timeLimit, player), id = newGameId())
                                 }.getOrNull()
                             }
                             if (created != null) game = created else message = "No se pudo crear la partida"
@@ -369,10 +386,11 @@ fun App(
                             // The game of today: the same on every device (GUIA.md section 10, improvement 16). If it
                             // is in the library, the player goes on with it (section 8).
                             val date = today()
+                            val player = playerNameOf(settings)
                             game = withContext(Dispatchers.Default) {
                                 findBySeed(library, DailyChallenge.seed(date))
                                     ?.let { row -> library.load(row.id)?.let { openSave(it, row.id) } }
-                                    ?: GameState(GameSession.start(DailyChallenge.game(date)), id = newGameId())
+                                    ?: GameState(GameSession.start(DailyChallenge.game(date), player = player), id = newGameId())
                             }
                             busy = false
                         }
