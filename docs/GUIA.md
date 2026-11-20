@@ -103,7 +103,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - el reto actual (de 1 al número de retos) y el tablero de Juego,
   - los eventos de cada reto (jugadas, jugadas de pista y deshacer) y el tiempo de cada reto.
 - El total de movimientos y los contadores no se guardan: se calculan a partir de los eventos, para que nunca los contradigan.
-- **El guardado comprueba sus propias reglas** al crearse y al leerse: reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer; ninguna jugada que devuelve a mano la última jugada aplicada (se guarda como deshacer, §6). Al leerlo se repite el historial: cada jugada, también la que luego se deshace, es legal en su momento, y no hay ninguna jugada con el tablero ya en el objetivo del reto. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
+- **El guardado comprueba sus propias reglas** al crearse y al leerse: reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer (y, con la mejora 18, ningún reinicio sin jugada que reiniciar); ninguna jugada que devuelve a mano la última jugada aplicada (se guarda como deshacer, §6). Al leerlo se repite el historial: cada jugada, también la que luego se deshace, es legal en su momento, y no hay ninguna jugada con el tablero ya en el objetivo del reto. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
 - **Estado de la partida.** No se guarda: se deduce del tablero.
   - *En juego:* el tablero de Juego no es el objetivo del reto actual.
   - *Reto resuelto, esperando "Siguiente":* el tablero es el objetivo y quedan retos. El reto actual no cambia hasta pulsar "Siguiente".
@@ -117,7 +117,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 
 ## 9. Notación
 - Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
-- Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. En el historial guardado, una jugada de pista lleva `*` (`a1-c2*`) y deshacer es `<`. Devolver la pieza a mano también se guarda como `<` (§6). Se podrá mostrar también la algebraica estándar (`Dc2`).
+- Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. En el historial guardado, una jugada de pista lleva `*` (`a1-c2*`) y deshacer es `<`. Con la mejora 18, reiniciar el reto es `!`. Devolver la pieza a mano también se guarda como `<` (§6). Se podrá mostrar también la algebraica estándar (`Dc2`).
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
@@ -125,7 +125,16 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 1. Mostrar el mínimo de jugadas del reto en curso.
 2. Tiempo máximo por reto y configuración del número de retos (rangos para otro número de retos en §5).
    - El tiempo máximo es **opcional** y viene desactivado por defecto (decidido el 20-11-2026). Sin él, el tiempo solo se registra (§7).
-   - El tiempo máximo crece con la dificultad: depende del mínimo de jugadas del reto. Un reto de 8 jugadas da más tiempo que uno de 3.
+   - El tiempo máximo crece con la dificultad (decidido el 20-11-2026): **60 s + 30 s × mínimo de jugadas del reto**. Un reto de 2 jugadas da 2:00 y uno de 10 jugadas da 6:00.
+
+     | Mínimo | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+     |---|---|---|---|---|---|---|---|---|---|
+     | Tiempo | 2:00 | 2:30 | 3:00 | 3:30 | 4:00 | 4:30 | 5:00 | 5:30 | 6:00 |
+
+   - Un multiplicador en los ajustes (25) cambia la dificultad: relajado ×2, normal ×1, difícil ×0,5.
+   - El tiempo máximo sale del mínimo del reto, que ya está en el guardado. No se guarda un tiempo por reto.
+   - El reloj cuenta como en §7. Pedir una pista o deshacer no lo para.
+   - El tiempo activado y su multiplicador son una regla de esa partida y van en el guardado, no en el fichero de ajustes. Son un campo opcional, como `outcome` (§8), que la versión 1 ignora. Así una partida cargada no cambia de dificultad según los ajustes de quien la abre.
    - Con el tiempo activado, si se agota, el jugador **pierde** la partida: la partida termina sin total de movimientos.
 3. Guardar y cargar varias partidas.
 4. Visualizar partidas guardadas y repetir sus movimientos.
@@ -155,48 +164,61 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Si se usó alguna pista en el reto, como máximo 2 estrellas.
 
     Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se muestran al resolver el reto y en el resumen final. Encajan con la mejora 11 (medallas).
-15. **Marcar las piezas que ya están en su sitio** (decidido el 20-11-2026). Una pieza del tablero de Juego está en su sitio si en esa casilla el Reto tiene una pieza del mismo tipo. Dos torres (o dos alfiles/caballos) son intercambiables, como en §4. Esas piezas llevan una marca, por ejemplo un borde verde. Es una opción del jugador, porque da información.
+15. **Marcar las piezas que ya están en su sitio** (decidido el 20-11-2026). Una pieza del tablero de Juego está en su sitio si en esa casilla el Reto tiene una pieza del mismo tipo. Dos torres (o dos alfiles/caballos) son intercambiables, como en §4. Esas piezas llevan una marca, por ejemplo un borde verde. Es una opción del jugador, porque da información. **Desactivada por defecto** (decidido el 20-11-2026): resolver sin esa ayuda es el reto del juego.
 16. **Reto del día.** La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
 17. **Compartir el resultado como texto**, por WhatsApp o email. Por ejemplo: "AMA 20-11-2026: 41 jugadas, mínimo 36, 0 pistas". Encaja con la mejora 16.
-18. **Reiniciar el reto.** Devuelve el tablero de Juego al inicio del reto en curso.
+18. **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
+    - Reiniciar es un evento propio del historial, como deshacer. No borra las jugadas anteriores. Se guarda como `!` (§9).
+    - Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto es 0.
+    - El contador de pistas no baja, igual que con deshacer (§6).
+    - Las estrellas (14) no cambian: salen del contador y de las pistas.
+    - El reloj no se para ni se reinicia.
+    - Con el reto resuelto o la partida terminada no se puede reiniciar (§6).
+    - Sin jugadas aplicadas, el botón no hace nada. El guardado no admite ningún reinicio sin jugada que reiniciar (§8).
 19. **Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador.
 20. **Accesibilidad.** Tamaño del texto y del tablero configurable, vibración al mover en Android y modo de alto contraste.
 21. **Estadísticas.** Partidas jugadas, mejores totales y retos resueltos en el mínimo.
 22. **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja.
 23. **Dedicatoria** en la pantalla de inicio.
 24. **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" (§8) no llega a aplicarse. Fuera de la v1 (decidido el 20-11-2026).
+25. **Pantalla de ajustes** (propuesta del 20-11-2026). Un solo sitio para las opciones del jugador:
+    - Marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
+    - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
+    - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
+26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23).
+27. **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
 
 ### Orden de implementación
-El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9.
+El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
 
 | Orden | Mejora | Motivo |
 |---|---|---|
-| 1 | 15. Piezas en su sitio | Visual y sencilla: compara el Juego con el Reto. Antes hay que decidir el valor por defecto (§11). |
-| 2 | 1. Mínimo del reto | Casi hecha: el modo debug ya lo muestra. |
-| 3 | 14. Estrellas | Visual. Se calcula con el contador y el mínimo. |
-| 4 | 23. Dedicatoria | Visual y trivial. |
-| 5 | 9. Sonido y animaciones | Visual. Usa las estrellas para el sonido del mínimo. El sonido necesita código por plataforma. |
-| 6 | 13. Modo claro y oscuro | Visual. `Theme.kt` ya tiene los colores. Es la base del alto contraste (20). |
-| 7 | 19. Jugadas que faltan | Sencilla: un BFS desde el Juego actual. |
-| 8 | 16. Reto del día | Sencilla: semilla a partir de la fecha. Da mucho valor a dos jugadores sin red. |
-| 9 | 17. Compartir resultado | Completa la 16. Reutiliza el menú Compartir de §8. Incluye las estrellas. |
-| 10 | 18. Reiniciar el reto | Antes hay que decidir la regla del contador (§11). |
-| 11 | 24. Guardado automático | Base de la 3, la 21 y la 4. |
-| 12 | 3. Varias partidas | Necesita el guardado automático. |
-| 13 | 21. Estadísticas | Necesita varias partidas guardadas. |
-| 14 | 4. Ver y repetir partidas | Necesita varias partidas guardadas. |
-| 15 | 2. Tiempo y número de retos | Necesita una pantalla de configuración. Antes hay que decidir la fórmula del tiempo (§11). |
-| 16 | 10. Aviso de tiempo | Necesita la 2 y la 9. |
-| 17 | 20. Accesibilidad | Reutiliza la configuración de la 2 y los temas de la 13. |
-| 18 | 22. Rehacer | Poco aporte. |
-| 19 | 11. Medallas | Necesita las estrellas (14) y las estadísticas (21). |
-| 20 | 8. Tutorial | Mucho aporte, pero enseña la interfaz. Se hace cuando la interfaz ya no cambia mucho. |
-| 21 | 7. Peones | Cambia el `core`: generador, guardado y dibujo. Es independiente, pero grande. |
-| 22 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. |
+| 1 | 26. Menú principal | Visual. Es la puerta de entrada de todo lo demás. Empieza con Nueva partida y Continuar. |
+| 2 | 23. Dedicatoria | Visual y trivial. Va en el menú. |
+| 3 | 25. Pantalla de ajustes | Visual. Las demás opciones cuelgan de ella. Se construye junto a la primera opción (15). |
+| 4 | 15. Piezas en su sitio | Visual y sencilla. Primera opción de la pantalla de ajustes. Desactivada por defecto. |
+| 5 | 1. Mínimo del reto | Casi hecha: el modo debug ya lo muestra. |
+| 6 | 14. Estrellas | Visual. Se calcula con el contador y el mínimo. |
+| 7 | 13. Modo claro y oscuro | Visual. `Theme.kt` ya tiene los colores. Segunda opción de ajustes y base del alto contraste (20). |
+| 8 | 9. Sonido y animaciones | Visual. Usa las estrellas para el sonido del mínimo. El sonido necesita código por plataforma. |
+| 9 | 19. Jugadas que faltan | Sencilla: un BFS desde el Juego actual. Opción de ajustes. |
+| 10 | 16. Reto del día | Sencilla: semilla a partir de la fecha. Da mucho valor a dos jugadores sin red. Entra en el menú. |
+| 11 | 17. Compartir resultado | Completa la 16. Reutiliza el menú Compartir de §8. Incluye las estrellas. |
+| 12 | 18. Reiniciar el reto | Regla del contador decidida. |
+| 13 | 24. Guardado automático | Base de la 3, la 21 y la 4. |
+| 14 | 3. Varias partidas | Necesita el guardado automático. Añade Mis partidas al menú. |
+| 15 | 21. Estadísticas | Necesita varias partidas guardadas. |
+| 16 | 4. Ver y repetir partidas | Necesita varias partidas guardadas. |
+| 17 | 2. Tiempo y número de retos | Opciones de ajustes. La fórmula del tiempo está decidida. |
+| 18 | 10. Aviso de tiempo | Necesita la 2 y la 9. |
+| 19 | 20. Accesibilidad | Opciones de ajustes. Reutiliza los temas de la 13. |
+| 20 | 22. Rehacer | Poco aporte. |
+| 21 | 11. Medallas | Necesita las estrellas (14) y las estadísticas (21). |
+| 22 | 27. Ayuda y acerca de | Aporta poco. Sencilla: reutiliza el texto de las reglas. Con ella el menú gana el botón Ayuda. |
+| 23 | 8. Tutorial | Mucho aporte, pero enseña la interfaz. Se hace cuando la interfaz ya no cambia mucho. |
+| 24 | 7. Peones | Cambia el `core`: generador, guardado y dibujo. Es independiente, pero grande. |
+| 25 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. |
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
 - Tamaño de las casillas y las piezas para personas mayores: probar con ellos.
-- Marca de piezas en su sitio (mejora 15): si la opción viene activada o desactivada por defecto.
-- Tiempo máximo (mejora 2): la fórmula que lo calcula a partir del mínimo de jugadas del reto.
-- Reiniciar el reto (mejora 18): cómo cambian el contador de jugadas y el de pistas, y cómo queda en el historial.
