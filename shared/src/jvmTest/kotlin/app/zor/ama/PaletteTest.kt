@@ -15,7 +15,7 @@ class PaletteTest {
         return (hi + 0.05) / (lo + 0.05)
     }
 
-    private fun assertReadable(palette: AmaPalette) {
+    private fun assertReadable(palette: AmaPalette, minimum: Double = 4.5) {
         val pairs = mapOf(
             "text on top of background" to (palette.onBackground to palette.backgroundTop),
             "text on bottom of background" to (palette.onBackground to palette.backgroundBottom),
@@ -29,7 +29,7 @@ class PaletteTest {
         )
         for ((name, colors) in pairs) {
             val ratio = contrast(colors.first, colors.second)
-            assertTrue(ratio >= 4.5, "${palette.name}, $name: contrast ${"%.2f".format(ratio)} is under 4.5")
+            assertTrue(ratio >= minimum, "${palette.name}, $name: contrast ${"%.2f".format(ratio)} is under $minimum")
         }
     }
 
@@ -40,8 +40,21 @@ class PaletteTest {
     fun theLightPaletteIsReadable() = assertReadable(AmaPalettes.Dia)
 
     @Test
+    fun theHighContrastPaletteHasAContrastOfSevenOrMore() = assertReadable(AmaPalettes.AltoContraste, minimum = 7.0)
+
+    @Test
     fun theSettingsChooseThePalette() {
         assertTrue(AmaPalettes.of(lightMode = false) === AmaPalettes.Noche)
         assertTrue(AmaPalettes.of(lightMode = true) === AmaPalettes.Dia)
+        assertTrue(AmaPalettes.of(lightMode = false, highContrast = true) === AmaPalettes.AltoContraste)
+        // GUIA.md section 10, improvement 20: high contrast wins over the light mode.
+        assertTrue(AmaPalettes.of(lightMode = true, highContrast = true) === AmaPalettes.AltoContraste)
+    }
+
+    @Test
+    fun theStatusBarIconsAreDarkOnlyWithTheLightPalette() {
+        assertTrue(isLightBackground(lightMode = true, highContrast = false))
+        assertTrue(!isLightBackground(lightMode = true, highContrast = true), "high contrast is black")
+        assertTrue(!isLightBackground(lightMode = false, highContrast = false))
     }
 }

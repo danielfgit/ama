@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         // Registers the file picker, so it must be built here, before the activity starts.
         files = AndroidGameFiles(this, events)
         val sounds = AndroidSoundPlayer(this)
+        val haptics = AndroidHaptics(this)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
         if (savedInstanceState == null) deliver(intent)
         setContent {
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
                 files = files,
                 events = events,
                 sounds = sounds,
+                haptics = haptics,
                 onLightModeChange = { setSystemBars(it) },
             )
         }
