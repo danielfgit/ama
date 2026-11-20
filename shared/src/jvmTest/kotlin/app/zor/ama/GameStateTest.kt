@@ -102,6 +102,81 @@ class GameStateTest {
     }
 
     @Test
+    fun draggingAPieceToALegalSquareMovesItAndCounts() {
+        // GUIA.md section 6: a piece can also be dragged.
+        val state = newState()
+        val move = solution(state).first()
+        assertTrue(state.onDragStart(move.from))
+        assertEquals(move.from, state.selected)
+        assertTrue(move.to in state.targets)
+        state.onDrop(move.to)
+        assertEquals(1, state.moveCounter)
+        assertNull(state.selected)
+        assertNull(state.notice)
+    }
+
+    @Test
+    fun draggingThePieceBackIsUndo() {
+        // GUIA.md section 6: the same rule as with taps.
+        val state = newState()
+        val before = state.board
+        val move = solution(state).first()
+        state.onDragStart(move.from)
+        state.onDrop(move.to)
+        state.onDragStart(move.to)
+        state.onDrop(move.from)
+        assertEquals(before, state.board)
+        assertEquals(0, state.moveCounter)
+        assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun droppingOnAnIllegalSquareShowsANoticeAndKeepsTheBoard() {
+        val state = newState()
+        val board = state.board
+        val move = solution(state).first()
+        state.onDragStart(move.from)
+        val illegal = Square.ALL.first { it != move.from && it !in state.targets }
+        state.onDrop(illegal)
+        assertNotNull(state.notice)
+        assertEquals(board, state.board)
+        assertNull(state.selected)
+    }
+
+    @Test
+    fun droppingOutsideTheBoardChangesNothing() {
+        val state = newState()
+        val board = state.board
+        state.onDragStart(solution(state).first().from)
+        state.onDrop(null)
+        assertEquals(board, state.board)
+        assertNull(state.selected)
+        assertNull(state.notice)
+    }
+
+    @Test
+    fun droppingOnTheSameSquareKeepsThePieceSelectedForATap() {
+        val state = newState()
+        val move = solution(state).first()
+        state.onDragStart(move.from)
+        state.onDrop(move.from)
+        assertEquals(move.from, state.selected)
+        state.onTap(move.to)
+        assertEquals(1, state.moveCounter)
+    }
+
+    @Test
+    fun anEmptySquareOrASolvedChallengeCannotBeDragged() {
+        val state = newState()
+        val empty = Square.ALL.first { state.board.pieceAt(it) == null }
+        assertFalse(state.onDragStart(empty))
+        repeat(state.challenge.minMoves) { state.hint() }
+        val piece = state.board.occupied.keys.first()
+        assertFalse(state.onDragStart(piece))
+        assertNull(state.selected)
+    }
+
+    @Test
     fun undoClearsTheSelection() {
         val state = newState()
         val move = solution(state).first()

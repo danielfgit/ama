@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado (20-11-2026): fases 1 a 5c hechas, fase 6 en curso. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta arrastrar (fase 6) y la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
+Estado (20-11-2026): fases 1 a 6 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -179,9 +179,9 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 | `App` | `App.kt` | Pantalla de entrada. Muestra la imagen de presentación y el botón "Jugar", que elige una semilla al azar. Guarda la semilla con `rememberSaveable`, para que girar el móvil no cambie la partida ni vuelva al inicio. |
 | `GameScreen` | `GameScreen.kt` | Pantalla de juego: tablero Reto (fijo y apagado), tablero Juego (se toca), tarjetas de reto, movimientos y pistas, y botones "Deshacer", "Pista" (o "Siguiente" con el reto resuelto) y "Volver". Genera la partida con la semilla en `Dispatchers.Default`. En apaisado los tableros van lado a lado con un panel a la derecha; en vertical, el Reto pequeño arriba con las tarjetas al lado y el Juego grande debajo. `GameContent` dibuja una partida ya generada. Una zona de altura fija muestra "¡Reto completado!" o el aviso de casilla ilegal. |
 | `Theme.kt` | `Theme.kt` | `AmaPalette` (hoy solo `Noche`), `InfoCard`, `ProgressCard` y `AmaButton` (botón grande). |
-| `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada, sus destinos y el aviso breve de una casilla ilegal. No tiene reglas de juego: legalidad, contadores, deshacer, pista, "Siguiente" y "resuelto" salen de `GameSession`. |
+| `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada, sus destinos y el aviso breve de una casilla ilegal. `onTap` atiende los toques; `onDragStart` y `onDrop`, el arrastre. Las dos vías llaman a `GameSession.play`, así que devolver la pieza a mano es deshacer también al arrastrar. No tiene reglas de juego: legalidad, contadores, deshacer, pista, "Siguiente" y "resuelto" salen de `GameSession`. |
 | `tap`, `TapResult` | `MoveInput.kt` | Función pura: qué hace un toque en una casilla (seleccionar, quitar la selección, mover o ignorar). |
-| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador con un marco que brilla despacio. `dimmed` pone un velo azul marino (el Reto). `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. |
+| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador con un marco que brilla despacio. `dimmed` pone un velo azul marino (el Reto). `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. Con `onDragStart` y `onDrop` las piezas se arrastran: la pieza sigue al dedo, un poco más grande (`DRAG_SCALE`), y su casilla se ve vacía. `squareAtPosition` da la casilla bajo el dedo. Soltar en la misma casilla deja la pieza seleccionada, como un toque. |
 | `squareAt`, `isDarkSquare` | `BoardView.kt` | Funciones puras: la casilla que se ve en una fila de pantalla y el color de una casilla. |
 | `BoardColors` | `BoardView.kt` | Colores del tablero, del marco (activo y apagado) y de las piezas blancas y negras. |
 | `PieceIcons` | `PieceIcons.kt` | Dibujo vectorial de cada tipo de pieza. |
@@ -202,7 +202,8 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 
 ### Tests de `shared`
 - `BoardViewTest`: orientación de las filas, color de las casillas y colores de las piezas.
-- `GameStateTest`: tocar y tocar, contador, deshacer, pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal.
+- `MoveInputTest`: qué hace un toque en una casilla (seleccionar, quitar la selección, mover o ignorar).
+- `GameStateTest`: tocar y tocar, arrastrar, devolver la pieza a mano, contador, deshacer, pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal.
 - `DesignShots`: no es un test del juego. Dibuja la pantalla a PNG en `tmp/` si existe la variable `AMA_SHOTS`.
 - `PieceIconsTest`: cada tipo de `PieceType` tiene dibujo, con la cuadrícula de 45 y el número de trazados esperado.
 - Lo que se ve en pantalla se comprueba a mano, en el emulador y en el móvil.
@@ -340,6 +341,5 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
 ## 10. Lo que falta (según `PLAN.md`)
-- Fase 6: arrastrar.
 - Fase 7: encadenado completo de los retos, resumen final, reloj, guardar, cargar y enviar la partida.
 - Después de la 1.0: las mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`.

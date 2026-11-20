@@ -80,6 +80,42 @@ class GameState(private val session: GameSession) {
         }
     }
 
+    /**
+     * The finger starts to drag the piece on [square] (GUIA.md section 6). It selects the piece and shows its
+     * destinations, as a tap does. False, and nothing is dragged, if there is no piece that can move there.
+     */
+    fun onDragStart(square: Square): Boolean {
+        val destinations = session.legalMoves(square)
+        if (board.pieceAt(square) == null || destinations.isEmpty()) {
+            if (board.pieceAt(square) != null) showNotice("Esa pieza no se puede mover")
+            return false
+        }
+        selected = square
+        targets = destinations
+        return true
+    }
+
+    /**
+     * The dragged piece is let go on [square], or outside the board when it is null. A legal square plays the move
+     * with the same rules as a tap, so taking the piece back is undo too. The same square keeps the piece selected,
+     * so a short drag acts as a tap.
+     */
+    fun onDrop(square: Square?) {
+        val from = selected ?: return
+        when {
+            square == from -> Unit
+            square == null -> clearSelection()
+            square in targets -> {
+                session.play(from, square)
+                changed()
+            }
+            else -> {
+                showNotice("Esa casilla no vale")
+                clearSelection()
+            }
+        }
+    }
+
     fun undo() {
         if (session.undo()) changed()
     }

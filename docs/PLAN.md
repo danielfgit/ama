@@ -61,7 +61,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
      - `SavedGame`: rechaza un guardado con una jugada que devuelve a mano la última jugada aplicada.
      - Documentar el cambio en `ARQUITECTURA.md` (formato de guardado).
      - Hecho 20-11-2026 (`isHandReturn` en `SavedGame.kt`, `GameSession.play`; 5 tests). Una pista que hace el camino de vuelta sigue siendo una jugada de pista: no es a mano.
-  4. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores. Debe usar la misma regla del paso 3.
+  4. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores. Debe usar la misma regla del paso 3. Hecho 20-11-2026 (`GameState.onDragStart`/`onDrop`, `BoardView`; 7 tests). Probado en el emulador: mover, devolver (deshacer) y soltar en casilla ilegal. El ajuste fino con los padres va en la fase 8.
   - Panel lateral y encadenado de los 7 retos quedan para la fase 7.
 - Mensaje de felicitación al resolver.
 - Barra de estado (hallazgo 47): **cambiado el 20-11-2026.** La app es siempre oscura, azul marino con dorado, como `tmp/ama_tablero.png`. Antes era siempre clara; se probaron los dos estilos con capturas y el autor eligió el oscuro. `MainActivity` pide iconos claros en la barra de estado y en la de navegación con `SystemBarStyle.dark`, también con el móvil en modo claro. Sin probar en el Cubot KingKong 9 con el estilo nuevo. El botón para cambiar de modo es la mejora 13 de `GUIA.md`.
