@@ -226,7 +226,7 @@ class TimeLimitStateTest {
 
     @Test
     fun theTitleOfTheSummaryFollowsHowTheGameEnded() {
-        val won = GameState(GameSession.start(GameGenerator.generate(1L)), timeSource = time).also {
+        val won = GameState(GameSession.start(GameGenerator.generate(1L)), id = "p-1-1111", timeSource = time).also {
             repeat(it.challengeCount) { _ -> it.solveWithHints(); if (it.canNext) it.next() }
         }
         assertEquals("¡Partida terminada!", summaryTitle(won.summary))

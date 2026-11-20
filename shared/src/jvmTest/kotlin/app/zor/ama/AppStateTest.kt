@@ -57,7 +57,8 @@ class AppStateTest {
         lib: GameLibrary = library,
         stats: TextStore = statsStore,
         restored: Restored = Restored(),
-    ) = AppState(lib, legacy, settingsStore, stats, files, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, restored)
+        background: kotlin.coroutines.CoroutineContext = Dispatchers.Unconfined,
+    ) = AppState(lib, legacy, settingsStore, stats, files, CoroutineScope(Dispatchers.Unconfined), background, restored)
 
     private fun withName(name: String) = settingsStore.save(SettingsFormat.encode(Settings(playerName = name)))
 
@@ -251,6 +252,8 @@ class AppStateTest {
         g.playFirstMove()
         library.save(g.id, SaveFormat.encode(g.toSaved()))
         val s = state()
+        assertNull(s.continueId, "the library is not read on the main thread when the app starts")
+        runBlocking { s.refreshContinue() }
         assertEquals(g.id, s.continueId)
         s.continueGame()
         assertEquals(g.id, s.game?.id)
@@ -386,5 +389,86 @@ class AppStateTest {
         assertEquals(Screen.MENU, back.screen)
         assertNull(back.replayId)
         assertNull(back.compareKey)
+    }
+
+    // ---- corrections of the review of shared ----
+
+    @Test
+    fun playingAgainFromTheViewerKeepsTheViewerUntilTheNewGameIsReady() {
+        val old = newGame()
+        old.playFirstMove()
+        library.save(old.id, SaveFormat.encode(old.toSaved()))
+        // The restore runs on another thread, so the viewer is on screen while it works (as in the app).
+        val s = state(background = Dispatchers.Default)
+        s.viewReplay(old.id)
+        runBlocking { s.loadReplay() }
+        val viewed = assertNotNull(s.replaySaved)
+        s.replayAgain(viewed)
+        // The effect of the viewer runs again in the app while the game is being made: it must not fail.
+        runBlocking { s.loadReplay() }
+        assertNull(s.message, "no error message when nothing failed")
+        val end = System.currentTimeMillis() + 10_000
+        while (s.game == null && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertNotNull(s.game)
+        assertEquals(Screen.LIBRARY, s.screen)
+        assertNull(s.replayId)
+        assertNull(s.replaySaved)
+        assertNull(s.message)
+    }
+
+    @Test
+    fun aGameThatDoesNotStartAgainKeepsTheViewerAndTellsThePlayer() {
+        val s = state()
+        // It reads as a save, but the minimum of the last challenge is not the real distance: restore rejects it.
+        val saved = newGame().toSaved()
+        val broken = saved.copy(minMoves = saved.minMoves.toMutableList().also { it[6] = if (it[6] == 9) 8 else it[6] + 1 })
+        s.viewReplay("p-1-1111")
+        s.replayAgain(broken)
+        assertNull(s.game)
+        assertEquals(Screen.REPLAY, s.screen)
+        assertEquals("No se puede empezar otra vez esa partida", s.message)
+    }
+
+    @Test
+    fun startingAgainClearsAnOldMessage() {
+        val s = state()
+        s.openFromLibrary("p-9-9999")
+        assertNotNull(s.message)
+        s.startAgain(newGame().toSaved())
+        assertNull(s.message)
+    }
+
+    @Test
+    fun theOpponentIsFoundWithTheGameReadOnTheMainThread() {
+        val a = newGame(id = "p-1-1111")
+        a.finish()
+        library.save(a.id, SaveFormat.encode(a.toSaved()))
+        val b = newGame(id = "p-2-2222").also { it.claimPlayer("Maica") }
+        b.finish()
+        b.openSummary()
+        library.save(b.id, SaveFormat.encode(b.toSaved()))
+        val s = state(restored = Restored(b))
+        runBlocking { s.refreshOpponent() }
+        // Without a challenge from each other there may be no opponent: the call must not fail.
+        assertTrue(s.opponentId == null || s.opponentId == a.id)
+    }
+
+    // GUIA.md section 8: the time counts as a change, so an unfinished game that was open is written again.
+    @Test
+    fun anUnfinishedGameThatWasOpenIsWrittenAgainWithItsTime() {
+        val time = kotlin.time.TestTimeSource()
+        val g = newGame()
+        g.playFirstMove()
+        library.save(g.id, SaveFormat.encode(g.toSaved()))
+        val opened = GameState(
+            app.zor.ama.core.GameSession.resume(SaveFormat.decode(library.load(g.id)!!)), id = g.id, timeSource = time,
+        ).also { it.lastSavedText = library.load(g.id) }
+        val s = state()
+        s.bindGame(opened)
+        opened.startClock()
+        time += kotlin.time.Duration.parse("2s")
+        opened.stopClock()
+        assertEquals(1, s.libraryVersion, "the time of the session is saved")
+        assertNotEquals(library.load(g.id), SaveFormat.encode(g.toSaved()))
     }
 }

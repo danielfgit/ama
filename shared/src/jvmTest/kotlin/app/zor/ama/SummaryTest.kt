@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /** GUIA.md section 7: the final summary of the game and the detail of a solved challenge. */
 class SummaryTest {
-    private fun newState() = GameState(GameSession.start(GameGenerator.generate(1L)))
+    private fun newState() = GameState(GameSession.start(GameGenerator.generate(1L)), id = "p-1-1111")
 
     private fun GameState.solveWithHints() = repeat(challenge.minMoves) { hint() }
 

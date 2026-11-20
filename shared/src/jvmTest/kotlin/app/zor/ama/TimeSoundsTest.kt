@@ -16,7 +16,7 @@ class TimeSoundsTest {
     private val heard = mutableListOf<Sound>()
 
     private fun timed(limit: TimeLimit? = TimeLimit.NORMAL) =
-        GameState(GameSession.start(GameGenerator.generate(1L), limit), timeSource = time).also { it.onSound = { s -> heard += s } }
+        GameState(GameSession.start(GameGenerator.generate(1L), limit), id = "p-1-1111", timeSource = time).also { it.onSound = { s -> heard += s } }
 
     private fun limitOf(state: GameState) = timeLimitMillis(state.challenge.minMoves, TimeLimit.NORMAL)
 

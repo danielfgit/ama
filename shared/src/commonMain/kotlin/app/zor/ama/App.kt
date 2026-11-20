@@ -98,7 +98,11 @@ fun App(
             val shownComparison = state.comparison
             if (state.compareKey != null) {
                 if (shownComparison != null) ComparisonScreen(shownComparison, onBack = state::closeComparison)
-                else Box(modifier = Modifier.fillMaxSize().background(palette.background))
+                else {
+                    // Loading: Back must not close the app.
+                    PlatformBackHandler(enabled = true, onBack = state::closeComparison)
+                    Box(modifier = Modifier.fillMaxSize().background(palette.background))
+                }
             } else if (current != null) {
                 // The sounds of the game, only with Sound on. The setting is read when the sound is made.
                 val soundOn by rememberUpdatedState(settings.sound)
@@ -155,6 +159,8 @@ fun App(
                             onAgain = { state.replayAgain(viewed) },
                         )
                     } else {
+                        // Loading: Back must not close the app.
+                        PlatformBackHandler(enabled = true, onBack = state::replayBack)
                         Box(modifier = Modifier.fillMaxSize().background(palette.background))
                     }
                 }
