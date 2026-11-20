@@ -15,6 +15,12 @@ data class Settings(
     val showMinimum: Boolean = false,
     /** Improvement 13: light colours instead of the dark ones. */
     val lightMode: Boolean = false,
+    /** Improvement 9: all the sounds and the song of the presentation. On by default. */
+    val sound: Boolean = true,
+    /** Improvement 9: all the animations, also the sliding of the pieces. On by default. */
+    val animations: Boolean = true,
+    /** Improvement 19: show the moves left from the Juego to the Reto. Gives information, so off by default. */
+    val showMovesLeft: Boolean = false,
 )
 
 /** The settings file as JSON. It never fails: a missing option takes its default and a broken file gives [Settings]. */
