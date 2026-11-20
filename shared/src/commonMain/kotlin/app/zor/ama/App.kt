@@ -22,11 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import app.zor.ama.core.Comparison
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.compare
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.SettingsFormat
 import app.zor.ama.core.StatsFormat
@@ -114,6 +116,11 @@ fun App(
         var settings by remember { mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: "")) }
         // The statistics of the finished games (improvement 21). A missing or broken file gives none.
         var stats by remember { mutableStateOf(StatsFormat.decode(runCatching { statsStore.load() }.getOrNull() ?: "")) }
+        // The two games being compared (GUIA.md section 10, improvement 5), as `comparisonKey`. It survives turning the phone.
+        var compareKey by rememberSaveable { mutableStateOf<String?>(null) }
+        var comparison by remember { mutableStateOf<Comparison?>(null) }
+        // The game the open summary can be compared with, or null.
+        var opponentId by remember { mutableStateOf<String?>(null) }
         var settingsMessage by remember { mutableStateOf<String?>(null) }
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode, settings.highContrast)
@@ -134,11 +141,36 @@ fun App(
         LaunchedEffect(libraryVersion, game == null, screen) {
             if (game == null && screen == Screen.LIBRARY) {
                 cards = withContext(Dispatchers.Default) {
-                    runCatching { libraryRows(library).map { libraryCard(it) } }.getOrDefault(emptyList())
+                    runCatching { libraryCards(libraryRows(library)) }.getOrDefault(emptyList())
                 }
             }
         }
 
+        LaunchedEffect(compareKey) {
+            val key = compareKey
+            comparison = null
+            if (key == null) return@LaunchedEffect
+            val result = withContext(Dispatchers.Default) {
+                runCatching {
+                    parseComparisonKey(key)?.let { (a, b) ->
+                        val first = library.load(a)?.let(SaveFormat::decode)
+                        val second = library.load(b)?.let(SaveFormat::decode)
+                        if (first != null && second != null) compare(first, second) else null
+                    }
+                }.getOrNull()
+            }
+            if (result != null) comparison = result else {
+                compareKey = null
+                val text = "No se pueden comparar esas partidas"
+                game?.showError(text) ?: run { message = text }
+            }
+        }
+        LaunchedEffect(game?.id, game?.showingSummary, libraryVersion) {
+            val g = game
+            opponentId = if (g != null && g.showingSummary && g.finished) {
+                withContext(Dispatchers.Default) { runCatching { findOpponent(libraryRows(library), g.id, g.toSaved())?.id }.getOrNull() }
+            } else null
+        }
         LaunchedEffect(replayId, screen) {
             if (screen == Screen.REPLAY && game == null) {
                 val id = replayId
@@ -228,7 +260,11 @@ fun App(
 
         CompositionLocalProvider(LocalAmaPalette provides palette) {
             val current = game
-            if (current != null) {
+            val shownComparison = comparison
+            if (compareKey != null) {
+                if (shownComparison != null) ComparisonScreen(shownComparison, onBack = { compareKey = null })
+                else Box(modifier = Modifier.fillMaxSize().background(palette.background))
+            } else if (current != null) {
                 // The sounds of the game, only with Sound on. The setting is read when the sound is made.
                 val soundOn by rememberUpdatedState(settings.sound)
                 val vibrationOn by rememberUpdatedState(settings.vibration)
@@ -249,6 +285,7 @@ fun App(
                     onShareResult = files::shareText,
                     onAgain = { startAgain(current.toSaved()) },
                     onChallenge = { sendChallenge(current.toSaved(), current::showError) },
+                    onCompare = opponentId?.let { other -> { compareKey = comparisonKey(current.id, other) } },
                     settings = settings,
                     newMedals = stats.medalsEarnedBy(current.id).sortedBy { it.ordinal },
                 )
@@ -303,6 +340,10 @@ fun App(
                             busy = false
                             if (saved == null) message = "La partida guardada no se puede abrir" else startAgain(saved)
                         }
+                    },
+                    onCompare = { a, b ->
+                        message = null
+                        compareKey = comparisonKey(a, b)
                     },
                     onChallenge = { id ->
                         message = null

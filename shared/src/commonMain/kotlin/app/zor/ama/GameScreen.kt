@@ -92,6 +92,7 @@ fun GameContent(
     settings: Settings = Settings(),
     newMedals: List<Medal> = emptyList(),
     onChallenge: (() -> Unit)? = null,
+    onCompare: (() -> Unit)? = null,
 ) {
     // "¿Reiniciar el reto?" is open. It survives turning the phone (GUIA.md section 10, improvement 18).
     var askingRestart by rememberSaveable { mutableStateOf(false) }
@@ -138,6 +139,7 @@ fun GameContent(
                             newMedals = newMedals,
                             onChallenge = onChallenge,
                             challengeFrom = game.challengeFrom,
+                            onCompare = onCompare,
                         )
                     }
                 } else {
