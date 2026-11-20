@@ -103,8 +103,10 @@ class DesignShots {
         menuShot("menu-vertical.png", 1080, 2340, hasSave = true)
         menuShot("menu-apaisado.png", 2340, 1080, hasSave = true)
         menuShot("menu-sin-partida.png", 1080, 2340, hasSave = false)
-        settingsShot("ajustes.png", 1080, 2340, Settings(markPlaced = true))
+        settingsShot("ajustes.png", 1080, 2340, Settings(markPlaced = true, showMinimum = false))
         settingsShot("ajustes-apaisado.png", 2340, 1080, Settings())
         shot("pantalla-marcas.png", 1080, 2340, Settings(markPlaced = true)) { playFirstMove(it); selectFirstPiece(it) }
+        shot("pantalla-minimo-vertical.png", 1080, 2340, Settings(showMinimum = true)) { playFirstMove(it) }
+        shot("pantalla-minimo-apaisado.png", 2340, 1080, Settings(showMinimum = true)) { playFirstMove(it) }
     }
 }

@@ -134,7 +134,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 ## 10. Mejoras (después de la v1)
 
 ### 10.1 Mínimo de jugadas del reto (mejora 1)
-Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026).
+Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026). **Hecho** en la versión 1.1: una línea «Mínimo: N» dentro de la tarjeta Movimientos.
 
 ### 10.2 Tiempo máximo y número de retos (mejora 2)
 Tiempo máximo por reto y configuración del número de retos (rangos para otro número de retos en §5).
