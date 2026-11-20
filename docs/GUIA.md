@@ -235,7 +235,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja.
 
 ### 10.23 Dedicatoria (mejora 23)
-**Dedicatoria** en la pantalla de inicio.
+**Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`, constante `DEDICATION`), con un texto provisional. El autor escribe el texto definitivo.
 
 ### 10.24 Guardado automático (mejora 24)
 **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" (§8) no llega a aplicarse. Fuera de la v1 (decidido el 20-11-2026).
@@ -248,7 +248,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
 
 ### 10.26 Menú principal (mejora 26)
-**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la fase 7 (`PLAN.md`): la pantalla de entrada ya tiene Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). Falta el diseño de menú, Ajustes y la dedicatoria.
+**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. Falta el botón Ajustes, que llega con la pantalla de ajustes (25).
 
 ### 10.27 Ayuda y acerca de (mejora 27)
 **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).

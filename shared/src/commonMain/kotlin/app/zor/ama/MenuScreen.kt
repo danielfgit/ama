@@ -1,0 +1,116 @@
+package app.zor.ama
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Dedication of the main menu (GUIA.md section 10, improvement 23). Provisional text: the author writes the final one. */
+const val DEDICATION = ""
+
+/**
+ * The main menu (GUIA.md section 10, improvement 26): the app picture, the dedication (23) and the buttons.
+ * "Continuar" only with a saved game (section 8). Portrait: everything in one column. Landscape: the picture on the
+ * left, the dedication and the buttons on the right, so the picture does not shrink.
+ */
+@Composable
+fun MenuScreen(
+    hasSave: Boolean,
+    busy: Boolean,
+    message: String?,
+    onNew: () -> Unit,
+    onContinue: () -> Unit,
+    onOpenFile: () -> Unit,
+) {
+    val palette = LocalAmaPalette.current
+    BoxWithConstraints(
+        modifier = Modifier
+            .background(palette.background)
+            .safeContentPadding()
+            .fillMaxSize(),
+    ) {
+        val picture = @Composable { modifier: Modifier ->
+            Image(
+                painter = appPicture(),
+                contentDescription = "Ajedrez Maestro y Aprendiz",
+                contentScale = ContentScale.Fit,
+                modifier = modifier.padding(24.dp).widthIn(max = 480.dp),
+            )
+        }
+        val options = @Composable { scope: ColumnScope ->
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onOpenFile) }
+        }
+        if (maxWidth > maxHeight) {
+            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                picture(Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) { options(this) }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                picture(Modifier.weight(1f, fill = false))
+                options(this)
+            }
+        }
+    }
+}
+
+/** The dedication, the message (if any) and the buttons, one under the other. */
+@Composable
+private fun ColumnScope.MenuOptions(
+    hasSave: Boolean,
+    busy: Boolean,
+    message: String?,
+    onNew: () -> Unit,
+    onContinue: () -> Unit,
+    onOpenFile: () -> Unit,
+) {
+    val palette = LocalAmaPalette.current
+    Text(
+        DEDICATION,
+        color = palette.onBackground,
+        fontSize = 26.sp,
+        fontStyle = FontStyle.Italic,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp),
+    )
+    if (message != null) {
+        Text(message, color = palette.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
+    }
+    val buttons = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp).padding(bottom = 16.dp)
+    if (hasSave) AmaButton("Continuar", onContinue, palette.back, palette.onBack, buttons, enabled = !busy)
+    AmaButton(
+        if (hasSave) "Nueva partida" else "Jugar",
+        onNew,
+        if (hasSave) palette.undo else palette.back,
+        if (hasSave) palette.onUndo else palette.onBack,
+        buttons,
+        enabled = !busy,
+    )
+    AmaButton("Abrir partida", onOpenFile, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
+}
