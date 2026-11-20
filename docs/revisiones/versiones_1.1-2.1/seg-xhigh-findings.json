@@ -1,0 +1,86 @@
+[
+  {
+    "file": "core/src/main/kotlin/app/zor/ama/core/GameSession.kt",
+    "line": 138,
+    "summary": "A player without a name who finishes a challenge and sends it back gets the challenger's name written on his game. `claimPlayer` writes the name on any game whose `player` is null, and App.kt:255 calls it for every received file, not only for an unplayed challenge. Fix: claim only when nothing was played (all history lists empty and challenge 1), or when `challengeFrom != null` and nothing was played.",
+    "failure_scenario": "Angel has no name in Ajustes, plays Maica's challenge and uses Enviar; the file has challengeFrom=Maica and no player. Maica opens it, her app calls claimPlayer(\"Maica\"), and the game of Angel is saved with player=Maica. The Comparar table then shows Maica against Maica.",
+    "severity": "important"
+  },
+  {
+    "file": "core/src/main/kotlin/app/zor/ama/core/Replay.kt",
+    "line": 61,
+    "summary": "Opening a game with a long history is now quadratic. `replayChallenge` computes `moveCounter()` and `hintCount()` of every prefix (`events.subList(0, index + 1)`) for the viewer, and `SaveFormat.restore` (so `GameSession.resume`, import, rotation) uses the same function but only needs the last board. The old private `replay` was linear. Fix: keep the counter and hint count as running totals inside the loop, or build the steps lazily and let `restore` use a version that only tracks the board.",
+    "failure_scenario": "I measured a single challenge with 20,001 events (about 80 KB: one move then 10,000 undo/redo pairs): `SaveFormat.restore` took 4.1 s. The 1 MB limit for opened files allows about 250,000 such events, which is roughly ten minutes with the app stuck in 'busy' while opening a received file.",
+    "severity": "important"
+  },
+  {
+    "file": "shared/src/commonMain/kotlin/app/zor/ama/GameState.kt",
+    "line": 299,
+    "summary": "A game can become LOST without anyone being told. `stopClock()` and `toSaved()` call `flushClock()`, which can push the session to LOST, but only `flushAndCheck()` sets `lostAnnounced`, plays TIME_UP and calls `onFinished`. A GameState rebuilt from that save sets `lostAnnounced = true` from the status, so the loss is never recorded. Fix: after `flushClock()` in `stopClock()` and `toSaved()`, run the same check as `flushAndCheck()`, or have App record a LOST or FINISHED game that is not yet in the statistics when it saves it.",
+    "failure_scenario": "Time-limited game, the time runs out between two 200 ms ticks, and the player presses Home or Back (or the phone rotates). stopClock adds the time, the session becomes LOST and is saved as LOST, onFinished is never called. I reproduced it with a TestTimeSource: status=LOST, finishes=0, and a reopened state also has finishes=0. The game is missing from Estadisticas 'Perdidas por tiempo'.",
+    "severity": "nit"
+  },
+  {
+    "file": "shared/src/commonMain/kotlin/app/zor/ama/App.kt",
+    "line": 429,
+    "summary": "The Reto del dia button can crash the app or leave it stuck. `today()` and the `withContext` block (`findBySeed`, `DailyChallenge.game`) are not inside `runCatching`, unlike `onNew`. `DayDate` throws for a year outside 2000..2999, `GameGenerator.generate` can throw IllegalStateException, and `library.list()` or `load()` can throw IOException, and `busy` is never reset. Fix: wrap the body like `onNew` does, show 'No se pudo crear la partida' and reset `busy` in a finally.",
+    "failure_scenario": "A phone whose clock was reset to 1970 (dead battery, no network time): tapping Reto del dia throws IllegalArgumentException from `DayDate.init` inside `scope.launch`, which is an uncaught exception on Android.",
+    "severity": "nit"
+  },
+  {
+    "file": "shared/src/commonMain/kotlin/app/zor/ama/App.kt",
+    "line": 213,
+    "summary": "A game lost by time before the first move is counted in the statistics but is never saved. `saveGame` returns early when `!hasEvents`, while the loss still calls `onFinished`, which adds a StatsRecord. Mis partidas has no 'Perdida por tiempo' card for it, and 'Perdidas por tiempo' in Estadisticas goes up with no game behind it. Fix: save a game that is LOST (or FINISHED) even when it has no events, or skip the statistics record for a game with no events.",
+    "failure_scenario": "Start a new game with the time limit on, leave the screen open until the limit passes: the banner says '¡Se acabó el tiempo!' and the statistics gain one lost game, but Mis partidas shows nothing for it.",
+    "severity": "nit"
+  },
+  {
+    "file": "shared/src/commonMain/kotlin/app/zor/ama/App.kt",
+    "line": 255,
+    "summary": "A received challenge disappears if the player leaves before the first move. GUIA section 8 says a received file 'entra en Mis partidas con un identificador nuevo y se abre', but `saveGame(result.game)` skips a game with no events, and a challenge has none. The name written by `claimPlayer` is also lost until the first move. Fix: save a received game on arrival whatever its events, for example with a `force` parameter in `saveGame`, or change GUIA section 8 to say so.",
+    "failure_scenario": "Angel opens Maica's challenge file, sees the board and presses Volver: nothing is in Mis partidas and Continuar does not offer it. He must find the WhatsApp attachment again.",
+    "severity": "nit"
+  },
+  {
+    "file": "core/src/main/kotlin/app/zor/ama/core/SaveFormat.kt",
+    "line": 119,
+    "summary": "A value of `timeLimit` that this version does not know is ignored (null), but `outcome = \"lost-by-time\"` is still read. `SavedGame.init` then fails with 'A game lost by time needs a time limit' and the whole game becomes unreadable ('Partida dañada'), against GUIA section 8 'Un valor que esta versión no conoce se ignora'. The test only covers the two cases apart. Fix: when the time limit is unknown, also ignore `outcome` (and skip the loss), or keep the unknown loss as a read-only lost game.",
+    "failure_scenario": "A later version adds a level (for example EXTREME) and saves a game lost by time. This version reads timeLimit as null, outcome as lost, and decode throws SaveException for the file.",
+    "severity": "nit"
+  },
+  {
+    "file": "shared/src/commonMain/kotlin/app/zor/ama/GameState.kt",
+    "line": 299,
+    "summary": "Opening a game and leaving it rewrites its file even when nothing changed. `stopClock()` always calls `onSave()` (on ON_STOP and when the game screen is disposed), and `saveGame` always writes. The card date in Mis partidas is the last-modified time, and 'newest' decides Continuar, `findBySeed` and `findOpponent`, so merely looking at an old finished game moves it to the top and changes its date. Fix: in `saveGame` compare the encoded text with what was last written for that id (or skip `onSave` in `stopClock` when the status is FINISHED or LOST, or when no time was added).",
+    "failure_scenario": "Open a game from last week with Abrir and press Volver: its card now shows today's date and time and it is first in the list.",
+    "severity": "nit"
+  },
+  {
+    "file": "shared/src/commonMain/kotlin/app/zor/ama/LibraryIndex.kt",
+    "line": 36,
+    "summary": "Reto del dia can open another person's game instead of letting the player play. `findBySeed` returns the newest game with today's seed from the whole library, including a received finished game, a replay or a challenge. Fix: skip games that are finished by someone else (their `player` differs from the settings name, or they were received), or offer a new daily game when the newest one was not played here.",
+    "failure_scenario": "Angel sends his finished daily result to Maica. She opens the file before playing. When she taps Reto del dia, her app opens Angel's finished game and she has to use Jugar otra vez to play it.",
+    "severity": "nit"
+  },
+  {
+    "file": "core/src/main/kotlin/app/zor/ama/core/Medals.kt",
+    "line": 57,
+    "summary": "The daily streak medals count any finished record whose seed looks like a date, not a daily played on that day. 'Jugar otra vez' of an old daily game, or a challenge made from one, finishes with the old date's seed, so it counts as that day done. GUIA says 'La fecha sale de la semilla', so this follows the text, but the medal text says 'días seguidos'. Fix: decide the rule in GUIA (for example use the day of `finishedAtMillis`, or count only games that are not replays), then test it.",
+    "failure_scenario": "A player has the dailies of 10, 12 and 13 November. A friend sends a challenge made from the daily of 11 November. Finishing it gives the 3-day streak medal.",
+    "severity": "nit"
+  },
+  {
+    "file": "shared/src/commonMain/kotlin/app/zor/ama/App.kt",
+    "line": 118,
+    "summary": "A statistics file that fails to read once is replaced by one record. `StatsFormat.decode` and the `runCatching { load() } ?: \"\"` give empty statistics on any problem, and the next `recordFinished` writes only the new record over the old file. All history and medals are lost. Fix: when the file exists but does not decode, keep a copy (for example estadisticas.json.bak) before the first write, or do not write until the load worked.",
+    "failure_scenario": "A temporary read error (permissions, a half-written file from a restore) at start gives empty statistics. The player finishes one game: estadisticas.json now has one record, and 40 games and their medals are gone.",
+    "severity": "nit"
+  },
+  {
+    "file": "core/src/main/kotlin/app/zor/ama/core/GameSession.kt",
+    "line": 154,
+    "summary": "`GameSession.start(game, timeLimit, player)` and `SavedGame.start` do not clean `player`, but `claimPlayer` does (`Settings.cleanName`). A blank name or one over 20 characters throws IllegalArgumentException from the `SavedGame` constructor instead of being cleaned. Today the callers pass `playerNameOf(settings)`, which is already clean. Fix: clean the name in `start` like `claimPlayer`, or document and test that the caller must pass a clean name.",
+    "failure_scenario": "A new caller passes the raw text of the name field ('   ' or 25 characters) to GameSession.start and gets an exception when starting a game.",
+    "severity": "nit"
+  }
+]
