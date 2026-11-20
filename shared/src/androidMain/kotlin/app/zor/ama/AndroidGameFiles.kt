@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
@@ -70,6 +71,7 @@ class AndroidGameFiles(private val activity: ComponentActivity, private val even
             else -> input.use { readBounded(it::read) }
         }
     } catch (e: Exception) {
+        Log.w("AMA", "Cannot read the file", e)
         OpenedFile.Error(FILE_UNREADABLE)
     }
 }
