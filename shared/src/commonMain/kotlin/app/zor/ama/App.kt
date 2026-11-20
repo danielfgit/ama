@@ -27,6 +27,8 @@ import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SettingsFormat
+import app.zor.ama.core.StatsFormat
+import app.zor.ama.core.StatsRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,12 +65,13 @@ private fun readReceived(read: () -> OpenedFile): Received =
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, LIBRARY }
+internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS }
 
 /**
  * The app: the main menu, the settings, or a game. [library] holds the saved games (GUIA.md section 8, Mis partidas);
  * [legacyStore] is the only saved game of version 1.3 or older, which moves to the library the first time. [settingsStore]
- * holds the settings, in another file (GUIA.md section 10, improvement 25); [files] sends and opens games as files.
+ * holds the settings, in another file (GUIA.md section 10, improvement 25), and [statsStore] the statistics (improvement 21), in
+ * a third one; [files] sends and opens games as files.
  * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
  * changes the status bar icons). [sounds] plays the sounds and the song (improvement 9).
  *
@@ -80,6 +83,7 @@ fun App(
     library: GameLibrary = remember { MemoryGameLibrary() },
     legacyStore: TextStore = remember { MemoryTextStore() },
     settingsStore: TextStore = remember { MemoryTextStore() },
+    statsStore: TextStore = remember { MemoryTextStore() },
     files: GameFiles = NoGameFiles,
     events: AppEvents = remember { AppEvents() },
     onExit: () -> Unit = {},
@@ -101,6 +105,8 @@ fun App(
         var continueId by remember { mutableStateOf(runCatching { latestUnfinished(library)?.id }.getOrNull()) }
         // A missing or broken settings file gives the defaults (SettingsFormat never fails).
         var settings by remember { mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: "")) }
+        // The statistics of the finished games (improvement 21). A missing or broken file gives none.
+        var stats by remember { mutableStateOf(StatsFormat.decode(runCatching { statsStore.load() }.getOrNull() ?: "")) }
         var settingsMessage by remember { mutableStateOf<String?>(null) }
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode)
@@ -136,6 +142,19 @@ fun App(
             }
         }
 
+        /** A move finished the game: it goes into the statistics once (GUIA.md section 10, improvement 21). */
+        fun recordFinished(g: GameState) {
+            val record = StatsRecord.of(g.id, g.toSaved(), nowMillis()) ?: return
+            val updated = stats.add(record)
+            if (updated === stats) return
+            stats = updated
+            try {
+                statsStore.save(StatsFormat.encode(updated))
+            } catch (e: Exception) {
+                g.showError("No se pudieron guardar las estadísticas")
+            }
+        }
+
         LaunchedEffect(events.exitRequested) {
             if (events.exitRequested) {
                 events.exitRequested = false
@@ -168,6 +187,7 @@ fun App(
                 SideEffect {
                     current.onSound = { if (soundOn) sounds.play(it) }
                     current.onSave = { saveGame(current) }
+                    current.onFinished = { recordFinished(current) }
                 }
                 PlatformBackHandler(enabled = true) { game = null }
                 GameContent(
@@ -224,6 +244,10 @@ fun App(
                         library.delete(id)
                         libraryVersion++
                     },
+                    onStats = {
+                        message = null
+                        screenName = Screen.STATS.name
+                    },
                     onOpenFile = {
                         message = null
                         files.open()
@@ -233,6 +257,8 @@ fun App(
                         screenName = Screen.MENU.name
                     },
                 )
+            } else if (screen == Screen.STATS) {
+                StatsScreen(stats, onBack = { screenName = Screen.LIBRARY.name })
             } else {
                 // The presentation appears when the app starts and each time the player comes back (improvement 9).
                 Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {

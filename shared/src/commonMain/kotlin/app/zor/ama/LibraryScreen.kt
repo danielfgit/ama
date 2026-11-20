@@ -37,7 +37,8 @@ import androidx.compose.ui.unit.sp
  * "Mis partidas" (GUIA.md section 10, improvement 3): one big card per saved game, the newest first, like the list of
  * an arcade machine. Tapping a card opens a list of big buttons (continue or open, send, delete, cancel). Deleting asks
  * first. [cards] is null while the games are being read. [message] shows an error, for example a game that does not
- * open. "Abrir un fichero" is for a game that arrives another way (GUIA.md section 8).
+ * open. "Estadísticas" opens the statistics (improvement 21). "Abrir un fichero" is for a game that arrives another way
+ * (GUIA.md section 8).
  */
 @Composable
 fun LibraryScreen(
@@ -47,6 +48,7 @@ fun LibraryScreen(
     onOpen: (String) -> Unit,
     onSend: (String) -> Unit,
     onDelete: (String) -> Unit,
+    onStats: () -> Unit,
     onOpenFile: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -85,7 +87,8 @@ fun LibraryScreen(
             }
         }
         val title = @Composable { Text("Mis partidas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold) }
-        val openFile = @Composable { modifier: Modifier ->
+        val topButtons = @Composable { modifier: Modifier ->
+            AmaButton("Estadísticas", onStats, p.card, p.onCard, modifier, enabled = !busy, height = 52.dp)
             AmaButton("Abrir un fichero", onOpenFile, p.card, p.onCard, modifier, enabled = !busy, height = 52.dp)
         }
         val error = @Composable {
@@ -100,7 +103,7 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 ) {
                     title()
-                    openFile(Modifier.fillMaxWidth())
+                    topButtons(Modifier.fillMaxWidth())
                     error()
                     AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 52.dp)
                 }
@@ -113,7 +116,7 @@ fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 title()
-                openFile(Modifier.widthIn(max = 640.dp).fillMaxWidth())
+                topButtons(Modifier.widthIn(max = 640.dp).fillMaxWidth())
                 error()
                 list(Modifier.weight(1f).fillMaxWidth())
                 AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))

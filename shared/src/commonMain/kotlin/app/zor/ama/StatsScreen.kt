@@ -1,0 +1,92 @@
+package app.zor.ama
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.zor.ama.core.Statistics
+import app.zor.ama.core.StatsRecord
+
+/** "1 jugada de más", "3 jugadas de más" or "en el mínimo" (GUIA.md section 10, improvement 21). */
+internal fun extraMovesText(extra: Int): String = when {
+    extra <= 0 -> "en el mínimo"
+    extra == 1 -> "1 jugada de más"
+    else -> "$extra jugadas de más"
+}
+
+/** The date of [millis] without the time: `20-11-2026`. */
+internal fun dateOnly(millis: Long): String = formatDateTime(millis).substringBefore(' ')
+
+/** One line of the best games: position, date, total, minimum and extra moves. [formatDate] writes the date. */
+internal fun bestGameText(position: Int, record: StatsRecord, formatDate: (Long) -> String = ::dateOnly): String =
+    "$position. ${formatDate(record.finishedAtMillis)} · ${movesText(record.totalMoves)} (mínimo ${record.totalMinMoves}) · " +
+        extraMovesText(record.extraMoves)
+
+/** "14 de 21". */
+internal fun ratio(part: Int, whole: Int): String = "$part de $whole"
+
+/**
+ * The statistics (GUIA.md section 10, improvement 21): finished games, challenges solved at the minimum, stars and the
+ * 3 best games. Opened from Mis partidas.
+ */
+@Composable
+fun StatsScreen(statistics: Statistics, onBack: () -> Unit) {
+    val p = LocalAmaPalette.current
+    PlatformBackHandler(enabled = true, onBack = onBack)
+    Column(
+        modifier = Modifier
+            .background(p.background)
+            .safeContentPadding()
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text("Estadísticas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+        if (statistics.gamesFinished == 0) {
+            Text(
+                "Todavía no has terminado ninguna partida.\nCuando termines una, saldrá aquí.",
+                color = p.onBackground,
+                fontSize = 22.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(24.dp),
+            )
+        } else {
+            InfoCard("Partidas terminadas", statistics.gamesFinished.toString(), rows)
+            InfoCard("Retos en el mínimo", ratio(statistics.challengesAtMinimum, statistics.challengesSolved), rows)
+            InfoCard("Estrellas", ratio(statistics.stars, statistics.maxStars), rows)
+            Column(
+                modifier = rows
+                    .background(p.card, RoundedCornerShape(14.dp))
+                    .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Mejores partidas", color = p.onCard, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Las que tienen menos jugadas de más", color = p.onCard, fontSize = 18.sp)
+                for ((i, record) in statistics.best.withIndex()) {
+                    Text(bestGameText(i + 1, record), color = p.onCard, fontSize = 20.sp)
+                }
+            }
+        }
+        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+    }
+}

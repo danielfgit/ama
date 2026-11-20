@@ -1,0 +1,154 @@
+package app.zor.ama.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** GUIA.md section 10, improvement 21: statistics, in a file apart from the games. */
+class StatisticsTest {
+    private fun session(seed: Long) = GameSession.start(GameGenerator.generate(seed))
+
+    /** Solves every challenge with the moves of a shortest solution, by hand: 3 stars each. */
+    private fun GameSession.solveByHand() {
+        repeat(game.challenges.size) {
+            for (move in Solver.solve(board, challenge.target)!!.moves) play(move.from, move.to)
+            if (status == GameStatus.CHALLENGE_SOLVED) next()
+        }
+    }
+
+    /** Solves every challenge with hints: the minimum of moves, but 2 stars at most. */
+    private fun GameSession.solveWithHints() {
+        repeat(game.challenges.size) {
+            repeat(challenge.minMoves) { hint() }
+            if (status == GameStatus.CHALLENGE_SOLVED) next()
+        }
+    }
+
+    private fun record(id: String, extra: Int, hints: Int = 0, at: Long = 1000L, min: Int = 36) = StatsRecord(
+        gameId = id, seed = 1L, challenges = 7, totalMoves = min + extra, totalMinMoves = min, hints = hints,
+        stars = 14, threeStarChallenges = 3, finishedAtMillis = at,
+    )
+
+    @Test
+    fun `GUIA 10-21 a record of a finished game copies its summary`() {
+        val s = session(1L).also { it.solveByHand() }
+        val summary = s.summary
+        val r = assertNotNull(StatsRecord.of("p-1-1111", s.toSaved(), 5_000L))
+        assertEquals("p-1-1111", r.gameId)
+        assertEquals(1L, r.seed)
+        assertEquals(7, r.challenges)
+        assertEquals(summary.totalMoves, r.totalMoves)
+        assertEquals(summary.totalMinMoves, r.totalMinMoves)
+        assertEquals(0, r.hints)
+        assertEquals(summary.totalStars, r.stars)
+        assertEquals(7, r.threeStarChallenges, "by hand and with the minimum: 3 stars in every challenge")
+        assertEquals(5_000L, r.finishedAtMillis)
+        assertEquals(0, r.extraMoves)
+    }
+
+    @Test
+    fun `GUIA 10-21 retos en el minimo are the challenges with 3 stars, so a hint takes them away`() {
+        val s = session(1L).also { it.solveWithHints() }
+        val r = assertNotNull(StatsRecord.of("p-1-1111", s.toSaved(), 1L))
+        assertEquals(0, r.threeStarChallenges)
+        assertEquals(s.summary.totalHints, r.hints)
+        assertEquals(0, r.extraMoves, "hints give the minimum of moves, but the hints stay apart")
+    }
+
+    @Test
+    fun `GUIA 10-21 a game that is not finished has no record`() {
+        assertNull(StatsRecord.of("p-1-1111", session(1L).toSaved(), 1L))
+        val s = session(1L)
+        repeat(s.challenge.minMoves) { s.hint() }
+        assertNull(StatsRecord.of("p-1-1111", s.toSaved(), 1L), "one challenge solved is not a finished game")
+    }
+
+    @Test
+    fun `GUIA 10-21 the same game finished twice counts once`() {
+        val first = record("p-1-1111", extra = 2)
+        val stats = Statistics().add(first).add(record("p-1-1111", extra = 0))
+        assertEquals(listOf(first), stats.records)
+        assertEquals(1, stats.gamesFinished)
+        val same = Statistics(listOf(first))
+        assertSame(same, same.add(first), "nothing changes")
+    }
+
+    @Test
+    fun `GUIA 10-21 the best games have the fewest extra moves, not the lowest total`() {
+        val easy = record("easy", extra = 4, min = 28) // total 32
+        val hard = record("hard", extra = 1, min = 45) // total 46, but only 1 extra
+        val stats = Statistics(listOf(easy, hard))
+        assertEquals(listOf("hard", "easy"), stats.best.map { it.gameId })
+    }
+
+    @Test
+    fun `GUIA 10-21 a tie goes to the fewest hints and then to the oldest game`() {
+        val a = record("a", extra = 2, hints = 3, at = 100)
+        val b = record("b", extra = 2, hints = 1, at = 300)
+        val c = record("c", extra = 2, hints = 1, at = 200)
+        val d = record("d", extra = 5)
+        assertEquals(listOf("c", "b", "a"), Statistics(listOf(a, b, c, d)).best.map { it.gameId })
+    }
+
+    @Test
+    fun `GUIA 10-21 only the 3 best are shown`() {
+        val stats = Statistics((1..10).map { record("g$it", extra = it) })
+        assertEquals(listOf("g1", "g2", "g3"), stats.best.map { it.gameId })
+        assertEquals(emptyList(), Statistics().best)
+    }
+
+    @Test
+    fun `GUIA 10-21 the totals add up every game`() {
+        val stats = Statistics(listOf(record("a", 0), record("b", 1).copy(challenges = 5, stars = 9, threeStarChallenges = 2)))
+        assertEquals(2, stats.gamesFinished)
+        assertEquals(12, stats.challengesSolved)
+        assertEquals(5, stats.challengesAtMinimum)
+        assertEquals(23, stats.stars)
+        assertEquals(36, stats.maxStars)
+    }
+
+    @Test
+    fun `GUIA 10-21 an empty list gives zeros`() {
+        val stats = Statistics()
+        assertEquals(0, stats.gamesFinished)
+        assertEquals(0, stats.challengesSolved)
+        assertEquals(0, stats.stars)
+        assertEquals(0, stats.maxStars)
+    }
+
+    @Test
+    fun `GUIA 10-21 the statistics survive writing and reading`() {
+        val stats = Statistics(listOf(record("a", 0, at = 1L), record("b", 3, hints = 2, at = 2L)))
+        assertEquals(stats, StatsFormat.decode(StatsFormat.encode(stats)))
+        assertEquals(Statistics(), StatsFormat.decode(StatsFormat.encode(Statistics())))
+    }
+
+    @Test
+    fun `GUIA 10-21 the file ignores what it does not know and never fails`() {
+        val text = StatsFormat.encode(Statistics(listOf(record("a", 0))))
+        val withExtra = text.replace("\"records\"", "\"future\": 7, \"records\"")
+        assertEquals(1, StatsFormat.decode(withExtra).records.size)
+        assertEquals(Statistics(), StatsFormat.decode("not json"))
+        assertEquals(Statistics(), StatsFormat.decode(""))
+        assertEquals(Statistics(), StatsFormat.decode("""{"records": [{"gameId": 3}]}"""))
+        assertEquals(Statistics(), StatsFormat.decode("{}"))
+    }
+
+    @Test
+    fun `GUIA 10-21 a file with the same game twice keeps the first`() {
+        val dup = Statistics(listOf(record("a", 0, at = 1), record("a", 5, at = 2)))
+        val read = StatsFormat.decode(StatsFormat.encode(dup))
+        assertEquals(1, read.gamesFinished)
+        assertEquals(1L, read.records.single().finishedAtMillis)
+    }
+
+    @Test
+    fun `GUIA 10-21 a record knows the day when it was a daily challenge`() {
+        val daily = record("a", 0).copy(seed = DailyChallenge.seed(DayDate(2026, 11, 20)))
+        assertEquals(DayDate(2026, 11, 20), DailyChallenge.dateOf(daily.seed))
+        assertTrue(DailyChallenge.dateOf(record("b", 0).seed) == null)
+    }
+}

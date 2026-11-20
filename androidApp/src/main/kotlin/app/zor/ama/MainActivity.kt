@@ -30,6 +30,8 @@ class MainActivity : ComponentActivity() {
         val legacyStore = FileTextStore(File(filesDir, "partida.json"))
         // The settings live in another file, so opening a game never changes them (GUIA.md section 10, improvement 25).
         val settingsStore = FileTextStore(File(filesDir, "ajustes.json"))
+        // The statistics live in a third file, apart from the games and the settings (improvement 21).
+        val statsStore = FileTextStore(File(filesDir, "estadisticas.json"))
         // Registers the file picker, so it must be built here, before the activity starts.
         files = AndroidGameFiles(this, events)
         val sounds = AndroidSoundPlayer(this)
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
                 library = library,
                 legacyStore = legacyStore,
                 settingsStore = settingsStore,
+                statsStore = statsStore,
                 files = files,
                 events = events,
                 sounds = sounds,
