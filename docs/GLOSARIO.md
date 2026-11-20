@@ -19,7 +19,7 @@ Hay que distinguir dos clases de rango:
 - **Dificultad creciente.** Los rangos de la tabla suben a lo largo de la partida: `2–3`, `2–4`, `3–5`, `4–6`, `4–7`, `5–8`, `6–9`.
 - **Sorteo del mínimo.** El generador sortea un valor del rango posible. Cada valor sale con la misma probabilidad (GUIA §5).
 - **El mínimo nunca baja.** Los rangos se solapan y el máximo de cada uno sube, así que el rango posible nunca queda vacío.
-- **Número de retos.** Es el número de rangos de la configuración: 7 rangos son 7 retos.
+- **Número de retos.** Es el número de rangos de la configuración: 7 rangos son 7 retos. Como máximo hay 20 (`MAX_RANGES`), y ningún rango empieza por encima del nivel 15 (`MAX_LEVEL`).
 - **Guardado.** La partida guardada lleva los rangos, porque con otros rangos la misma semilla daría otra partida.
 
 **Reglas que comprueba `GeneratorConfig`:** hay al menos un rango, cada rango empieza en 1 o más y no está vacío, y el máximo no baja de un rango al siguiente.
@@ -41,11 +41,11 @@ El generador es `SeededRandom` (algoritmo SplitMix64), propio del proyecto.
 
 **Para qué se usa**
 - **Reproducir una partida.** Con la semilla y los rangos se regenera la partida entera.
-- **Guardar y reanudar.** El guardado lleva la semilla, el reto actual, el historial de jugadas y los tiempos. Al cargar, se regenera la partida y se comprueba que las jugadas llevan al tablero guardado.
+- **Guardar y reanudar.** El guardado lleva la semilla, el reto actual, el historial de jugadas y los tiempos. Al cargar no se regenera la partida: el guardado lleva los Retos y se comprueba que las jugadas llevan al tablero guardado (`GUIA.md` §8).
 - **Multijugador y envío de partidas** (mejoras de `GUIA.md` §10). Dos jugadores con la misma semilla juegan la misma partida y comparan tiempos y movimientos.
 - **Tests.** Una semilla fija da una partida conocida. El test de la semilla 1 protege que el generador no cambie.
 
-**Cuidado.** La semilla solo reproduce la partida mientras el generador no cambie. Cualquier cambio en cómo se sortea (por ejemplo añadir un tipo de pieza) cambia la partida de cada semilla. Por eso el guardado debe llevar la versión del generador (ver `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`, bloque 3).
+**Cuidado.** La semilla solo reproduce la partida mientras el generador no cambie. Cualquier cambio en cómo se sortea (por ejemplo añadir un tipo de pieza) cambia la partida de cada semilla. Por eso el guardado lleva la versión del generador (`generatorVersion`) y los Retos como texto.
 Por la misma razón no se usa `kotlin.random.Random`: su algoritmo puede cambiar entre versiones de Kotlin (`AGENTS.md`).
 
 **Dónde está.** `GUIA.md` §5, `core/.../SeededRandom.kt` y `core/.../GameGenerator.kt`.
