@@ -217,4 +217,30 @@ class SettingsTest {
         val settings = Settings(difficulty = Difficulty.EXPERT, custom = true, challengeCount = 6)
         assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
     }
+
+    // GUIA.md section 10, improvement 7: pawns.
+
+    @Test
+    fun pawnsAreOffByDefaultAndNewGamesHaveNone() {
+        assertFalse(Settings().pawns)
+        assertEquals(GeneratorConfig.V1_PIECE_TYPES, Settings().newGameConfig().pieceTypes)
+        assertEquals(22, Settings().newGameConfig().pieceSets.size)
+    }
+
+    @Test
+    fun theOptionPawnsLetsNewGamesDrawThem() {
+        for (level in Difficulty.entries) {
+            val config = Settings(difficulty = level, pawns = true).newGameConfig()
+            assertEquals(GeneratorConfig.WITH_PAWNS, config.pieceTypes)
+            assertEquals(level, Difficulty.of(config.ranges))
+            assertEquals(if (level.excludedSets.isEmpty()) 70 else 68, config.pieceSets.size)
+        }
+    }
+
+    @Test
+    fun aFileFromBeforePawnsKeepsThemOffAndTheOptionSurvives() {
+        assertFalse(SettingsFormat.decode("""{"difficulty": "HARD"}""").pawns)
+        val settings = Settings(pawns = true)
+        assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
+    }
 }

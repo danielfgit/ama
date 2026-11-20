@@ -99,6 +99,12 @@ fun SettingsScreen(
             }
         }
         SettingRow(
+            text = "Peones: pueden salir en las partidas nuevas",
+            checked = settings.pawns,
+            onCheckedChange = { onChange(settings.copy(pawns = it)) },
+            modifier = rows,
+        )
+        SettingRow(
             text = "Marcar las piezas que ya están en su sitio",
             checked = settings.markPlaced,
             onCheckedChange = { onChange(settings.copy(markPlaced = it)) },
