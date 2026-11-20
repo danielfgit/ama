@@ -1,0 +1,206 @@
+package app.zor.ama.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** GUIA.md section 8 (player and challenge) and section 10, improvement 5: the challenge mode. */
+class ChallengeModeTest {
+    private val game = GameGenerator.generate(7L, GeneratorConfig.forChallenges(3))
+
+    /** Solves the whole game. With [detour], the first challenge starts with one move that is not on a shortest path. */
+    private fun finished(player: String?, detour: Boolean = false, hints: Boolean = false, millis: Long = 0L, from: SavedGame = SavedGame.start(game, player = player)): SavedGame {
+        val session = GameSession.resume(from)
+        for (n in 1..game.challenges.size) {
+            val challenge = session.challenge
+            // The time must be added while the challenge is in play.
+            session.addTime(millis)
+            if (detour && n == 1) {
+                val wrong = challenge.start.successorsWithMoves().first { (_, board) -> Solver.solve(board, challenge.target)!!.moves.size >= challenge.minMoves }.first
+                session.play(wrong.from, wrong.to)
+            }
+            if (hints) while (session.board != challenge.target) session.hint()
+            else for (move in Solver.solve(session.board, challenge.target)!!.moves) session.play(move.from, move.to)
+            if (n < game.challenges.size) session.next()
+        }
+        assertEquals(GameStatus.FINISHED, session.status)
+        return session.toSaved()
+    }
+
+    @Test
+    fun `GUIA 8 a game has no player and no challenger unless they are set`() {
+        val saved = SavedGame.start(game)
+        assertNull(saved.player)
+        assertNull(saved.challengeFrom)
+        assertEquals("Maica", SavedGame.start(game, player = "Maica").player)
+        assertEquals("Maica", GameSession.start(game, player = "Maica").toSaved().player)
+    }
+
+    @Test
+    fun `GUIA 8 the player and the challenger survive writing and reading`() {
+        val saved = SavedGame.start(game, player = "Maica").copy(challengeFrom = "Ángel")
+        val text = SaveFormat.encode(saved)
+        assertTrue("\"player\"" in text && "\"challengeFrom\"" in text)
+        assertEquals(saved, SaveFormat.decode(text))
+        assertEquals(game, SaveFormat.restore(SaveFormat.decode(text)))
+    }
+
+    @Test
+    fun `GUIA 8 a save without the new fields still loads`() {
+        val text = SaveFormat.encode(SavedGame.start(game))
+        assertTrue("player" !in text && "challengeFrom" !in text, "an absent name is not written")
+        val saved = SaveFormat.decode(text)
+        assertNull(saved.player)
+        assertNull(saved.challengeFrom)
+    }
+
+    @Test
+    fun `GUIA 8 a name over 20 characters or an empty name is a save error`() {
+        val text = SaveFormat.encode(SavedGame.start(game))
+        fun withField(field: String, value: String) = text.replaceFirst("{", "{\"$field\": \"$value\",")
+        assertFailsWith<SaveException> { SaveFormat.decode(withField("player", "x".repeat(21))) }
+        assertFailsWith<SaveException> { SaveFormat.decode(withField("challengeFrom", "x".repeat(21))) }
+        assertFailsWith<SaveException> { SaveFormat.decode(withField("player", "   ")) }
+        assertEquals("x".repeat(20), SaveFormat.decode(withField("player", "x".repeat(20))).player)
+        assertFailsWith<IllegalArgumentException> { SavedGame.start(game, player = "") }
+    }
+
+    @Test
+    fun `GUIA 10-5 a challenge is the same game from challenge 1 with the name of who sends it`() {
+        val played = finished("Maica")
+        val challenge = played.asChallenge("  Maica  ")
+        assertEquals(played.firstBoard, challenge.firstBoard)
+        assertEquals(played.targets, challenge.targets)
+        assertEquals(played.minMoves, challenge.minMoves)
+        assertEquals(played.seed, challenge.seed)
+        assertEquals(1, challenge.currentChallenge)
+        assertEquals(listOf(emptyList()), challenge.history)
+        assertEquals(listOf(0L), challenge.timesMillis)
+        assertEquals(GameStatus.PLAYING, challenge.status)
+        assertEquals("Maica", challenge.challengeFrom)
+        assertNull(challenge.player, "who opens it writes their own name")
+        // It is a valid save: it can be written, read and restored.
+        assertEquals(game, SaveFormat.restore(SaveFormat.decode(SaveFormat.encode(challenge))))
+    }
+
+    @Test
+    fun `GUIA 10-5 a challenge keeps the time limit of the original and drops a loss by time`() {
+        val limited = SavedGame.start(game, TimeLimit.RELAXED, "Maica")
+        assertEquals(TimeLimit.RELAXED, limited.asChallenge("Maica").timeLimit)
+        val lost = limited.copy(lostByTime = true, timesMillis = listOf(timeLimitMillis(limited.minMoves[0], TimeLimit.RELAXED)))
+        val challenge = lost.asChallenge("Maica")
+        assertEquals(GameStatus.PLAYING, challenge.status)
+        assertEquals(false, challenge.lostByTime)
+    }
+
+    @Test
+    fun `GUIA 10-5 a challenge needs a name`() {
+        assertFailsWith<IllegalArgumentException> { finished("Maica").asChallenge("   ") }
+        assertFailsWith<IllegalArgumentException> { finished("Maica").asChallenge("") }
+    }
+
+    @Test
+    fun `GUIA 10-5 the name of a challenge is cut at 20 characters`() {
+        assertEquals("x".repeat(20), finished("Maica").asChallenge("x".repeat(30)).challengeFrom)
+    }
+
+    @Test
+    fun `GUIA 4 playing again is the same game from challenge 1 and keeps the names`() {
+        val played = finished("Maica").copy(challengeFrom = "Ángel")
+        val again = played.restarted()
+        assertEquals(1, again.currentChallenge)
+        assertEquals(played.targets, again.targets)
+        assertEquals(played.firstBoard, again.firstBoard)
+        assertEquals("Maica", again.player)
+        assertEquals("Ángel", again.challengeFrom)
+        assertEquals(listOf(emptyList()), again.history)
+    }
+
+    // Comparison (GUIA.md section 10, improvement 5).
+
+    @Test
+    fun `GUIA 10-5 fewer moves win, with a row for every challenge`() {
+        val maica = finished("Maica")
+        val angel = finished("Ángel", detour = true)
+        val comparison = compare(maica, angel)!!
+        assertEquals("Maica", comparison.firstName)
+        assertEquals("Ángel", comparison.secondName)
+        assertEquals(3, comparison.rows.size)
+        assertEquals(Side.FIRST, comparison.winner)
+        assertEquals(Side.FIRST, comparison.rows[0].winner)
+        assertEquals(Side.TIE, comparison.rows[1].winner)
+        assertEquals(maica.summary.totalMoves, comparison.first.totalMoves)
+        assertEquals(angel.summary.totalMoves, comparison.second.totalMoves)
+        assertTrue(comparison.second.totalMoves > comparison.first.totalMoves)
+        // The other way round the other one wins.
+        assertEquals(Side.SECOND, compare(angel, maica)!!.winner)
+    }
+
+    @Test
+    fun `GUIA 10-5 with the same moves, fewer hints win`() {
+        val clean = finished("Maica")
+        val hinted = finished("Ángel", hints = true)
+        assertEquals(clean.summary.totalMoves, hinted.summary.totalMoves)
+        assertEquals(Side.FIRST, compare(clean, hinted)!!.winner)
+        assertEquals(Side.SECOND, compare(hinted, clean)!!.winner)
+        assertEquals(Side.FIRST, compare(clean, hinted)!!.rows[0].winner)
+    }
+
+    @Test
+    fun `GUIA 10-5 with the same moves and hints, less time wins and then it is a tie`() {
+        val fast = finished("Maica", millis = 1_000)
+        val slow = finished("Ángel", millis = 5_000)
+        assertEquals(Side.FIRST, compare(fast, slow)!!.winner)
+        assertEquals(Side.SECOND, compare(slow, fast)!!.winner)
+        val same = compare(fast, finished("Ángel", millis = 1_000))!!
+        assertEquals(Side.TIE, same.winner)
+        assertTrue(same.rows.all { it.winner == Side.TIE })
+    }
+
+    @Test
+    fun `GUIA 10-5 a player without a name is Jugador 1 or Jugador 2`() {
+        val comparison = compare(finished(null), finished(null))!!
+        assertEquals("Jugador 1", comparison.firstName)
+        assertEquals("Jugador 2", comparison.secondName)
+    }
+
+    @Test
+    fun `GUIA 10-5 only finished games with the same challenges can be compared`() {
+        val finished = finished("Maica")
+        // Not finished.
+        assertNull(compare(finished, SavedGame.start(game)))
+        assertNull(compare(SavedGame.start(game), finished))
+        // Lost by time.
+        val limited = SavedGame.start(game, TimeLimit.RELAXED)
+        val lost = limited.copy(lostByTime = true, timesMillis = listOf(timeLimitMillis(limited.minMoves[0], TimeLimit.RELAXED)))
+        assertNull(compare(finished, lost))
+        // Another game.
+        val other = GameGenerator.generate(8L, GeneratorConfig.forChallenges(3))
+        assertNotEquals(game.challenges.map { it.target }, other.challenges.map { it.target })
+        val session = GameSession.start(other)
+        for (n in 1..3) {
+            for (move in Solver.solve(session.board, session.challenge.target)!!.moves) session.play(move.from, move.to)
+            if (n < 3) session.next()
+        }
+        assertNull(compare(finished, session.toSaved()))
+    }
+
+    @Test
+    fun `GUIA 10-5 the same seed with other challenges is not comparable, the same challenges with another seed is`() {
+        val a = finished("Maica")
+        assertEquals(Side.TIE, compare(a, a.copy(seed = 99L, player = "Ángel"))!!.winner)
+    }
+
+    @Test
+    fun `GUIA 10-5 a challenge played by another person can be compared with the original`() {
+        val original = finished("Maica")
+        val received = finished("Ángel", from = original.asChallenge("Maica").copy(player = "Ángel"))
+        val comparison = compare(original, received)!!
+        assertEquals("Ángel", comparison.secondName)
+        assertEquals("Maica", received.challengeFrom)
+        assertEquals(Side.TIE, comparison.winner)
+    }
+}

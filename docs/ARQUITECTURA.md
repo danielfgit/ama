@@ -337,6 +337,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 | `moves` | Una lista de eventos por reto: `a1-c2` jugada, `a1-c2*` jugada de pista, `<` deshacer. |
 | `timesMillis` | Tiempo de cada reto, en milisegundos. |
 | `timeLimit` | Opcional (1.5): `RELAXED`, `NORMAL` o `HARD`. Sin él, la partida no tiene tiempo máximo. Un valor que no se conoce se ignora. |
+| `player`, `challengeFrom` | Opcionales (2.1): nombre del jugador y de quien envió la partida como desafío, de 1 a 20 caracteres. |
 | `outcome` | Opcional (1.5): `"lost-by-time"` en una partida perdida. Exige `timeLimit`, el tiempo del reto actual igual a su máximo y el tablero fuera del objetivo. Un valor que no se conoce se ignora. |
 
 **Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
