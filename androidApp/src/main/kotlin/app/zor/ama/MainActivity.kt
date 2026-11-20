@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         val settingsStore = FileTextStore(File(filesDir, "ajustes.json"))
         // Registers the file picker, so it must be built here, before the activity starts.
         files = AndroidGameFiles(this, events)
+        val sounds = AndroidSoundPlayer(this)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
         if (savedInstanceState == null) deliver(intent)
         setContent {
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
                 settingsStore = settingsStore,
                 files = files,
                 events = events,
+                sounds = sounds,
                 onLightModeChange = { setSystemBars(it) },
             )
         }

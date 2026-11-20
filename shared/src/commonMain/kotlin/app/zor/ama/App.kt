@@ -85,7 +85,7 @@ internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
  * The app: the main menu, the settings, or a game. [store] holds the saved game and [settingsStore] the settings, in
  * another file (GUIA.md section 10, improvement 25); [files] sends and opens games as files.
  * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
- * changes the status bar icons). The open game survives turning the phone: it is kept as save text, so
+ * changes the status bar icons). [sounds] plays the sounds and the song (GUIA.md section 10, improvement 9). The open game survives turning the phone: it is kept as save text, so
  * the moves are not lost.
  */
 @Composable
@@ -96,6 +96,7 @@ fun App(
     events: AppEvents = remember { AppEvents() },
     onExit: () -> Unit = {},
     onLightModeChange: (Boolean) -> Unit = {},
+    sounds: SoundPlayer = SilentSoundPlayer,
 ) {
     MaterialTheme {
         val gameHolder = rememberSaveable(saver = GameStateSaver) { mutableStateOf(null) }
@@ -116,6 +117,8 @@ fun App(
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode)
         LaunchedEffect(settings.lightMode) { onLightModeChange(settings.lightMode) }
+        // The song plays in the menu and the settings, not in a game, and only with Sound on.
+        MenuMusic(sounds, enabled = settings.sound && game == null)
         val scope = rememberCoroutineScope()
 
         fun leave(where: Leave) {
