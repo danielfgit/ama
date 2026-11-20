@@ -113,6 +113,11 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
   - Android: menú Compartir.
   - Escritorio: guardar y abrir fichero.
+- **Abrir un fichero.** Antes de leerlo, la aplicación hace dos comprobaciones y nunca se cierra por un fichero malo:
+  - *Tamaño:* un fichero de más de 1 MB no se abre («Ese fichero es demasiado grande para ser una partida de AMA»). Un guardado real pesa unos pocos KB. La lectura también se detiene al pasar el límite cuando el tamaño no se conoce.
+  - *Extensión:* si el nombre tiene extensión y no es `.json`, no se abre («Ese fichero no es una partida de AMA»). Un nombre sin extensión sí pasa, porque WhatsApp y el correo a veces la quitan. En ese caso decide la comprobación del guardado (arriba).
+  - Un fichero que no se puede leer da el mensaje «No se pudo leer el fichero». Cancelar el selector no da ningún mensaje.
+  - Si hay una partida abierta con cambios, abrir un fichero recibido primero pregunta si se guarda (también en Android con la aplicación ya abierta).
 
 ## 9. Notación
 - Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.

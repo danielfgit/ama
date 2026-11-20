@@ -270,7 +270,11 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] Defecto 8: `FileGameStore` reemplaza el fichero con `Files.move(REPLACE_EXISTING, ATOMIC_MOVE)`.
 - [x] Defecto 9: `XDG_DATA_HOME` vacía cuenta como ausente (`desktopSaveDir`, 4 tests en `PlatformTest`).
 - [x] Defecto 10: `AGENTS.md` permite interfaces en `commonMain` para objetos que necesitan la Activity o la ventana.
-- [ ] Defectos 1, 2, 3 y 7 y validación de tamaño y extensión (paso 3 del plan `tmp/plan-revision-fase-7.md`).
+- [x] Defecto 1: el resultado del selector va a `AppEvents`, no a un campo de la instancia. Sobrevive a recrear la actividad.
+- [x] Defecto 2: `launchMode="singleTask"` y `onNewIntent`. "Abrir con" con AMA abierta pregunta si se guarda.
+- [x] Defecto 3: lectura fuera del hilo principal y con límite de 1 MB (`readBounded`).
+- [x] Defecto 7: un fichero que no se puede leer da un mensaje (`FILE_UNREADABLE`).
+- [x] Punto nuevo: validación previa de tamaño y extensión (`checkFile`, 7 tests en `IncomingFileTest`; regla en GUIA §8).
 - [ ] Defectos 4 y 6 (paso 4 del plan).
 
 **Comentarios, decisiones y divergencias**
