@@ -349,7 +349,7 @@ class SaveFormatTest {
 
     @Test
     fun `GUIA 8 unknown fields are ignored and the version stays 1`() {
-        val text = SaveFormat.encode(progress(solved = 2, extra = 1)).replaceFirst("{", "{\"outcome\":\"lost-by-time\",\"newField\":[1,2],")
+        val text = SaveFormat.encode(progress(solved = 2, extra = 1)).replaceFirst("{", "{\"somethingNew\":\"x\",\"newField\":[1,2],")
         assertEquals(progress(solved = 2, extra = 1), SaveFormat.decode(text))
     }
 

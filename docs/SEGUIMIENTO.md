@@ -425,6 +425,18 @@ Rama `version-1.4-varias-partidas`, desde la 1.3. Plan: `tmp/plan-versiones-1.3-
 - Divergencia con el plan: `partida.json` se borra después de copiarlo (`TextStore.delete()`), no se renombra a `.migrada`. Solo se mueve si la partida abre (`openSave`), y un fichero roto se deja donde está.
 - Mientras no llega «Mis partidas» (paso 2), el menú conserva el botón «Abrir partida».
 
+### Versión 1.5 — Tiempo y accesibilidad
+
+Rama `version-1.5-tiempo-accesibilidad`, desde la 1.4. Plan: `tmp/plan-versiones-1.3-1.5.md`. Un commit por paso.
+
+- [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` (§6, §8, §9 y §10, mejoras 2, 10, 20, 22 y 25) y `PLAN.md`.
+- [x] Paso 1 (20-11-2026): número de retos y tiempo máximo en `core` (2). `GeneratorConfig.forChallenges` (la fórmula de §5), `TimeLimit` y `timeLimitMillis`, campos opcionales `timeLimit` y `outcome` del guardado (`SavedGame.timeLimit` y `lostByTime`), `GameStatus.LOST`, `GameSession.start(game, timeLimit)`, `remainingMillis` y `addTime` que para en el límite y pierde la partida, `GameSummary.lost`, `Settings` (`challengeCount`, `timeLimitOn`, `timeLimit`, `vibration`, `highContrast`) y `StatsRecord.lost` con `Statistics.gamesLost`. 38 tests nuevos (`ChallengeCountTest`, `TimeLimitTest`, `LostByTimeTest` y los de `SettingsTest` y `StatisticsTest`). `./gradlew test`: 284 tests en `core`, 163 en `shared`, 0 fallos. `PerformanceTest`: 20 partidas de 20 retos en 0,6 s.
+
+**Comentarios, decisiones y divergencias**
+
+- El campo reservado `outcome` de la 1.0 ya no se ignora: `lost-by-time` es la partida perdida. Un valor que la versión no conoce se ignora, y un guardado con `outcome` sin `timeLimit` o con otro tiempo que el máximo es un error de guardado.
+- Un guardado con tiempo máximo exige que el tiempo de todo reto sea menor que su máximo, salvo el del reto perdido, que es justo el máximo.
+
 ## Versiones después de la 1.0
 
 Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.

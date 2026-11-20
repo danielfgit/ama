@@ -2,6 +2,7 @@ package app.zor.ama.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -150,5 +151,55 @@ class StatisticsTest {
         val daily = record("a", 0).copy(seed = DailyChallenge.seed(DayDate(2026, 11, 20)))
         assertEquals(DayDate(2026, 11, 20), DailyChallenge.dateOf(daily.seed))
         assertTrue(DailyChallenge.dateOf(record("b", 0).seed) == null)
+    }
+
+    // GUIA.md section 10, improvements 2 and 21: a game lost by time counts apart.
+
+    private fun lostSession(): GameSession {
+        val s = GameSession.start(GameGenerator.generate(1L), TimeLimit.HARD)
+        s.hint()
+        s.addTime(timeLimitMillis(s.challenge.minMoves, TimeLimit.HARD))
+        return s
+    }
+
+    @Test
+    fun `GUIA 10-2 and 21 a lost game has a record marked as lost`() {
+        val s = lostSession()
+        assertEquals(GameStatus.LOST, s.status)
+        val r = assertNotNull(StatsRecord.of("p-1-1111", s.toSaved(), 9_000L))
+        assertTrue(r.lost)
+        assertEquals(9_000L, r.finishedAtMillis)
+        assertEquals(7, r.challenges)
+        assertFalse(assertNotNull(StatsRecord.of("p-2-2222", session(1L).also { it.solveByHand() }.toSaved(), 1L)).lost)
+    }
+
+    @Test
+    fun `GUIA 10-2 and 21 lost games are counted apart and are not in the totals or the best`() {
+        val lost = record("lost", extra = 0).copy(lost = true)
+        val won = record("won", extra = 3)
+        val stats = Statistics(listOf(lost, won))
+        assertEquals(1, stats.gamesFinished)
+        assertEquals(1, stats.gamesLost)
+        assertEquals(listOf("won"), stats.best.map { it.gameId })
+        assertEquals(7, stats.challengesSolved)
+        assertEquals(14, stats.stars)
+        assertEquals(3, stats.challengesAtMinimum)
+    }
+
+    @Test
+    fun `GUIA 21 a record from version 1_4 has no lost field and is a won game`() {
+        val text = """{"records": [{"gameId": "a", "seed": 1, "challenges": 7, "totalMoves": 40, "totalMinMoves": 36,
+            "hints": 0, "stars": 14, "threeStarChallenges": 3, "finishedAtMillis": 5}]}"""
+        val stats = StatsFormat.decode(text)
+        assertEquals(1, stats.gamesFinished)
+        assertEquals(0, stats.gamesLost)
+    }
+
+    @Test
+    fun `GUIA 10-2 and 21 a lost game survives writing and reading and counts once`() {
+        val lost = record("lost", extra = 0).copy(lost = true)
+        val stats = Statistics().add(lost).add(lost)
+        assertEquals(1, stats.gamesLost)
+        assertEquals(stats, StatsFormat.decode(StatsFormat.encode(stats)))
     }
 }

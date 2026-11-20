@@ -11,7 +11,7 @@ package app.zor.ama.core
 class GameSession private constructor(private var saved: SavedGame) {
     val game: Game = saved.toGame()
 
-    /** Where the game stands: playing, challenge solved (waiting for [next]) or finished. */
+    /** Where the game stands: playing, challenge solved (waiting for [next]), finished, or lost by time. */
     val status: GameStatus get() = saved.status
 
     /** Challenge number, 1 to the number of challenges. It never goes past the last one. */
@@ -35,6 +35,10 @@ class GameSession private constructor(private var saved: SavedGame) {
     val totalMoves: Int get() = saved.totalMoves
 
     val elapsedMillis: List<Long> get() = saved.timesMillis
+
+    /** Time left to solve the current challenge, in milliseconds, or null when the game has no time limit. */
+    val remainingMillis: Long?
+        get() = saved.timeLimit?.let { (timeLimitMillis(challenge.minMoves, it) - saved.timesMillis.last()).coerceAtLeast(0) }
 
     /** Result of each challenge started and totals, for the summaries (GUIA.md section 7). */
     val summary: GameSummary get() = saved.summary
@@ -102,10 +106,16 @@ class GameSession private constructor(private var saved: SavedGame) {
         return true
     }
 
-    /** Adds [millis] to the time of the current challenge. Ignored when it is not playing or [millis] is negative. */
+    /**
+     * Adds [millis] to the time of the current challenge. Ignored when it is not playing or [millis] is negative. With a
+     * time limit, the time stops at the limit and the game is lost (GUIA.md section 10, improvement 2).
+     */
     fun addTime(millis: Long) {
         if (status != GameStatus.PLAYING || millis <= 0) return
-        saved = saved.copy(timesMillis = saved.timesMillis.dropLast(1) + (saved.timesMillis.last() + millis))
+        val limit = saved.timeLimit?.let { timeLimitMillis(challenge.minMoves, it) }
+        val total = saved.timesMillis.last() + millis
+        val time = if (limit != null) minOf(total, limit) else total
+        saved = saved.copy(timesMillis = saved.timesMillis.dropLast(1) + time, lostByTime = limit != null && total >= limit)
     }
 
     /** The progress as a [SavedGame], ready for [SaveFormat.encode]. */
@@ -116,8 +126,8 @@ class GameSession private constructor(private var saved: SavedGame) {
     }
 
     companion object {
-        /** A new game at challenge 1. */
-        fun start(game: Game): GameSession = GameSession(SavedGame.start(game))
+        /** A new game at challenge 1. [timeLimit] is the time limit rule of the game, or null for none (improvement 2). */
+        fun start(game: Game, timeLimit: TimeLimit? = null): GameSession = GameSession(SavedGame.start(game, timeLimit))
 
         /** Continues a saved game. Throws [SaveException] if the save breaks the rules (see [SaveFormat.restore]). */
         fun resume(saved: SavedGame): GameSession {
