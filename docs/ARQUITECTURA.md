@@ -304,6 +304,14 @@ Ejemplos (índices de casilla):
 - Ningún rango empieza por encima de `MAX_LEVEL` (15, el nivel más profundo). Un rango que termina por encima es válido: el generador lo recorta a 15, así que `2..Int.MAX_VALUE` no recorre dos mil millones de enteros.
 - Como máximo `MAX_RANGES` (20) rangos.
 
+### Dificultad (versión 2.0, `GUIA.md` §5 y mejora 28)
+- `Difficulty` (`EASY`, `NORMAL`, `HARD`, `EXPERT`) tiene el nivel *k*, los retos y el tiempo del paquete y el tope de retos de Personalizado.
+- `GeneratorConfig.forLevel(level, count, pieceTypes)` da los rangos. `forChallenges(count)` es `forLevel(EASY, count)` y `DEFAULT` no cambia, así que las semillas de Fácil dan la misma partida.
+- `GeneratorConfig` tiene un campo para excluir conjuntos de piezas (vacío por defecto). Difícil y Experto excluyen QRRBB y KRRBB.
+- `Difficulty.of(ranges)` deduce el nivel de una partida guardada: el formato de guardado no lleva el nivel.
+- `Settings.difficulty`, `Settings.custom` y `Settings.pawns` dan la configuración de una partida nueva (`newGameConfig()` y `newGameTimeLimit()`). El reto del día no los usa.
+- `PieceType.PAWN` va al final del enum. La versión del generador no cambia: sin peones, la semilla da la misma partida.
+
 ### Color
 El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue sorteando en el mismo punto, justo después de elegir las piezas, para que la partida de cada semilla no cambie. Cuando el color sea configurable por jugador, la interfaz sustituirá el valor del generador. El color se guarda con la partida (campo `color`), así que un guardado no depende del generador.
 

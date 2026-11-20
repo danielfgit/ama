@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Multijugador · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -13,14 +13,14 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Dos tableros en pantalla: **Reto** (fijo, solo se mira) y **Juego** (interactivo).
 
 ## 2. Piezas
-- Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones en la v1.** El peón (P) llega con la mejora 7 (§10).
-- Máximo por tipo: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos.
+- Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones por defecto.** El peón (P) es opcional: entra en el sorteo solo con la opción «Peones» de los ajustes (mejora 7, §10).
+- Máximo por tipo: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos y, con la opción «Peones», 2 peones.
 - Cada partida usa **5 piezas elegidas al azar** y **las mismas durante todos los retos**.
-- **Cómo se eligen las 5 piezas:** se forman todos los conjuntos de 5 piezas que respetan los máximos por tipo. Son 22. Se sortea uno, y todos tienen la misma probabilidad. Este sorteo forma parte de la versión del generador (§8).
+- **Cómo se eligen las 5 piezas:** se forman todos los conjuntos de 5 piezas que respetan los máximos por tipo. Son 22 (70 con peones; en los niveles Difícil y Experto no entran QRRBB ni KRRBB, mejora 28). Se sortea uno, y todos tienen la misma probabilidad. Este sorteo forma parte de la versión del generador (§8).
 - Todas las piezas son del mismo color. El color se elige al azar por partida (solo estético) y más adelante será configurable por jugador.
 
 ## 3. Movimientos
-- Movimiento oficial de cada pieza (rey 1 casilla, dama/torre/alfil deslizan, caballo salta en L).
+- Movimiento oficial de cada pieza (rey 1 casilla, dama/torre/alfil deslizan, caballo salta en L). El peón (mejora 7) se mueve una casilla en vertical, adelante o atrás.
 - Las piezas deslizantes no pueden saltar sobre otras. El caballo sí.
 - **No hay capturas**: no se puede mover a una casilla ocupada.
 - No existen jaque, turnos ni "rey en peligro".
@@ -62,6 +62,15 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
   | Mínimo de jugadas | 2–3 | 2–4 | 3–5 | 4–6 | 4–7 | 5–8 | 6–9 | 7–10 | 7–10 |
 
   Con 7 retos la partida no cambia. Con menos, se usan los primeros rangos. Con más, la dificultad se queda en 7–10: casi todos los tableros tienen como máximo 9 a 12 jugadas hasta el más lejano (medido el 19-11-2026 con 660 tableros; ninguno pasó de 13), así que un rango más alto haría fallar muchos sorteos. El máximo es 20 retos.
+
+- **Niveles de dificultad** (mejora 28, §10; decidido el 20-11-2026). La tabla de arriba es el nivel *Fácil*. Con el nivel *k* (Fácil 0, Normal 1, Difícil 2, Experto 3) la fórmula de otro número de retos se cambia así: máximo = mín(*n* + 2 + 2*k*, 10 + *k*); ancho y mínimo como antes. Con *k* = 0 da la tabla de arriba, así que las partidas de Fácil no cambian.
+
+  | Nivel | Reto 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+  |---|---|---|---|---|---|---|---|
+  | Fácil | 2–3 | 2–4 | 3–5 | 4–6 | 4–7 | 5–8 | 6–9 |
+  | Normal | 4–5 | 4–6 | 5–7 | 6–8 | 6–9 | 7–10 | 8–11 |
+  | Difícil | 6–7 | 6–8 | 7–9 | 8–10 | 8–11 | 9–12 | 9–12 |
+  | Experto | 8–9 | 8–10 | 9–11 | 10–12 | 10–13 | 10–13 | 10–13 |
 
 - **El mínimo nunca baja:** los rangos se solapan. El rango posible de un reto es su rango de la tabla, sin los valores menores que el mínimo del reto anterior. Nunca queda vacío, porque el máximo de cada rango nunca baja. Ejemplo de una partida:
 
@@ -181,8 +190,12 @@ Tiempo máximo por reto y configuración del número de retos (rangos para otro 
 - **Ver jugadas:** un visor jugada a jugada de una partida guardada, por retos. Muestra el Reto y el Juego como en la partida, «Reto 2 / 7 · Paso 5 de 12» y el evento («Jugada Dc2», «Pista Dc2», «Deshacer», «Reiniciar»). Botones: Anterior, Siguiente, Reproducir/Pausa (un paso por segundo, con la pieza que se desliza), Reto anterior, Reto siguiente, Jugar otra vez y Volver. El paso 0 es el inicio del reto. El visor no cambia la partida.
 - **Jugar otra vez:** empieza una partida nueva con los mismos Retos y el mismo primer Juego, desde el reto 1, con un identificador nuevo. Usa los Retos guardados, no el generador. Está en cuatro sitios: el diálogo de Mis partidas, el visor, el resumen final y un icono (flecha circular) arriba en la pantalla de juego. El icono pregunta «¿Empezar esta partida otra vez desde el reto 1?»; la partida en curso queda guardada en Mis partidas.
 
-### 10.5 Multijugador (mejora 5)
-Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
+### 10.5 Desafío entre dos personas (mejora 5)
+Multijugador. Decidido el 20-11-2026: se hace como **desafío**, sin perfiles (versión 2.1). Los perfiles en el mismo móvil y el color por jugador quedan para más adelante.
+- Una persona envía una partida sin jugar («Desafiar»), con su nombre (opción «Tu nombre», 25). La otra la juega y devuelve la partida terminada con «Enviar».
+- Al abrir una partida terminada de otra persona, si hay una propia terminada con los mismos retos, se ofrece «Comparar»: tabla reto a reto.
+- Gana quien hizo menos jugadas (los mínimos son iguales). Empate: menos pistas y, después, menos tiempo.
+- El guardado lleva dos campos opcionales: `player` y `challengeFrom` (§8).
 
 ### 10.6 Piezas vectoriales (mejora 6)
 Gráficos bonitos en lugar de símbolos Unicode. **Hecho** el 19-11-2026: las cinco piezas de la v1 son dibujos vectoriales (`PLAN.md`). El peón se dibuja con la mejora 7.
@@ -197,6 +210,8 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - La partida sigue teniendo **5 piezas** (§2). El peón solo añade un tipo más al sorteo de piezas.
 - No necesita una regla como la del caballo en `b2`: en vertical siempre tiene una casilla vecina. Solo otra pieza puede bloquearla, y ese bloqueo se puede deshacer.
 - Con la variante activada, las partidas guardadas sin peones se siguen cargando igual (§8).
+- Es una opción de ajustes (25), «Peones», **desactivada** por defecto (decidido el 20-11-2026). Solo afecta a las partidas nuevas. El reto del día no lleva peones.
+- La versión del generador no cambia: sin peones, la misma semilla da la misma partida.
 
 ### 10.8 Tutorial o modo demo (mejora 8)
 Hacer un tutorial o modo demo.
@@ -248,7 +263,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 ### 10.16 Reto del día (mejora 16)
 **Reto del día** (decidido el 20-11-2026). La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
 - Semilla: `año × 10000 + mes × 100 + día`, con la fecha local del dispositivo. El 20-11-2026 es la semilla `20261120`.
-- Siempre son 7 retos (`GeneratorConfig.DEFAULT`) y sin tiempo máximo. No usa el número de retos ni el tiempo de los ajustes (mejora 2), para que todos jueguen exactamente lo mismo.
+- Siempre son 7 retos del nivel **Difícil** (mejora 28), sin peones y sin tiempo máximo (decidido el 20-11-2026; hasta la versión 1.6 era el nivel Fácil). No usa el nivel, los peones, el número de retos ni el tiempo de los ajustes, para que todos jueguen exactamente lo mismo. Cambia los retos del día respecto a la versión 1.6: los dos dispositivos necesitan la versión 2.0.
 - Una partida normal nunca usa una semilla con forma de fecha: si el sorteo da una, se sortea otra. Así el reto del día se reconoce por su semilla.
 - Entra en el menú (26) con el botón «Reto del día». **Hecho** en la versión 1.3 (`DailyChallenge` en `core`; el resumen del reto del día lleva la fecha).
 
@@ -318,6 +333,22 @@ AMA · Reto del día 20-11-2026 · Maica
 ### 10.27 Ayuda y acerca de (mejora 27)
 **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
 
+### 10.28 Dificultad (mejora 28)
+**Dificultad** (decidido el 20-11-2026). Opción de ajustes (25) para las partidas nuevas, porque el juego era demasiado fácil para los padres. Cada nivel es un paquete:
+
+| Nivel | Mínimos | Retos | Tiempo máximo |
+|---|---|---|---|
+| Fácil (por defecto, el de siempre) | tabla de §5 | 7 | no |
+| Normal | §5 | 7 | no |
+| Difícil | §5 | 10 | relajado |
+| Experto | §5 | 10 | normal |
+
+- **Personalizado:** un interruptor deja elegir a mano el número de retos y el tiempo máximo (mejora 2), con los mínimos del nivel elegido. Tope de retos: Fácil 20, Normal 15, Difícil 12, Experto 10, porque con más retos el sorteo falla casi siempre.
+- En Difícil y Experto no salen los conjuntos de piezas QRRBB y KRRBB: con dos torres y dos alfiles ningún tablero está a más de 7–10 jugadas y casi todos los intentos se descartan.
+- La partida guardada no lleva el nivel: se deduce de sus rangos. El nivel es una regla de la partida y no cambia al abrirla otra persona.
+- Un fichero de ajustes de la versión 1.6 con otro número de retos o con tiempo máximo pasa a Personalizado en nivel Fácil.
+- Con peones el sorteo falla algo más; se mide antes de dar el nivel por bueno.
+
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.
 El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
@@ -348,7 +379,8 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 | 22 | 27. Ayuda y acerca de | Aporta poco. Sencilla: reutiliza el texto de las reglas. Con ella el menú gana el botón Ayuda. |
 | 23 | 8. Tutorial | Mucho aporte, pero enseña la interfaz. Se hace cuando la interfaz ya no cambia mucho. |
 | 24 | 7. Peones | Cambia el `core`: generador, guardado y dibujo. Es independiente, pero grande. |
-| 25 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. |
+| 25 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. Se hace como «desafío» sin perfiles (versión 2.1). |
+| — | 28. Dificultad | Pedida por el autor tras jugar la 1.6. Versión 2.0, con los peones. |
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
