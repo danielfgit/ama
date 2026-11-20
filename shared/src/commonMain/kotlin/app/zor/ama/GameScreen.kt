@@ -35,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
+import app.zor.ama.core.Settings
 
 /** Share of the Juego board that the Reto board takes when they are one above the other. */
 const val RETO_SCALE = 0.75f
@@ -50,8 +51,14 @@ private const val NOTICE_MILLIS = 1500L
  * [game] is null only in previews, before a game is ready.
  */
 @Composable
-fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette, onSend: (() -> Unit)? = null) {
-    CompositionLocalProvider(LocalAmaPalette provides palette) {
+fun GameContent(
+    game: GameState?,
+    onBack: () -> Unit,
+    palette: AmaPalette,
+    onSend: (() -> Unit)? = null,
+    settings: Settings = Settings(),
+) {
+    CompositionLocalProvider(LocalAmaPalette provides palette, LocalSettings provides settings) {
         Box(
             modifier = Modifier
                 .background(palette.background)
@@ -192,6 +199,8 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         highlighted = !game.solved,
         selected = game.selected,
         targets = game.targets,
+        // Improvement 15 (GUIA.md section 10): only while playing; a solved board has every piece in place.
+        placed = if (LocalSettings.current.markPlaced && !game.solved) game.board.placedSquares(game.challenge.target) else emptySet(),
         onSquareTap = if (game.solved) null else game::onTap,
         onDragStart = if (game.solved) null else game::onDragStart,
         onDrop = if (game.solved) null else game::onDrop,
@@ -202,19 +211,31 @@ private fun JuegoBoard(game: GameState, side: Dp) {
 /** Challenge number with progress, moves and hints. */
 @Composable
 private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = Modifier) {
+    val cards = statCards(game.moveCounter, game.hintCount, game.challenge.minMoves, LocalSettings.current.showMinimum)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ProgressCard(game.challengeNumber, game.challengeCount, Modifier.fillMaxWidth())
         if (pairInRow) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                InfoCard("Movimientos", game.moveCounter.toString(), Modifier.weight(1f))
-                InfoCard("Pistas", game.hintCount.toString(), Modifier.weight(1f))
+                for (card in cards) InfoCard(card.label, card.value, Modifier.weight(1f), card.detail)
             }
         } else {
-            InfoCard("Movimientos", game.moveCounter.toString(), Modifier.fillMaxWidth())
-            InfoCard("Pistas", game.hintCount.toString(), Modifier.fillMaxWidth())
+            for (card in cards) InfoCard(card.label, card.value, Modifier.fillMaxWidth(), card.detail)
         }
     }
 }
+
+/** One card of the panel: a label, a big value and an optional small line under it. */
+internal data class StatCard(val label: String, val value: String, val detail: String? = null)
+
+/**
+ * The cards beside the boards: moves and hints. With the option of GUIA.md section 10, improvement 1 (off by
+ * default, because it gives information), the moves card also shows the minimum of the challenge. A line inside the
+ * card, not a card of its own: in portrait the panel beside the small Reto has no room for a third card.
+ */
+internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean): List<StatCard> = listOf(
+    StatCard("Movimientos", moves.toString(), if (showMinimum) "Mínimo: $minMoves" else null),
+    StatCard("Pistas", hints.toString()),
+)
 
 /**
  * "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). With the game finished the
@@ -261,11 +282,12 @@ private fun MessageArea(game: GameState) {
             game.finished -> Banner(
                 "¡Partida terminada!",
                 "Total: ${game.totalMoves} movimientos",
+                // No stars here: "¡Partida terminada!" needs the whole line, and the summary shows every challenge.
             )
-            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount))
+            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
             notice != null -> Text(
                 notice,
-                color = p.banner,
+                color = p.onBack,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
@@ -284,7 +306,7 @@ private fun MessageArea(game: GameState) {
 internal fun solvedDetail(minMoves: Int, hints: Int): String = "Mínimo: $minMoves · Pistas: $hints"
 
 @Composable
-private fun Banner(title: String, detail: String) {
+private fun Banner(title: String, detail: String, stars: Int? = null) {
     val p = LocalAmaPalette.current
     Row(
         modifier = Modifier
@@ -295,8 +317,14 @@ private fun Banner(title: String, detail: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(modifier = Modifier.size(40.dp).background(p.back, CircleShape), contentAlignment = Alignment.Center) {
-            Text("✓", color = p.banner, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        // The stars of the challenge just solved (GUIA.md section 10, improvement 14) take the place of the tick, so
+        // the title keeps its whole line.
+        if (stars != null) {
+            StarRow(stars, starSize = 20.dp, outline = p.onBackground)
+        } else {
+            Box(modifier = Modifier.size(40.dp).background(p.back, CircleShape), contentAlignment = Alignment.Center) {
+                Text("✓", color = p.onBack, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)

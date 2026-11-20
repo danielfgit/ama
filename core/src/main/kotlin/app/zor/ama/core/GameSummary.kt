@@ -11,7 +11,26 @@ data class ChallengeResult(
     val hints: Int,
     val timeMillis: Long,
     val solved: Boolean,
-)
+) {
+    /** Stars of the challenge (GUIA.md section 10, improvement 14), or null while it is being played. */
+    val stars: Int? get() = if (solved) stars(moves, minMoves, hints) else null
+}
+
+/** Most stars of a challenge. */
+const val MAX_STARS = 3
+
+/**
+ * Stars of a solved challenge (GUIA.md section 10, improvement 14): 3 with the minimum of moves, 2 up to the
+ * minimum + 2, and 1 with more. With any hint, 2 at most. Derived from the counter, so they are never saved (section 8).
+ */
+fun stars(moves: Int, minMoves: Int, hints: Int): Int {
+    val byMoves = when {
+        moves <= minMoves -> MAX_STARS
+        moves <= minMoves + 2 -> 2
+        else -> 1
+    }
+    return if (hints > 0) minOf(byMoves, 2) else byMoves
+}
 
 /**
  * Summary of a game (GUIA.md section 7): one [ChallengeResult] per challenge started, the total of moves and the
@@ -35,6 +54,9 @@ data class GameSummary(val challenges: List<ChallengeResult>, val challengeCount
     val solvedWithoutHints: Int get() = challenges.count { it.solved && it.hints == 0 }
 
     val totalTimeMillis: Long get() = challenges.sumOf { it.timeMillis }
+
+    /** Stars of the solved challenges (GUIA.md section 10, improvement 14). */
+    val totalStars: Int get() = challenges.sumOf { it.stars ?: 0 }
 }
 
 /** The summary of this save (GUIA.md section 7). */

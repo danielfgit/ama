@@ -128,7 +128,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
 ## 10. Mejoras (después de la v1)
-1. Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026).
+1. Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026). **Hecho** en la versión 1.1: una línea «Mínimo: N» dentro de la tarjeta Movimientos.
 2. Tiempo máximo por reto y configuración del número de retos (rangos para otro número de retos en §5).
    - El tiempo máximo es **opcional** y viene desactivado por defecto (decidido el 20-11-2026). Sin él, el tiempo solo se registra (§7).
    - El tiempo máximo crece con la dificultad (decidido el 20-11-2026): **60 s + 30 s × mínimo de jugadas del reto**. Un reto de 2 jugadas da 2:00 y uno de 10 jugadas da 6:00.
@@ -162,7 +162,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 10. Sonido de aviso cuando se acaba el tiempo. Es opcional y solo existe con el tiempo máximo activado (mejora 2).
 11. Sistema de premios/medallas.
 12. Unida a la mejora 9. El número se conserva para no cambiar las referencias.
-13. Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026).
+13. Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
 14. **Estrellas por reto** (decidido el 20-11-2026). Al resolver un reto se dan de 1 a 3 estrellas según las jugadas del contador:
     - 3 estrellas: el mínimo de jugadas.
     - 2 estrellas: hasta el mínimo + 2.
@@ -170,7 +170,9 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Si se usó alguna pista en el reto, como máximo 2 estrellas.
 
     Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se muestran al resolver el reto y en el resumen final. Encajan con la mejora 11 (medallas).
-15. **Marcar las piezas que ya están en su sitio** (decidido el 20-11-2026). Una pieza del tablero de Juego está en su sitio si en esa casilla el Reto tiene una pieza del mismo tipo. Dos torres (o dos alfiles/caballos) son intercambiables, como en §4. Esas piezas llevan una marca, por ejemplo un borde verde. Es una opción del jugador, porque da información. **Desactivada por defecto** (decidido el 20-11-2026): resolver sin esa ayuda es el reto del juego.
+
+    **Hecho** en la versión 1.1 (`stars` en `core`): las estrellas salen en el aviso «¡Reto completado!» y en una columna del resumen, con la suma («14 estrellas de 21»). El aviso «¡Partida terminada!» no las lleva, porque el título necesita toda la línea; el resumen las muestra todas.
+15. **Marcar las piezas que ya están en su sitio** (decidido el 20-11-2026). Una pieza del tablero de Juego está en su sitio si en esa casilla el Reto tiene una pieza del mismo tipo. Dos torres (o dos alfiles/caballos) son intercambiables, como en §4. Esas piezas llevan una marca, por ejemplo un borde verde. Es una opción del jugador, porque da información. **Desactivada por defecto** (decidido el 20-11-2026): resolver sin esa ayuda es el reto del juego. **Hecho** en la versión 1.1: borde verde (`BoardColors.Placed`) en el tablero de Juego mientras se juega el reto (`Board.placedSquares`).
 16. **Reto del día.** La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
 17. **Compartir el resultado como texto**, por WhatsApp o email. Por ejemplo: "AMA 20-11-2026: 41 jugadas, mínimo 36, 0 pistas". Encaja con la mejora 16.
 18. **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
@@ -185,14 +187,15 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 20. **Accesibilidad.** Tamaño del texto y del tablero configurable, vibración al mover en Android y modo de alto contraste.
 21. **Estadísticas.** Partidas jugadas, mejores totales y retos resueltos en el mínimo.
 22. **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja.
-23. **Dedicatoria** en la pantalla de inicio.
+23. **Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`, constante `DEDICATION`), con un texto provisional. El autor escribe el texto definitivo.
 24. **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" (§8) no llega a aplicarse. Fuera de la v1 (decidido el 20-11-2026).
 25. **Pantalla de ajustes** (propuesta del 20-11-2026). Un solo sitio para las opciones del jugador:
     - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
     - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
-26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la fase 7 (`PLAN.md`): la pantalla de entrada ya tiene Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). Falta el diseño de menú, Ajustes y la dedicatoria.
+    - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
+26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
 27. **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
 
 ### Orden de implementación
