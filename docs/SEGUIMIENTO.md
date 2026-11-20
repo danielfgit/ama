@@ -1,6 +1,6 @@
 # AMA — Seguimiento del plan
 
-Última actualización: 20-11-2026
+Última actualización: 20-11-2026 (fase 7)
 Plan: `docs/PLAN.md`. Reglas: `docs/GUIA.md`. Tecnología: `docs/TECNOLOGIA.md`.
 
 Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
@@ -17,7 +17,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 116 tests correctos (comprobado 19-11-2026, tras el bloque 6 del plan previo a la fase 6; eran 103), suma de tests 1,5 s (antes 47 s) |
 | 5c | Preparación de la fase 6 | Hecha | Cerrada el 20-11-2026: hallazgos 12, 46 y 47 resueltos (`revisiones/backend_01/PLAN-PREVIA-FASE-6.md`). `./gradlew test` el 20-11-2026: 159 tests en `core` y 33 en `shared`, 0 fallos |
 | 6 | Pantalla de juego | Hecha | Tableros, piezas, partida real con `GameSession`, pista, "Siguiente", devolver la pieza a mano y arrastrar. `./gradlew test` el 20-11-2026: 163 tests en `core` y 41 en `shared`, 0 fallos. La prueba con los padres pasa a la fase 8 |
-| 7 | Partida completa | Sin empezar | — |
+| 7 | Partida completa | Parcial | Hecha en código el 20-11-2026 (rama `fase-7-partida-completa`). `./gradlew test`: 169 tests en `core` y 58 en `shared`, 0 fallos. Falta probar en escritorio y cargar en otro dispositivo real |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
 | 9 | Instrucciones para el usuario | Sin empezar | — |
 
@@ -242,7 +242,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
 - Valores a ajustar a mano: `PIECE_SIZE_FRACTION` (tamaño de la pieza en la casilla), `RETO_DIM_ALPHA`, `FRAME_PULSE_MILLIS`, `FRAME_GLOW_ALPHA`, `RETO_SCALE` y los colores de `BoardColors` y `AmaPalettes`.
 - Riesgo a probar con los padres: "Siguiente" ocupa el mismo sitio que "Pista". Quien pulse "Pista" dos veces seguidas con la última jugada puede saltarse la felicitación.
-- Al girar el móvil se conserva la semilla pero no las jugadas (el guardado llega en la fase 7).
+- Al girar el móvil se conservaba la semilla pero no las jugadas. Resuelto en la fase 7 (paso 3): ahora se conservan las jugadas.
 
 ---
 
@@ -250,21 +250,27 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
-**Estado:** Sin empezar
+**Estado:** Parcial (20-11-2026, rama `fase-7-partida-completa`). El código está hecho; faltan pruebas a mano.
+
+**Hecho**
+- [x] Paso 1: resumen de cada reto y resumen final, con total y pistas aparte (`GameSummary` en `core`, `SummaryScreen.kt`; 6 tests en `core` y 3 en `shared`).
+- [x] Paso 2: reloj por reto conectado al ciclo de vida (`GameState`, `ChallengeClock`; 6 tests con `TestTimeSource`).
+- [x] Paso 3: guardar, cargar y salir con aviso (`GameStore`, `FileGameStore`, `SaveDialog`, `PlatformBackHandler`; 7 tests). Girar el móvil conserva las jugadas.
+- [x] Paso 4: enviar y abrir la partida (`GameFiles`, `AndroidGameFiles`, `DesktopGameFiles`, `FileProvider` y filtros de intent).
+- [x] Probado en el emulador: partida entera con pistas hasta el resumen (total 35, tiempos de 0:19 a 0:49), guardar, "Continuar", girar, botón Atrás, "Enviar" (menú Compartir) y "Abrir partida" con el selector de ficheros.
+- Deshacer, pista y "Siguiente" ya estaban hechos en la fase 6.
 
 **Pendiente**
-- [ ] Encadenar los retos, con resumen final, total y pistas aparte (`GUIA.md` §7).
-- [ ] Reloj por reto (`GUIA.md` §7).
-- [ ] Guardar, cargar y salir con aviso.
-- [ ] Enviar la partida (Compartir en Android, fichero en escritorio).
-- Deshacer, pista y "Siguiente" ya están hechos en la fase 6.
+- [ ] Probar en escritorio a mano (`./gradlew :desktopApp:run`): cerrar la ventana con cambios, "Enviar" y "Abrir partida" con los diálogos, reloj con la ventana minimizada.
+- [ ] Enviar una partida por WhatsApp o correo y cargarla en otro dispositivo real (criterio "Listo cuando").
+- [ ] Probar en el Cubot KingKong 9 y en el móvil de los padres.
 
 **Comentarios, decisiones y divergencias**
-
-> _(hueco libre)_
->
->
->
+- Decisión (20-11-2026): el reloj usa el ciclo de vida de Compose. `ON_START` lo arranca y `ON_STOP` lo para, en Android y en escritorio. Era la pregunta abierta del plan.
+- Decisión: una sola partida guardada (varias partidas son la mejora 3). Guardar sustituye la anterior. Abrir un fichero recibido no la cambia hasta que el jugador elige "Guardar" al salir.
+- Decisión: solo el tiempo no cuenta como cambio sin guardar. Salir sin jugar no pregunta, y ese tiempo se pierde.
+- Divergencia con `PLAN.md` (versión 1.1, mejora 26): la pantalla de entrada ya tiene "Continuar" y "Nueva partida", porque cargar una partida lo necesita. Añade "Abrir partida". La mejora 26 queda para la dedicatoria, los ajustes y la ayuda.
+- Las Descargas del emulador se usaron para probar el selector; el fichero de prueba se borró después.
 
 ---
 
