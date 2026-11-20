@@ -2,6 +2,7 @@ package app.zor.ama
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -370,7 +372,7 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
 
 /**
  * "Deshacer", "Rehacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md sections 6 and 10, improvement
- * 22). With the game finished or lost the third button opens the summary (section 7). In portrait the three share a
+ * 22). With the game finished or lost "Pista" stays off; the notice opens the summary. In portrait the three share a
  * line, so the text is a little smaller than in the panel of a phone turned sideways.
  */
 @Composable
@@ -387,8 +389,6 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val third: @Composable (Modifier) -> Unit = {
         if (game.canNext) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height, fontSize = size, horizontalPadding = padding)
-        } else if (game.finished || game.lost) {
-            AmaButton("Resumen", game::openSummary, p.back, p.onBack, it, height = height, fontSize = size, horizontalPadding = padding)
         } else {
             AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.locked, height = height, fontSize = size, horizontalPadding = padding)
         }
@@ -422,8 +422,9 @@ private fun MessageArea(game: GameState) {
                 "¡Partida terminada!",
                 "Total: ${game.totalMoves} movimientos",
                 // No stars here: "¡Partida terminada!" needs the whole line, and the summary shows every challenge.
+                onClick = game::openSummary,
             )
-            game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!")
+            game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!", onClick = game::openSummary)
             game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
             notice != null -> Text(
                 notice,
@@ -446,11 +447,13 @@ private fun MessageArea(game: GameState) {
 internal fun solvedDetail(minMoves: Int, hints: Int): String = "Mínimo: $minMoves · Pistas: $hints"
 
 @Composable
-private fun Banner(title: String, detail: String, stars: Int? = null, mark: String = "✓") {
+private fun Banner(title: String, detail: String, stars: Int? = null, mark: String = "✓", onClick: (() -> Unit)? = null) {
     val p = LocalAmaPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(30.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .background(p.banner, RoundedCornerShape(30.dp))
             .border(2.dp, p.cardBorder, RoundedCornerShape(30.dp))
             .padding(horizontal = 12.dp, vertical = 6.dp),
