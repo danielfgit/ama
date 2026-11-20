@@ -29,8 +29,10 @@ internal fun replayChallenge(challenge: Challenge, events: List<HistoryEvent>): 
     // The boards that a redo puts back, the last undone at the end (GUIA.md section 10, improvement 22).
     val undoneBoards = ArrayList<Board>()
     val steps = ArrayList<ReplayStep>(events.size + 1)
+    // The counter and the hints of each step, in one pass: a prefix of the history is never read again.
+    val tracker = HistoryTracker()
     steps += ReplayStep(null, board, counter = 0, hints = 0)
-    for ((index, event) in events.withIndex()) {
+    for (event in events) {
         when (event) {
             is HistoryEvent.Play -> {
                 require(board != challenge.target) { "Move ${event.move} after the target was reached" }
@@ -58,8 +60,8 @@ internal fun replayChallenge(challenge: Challenge, events: List<HistoryEvent>): 
                 undoneBoards.clear()
             }
         }
-        val sofar = events.subList(0, index + 1)
-        steps += ReplayStep(event, board, sofar.moveCounter(), sofar.hintCount())
+        tracker.accept(event)
+        steps += ReplayStep(event, board, tracker.counter, tracker.hints)
     }
     return steps
 }

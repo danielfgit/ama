@@ -32,11 +32,15 @@ internal fun latestUnfinished(library: GameLibrary): LibraryRow? {
     return null
 }
 
-/** The newest game with this [seed], finished or not (GUIA.md section 10, improvement 16: the game of today). */
-internal fun findBySeed(library: GameLibrary, seed: Long): LibraryRow? {
+/**
+ * The newest game with this [seed] that is [player]'s own, finished or not (GUIA.md section 10, improvement 16: the game
+ * of today). A game of another player (a result or a challenge that came in a file) is skipped: the player of the game
+ * must be the same ([player] null matches a game with no name).
+ */
+internal fun findBySeed(library: GameLibrary, seed: Long, player: String? = null): LibraryRow? {
     for (entry in library.list()) {
         val saved = read(library.load(entry.id)) ?: continue
-        if (saved.seed == seed) return LibraryRow(entry.id, entry.modifiedMillis, saved)
+        if (saved.seed == seed && saved.player == player) return LibraryRow(entry.id, entry.modifiedMillis, saved)
     }
     return null
 }

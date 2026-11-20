@@ -39,7 +39,9 @@ data class GeneratorConfig(
     }
 
     init {
-        require(pieceSets.isNotEmpty()) { "Every piece set is excluded: $excludedSets" }
+        // Without exclusions the sets cannot be empty (the types fill 5 pieces, checked above). A save builds this class
+        // on every copy of a SavedGame, so it must not build the sets then.
+        require(excludedSets.isEmpty() || pieceSets.isNotEmpty()) { "Every piece set is excluded: $excludedSets" }
     }
 
     companion object {

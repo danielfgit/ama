@@ -26,13 +26,22 @@ data class StatsRecord(
      * false in an older record, so there are no medals from the past. Optional.
      */
     val forMedals: Boolean = false,
+    /**
+     * For a daily challenge (the seed is a date): true if the game was finished on the day of that date, false if on
+     * another day (a game played again, or a challenge made from an old daily one). Null when it is not known: a record
+     * before version 2.1 counts by its seed (GUIA.md section 10, improvement 11). Optional.
+     */
+    val dailyOnDay: Boolean? = null,
 ) {
     /** Moves above the sum of the minimums: how good the game was, whatever its difficulty. */
     val extraMoves: Int get() = totalMoves - totalMinMoves
 
     companion object {
-        /** The record of [saved] if the game is over (finished, or lost by time), else null. */
-        fun of(gameId: String, saved: SavedGame, finishedAtMillis: Long): StatsRecord? {
+        /**
+         * The record of [saved] if the game is over (finished, or lost by time), else null. [finishedOn] is the local day
+         * when it ended, or null if unknown; it only matters for a daily challenge ([dailyOnDay]).
+         */
+        fun of(gameId: String, saved: SavedGame, finishedAtMillis: Long, finishedOn: DayDate? = null): StatsRecord? {
             val summary = saved.summary
             if (!summary.finished && !summary.lost) return null
             return StatsRecord(
@@ -47,6 +56,7 @@ data class StatsRecord(
                 finishedAtMillis = finishedAtMillis,
                 lost = summary.lost,
                 forMedals = true,
+                dailyOnDay = finishedOn?.let { day -> DailyChallenge.dateOf(saved.seed)?.let { it == day } },
             )
         }
     }

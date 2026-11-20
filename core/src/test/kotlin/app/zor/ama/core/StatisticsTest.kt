@@ -153,6 +153,26 @@ class StatisticsTest {
         assertTrue(DailyChallenge.dateOf(record("b", 0).seed) == null)
     }
 
+    @Test
+    fun `GUIA 10-11 a record says if a daily challenge was finished on the day of its date`() {
+        val date = DayDate(2026, 11, 20)
+        val s = GameSession.start(DailyChallenge.game(date)).also { it.solveByHand() }.toSaved()
+        assertEquals(true, StatsRecord.of("a", s, 1L, finishedOn = date)?.dailyOnDay)
+        assertEquals(false, StatsRecord.of("a", s, 1L, finishedOn = DayDate(2026, 11, 21))?.dailyOnDay)
+        assertNull(StatsRecord.of("a", s, 1L)?.dailyOnDay, "unknown day: counts by the seed")
+        // A normal game has no date, whatever the day.
+        val normal = session(1L).also { it.solveByHand() }.toSaved()
+        assertNull(StatsRecord.of("b", normal, 1L, finishedOn = date)?.dailyOnDay)
+    }
+
+    @Test
+    fun `GUIA 10-11 the day of a record survives writing and reading, and an old file has none`() {
+        val record = record("a", 0).copy(dailyOnDay = false)
+        assertEquals(false, StatsFormat.decode(StatsFormat.encode(Statistics(listOf(record)))).records.single().dailyOnDay)
+        val old = """{"records":[{"gameId":"x","seed":1,"challenges":7,"totalMoves":36,"totalMinMoves":36,"hints":0,"stars":21,"threeStarChallenges":7,"finishedAtMillis":1}]}"""
+        assertNull(StatsFormat.decode(old).records.single().dailyOnDay)
+    }
+
     // GUIA.md section 10, improvements 2 and 21: a game lost by time counts apart.
 
     private fun lostSession(): GameSession {

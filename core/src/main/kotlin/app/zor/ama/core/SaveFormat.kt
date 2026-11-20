@@ -39,7 +39,8 @@ object SaveFormat {
         val board: String,
         val moves: List<List<String>>,
         val timesMillis: List<Long>,
-        // Optional (GUIA.md section 8): a save of version 1.4 or older does not have them.
+        // Optional (GUIA.md section 8): a save of version 1.4 or older does not have them. A value that is not in the
+        // lists of the guide is an error in format version 1.
         val timeLimit: String? = null,
         val outcome: String? = null,
         // Optional (GUIA.md section 8, version 2.1): the player and who sent the game as a challenge.
@@ -115,9 +116,16 @@ object SaveFormat {
                 board = Board.parse(dto.board),
                 history = dto.moves.map { list -> list.map(::textToEvent) },
                 timesMillis = dto.timesMillis,
-                // A value this version does not know is ignored (GUIA.md section 8, compatibility).
-                timeLimit = dto.timeLimit?.let { name -> TimeLimit.entries.firstOrNull { it.name == name } },
-                lostByTime = dto.outcome == LOST_BY_TIME,
+                // A new value of these fields changes the rules of the game, so it needs a new format version: in
+                // version 1 an unknown value is an error, never ignored (GUIA.md section 8).
+                timeLimit = dto.timeLimit?.let { name ->
+                    TimeLimit.entries.firstOrNull { it.name == name } ?: throw SaveException("Unknown time limit '$name'")
+                },
+                lostByTime = when (dto.outcome) {
+                    null -> false
+                    LOST_BY_TIME -> true
+                    else -> throw SaveException("Unknown outcome '${dto.outcome}'")
+                },
                 player = dto.player,
                 challengeFrom = dto.challengeFrom,
             )

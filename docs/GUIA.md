@@ -118,17 +118,18 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - *En juego:* el tablero de Juego no es el objetivo del reto actual.
   - *Reto resuelto, esperando "Siguiente":* el tablero es el objetivo y quedan retos. El reto actual no cambia hasta pulsar "Siguiente".
   - *Terminada:* el tablero es el objetivo del último reto. El reto actual sigue siendo el último (nunca existe un reto después del último).
-- **Tiempo máximo y partida perdida (mejora 2, §10).** Dos campos opcionales, que no cambian la versión del formato y que las versiones anteriores ignoran:
-  - `timeLimit`: `RELAXED`, `NORMAL` o `HARD`. Sin él, la partida no tiene tiempo máximo. Un valor que esta versión no conoce se ignora.
-  - `outcome`: `"lost-by-time"` cuando la partida se perdió. Un valor que esta versión no conoce se ignora.
+- **Tiempo máximo y partida perdida (mejora 2, §10).** Dos campos opcionales, que no cambian la versión del formato mientras sus valores sean los de esta lista, y que las versiones anteriores ignoran cuando no están:
+  - `timeLimit`: `RELAXED`, `NORMAL` o `HARD`. Sin él, la partida no tiene tiempo máximo.
+  - `outcome`: `"lost-by-time"` cuando la partida se perdió.
+  - Un valor nuevo de cualquiera de los dos obliga a subir la versión del formato (`formatVersion`). En la versión 1, un valor que no está en la lista es un error de guardado. Así una versión antigua dice «versión desconocida» y no ignora una regla que cambia el estado de la partida.
   - El guardado las comprueba: `outcome` solo con `timeLimit`; con `outcome` el tablero no es el objetivo y el tiempo del reto actual es justo el máximo del reto (el tiempo se para ahí); sin `outcome`, el tiempo de todos los retos es menor que su máximo.
   - Estado *perdida por tiempo*: es el estado cuando hay `outcome` (se deduce del campo, no del tablero). El reto actual sigue siendo el reto en que se perdió.
 - **Jugador y desafío (versión 2.1, mejora 5, §10).** Dos campos opcionales, que no cambian la versión del formato y que las versiones anteriores ignoran:
-  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 20 caracteres como máximo. Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre.
+  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 20 caracteres como máximo. Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre, solo si el desafío está sin jugar (sin ningún evento): una partida jugada que vuelve a su retador conserva el nombre de quien la jugó.
   - `challengeFrom`: el nombre de quien envió la partida como desafío, con el mismo límite. Una partida normal no lo tiene.
   - Un nombre más largo que el límite es un error de guardado.
 - **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
-- **Compatibilidad.** Una partida guardada con una versión anterior del juego se debe poder cargar siempre, también cuando existan nuevas piezas (como el peón). Un fichero con datos que esta versión no conoce se carga y esos datos se ignoran.
+- **Compatibilidad.** Una partida guardada con una versión anterior del juego se debe poder cargar siempre, también cuando existan nuevas piezas (como el peón). Un fichero con campos que esta versión no conoce se carga y esos campos se ignoran. Un valor nuevo de `timeLimit` o `outcome` no es un campo nuevo: cambia las reglas de la partida y obliga a subir `formatVersion`.
 - Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
   - Android: menú Compartir.
   - Escritorio: guardar y abrir fichero.
@@ -136,10 +137,10 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - *Tamaño:* un fichero de más de 1 MB no se abre («Ese fichero es demasiado grande para ser una partida de AMA»). Un guardado real pesa unos pocos KB. La lectura también se detiene al pasar el límite cuando el tamaño no se conoce.
   - *Extensión:* si el nombre tiene extensión y no es `.json`, no se abre («Ese fichero no es una partida de AMA»). Un nombre sin extensión sí pasa, porque WhatsApp y el correo a veces la quitan. En ese caso decide la comprobación del guardado (arriba).
   - Un fichero que no se puede leer da el mensaje «No se pudo leer el fichero». Cancelar el selector no da ningún mensaje.
-  - Un fichero recibido es una partida más: entra en «Mis partidas» con un identificador nuevo y se abre. No pregunta nada, porque la partida que estaba abierta ya está guardada (también en Android con la aplicación ya abierta). Abrir el mismo fichero dos veces da dos partidas.
+  - Un fichero recibido es una partida más: entra en «Mis partidas» con un identificador nuevo y se abre. No pregunta nada, porque la partida que estaba abierta ya está guardada (también en Android con la aplicación ya abierta). Abrir el mismo fichero dos veces da dos partidas. Se guarda al llegar, aunque no tenga ningún evento (un desafío sin jugar): si el jugador sale antes de la primera jugada, la partida sigue en «Mis partidas».
   - Una partida recibida que ya estaba terminada no cuenta en las estadísticas (mejora 21, §10): solo cuentan las partidas que se terminan en este dispositivo.
 - **Mis partidas** (versión 1.4, mejora 3, §10). Cada partida es un fichero propio con su identificador (`p-<milisegundos>-<4 cifras>`) en una carpeta de la aplicación, con el formato de este apartado. No hay un límite de partidas.
-  - **Cuándo se guarda:** tras cada jugada, deshacer, reiniciar, pista y «Siguiente», y al pasar la aplicación a segundo plano o cerrarla (así se guarda el tiempo). Solo se guarda una partida con al menos un evento: abrir una partida nueva y salir sin jugar no deja ninguna entrada. Un error al guardar muestra el aviso «No se pudo guardar la partida» y la partida sigue.
+  - **Cuándo se guarda:** tras cada jugada, deshacer, reiniciar, pista y «Siguiente», y al pasar la aplicación a segundo plano o cerrarla (así se guarda el tiempo). Solo se guarda una partida con al menos un evento: abrir una partida nueva y salir sin jugar no deja ninguna entrada. Hay una excepción: una partida recibida se guarda al llegar (ver «Abrir un fichero»). Una partida perdida por tiempo antes de la primera jugada no se guarda y no cuenta en las estadísticas. Abrir una partida y salir sin cambios no la vuelve a escribir, así que no cambia su fecha en «Mis partidas». Un error al guardar muestra el aviso «No se pudo guardar la partida» y la partida sigue.
   - **Continuar** abre la partida sin terminar que se guardó más recientemente. Sin ninguna, el botón no sale.
   - **Borrar** una partida pide confirmación («¿Borrar esta partida?», con «Borrar» y «No borrar»). Borrar no cambia las estadísticas (mejora 21).
   - Un fichero guardado que no se puede leer aparece como «Partida dañada» y solo se puede borrar. La aplicación nunca se cierra por él.
@@ -216,7 +217,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 11. **Medallas** (decidido el 20-11-2026, versión 1.6). Cada medalla se gana una sola vez.
     - **Por partida**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo) y «Perfecta» (0 jugadas de más y 0 pistas).
     - **Acumuladas:** partidas terminadas 1, 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
-    - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado. La fecha sale de la semilla.
+    - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado **el mismo día de su fecha**. La fecha del reto sale de la semilla; el día en que se terminó sale de la fecha local del dispositivo al terminar. Jugar otra vez un reto viejo, o un desafío hecho con él, no suma. El registro de estadísticas lleva un campo opcional `dailyOnDay`; un registro sin él (anterior a la versión 2.1) cuenta por la semilla.
     - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
     - **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
     - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en dorado con ✓ y las que faltan apagadas con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
@@ -237,6 +238,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Semilla: `año × 10000 + mes × 100 + día`, con la fecha local del dispositivo. El 20-11-2026 es la semilla `20261120`.
     - Siempre son 7 retos del nivel **Difícil** (mejora 28), sin peones y sin tiempo máximo (decidido el 20-11-2026; hasta la versión 1.6 era el nivel Fácil). No usa el nivel, los peones, el número de retos ni el tiempo de los ajustes, para que todos jueguen exactamente lo mismo. Cambia los retos del día respecto a la versión 1.6: los dos dispositivos necesitan la versión 2.0.
     - Una partida normal nunca usa una semilla con forma de fecha: si el sorteo da una, se sortea otra. Así el reto del día se reconoce por su semilla.
+    - «Reto del día» sigue con la partida de hoy si ya está en Mis partidas **y es propia**: la jugó la misma persona (el mismo nombre de «Tu nombre», o ambas sin nombre). Una partida de hoy recibida de otra persona no se abre: empieza una propia.
     - Entra en el menú (26) con el botón «Reto del día». **Hecho** en la versión 1.3 (`DailyChallenge` en `core`; el resumen del reto del día lleva la fecha).
 17. **Compartir el resultado como texto**, por WhatsApp o email (decidido el 20-11-2026). Encaja con la mejora 16. Botón «Compartir resultado» en el resumen final de cualquier partida terminada. Formato:
 

@@ -496,6 +496,8 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 
 **Comentarios, decisiones y divergencias**
 
+- **Correcciones de la 2.1 tras dos revisiones de código (21-11-2026, rama `version-2.1-desafio`).** Hallazgos en `tmp/seg-review/` y `tmp/seg-xreview/`, plan en `tmp/seg-xreview/plan.md`. Cambian `GUIA.md` §8 y §10 (mejoras 11 y 16): un fichero recibido se guarda al llegar; un valor nuevo de `timeLimit` o `outcome` obliga a subir `formatVersion` (en la versión 1 es un error de guardado); las rachas del reto del día cuentan solo si se terminó el día de su fecha (`StatsRecord.dailyOnDay`); «Reto del día» solo abre una partida propia. Código: el replay del historial es lineal (`HistoryTracker`), `claimPlayer` solo escribe en un desafío sin jugar y `GameState` ya no pierde una partida en silencio al guardar. Pendiente por decisión del autor: un `estadisticas.json` que falla al leerse se sobrescribe con el registro siguiente.
+
 > _(hueco libre)_
 >
 >

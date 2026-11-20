@@ -84,7 +84,25 @@ class PerformanceTest {
         }
     }
 
+    @Test
+    fun `restoring a challenge with a very long history stays within the time limit`() {
+        // GUIA.md section 8: a received file can be up to 1 MB. One move and 10000 undo/redo pairs is about 80 KB.
+        // The replay of the history must be linear: it was quadratic when each step counted its own prefix.
+        // It is built as a save, not by playing: every call of GameSession on a long history is linear on its own.
+        val start = SavedGame.start(GameGenerator.generate(1L))
+        val from = Square.ALL.first { start.board.legalMoves(it).isNotEmpty() }
+        val move = Move(from, start.board.legalMoves(from).first())
+        val events = listOf<HistoryEvent>(HistoryEvent.Play(move)) + List(10_000) { listOf(HistoryEvent.Undo, HistoryEvent.Redo) }.flatten()
+        val saved = SaveFormat.decode(SaveFormat.encode(start.copy(board = start.board.move(move), history = listOf(events))))
+        SaveFormat.restore(saved) // warm-up
+        val time = measureTime { SaveFormat.restore(saved) }
+        println("Restoring ${saved.history.last().size} events: $time (limit $RESTORE_LIMIT)")
+        assertTrue(time < RESTORE_LIMIT, "Restoring a long history took $time, limit is $RESTORE_LIMIT")
+    }
+
     private companion object {
+        // Linear replay: about 65 ms measured for 20001 events (21-11-2026); the review measured 4 s for the quadratic replay.
+        val RESTORE_LIMIT = 1000.milliseconds
         // Measured at about 1 s for 56 games of 1 to 20 challenges; 20 games of 20 challenges get a generous limit.
         val LONG_GAME_LIMIT = 5000.milliseconds
         val LIMIT = 150.milliseconds

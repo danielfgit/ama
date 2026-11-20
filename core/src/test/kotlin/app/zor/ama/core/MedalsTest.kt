@@ -18,9 +18,11 @@ class MedalsTest {
         gold: Int = 7,
         lost: Boolean = false,
         forMedals: Boolean = true,
+        dailyOnDay: Boolean? = null,
     ) = StatsRecord(
         gameId = "g${next++}", seed = seed, challenges = 7, totalMoves = 36 + extra, totalMinMoves = 36, hints = hints,
         stars = stars, threeStarChallenges = gold, finishedAtMillis = 1000L + next, lost = lost, forMedals = forMedals,
+        dailyOnDay = dailyOnDay,
     )
 
     private fun stats(vararg records: StatsRecord) = records.fold(Statistics()) { s, r -> s.add(r) }
@@ -97,6 +99,28 @@ class MedalsTest {
         assertFalse(Medal.DAILY_STREAK_7 in three)
         val seven = stats(*Array(7) { daily(2026, 11, 14 + it) }).medals
         assertTrue(Medal.DAILY_STREAK_7 in seven)
+    }
+
+    @Test
+    fun `GUIA 10-11 a daily challenge finished on another day than its date gives no daily medal`() {
+        val seed = DailyChallenge.seed(DayDate(2026, 11, 11))
+        // Playing again an old daily challenge, or a challenge made from it, ends on another day.
+        val old = stats(record(seed = seed, dailyOnDay = false)).medals
+        assertFalse(Medal.DAILY_DONE in old)
+        // It is still a finished game for the other medals.
+        assertTrue(Medal.GAMES_1 in old)
+        val streak = stats(
+            daily(2026, 11, 10), daily(2026, 11, 12), daily(2026, 11, 13),
+            record(seed = seed, dailyOnDay = false),
+        ).medals
+        assertFalse(Medal.DAILY_STREAK_3 in streak, "the 11th was not played on the 11th, so 10, 12, 13 is not a streak")
+    }
+
+    @Test
+    fun `GUIA 10-11 a daily challenge finished on its day counts, and a record without the field counts by its seed`() {
+        val seed = DailyChallenge.seed(DayDate(2026, 11, 20))
+        assertTrue(Medal.DAILY_DONE in stats(record(seed = seed, dailyOnDay = true)).medals)
+        assertTrue(Medal.DAILY_DONE in stats(record(seed = seed, dailyOnDay = null)).medals, "records before version 2.1")
     }
 
     @Test

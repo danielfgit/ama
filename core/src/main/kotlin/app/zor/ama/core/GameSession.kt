@@ -132,12 +132,15 @@ class GameSession private constructor(private var saved: SavedGame) {
     }
 
     /**
-     * Writes [name] (cleaned like a name of the settings) as the player of this game, but only if it has none (GUIA.md
-     * section 10, improvement 5: who opens a challenge puts their name). True if it was written.
+     * Writes [name] (cleaned like a name of the settings) as the player of this game, but only for a challenge that is
+     * not played yet: it has no player, it came from a challenger and it has no event (GUIA.md section 8 and section 10,
+     * improvement 5: who opens a challenge puts their name). A game that was played and comes back keeps its player,
+     * also when it has none. True if it was written.
      */
     fun claimPlayer(name: String): Boolean {
         val clean = Settings.cleanName(name)
-        if (saved.player != null || clean.isEmpty()) return false
+        val unplayed = saved.challengeFrom != null && saved.currentChallenge == 1 && saved.history.all { it.isEmpty() }
+        if (saved.player != null || clean.isEmpty() || !unplayed) return false
         saved = saved.copy(player = clean)
         return true
     }
