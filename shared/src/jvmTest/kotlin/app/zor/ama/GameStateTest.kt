@@ -431,4 +431,37 @@ class GameStateTest {
         state.stopClock()
         assertEquals(1, finished, "the clock does not finish a game again")
     }
+
+    // GUIA.md section 10, improvement 20: the phone vibrates with every change of the board.
+
+    @Test
+    fun everyChangeOfTheBoardVibrates() {
+        val state = newState()
+        var buzzes = 0
+        state.onHaptic = { buzzes++ }
+        val first = solution(state).first()
+        state.onTap(first.from)
+        assertEquals(0, buzzes, "selecting a piece does not vibrate")
+        state.onTap(first.to)
+        assertEquals(1, buzzes)
+        state.undo()
+        assertEquals(2, buzzes)
+        state.hint()
+        assertEquals(3, buzzes)
+        state.restart()
+        assertEquals(4, buzzes)
+    }
+
+    @Test
+    fun anIllegalTapAndTheClockDoNotVibrate() {
+        val state = newState()
+        var buzzes = 0
+        state.onHaptic = { buzzes++ }
+        state.onTap(solution(state).first().from)
+        state.onTap(app.zor.ama.core.Square.ALL.first { state.board.pieceAt(it) == null && it !in state.targets })
+        state.tick()
+        state.startClock()
+        state.stopClock()
+        assertEquals(0, buzzes)
+    }
 }

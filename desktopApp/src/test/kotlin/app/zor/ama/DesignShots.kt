@@ -37,7 +37,7 @@ class DesignShots {
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -74,9 +74,9 @@ class DesignShots {
 
     /** Draws the main menu, with and without a saved game. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false) {
+    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false, highContrast: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
                 MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
             }
         }
@@ -98,8 +98,8 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun settingsShot(file: String, width: Int, height: Int, settings: Settings) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode)) {
-                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {})
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode, settings.highContrast)) {
+                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {}, showVibration = true)
             }
         }
         try {
@@ -194,6 +194,13 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.5: high contrast (improvement 20), and the queen with its fifth point.
+        val contrast = Settings(highContrast = true, markPlaced = true, showMinimum = true)
+        shot("contraste-pantalla.png", 1080, 2340, contrast) { playFirstMove(it); selectFirstPiece(it) }
+        shot("contraste-resuelto.png", 1080, 2340, contrast) { solveByHand(it) }
+        shot("contraste-tiempo.png", 1080, 2340, contrast, session = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL).also { it.addTime(3_000_000) }) { playFirstMove(it) }
+        menuShot("contraste-menu.png", 1080, 2340, hasSave = true, highContrast = true)
+        settingsShot("contraste-ajustes.png", 1080, 2340, Settings(highContrast = true, timeLimitOn = true))
         // Version 1.5: the time limit (improvement 2).
         fun timedSession(addedMillis: Long): GameSession {
             val timed = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL)

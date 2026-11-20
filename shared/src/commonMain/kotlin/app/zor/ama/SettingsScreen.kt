@@ -42,9 +42,16 @@ val LocalSettings = compositionLocalOf { Settings() }
 /**
  * The settings screen (GUIA.md section 10, improvement 25): one row per option and "Volver". Each change is saved at
  * once through [onChange]; there is no "Guardar" button. [message] shows an error, for example when saving fails.
+ * [showVibration] shows the option to vibrate, only where the device can.
  */
 @Composable
-fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    settings: Settings,
+    message: String?,
+    onChange: (Settings) -> Unit,
+    onBack: () -> Unit,
+    showVibration: Boolean = false,
+) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -109,10 +116,25 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
             onCheckedChange = { onChange(settings.copy(animations = it)) },
             modifier = rows,
         )
+        // Vibration only where the device can vibrate (GUIA.md section 10, improvement 20).
+        if (showVibration) {
+            SettingRow(
+                text = "Vibrar al mover",
+                checked = settings.vibration,
+                onCheckedChange = { onChange(settings.copy(vibration = it)) },
+                modifier = rows,
+            )
+        }
         SettingRow(
             text = "Modo claro",
             checked = settings.lightMode,
             onCheckedChange = { onChange(settings.copy(lightMode = it)) },
+            modifier = rows,
+        )
+        SettingRow(
+            text = "Alto contraste",
+            checked = settings.highContrast,
+            onCheckedChange = { onChange(settings.copy(highContrast = it)) },
             modifier = rows,
         )
         if (message != null) {

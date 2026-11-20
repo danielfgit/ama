@@ -37,6 +37,12 @@ class GameState(
      */
     var onSave: () -> Unit = {}
 
+    /**
+     * Called with every change of the board: a move, a hint, an undo, a redo or a restart (GUIA.md section 10,
+     * improvement 20). The screen vibrates the phone if the option is on. It is not called for an illegal tap.
+     */
+    var onHaptic: () -> Unit = {}
+
     /** Called once when a move solves the last challenge. The screen adds the game to the statistics (improvement 21). */
     var onFinished: () -> Unit = {}
 
@@ -339,6 +345,7 @@ class GameState(
                 else -> Sound.MOVE
             },
         )
+        onHaptic()
         if (finished) onFinished()
     }
 
