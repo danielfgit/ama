@@ -440,6 +440,11 @@ Rama `version-1.5-tiempo-accesibilidad`, desde la 1.4. Plan: `tmp/plan-versiones
 - [ ] Sin probar a mano: el alto contraste en el móvil (iconos de las barras) y la vibración en un móvil real.
 - [x] Paso 5 (20-11-2026): rehacer (22). En `core`: `HistoryEvent.Redo` (`>`), `historyState` (el único sitio que ejecuta un historial: jugadas aplicadas y jugadas deshechas que se pueden rehacer), `undonePlays`, `moveCounter` con rehacer (una jugada suma 1, una pista no cambia nada), `replayChallenge` con la pila de tableros deshechos, `GameSession.redo` y `canRedo`. En `shared`: `GameState.redo` y `canRedo` (sonido, vibración y guardado como cualquier cambio del tablero), botón «Rehacer» entre «Deshacer» y «Pista» (tres botones en una línea con texto de 19 sp; en apaisado, uno bajo otro) y «Rehacer» en el visor. 17 tests nuevos. `./gradlew test`: 298 tests en `core`, 196 en `shared`, 0 fallos. Capturas `tmp/rehacer-*.png`.
 - [x] Probado en el emulador: pista, deshacer (Movimientos 1, Pistas 1, «Rehacer» activo y «Deshacer» apagado) y rehacer (la pieza vuelve, Movimientos 1 y Pistas 1 sin cambio, «Rehacer» apagado).
+- [x] Paso 6 (20-11-2026): `ama.version` 1.5.0 y documentos (GUIA §10, PLAN, ARQUITECTURA, TECNOLOGIA). `./gradlew test`: 298 tests en `core`, 196 en `shared`, 0 fallos; `:core:performanceTest`: 3 tests correctos (20 partidas de 20 retos en menos de 1 s).
+- [x] Probado en el emulador (Android 15, 1.5.0), resumen: ganar y perder con tiempo (Difícil, 1 reto); estadísticas con una partida perdida; «Jugar otra vez» conserva el nivel; vibración de 30 ms registrada por `dumpsys`; alto contraste con iconos claros en las barras; rehacer (una pista rehecha no cambia el contador); el reloj sigue al girar. Sin errores de la app en `logcat`.
+- [x] El escritorio arranca y sigue vivo a los 45 s sin errores (`tmp/desktop-run-1.5.log`).
+- [ ] Sin probar: el tic-tac y el sonido de fallo con audio (el emulador va sin audio); la vibración en un móvil real; los diálogos y el tiempo en escritorio a mano.
+- [ ] Pendiente del autor (fase 8): comprobar con los padres que leen bien el texto y el tablero, también con alto contraste.
 
 **Comentarios, decisiones y divergencias**
 
@@ -461,7 +466,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | 1.2 | Sonido y animaciones, jugadas que faltan | Hecha en código (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); falta oír y ver los resultados y la canción del padre |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Hecha (20-11-2026, 1.4.0, rama `version-1.4-varias-partidas`); falta probarla en escritorio a mano y en un móvil real |
-| 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Sin empezar |
+| 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Hecha (20-11-2026, 1.5.0, rama `version-1.5-tiempo-accesibilidad`); falta oír el tic-tac y la vibración en un móvil real y la prueba con los padres |
 | 1.6 | Medallas, ayuda, tutorial | Sin empezar |
 | 2.0 | Peones, multijugador | Sin empezar |
 
