@@ -265,6 +265,14 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [ ] Enviar una partida por WhatsApp o correo y cargarla en otro dispositivo real (criterio "Listo cuando").
 - [ ] Probar en el Cubot KingKong 9 y en el móvil de los padres.
 
+**Revisión de código de la fase 7 (20-11-2026, `/code-review high`, informe en `tmp/code-review-high.md`)**
+- [x] Defecto 5: `DesignShots` pasa a `desktopApp`; `shared` ya no depende de Skia nativo.
+- [x] Defecto 8: `FileGameStore` reemplaza el fichero con `Files.move(REPLACE_EXISTING, ATOMIC_MOVE)`.
+- [x] Defecto 9: `XDG_DATA_HOME` vacía cuenta como ausente (`desktopSaveDir`, 4 tests en `PlatformTest`).
+- [x] Defecto 10: `AGENTS.md` permite interfaces en `commonMain` para objetos que necesitan la Activity o la ventana.
+- [ ] Defectos 1, 2, 3 y 7 y validación de tamaño y extensión (paso 3 del plan `tmp/plan-revision-fase-7.md`).
+- [ ] Defectos 4 y 6 (paso 4 del plan).
+
 **Comentarios, decisiones y divergencias**
 - Decisión (20-11-2026): el reloj usa el ciclo de vida de Compose. `ON_START` lo arranca y `ON_STOP` lo para, en Android y en escritorio. Era la pregunta abierta del plan.
 - Decisión: una sola partida guardada (varias partidas son la mejora 3). Guardar sustituye la anterior. Abrir un fichero recibido no la cambia hasta que el jugador elige "Guardar" al salir.
