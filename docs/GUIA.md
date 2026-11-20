@@ -94,6 +94,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Total = suma de movimientos de todos los retos (menos es mejor). Se guarda también el mínimo posible de cada reto.
 - **Resumen con pistas aparte** (v1). Cada jugada de pista suma 1, como una jugada normal. Por eso el total no distingue la ayuda: resolver un reto solo con pistas da justo el mínimo. El resumen de cada reto y el resumen final muestran también las pistas usadas. El resumen final indica cuántos retos se resolvieron sin ninguna pista.
 - **Estrellas por reto** (mejora 14, §10).
+- **Mejor y peor reto** (decidido el 20-11-2026, versión 1.6). La tabla del resumen marca una fila como «Mejor» y otra como «Peor». Se ordenan los retos resueltos por jugadas de más (movimientos − mínimo) y, a igual valor, por pistas. Mejor = el menor; peor = el mayor; empate: el primero. No se marca nada con menos de 2 retos resueltos, si todos valen lo mismo o si la partida se perdió por tiempo. La marca lleva la palabra, además del color. No se marca una jugada suelta: con el solver cada jugada cambia la distancia al reto en +1, 0 o −1 y habría muchos empates.
 - Se registra el tiempo por reto aunque no haya límite.
 - **Cuándo corre el reloj:** solo con el reto en juego y la aplicación visible en pantalla. Se para con el reto resuelto, con la partida terminada y con la aplicación en segundo plano o cerrada. Al cargar una partida guardada, el reloj sigue desde el tiempo guardado.
 
@@ -215,7 +216,13 @@ Hacer un tutorial o modo demo.
 - El tic-tac empieza al entrar en los últimos 15 s y va de un tic por segundo a cuatro por segundo al final. Suena con el reloj en marcha (aplicación visible, reto en juego). **Hecho** en la versión 1.5.
 
 ### 10.11 Medallas (mejora 11)
-Sistema de premios/medallas.
+**Medallas** (decidido el 20-11-2026, versión 1.6). Cada medalla se gana una sola vez.
+- **Por partida**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo) y «Perfecta» (0 jugadas de más y 0 pistas).
+- **Acumuladas:** partidas terminadas 1, 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
+- **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado. La fecha sale de la semilla.
+- Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
+- **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
+- Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en dorado y las que faltan apagadas, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
 
 ### 10.12 Número reservado (mejora 12)
 Unida a la mejora 9. El número se conserva para no cambiar las referencias.
