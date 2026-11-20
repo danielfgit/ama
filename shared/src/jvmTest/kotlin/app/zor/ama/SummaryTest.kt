@@ -40,6 +40,23 @@ class SummaryTest {
     }
 
     @Test
+    fun aChallengeSolvedWithHintsGetsTwoStars() {
+        // GUIA.md section 10, improvement 14: the hints give the minimum, but any hint limits to 2 stars.
+        val state = newState()
+        assertEquals(null, state.challengeStars)
+        state.solveWithHints()
+        assertEquals(2, state.challengeStars)
+    }
+
+    @Test
+    fun theStarsLineCountsTheSolvedChallenges() {
+        val state = newState()
+        repeat(state.challengeCount - 1) { state.solveWithHints(); state.next() }
+        state.solveWithHints()
+        assertEquals("14 estrellas de 21", starsLine(state.summary))
+    }
+
+    @Test
     fun theSolvedDetailShowsTheMinimumAndTheHints() {
         assertEquals("Mínimo: 4 · Pistas: 1", solvedDetail(4, 1))
     }

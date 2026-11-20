@@ -1,10 +1,12 @@
 package app.zor.ama
 
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
 import app.zor.ama.core.Square
 import java.io.File
@@ -17,10 +19,16 @@ import org.jetbrains.skia.EncodedImageFormat
  */
 class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun shot(file: String, width: Int, height: Int, setup: (GameState) -> Unit) {
+    private fun shot(
+        file: String,
+        width: Int,
+        height: Int,
+        settings: Settings = Settings(),
+        setup: (GameState) -> Unit,
+    ) {
         val state = GameState(GameSession.start(GameGenerator.generate(1L)))
         setup(state)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.Noche) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(settings.lightMode), settings = settings) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -42,9 +50,63 @@ class DesignShots {
 
     private fun solve(state: GameState) = repeat(state.challenge.minMoves) { state.hint() }
 
+    /** Solves the challenge with the moves of the solution, without hints: 3 stars. */
+    private fun solveByHand(state: GameState) {
+        for (move in Solver.solve(state.board, state.challenge.target)!!.moves) {
+            state.onTap(move.from)
+            state.onTap(move.to)
+        }
+    }
+
     private fun finish(state: GameState) {
         repeat(state.challengeCount - 1) { solve(state); state.next() }
         solve(state)
+    }
+
+    /** Draws the main menu, with and without a saved game. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onOpenFile = {}, onSettings = {})
+            }
+        }
+        try {
+            scene.render(0)
+            // The picture is a resource: give it time to load before the frame that is written.
+            Thread.sleep(500)
+            scene.render(100_000_000L)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            val out = File("../tmp/$file")
+            out.parentFile.mkdirs()
+            out.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** Draws the settings screen with [settings]. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun settingsShot(file: String, width: Int, height: Int, settings: Settings) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode)) {
+                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {})
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** Plays the first move of the solution, so at least one piece is usually in place. */
+    private fun playFirstMove(state: GameState) {
+        val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
+        state.onTap(move.from)
+        state.onTap(move.to)
     }
 
     @Test
@@ -57,5 +119,23 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        menuShot("menu-vertical.png", 1080, 2340, hasSave = true)
+        menuShot("menu-apaisado.png", 2340, 1080, hasSave = true)
+        menuShot("menu-sin-partida.png", 1080, 2340, hasSave = false)
+        settingsShot("ajustes.png", 1080, 2340, Settings(markPlaced = true, showMinimum = false))
+        settingsShot("ajustes-apaisado.png", 2340, 1080, Settings())
+        shot("pantalla-marcas.png", 1080, 2340, Settings(markPlaced = true)) { playFirstMove(it); selectFirstPiece(it) }
+        shot("pantalla-minimo-vertical.png", 1080, 2340, Settings(showMinimum = true)) { playFirstMove(it) }
+        shot("pantalla-minimo-apaisado.png", 2340, 1080, Settings(showMinimum = true)) { playFirstMove(it) }
+        shot("pantalla-estrellas.png", 1080, 2340) { solveByHand(it) }
+        // Light mode (improvement 13).
+        val light = Settings(lightMode = true, markPlaced = true, showMinimum = true)
+        menuShot("claro-menu.png", 1080, 2340, hasSave = true, lightMode = true)
+        settingsShot("claro-ajustes.png", 1080, 2340, light)
+        shot("claro-pantalla.png", 1080, 2340, light) { playFirstMove(it); selectFirstPiece(it) }
+        shot("claro-resuelto.png", 1080, 2340, light) { solveByHand(it) }
+        shot("claro-aviso.png", 1080, 2340, light) { illegalTap(it) }
+        shot("claro-apaisado.png", 2340, 1080, light) { playFirstMove(it) }
+        shot("claro-resumen.png", 1080, 2340, light) { finish(it); it.openSummary() }
     }
 }

@@ -2,15 +2,12 @@ package app.zor.ama
 
 import ama.shared.generated.resources.Res
 import ama.shared.generated.resources.presentation
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,6 +35,7 @@ import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.SettingsFormat
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,19 +82,22 @@ private fun readReceived(read: () -> OpenedFile): Received =
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 
 /**
- * The app: the entry screen, or a game. [store] holds the saved game; [files] sends and opens games as files.
- * [onExit] closes the app (desktop only). The open game survives turning the phone: it is kept as save text, so
+ * The app: the main menu, the settings, or a game. [store] holds the saved game and [settingsStore] the settings, in
+ * another file (GUIA.md section 10, improvement 25); [files] sends and opens games as files.
+ * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
+ * changes the status bar icons). The open game survives turning the phone: it is kept as save text, so
  * the moves are not lost.
  */
 @Composable
 fun App(
-    store: GameStore = remember { MemoryGameStore() },
+    store: TextStore = remember { MemoryTextStore() },
+    settingsStore: TextStore = remember { MemoryTextStore() },
     files: GameFiles = NoGameFiles,
     events: AppEvents = remember { AppEvents() },
     onExit: () -> Unit = {},
+    onLightModeChange: (Boolean) -> Unit = {},
 ) {
     MaterialTheme {
-        val palette = AmaPalettes.Noche
         val gameHolder = rememberSaveable(saver = GameStateSaver) { mutableStateOf(null) }
         var game by gameHolder
         val leavingHolder = rememberSaveable(saver = LeaveSaver) { mutableStateOf(null) }
@@ -109,6 +109,13 @@ fun App(
         var busy by remember { mutableStateOf(false) }
         var message by remember { mutableStateOf<String?>(null) }
         var hasSave by remember { mutableStateOf(store.load() != null) }
+        // A missing or broken settings file gives the defaults (SettingsFormat never fails).
+        var settings by remember { mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: "")) }
+        var showingSettings by rememberSaveable { mutableStateOf(false) }
+        var settingsMessage by remember { mutableStateOf<String?>(null) }
+        // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
+        val palette = AmaPalettes.of(settings.lightMode)
+        LaunchedEffect(settings.lightMode) { onLightModeChange(settings.lightMode) }
         val scope = rememberCoroutineScope()
 
         fun leave(where: Leave) {
@@ -119,7 +126,7 @@ fun App(
                 Leave.Home -> Unit
                 Leave.App -> onExit()
                 // Not in the store, so leaving it asks to save.
-                is Leave.Open -> { game = where.game; fromStore = false }
+                is Leave.Open -> { game = where.game; fromStore = false; showingSettings = false }
             }
         }
 
@@ -161,9 +168,30 @@ fun App(
                     onSend = {
                         if (!files.send(SaveFormat.encode(current.toSaved()))) current.showError("No se pudo enviar la partida")
                     },
+                    settings = settings,
+                )
+            } else if (showingSettings) {
+                SettingsScreen(
+                    settings = settings,
+                    message = settingsMessage,
+                    onChange = { changed ->
+                        settings = changed
+                        // Saved at once (no "Guardar" button). If the file cannot be written, the option still works
+                        // until the app closes.
+                        settingsMessage = try {
+                            settingsStore.save(SettingsFormat.encode(changed))
+                            null
+                        } catch (e: Exception) {
+                            "No se pudieron guardar los ajustes"
+                        }
+                    },
+                    onBack = {
+                        showingSettings = false
+                        settingsMessage = null
+                    },
                 )
             } else {
-                PresentationScreen(
+                MenuScreen(
                     hasSave = hasSave,
                     busy = busy,
                     message = message,
@@ -197,6 +225,10 @@ fun App(
                     onOpenFile = {
                         message = null
                         files.open()
+                    },
+                    onSettings = {
+                        message = null
+                        showingSettings = true
                     },
                 )
             }
@@ -301,47 +333,6 @@ internal val LeaveSaver = Saver<MutableState<Leave?>, List<String>>(
  * does not come from it ([fromStore] is false: a new game, or a game from a file).
  */
 internal fun saveReplacesOther(hasSave: Boolean, fromStore: Boolean): Boolean = hasSave && !fromStore
-
-@Composable
-private fun PresentationScreen(
-    hasSave: Boolean,
-    busy: Boolean,
-    message: String?,
-    onNew: () -> Unit,
-    onContinue: () -> Unit,
-    onOpenFile: () -> Unit,
-) {
-    val palette = LocalAmaPalette.current
-    Column(
-        modifier = Modifier
-            .background(palette.background)
-            .safeContentPadding()
-            .fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Image(
-            painter = appPicture(),
-            contentDescription = "Ajedrez Maestro y Aprendiz",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.weight(1f, fill = false).padding(24.dp).widthIn(max = 480.dp),
-        )
-        if (message != null) {
-            Text(message, color = palette.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
-        }
-        val buttons = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp).padding(bottom = 16.dp)
-        if (hasSave) AmaButton("Continuar", onContinue, palette.back, palette.onBack, buttons, enabled = !busy)
-        AmaButton(
-            if (hasSave) "Nueva partida" else "Jugar",
-            onNew,
-            if (hasSave) palette.undo else palette.back,
-            if (hasSave) palette.onUndo else palette.onBack,
-            buttons,
-            enabled = !busy,
-        )
-        AmaButton("Abrir partida", onOpenFile, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
-    }
-}
 
 /**
  * "¿Guardar la partida?" when leaving a game with changes, and the warning before replacing the other saved game

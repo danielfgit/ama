@@ -56,7 +56,7 @@ class SaveTest {
         val state = newState()
         state.playFirstMove()
         state.hint()
-        val store = MemoryGameStore()
+        val store = MemoryTextStore()
         store.save(SaveFormat.encode(state.toSaved()))
         val loaded = assertNotNull(openSave(store.load()!!))
         assertEquals(state.toSaved(), loaded.toSaved())
@@ -76,7 +76,7 @@ class SaveTest {
         // Inside the build folder of the module (Gradle runs the tests there), never in the system temp folder.
         val dir = File("build/test-files/file-store")
         dir.deleteRecursively()
-        val store = FileGameStore(dir.resolve("sub/partida.json"))
+        val store = FileTextStore(dir.resolve("sub/partida.json"))
         assertNull(store.load())
         store.save("uno")
         store.save("dos")

@@ -82,6 +82,12 @@ object BoardColors {
     /** Background of the selected piece's square. */
     val Selected = Color(0xFFFFD54F)
 
+    /**
+     * Border of a square whose piece is already in place (GUIA.md section 10, improvement 15). A bright green, so it
+     * shows on cream and on navy squares and is not the gold of the selection.
+     */
+    val Placed = Color(0xFF34C759)
+
     fun piecesOf(color: PieceColor): Color = if (color == PieceColor.WHITE) WhitePieces else BlackPieces
 
     /** Outline of the pieces of [color]. The white side keeps the default navy outline of [PieceIcons]. */
@@ -103,6 +109,9 @@ const val DRAG_SCALE = 1.15f
 
 /** Share of a square that the destination dot fills. One value to tune the highlight. */
 const val TARGET_DOT_FRACTION = 0.34f
+
+/** Width of the green border of a piece in place (improvement 15). One value to tune the mark. */
+val PLACED_BORDER = 5.dp
 
 /**
  * The square shown at [displayRow] (0 = top of the screen) and [col]. Row 3 is at the top and a1 at the bottom left
@@ -127,7 +136,8 @@ fun isDarkSquare(square: Square): Boolean = (square.col + square.row) % 2 == 0
 
 /**
  * The 3x3 board. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
- * does not distract. [dimmed] puts a navy veil over the board (the Reto).
+ * does not distract. [dimmed] puts a navy veil over the board (the Reto). The squares in [placed] get a green border:
+ * their piece is already in place (GUIA.md section 10, improvement 15).
  *
  * With [onDragStart] and [onDrop] a piece can be dragged (GUIA.md section 6). [onDragStart] says if the piece under
  * the finger can move. While it moves, the piece follows the finger and its square shows empty. [onDrop] gets the
@@ -142,6 +152,7 @@ fun BoardView(
     dimmed: Boolean = false,
     selected: Square? = null,
     targets: Set<Square> = emptySet(),
+    placed: Set<Square> = emptySet(),
     onSquareTap: ((Square) -> Unit)? = null,
     onDragStart: ((Square) -> Boolean)? = null,
     onDrop: ((Square?) -> Unit)? = null,
@@ -234,6 +245,7 @@ fun BoardView(
                                         else -> BoardColors.LightSquare
                                     },
                                 )
+                                .let { if (square in placed) it.border(PLACED_BORDER, BoardColors.Placed) else it }
                                 .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
                                 .semantics { if (square in targets) contentDescription = "Destino $square" },
                             contentAlignment = Alignment.Center,
@@ -254,7 +266,7 @@ fun BoardView(
                             if (picture != null) {
                                 Image(
                                     painter = rememberVectorPainter(picture),
-                                    contentDescription = "$type en $square",
+                                    contentDescription = "$type en $square" + if (square in placed) ", en su sitio" else "",
                                     modifier = Modifier.fillMaxSize(PIECE_SIZE_FRACTION),
                                 )
                             }
