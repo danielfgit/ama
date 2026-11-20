@@ -57,7 +57,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - Usa `GameSession` de `core`. `generate`, `restore` y `solve` bloquean el hilo: la interfaz las llama desde `Dispatchers.Default`. Medido en un móvil real (19-11-2026, hallazgo 12): la llamada más lenta tarda unos 150 ms, así que no hace falta pantalla de espera.
 - Tocar y tocar, arrastrar, casillas legales resaltadas, contador de movimientos. Se hace en tres pasos:
   1. **Tocar y tocar en el tablero de prueba.** Tocar una pieza del tablero Juego resalta sus destinos (`Board.legalMoves`). Tocar un destino la mueve. Hay contador de movimientos. El tablero Reto no cambia. Sirve para ajustar el resalte y el tamaño de las zonas táctiles. Hecho 19-11-2026 en código (`MoveInput.kt`, `BoardView`, `BoardsScreen`; 7 tests); probado en el KingKong 9. Falta ajustar el resalte con el autor.
-  2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer. Hecho 19-11-2026 en código (`GameState`, `GameScreen`, botón "Jugar" con semilla al azar; 7 tests); probado en el emulador. Al girar el móvil se conserva la semilla, pero no las jugadas (el guardado es de la fase 7).
+  2. **Partida real con `GameSession`.** Un reto generado con semilla sustituye a los tableros de prueba. Entran el mensaje "¡Reto completado!" y deshacer. Hecho 19-11-2026 en código (`GameState`, `GameScreen`, botón "Jugar" con semilla al azar; 7 tests); probado en el emulador. Al girar el móvil se conservaba la semilla, pero no las jugadas. Resuelto en la fase 7: ahora se conservan.
   3. **Devolver la pieza a mano es deshacer** (`GUIA.md` §6 y §8). Se hace en `core`, con tests primero:
      - `GameSession.play`: si la jugada devuelve la pieza desde el destino de la última jugada aplicada hasta su origen, se registra como deshacer (`<`) con el mismo efecto en el contador. Si esa jugada vino de una pista, el contador no cambia.
      - `SavedGame`: rechaza un guardado con una jugada que devuelve a mano la última jugada aplicada.
@@ -76,11 +76,13 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
-- Encadenado de los retos, resumen final y total. El resumen muestra las pistas usadas y cuántos retos se resolvieron sin pistas (`GUIA.md` §7).
-- Reloj por reto (`GUIA.md` §7): corre solo con el reto en juego y la aplicación visible. Se para con el reto resuelto, con la partida terminada y con la aplicación en segundo plano. Al cargar sigue desde el tiempo guardado (`GameSession.addTime`). Falta decidir cómo se conecta al ciclo de vida de cada plataforma.
-- Guardar, cargar y salir con aviso.
-- Enviar la partida (Compartir en Android, fichero en escritorio).
-- Guardado entre retos y resumen final. Pista, deshacer y el botón "Siguiente" ya están en la fase 6.
+Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`, 20-11-2026):
+1. **Resumen.** `GameSummary` en `core` (tests primero): movimientos, mínimo, pistas y tiempo de cada reto, totales y retos sin pistas (`GUIA.md` §7). El mensaje del reto resuelto muestra el mínimo y las pistas. Con la partida terminada, "Resumen" sustituye a "Siguiente" y abre la tabla final. Hecho.
+2. **Reloj por reto** (`GUIA.md` §7). Decidido el 20-11-2026: el ciclo de vida de Compose (`ON_START` arranca, `ON_STOP` para), igual en Android y escritorio. `GameState` suma el tiempo antes de cada jugada, así que el reto recibe el tiempo hasta la jugada que lo resuelve. Hecho.
+3. **Guardar, cargar y salir con aviso.** Una partida guardada (`GameStore`). La pantalla de entrada ofrece "Continuar" si hay partida guardada, y "Nueva partida". Salir con cambios ("Volver", botón Atrás de Android o cerrar la ventana) pregunta si se guarda. Girar el móvil ya no pierde las jugadas. Hecho.
+4. **Enviar y abrir** (`GUIA.md` §8). "Enviar" junto a "Volver": menú Compartir en Android y fichero en escritorio. "Abrir partida" en la pantalla de entrada; en Android también "Abrir con" desde WhatsApp o el correo. Hecho.
+- Pista, deshacer y el botón "Siguiente" ya están en la fase 6.
+- Probado en el emulador (20-11-2026): partida entera con pistas hasta el resumen, guardar, continuar, girar, botón Atrás, enviar y abrir con el selector de ficheros. Falta probar en escritorio a mano y cargar la partida en otro dispositivo real.
 - **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
 ## Fase 8 — Empaquetado y prueba con los padres
@@ -98,7 +100,7 @@ La versión de la aplicación (`ama.version`) sube el número menor en cada vers
 
 ### Versión 1.1 — Menú y ajustes
 Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
-- Menú principal (26) con Continuar y Nueva partida, y la dedicatoria (23).
+- Menú principal (26) con Continuar y Nueva partida, y la dedicatoria (23). "Continuar", "Nueva partida" y "Abrir partida" ya están en la pantalla de entrada desde la fase 7: aquí falta el menú con la dedicatoria y el acceso a los ajustes.
 - Pantalla de ajustes (25), construida con su primera opción: piezas en su sitio (15), desactivada por defecto.
 - Mínimo del reto (1), como opción de ajustes desactivada por defecto.
 - Estrellas por reto (14).

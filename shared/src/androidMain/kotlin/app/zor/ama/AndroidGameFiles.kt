@@ -1,0 +1,77 @@
+package app.zor.ama
+
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import java.io.File
+
+/**
+ * Android: "Enviar" opens the Share menu with the save as a file (WhatsApp, email). "Abrir partida" opens the file
+ * picker. Build it in `onCreate`, before the activity starts: it registers the picker.
+ * The file goes through a FileProvider with the authority `<applicationId>.files` (see the app manifest).
+ * A chosen file goes to [events] as a reading function, not as text: [App] reads it away from the main thread.
+ * The picker result goes to [events], not to a field of a request: if Android recreates the activity while the
+ * picker is open, the new activity registers the picker again and still receives the file.
+ */
+class AndroidGameFiles(private val activity: ComponentActivity, private val events: AppEvents) : GameFiles {
+    private val picker = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) received(uri)
+    }
+
+    override fun send(text: String): Boolean = try {
+        val dir = File(activity.cacheDir, "enviar").apply { mkdirs() }
+        val file = File(dir, SEND_FILE_NAME).apply { writeText(text, Charsets.UTF_8) }
+        val uri = FileProvider.getUriForFile(activity, activity.packageName + ".files", file)
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(SEND_FILE_NAME, uri) // Lets the Share menu read the file for its preview.
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activity.startActivity(Intent.createChooser(share, "Enviar la partida"))
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    override fun open() {
+        // Any type: WhatsApp and email apps do not always keep application/json.
+        picker.launch(arrayOf("*/*"))
+    }
+
+    /** Gives the file at [uri] to the app (picker, "Abrir con", Share). */
+    fun received(uri: Uri) {
+        events.received = { readFile(uri) }
+    }
+
+    /**
+     * Reads the file at [uri] after the checks of GUIA.md section 8 (size, extension). It blocks, so call it away
+     * from the main thread.
+     */
+    private fun readFile(uri: Uri): OpenedFile = try {
+        var name: String? = null
+        var size: Long? = null
+        activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    name = cursor.getString(0)
+                    if (!cursor.isNull(1)) size = cursor.getLong(1)
+                }
+            }
+        val rejected = checkFile(name, size)
+        val input = activity.contentResolver.openInputStream(uri)
+        when {
+            rejected != null -> OpenedFile.Error(rejected)
+            input == null -> OpenedFile.Error(FILE_UNREADABLE)
+            else -> input.use { readBounded(it::read) }
+        }
+    } catch (e: Exception) {
+        Log.w("AMA", "Cannot read the file", e)
+        OpenedFile.Error(FILE_UNREADABLE)
+    }
+}
