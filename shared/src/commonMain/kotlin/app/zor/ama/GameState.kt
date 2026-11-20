@@ -82,6 +82,19 @@ class GameState(
     val summary: GameSummary
         get() { version; flushClock(); return session.summary }
 
+    /** Moves left to the Reto (GUIA.md section 10, improvement 19). The BFS runs once per change of the game. */
+    val movesLeft: Int
+        get() {
+            val current = version
+            if (movesLeftVersion != current) {
+                movesLeftCache = session.movesLeft()
+                movesLeftVersion = current
+            }
+            return movesLeftCache
+        }
+    private var movesLeftCache = 0
+    private var movesLeftVersion = -1
+
     /** The final summary is on screen instead of the boards (GUIA.md section 7). */
     var showingSummary by mutableStateOf(false)
         private set
