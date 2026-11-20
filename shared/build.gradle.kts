@@ -36,6 +36,10 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(project(":core"))
         }
+        androidMain.dependencies {
+            // BackHandler: the back button asks before leaving a game (GUIA.md section 8).
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

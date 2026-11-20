@@ -22,7 +22,15 @@ import kotlin.time.TimeSource
 class GameState(
     private val session: GameSession,
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    saved: SavedGame? = session.toSaved(),
 ) {
+    /**
+     * The progress in the store, or null if this game is not there. A new game starts equal to it, so leaving
+     * a game with no moves does not ask to save.
+     */
+    var lastSaved: SavedGame? = saved
+        private set
+
     private var version by mutableIntStateOf(0)
 
     /** Start of the time not yet added to the challenge. Null while the clock is stopped. */
@@ -170,6 +178,33 @@ class GameState(
         flushClock()
         return session.toSaved()
     }
+
+    /**
+     * There are moves, undos, hints or a "Siguiente" that are not in the store (GUIA.md section 8: leaving offers
+     * to save). The time alone does not count: it changes all the time.
+     */
+    val hasUnsavedChanges: Boolean
+        get() {
+            version
+            val last = lastSaved ?: return true
+            val now = session.toSaved()
+            return now.currentChallenge != last.currentChallenge || now.board != last.board || now.history != last.history
+        }
+
+    /** The store now has [saved]. */
+    fun markSaved(saved: SavedGame) {
+        lastSaved = saved
+        version++
+    }
+
+    /** The store does not have this game (for example, it was never saved). */
+    fun forgetSaved() {
+        lastSaved = null
+        version++
+    }
+
+    /** Shows a short message under the boards, like the notice of an illegal tap. */
+    fun showError(text: String) = showNotice(text)
 
     /** Time of each challenge started, in milliseconds, with the running time added. */
     val elapsedMillis: List<Long>
