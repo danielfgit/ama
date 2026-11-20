@@ -78,7 +78,9 @@ fun GameContent(
                     }
                 }
                 if (game.showingSummary) {
-                    SummaryContent(game.summary, game::closeSummary)
+                    Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
+                        SummaryContent(game.summary, game::closeSummary)
+                    }
                 } else {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         if (maxWidth > maxHeight) Landscape(game, onBack, onSend) else Portrait(game, onBack, onSend)
@@ -183,16 +185,20 @@ private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
 
 @Composable
 private fun RetoBoard(game: GameState, side: Dp) {
+    val animations = LocalSettings.current.animations
     BoardView(
         board = game.challenge.target,
         pieceColor = game.pieceColor,
         dimmed = !game.solved,
-        modifier = Modifier.size(side),
+        animations = animations,
+        // A new challenge: the Reto board appears (improvement 9).
+        modifier = Modifier.appear(game.challengeNumber, animations).size(side),
     )
 }
 
 @Composable
 private fun JuegoBoard(game: GameState, side: Dp) {
+    val animations = LocalSettings.current.animations
     BoardView(
         board = game.board,
         pieceColor = game.pieceColor,
@@ -204,14 +210,27 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         onSquareTap = if (game.solved) null else game::onTap,
         onDragStart = if (game.solved) null else game::onDragStart,
         onDrop = if (game.solved) null else game::onDrop,
-        modifier = Modifier.size(side),
+        animations = animations,
+        // The Juego board pops when the challenge is solved, and more when the game is finished.
+        modifier = Modifier
+            .appear(game.challengeNumber, animations)
+            .pop(game.solved, if (game.finished) POP_FINISHED else POP_SOLVED, animations)
+            .size(side),
     )
 }
 
 /** Challenge number with progress, moves and hints. */
 @Composable
 private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = Modifier) {
-    val cards = statCards(game.moveCounter, game.hintCount, game.challenge.minMoves, LocalSettings.current.showMinimum)
+    val settings = LocalSettings.current
+    val cards = statCards(
+        game.moveCounter,
+        game.hintCount,
+        game.challenge.minMoves,
+        settings.showMinimum,
+        // The BFS runs only with the option on (GUIA.md section 10, improvement 19).
+        if (settings.showMovesLeft) game.movesLeft else null,
+    )
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ProgressCard(game.challengeNumber, game.challengeCount, Modifier.fillMaxWidth())
         if (pairInRow) {
@@ -232,8 +251,13 @@ internal data class StatCard(val label: String, val value: String, val detail: S
  * default, because it gives information), the moves card also shows the minimum of the challenge. A line inside the
  * card, not a card of its own: in portrait the panel beside the small Reto has no room for a third card.
  */
-internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean): List<StatCard> = listOf(
-    StatCard("Movimientos", moves.toString(), if (showMinimum) "Mínimo: $minMoves" else null),
+internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean, movesLeft: Int?): List<StatCard> = listOf(
+    StatCard(
+        "Movimientos",
+        moves.toString(),
+        listOfNotNull(if (showMinimum) "Mínimo: $minMoves" else null, movesLeft?.let { "Faltan: $it" })
+            .joinToString("\n").ifEmpty { null },
+    ),
     StatCard("Pistas", hints.toString()),
 )
 

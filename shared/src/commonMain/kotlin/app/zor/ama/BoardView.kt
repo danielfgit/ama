@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -48,6 +51,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import app.zor.ama.core.Board
 import app.zor.ama.core.PieceColor
 import app.zor.ama.core.Square
@@ -107,6 +113,9 @@ const val PIECE_SIZE_FRACTION = 0.95f
 /** The dragged piece is a bit bigger than on its square, so it shows around the finger. */
 const val DRAG_SCALE = 1.15f
 
+/** A board change this soon after a drag is the drop itself: the piece is already there, so it does not slide. */
+val AFTER_DRAG = 400.milliseconds
+
 /** Share of a square that the destination dot fills. One value to tune the highlight. */
 const val TARGET_DOT_FRACTION = 0.34f
 
@@ -156,6 +165,7 @@ fun BoardView(
     onSquareTap: ((Square) -> Unit)? = null,
     onDragStart: ((Square) -> Boolean)? = null,
     onDrop: ((Square?) -> Unit)? = null,
+    animations: Boolean = true,
 ) {
     var dragFrom by remember { mutableStateOf<Square?>(null) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
@@ -166,7 +176,25 @@ fun BoardView(
     val fill = BoardColors.piecesOf(pieceColor)
     val outline = BoardColors.outlineOf(pieceColor)
     val frameWidth = if (highlighted) 6.dp else 3.dp
-    val pulse = if (highlighted) {
+    // A piece slides to its square when one piece moved (improvement 9). A drag already moved the piece, so after a
+    // drop it does not slide. The board is compared during composition, so the first frame already hides the piece.
+    var lastBoard by remember { mutableStateOf(board) }
+    var slide by remember { mutableStateOf<Slide?>(null) }
+    var dragEnded by remember { mutableStateOf<ComparableTimeMark?>(null) }
+    if (board != lastBoard) {
+        val afterDrag = dragEnded?.let { it.elapsedNow() < AFTER_DRAG } == true
+        slide = if (animations && !afterDrag) singleMove(lastBoard, board) else null
+        lastBoard = board
+    }
+    val sliding = slide
+    val slideProgress = remember(sliding) { Animatable(0f) }
+    LaunchedEffect(sliding) {
+        if (sliding != null) {
+            slideProgress.animateTo(1f, tween(SLIDE_MILLIS, easing = FastOutSlowInEasing))
+            slide = null
+        }
+    }
+    val pulse = if (highlighted && animations) {
         val transition = rememberInfiniteTransition(label = "frame")
         transition.animateFloat(
             initialValue = 0f,
@@ -199,6 +227,7 @@ fun BoardView(
             }
             .border(frameWidth, frameColor, RoundedCornerShape(6.dp))
             .padding(frameWidth)
+            .onSizeChanged { gridSize = it }
             .let { inner ->
                 if (!draggable) return@let inner
                 inner.pointerInput(Unit) {
@@ -218,7 +247,10 @@ fun BoardView(
                             }
                         },
                         onDragEnd = {
-                            if (dragFrom != null) drop?.invoke(squareAtPosition(dragPosition, size))
+                            if (dragFrom != null) {
+                                dragEnded = TimeSource.Monotonic.markNow()
+                                drop?.invoke(squareAtPosition(dragPosition, size))
+                            }
                             dragFrom = null
                         },
                         onDragCancel = {
@@ -261,7 +293,7 @@ fun BoardView(
                                         .background(BoardColors.Target),
                                 )
                             }
-                            val type = board.pieceAt(square).takeIf { square != dragFrom }
+                            val type = board.pieceAt(square).takeIf { square != dragFrom && square != sliding?.to }
                             val picture = type?.let { PieceIcons.piece(it, fill, outline) }
                             if (picture != null) {
                                 Image(
@@ -273,6 +305,26 @@ fun BoardView(
                         }
                     }
                 }
+            }
+        }
+        if (sliding != null && gridSize.width > 0) {
+            val cell = gridSize.width / Square.SIZE.toFloat()
+            val side = cell * PIECE_SIZE_FRACTION
+            val type = board.pieceAt(sliding.to)
+            val picture = type?.let { PieceIcons.piece(it, fill, outline) }
+            if (picture != null) {
+                fun centre(square: Square, row: Boolean): Float =
+                    ((if (row) Square.SIZE - 1 - square.row else square.col) + 0.5f) * cell
+                val t = slideProgress.value
+                val x = centre(sliding.from, false) + (centre(sliding.to, false) - centre(sliding.from, false)) * t
+                val y = centre(sliding.from, true) + (centre(sliding.to, true) - centre(sliding.from, true)) * t
+                Image(
+                    painter = rememberVectorPainter(picture),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .offset { IntOffset((x - side / 2).roundToInt(), (y - side / 2).roundToInt()) }
+                        .size(with(LocalDensity.current) { side.toDp() }),
+                )
             }
         }
         val dragged = dragFrom?.let { board.pieceAt(it) }?.let { PieceIcons.piece(it, fill, outline) }

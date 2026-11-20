@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas · 10.4 Ver y repetir partidas · 10.5 Multijugador · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonido de aviso del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas · 10.4 Ver y repetir partidas · 10.5 Multijugador · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -178,12 +178,17 @@ Peones como variante. Reglas decididas el 19-11-2026:
 Hacer un tutorial o modo demo.
 
 ### 10.9 Sonido y animaciones (mejora 9)
-Sonido y animaciones. Incluye la antigua mejora 12 (unidas el 20-11-2026).
-- Sonido y animación al terminar un reto. Sonido más bonito si se resuelve en el mínimo.
-- Animaciones al arrancar, al empezar cada reto y al terminar cada partida.
+**Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
+- Los sonidos se generan en código (tonos sintetizados), sin ficheros. La única excepción es la canción de la pantalla de presentación.
+- Sonidos: al mover (también al deshacer y con la pista), de casilla ilegal (junto al aviso breve), de reto resuelto, de reto resuelto con 3 estrellas (más bonito, mejora 14) y de partida terminada (el más vistoso).
+- Canción: suena entera y en bucle en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. La aporta el autor (la de su padre).
+- Animaciones: al arrancar, al empezar cada reto, al resolver un reto y al terminar la partida. La pieza se desliza hasta su destino al tocar, al deshacer y con la pista; al arrastrar no, porque ya sigue al dedo.
+- Dos opciones de ajustes (25): **Sonido** (todos los sonidos y la canción) y **Animaciones** (todas, también el deslizamiento). Las dos están **activadas** por defecto. Con una desactivada no queda nada de lo suyo: las animaciones cambian al instante.
 
-### 10.10 Sonido de aviso del tiempo (mejora 10)
-Sonido de aviso cuando se acaba el tiempo. Es opcional y solo existe con el tiempo máximo activado (mejora 2).
+### 10.10 Sonidos del tiempo (mejora 10)
+**Sonidos del tiempo** (decidido el 20-11-2026). Solo existen con el tiempo máximo activado (mejora 2) y con Sonido activado (mejora 9):
+- Aviso nervioso en los últimos 15 s del reto: un tic-tac que se acelera hasta el final.
+- Sonido de fallo cuando el tiempo se agota y la partida se pierde.
 
 ### 10.11 Medallas (mejora 11)
 Sistema de premios/medallas.
@@ -225,7 +230,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 - Sin jugadas aplicadas, el botón no hace nada. El guardado no admite ningún reinicio sin jugada que reiniciar (§8).
 
 ### 10.19 Jugadas que faltan (mejora 19)
-**Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador.
+**Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador, **desactivada por defecto** (decidido el 20-11-2026). Se muestra como línea «Faltan: N» en la tarjeta de Movimientos, como el mínimo (1).
 
 ### 10.20 Accesibilidad (mejora 20)
 **Accesibilidad.** Tamaño del texto y del tablero configurable, vibración al mover en Android y modo de alto contraste.
@@ -247,6 +252,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
 - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
 - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
+- Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
 - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
 - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
 

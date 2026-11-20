@@ -5,6 +5,8 @@ import ama.shared.generated.resources.presentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,7 +89,7 @@ internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
  * The app: the main menu, the settings, or a game. [store] holds the saved game and [settingsStore] the settings, in
  * another file (GUIA.md section 10, improvement 25); [files] sends and opens games as files.
  * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
- * changes the status bar icons). The open game survives turning the phone: it is kept as save text, so
+ * changes the status bar icons). [sounds] plays the sounds and the song (GUIA.md section 10, improvement 9). The open game survives turning the phone: it is kept as save text, so
  * the moves are not lost.
  */
 @Composable
@@ -96,6 +100,7 @@ fun App(
     events: AppEvents = remember { AppEvents() },
     onExit: () -> Unit = {},
     onLightModeChange: (Boolean) -> Unit = {},
+    sounds: SoundPlayer = SilentSoundPlayer,
 ) {
     MaterialTheme {
         val gameHolder = rememberSaveable(saver = GameStateSaver) { mutableStateOf(null) }
@@ -116,6 +121,8 @@ fun App(
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode)
         LaunchedEffect(settings.lightMode) { onLightModeChange(settings.lightMode) }
+        // The song plays in the menu and the settings, not in a game, and only with Sound on.
+        MenuMusic(sounds, enabled = settings.sound && game == null)
         val scope = rememberCoroutineScope()
 
         fun leave(where: Leave) {
@@ -160,6 +167,9 @@ fun App(
         CompositionLocalProvider(LocalAmaPalette provides palette) {
             val current = game
             if (current != null) {
+                // The sounds of the game, only with Sound on. The setting is read when the sound is made.
+                val soundOn by rememberUpdatedState(settings.sound)
+                SideEffect { current.onSound = { if (soundOn) sounds.play(it) } }
                 PlatformBackHandler(enabled = true) { askToLeave(Leave.Home) }
                 GameContent(
                     current,
@@ -191,6 +201,8 @@ fun App(
                     },
                 )
             } else {
+                // The presentation appears when the app starts and each time the player comes back (improvement 9).
+                Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
                 MenuScreen(
                     hasSave = hasSave,
                     busy = busy,
@@ -231,6 +243,7 @@ fun App(
                         showingSettings = true
                     },
                 )
+                }
             }
             val where = leaving
             if (current != null && where != null) {

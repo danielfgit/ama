@@ -3,6 +3,7 @@ package app.zor.ama.core
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** GUIA.md section 10, improvement 25: the player options, in a file apart from the games. */
 class SettingsTest {
@@ -13,11 +14,29 @@ class SettingsTest {
         assertFalse(settings.markPlaced)
         assertFalse(settings.showMinimum)
         assertFalse(settings.lightMode)
+        // Improvement 19: gives information, so off by default.
+        assertFalse(settings.showMovesLeft)
+    }
+
+    @Test
+    fun soundAndAnimationsAreOnByDefault() {
+        // Improvement 9: both on by default.
+        val settings = Settings()
+        assertTrue(settings.sound)
+        assertTrue(settings.animations)
+    }
+
+    @Test
+    fun aFileFromVersion1_1KeepsTheNewOptionsAtTheirDefaults() {
+        val settings = SettingsFormat.decode("""{"markPlaced": true, "showMinimum": true, "lightMode": true}""")
+        assertEquals(Settings(markPlaced = true, showMinimum = true, lightMode = true), settings)
+        assertTrue(settings.sound && settings.animations)
+        assertFalse(settings.showMovesLeft)
     }
 
     @Test
     fun theOptionsSurviveWritingAndReading() {
-        val settings = Settings(markPlaced = true, showMinimum = false, lightMode = true)
+        val settings = Settings(markPlaced = true, showMinimum = false, lightMode = true, sound = false, animations = false, showMovesLeft = true)
         assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
     }
 
@@ -30,7 +49,7 @@ class SettingsTest {
     @Test
     fun anUnknownOptionIsIgnored() {
         // A file written by a newer version of the app.
-        assertEquals(Settings(showMinimum = true), SettingsFormat.decode("""{"showMinimum": true, "sound": false}"""))
+        assertEquals(Settings(showMinimum = true), SettingsFormat.decode("""{"showMinimum": true, "volume": 3}"""))
     }
 
     @Test

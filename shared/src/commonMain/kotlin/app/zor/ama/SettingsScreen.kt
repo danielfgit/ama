@@ -67,6 +67,24 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
             modifier = rows,
         )
         SettingRow(
+            text = "Mostrar cuántas jugadas faltan",
+            checked = settings.showMovesLeft,
+            onCheckedChange = { onChange(settings.copy(showMovesLeft = it)) },
+            modifier = rows,
+        )
+        SettingRow(
+            text = "Sonido",
+            checked = settings.sound,
+            onCheckedChange = { onChange(settings.copy(sound = it)) },
+            modifier = rows,
+        )
+        SettingRow(
+            text = "Animaciones",
+            checked = settings.animations,
+            onCheckedChange = { onChange(settings.copy(animations = it)) },
+            modifier = rows,
+        )
+        SettingRow(
             text = "Modo claro",
             checked = settings.lightMode,
             onCheckedChange = { onChange(settings.copy(lightMode = it)) },

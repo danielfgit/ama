@@ -279,4 +279,17 @@ class GameStateTest {
         state.onTap(move.to)
         assertNull(state.notice)
     }
+
+    @Test
+    fun movesLeftStartsAtTheMinimumAndFallsWithEachMoveOfTheSolution() {
+        // GUIA.md section 10, improvement 19.
+        val state = newState()
+        assertEquals(state.challenge.minMoves, state.movesLeft)
+        val move = solution(state).first()
+        state.onTap(move.from)
+        state.onTap(move.to)
+        assertEquals(state.challenge.minMoves - 1, state.movesLeft)
+        state.undo()
+        assertEquals(state.challenge.minMoves, state.movesLeft)
+    }
 }
