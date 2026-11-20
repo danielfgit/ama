@@ -21,6 +21,12 @@ enum class Sound {
 
     /** The game finished: the last challenge solved. */
     FINISHED,
+
+    /** A tic of the clock in the last 15 seconds of a challenge with a time limit (improvement 10). */
+    TICK,
+
+    /** The time ran out and the game is lost (improvement 10). */
+    TIME_UP,
 }
 
 /** A sound as PCM: signed 16 bit, mono, [SoundBank.SAMPLE_RATE] samples per second. */
@@ -67,6 +73,10 @@ object SoundBank {
             Note(523.25, 800, 1200, 0.6), Note(659.25, 800, 1200, 0.6), Note(783.99, 800, 1200, 0.6),
             Note(1046.5, 800, 1200, 0.5),
         )
+        // A short, dry click.
+        Sound.TICK -> listOf(Note(1400.0, 0, 40, 0.8))
+        // Failing: three notes going down, the last one long.
+        Sound.TIME_UP -> listOf(Note(392.0, 0, 220, 0.8), Note(311.13, 200, 240, 0.8), Note(233.08, 420, 700, 0.8))
     }
 
     private fun render(notes: List<Note>): ShortArray {

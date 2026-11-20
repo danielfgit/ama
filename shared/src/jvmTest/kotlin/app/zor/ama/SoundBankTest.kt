@@ -53,4 +53,14 @@ class SoundBankTest {
         assertEquals(all.size, all.toSet().size)
         assertNotEquals(SoundBank.pcm(Sound.SOLVED), SoundBank.pcm(Sound.SOLVED_THREE_STARS))
     }
+
+    @Test
+    fun theSoundsOfTheTime() {
+        // GUIA.md section 10, improvement 10: a short tic and a sound of failing, lower than the happy ones.
+        val ms = Sound.entries.associateWith { SoundBank.pcm(it).millis }
+        assertTrue(ms.getValue(Sound.TICK) < 100, "a tic is very short")
+        assertTrue(ms.getValue(Sound.TIME_UP) > ms.getValue(Sound.ILLEGAL), "failing is longer than an illegal tap")
+        assertTrue(ms.getValue(Sound.TIME_UP) < ms.getValue(Sound.FINISHED))
+        assertNotEquals(SoundBank.pcm(Sound.TICK), SoundBank.pcm(Sound.MOVE))
+    }
 }
