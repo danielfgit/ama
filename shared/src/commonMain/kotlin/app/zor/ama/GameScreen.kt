@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +84,7 @@ fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
             if (game == null) {
                 AmaButton("Volver", onBack, palette.back, palette.onBack, Modifier.align(Alignment.Center))
             } else {
+                ChallengeClock(game)
                 // The notice goes away by itself.
                 LaunchedEffect(game.noticeId) {
                     if (game.notice != null) {
@@ -95,6 +100,31 @@ fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Runs the clock of the challenge while the app is visible (GUIA.md section 7). On Android, ON_STOP comes when the
+ * app goes to the background or the screen turns off. On desktop, when the window is minimised. Leaving the screen
+ * stops the clock too.
+ */
+@Composable
+private fun ChallengeClock(game: GameState) {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(game, owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> game.startClock()
+                Lifecycle.Event.ON_STOP -> game.stopClock()
+                else -> Unit
+            }
+        }
+        // Adding the observer sends ON_START at once if the app is already visible.
+        owner.lifecycle.addObserver(observer)
+        onDispose {
+            owner.lifecycle.removeObserver(observer)
+            game.stopClock()
         }
     }
 }
