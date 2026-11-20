@@ -20,10 +20,12 @@ data class LibraryCard(
     val damaged: Boolean,
     /** The game was lost by time (GUIA.md section 10, improvement 2). It is over too, so [finished] is true. */
     val lost: Boolean = false,
+    /** The id of a finished game with the same challenges, to compare with (GUIA.md section 10, improvement 5), or null. */
+    val opponentId: String? = null,
 )
 
 /** The card of [row]. [formatDate] writes the time of the last save. A game that does not read is damaged. */
-internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::formatDateTime): LibraryCard {
+internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::formatDateTime, opponentId: String? = null): LibraryCard {
     val saved = row.saved
     val whenText = formatDate(row.modifiedMillis)
     if (saved == null) return LibraryCard(row.id, "Partida dañada", whenText, "Solo se puede borrar", finished = false, damaged = true)
@@ -41,21 +43,31 @@ internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::forma
     } else {
         "Reto ${saved.currentChallenge} / ${saved.ranges.size}"
     }
-    return LibraryCard(row.id, title, whenText, status, finished, damaged = false, lost = lost)
+    return LibraryCard(row.id, title, whenText, status, finished, damaged = false, lost = lost, opponentId = opponentId)
 }
 
 /** What the player can do with a game of Mis partidas. */
-internal enum class LibraryAction { OPEN, VIEW, AGAIN, CHALLENGE, SEND, DELETE, CANCEL }
+internal enum class LibraryAction { OPEN, VIEW, COMPARE, AGAIN, CHALLENGE, SEND, DELETE, CANCEL }
 
 /** The buttons of the dialog of a game, in order. A damaged game can only be deleted. */
 internal fun libraryActions(card: LibraryCard): List<LibraryAction> =
     if (card.damaged) listOf(LibraryAction.DELETE, LibraryAction.CANCEL)
-    else listOf(LibraryAction.OPEN, LibraryAction.VIEW, LibraryAction.AGAIN, LibraryAction.CHALLENGE, LibraryAction.SEND, LibraryAction.DELETE, LibraryAction.CANCEL)
+    else listOfNotNull(
+        LibraryAction.OPEN,
+        LibraryAction.VIEW,
+        LibraryAction.COMPARE.takeIf { card.opponentId != null },
+        LibraryAction.AGAIN,
+        LibraryAction.CHALLENGE,
+        LibraryAction.SEND,
+        LibraryAction.DELETE,
+        LibraryAction.CANCEL,
+    )
 
 /** The text of a button: "Continuar" for a game in progress, "Abrir" for a finished one. */
 internal fun libraryActionText(action: LibraryAction, card: LibraryCard): String = when (action) {
     LibraryAction.OPEN -> if (card.finished) "Abrir" else "Continuar"
     LibraryAction.VIEW -> "Ver jugadas"
+    LibraryAction.COMPARE -> "Comparar"
     LibraryAction.AGAIN -> "Jugar otra vez"
     LibraryAction.CHALLENGE -> "Desafiar"
     LibraryAction.SEND -> "Enviar"
