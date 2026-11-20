@@ -369,33 +369,41 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
 )
 
 /**
- * "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). With the game finished the
- * second button opens the final summary (section 7).
+ * "Deshacer", "Rehacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md sections 6 and 10, improvement
+ * 22). With the game finished or lost the third button opens the summary (section 7). In portrait the three share a
+ * line, so the text is a little smaller than in the panel of a phone turned sideways.
  */
 @Composable
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
+    val size = if (vertical) 22.sp else 19.sp
+    val padding = if (vertical) 12.dp else 4.dp
     val undo: @Composable (Modifier) -> Unit = {
-        AmaButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height)
+        AmaButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height, fontSize = size, horizontalPadding = padding)
     }
-    val second: @Composable (Modifier) -> Unit = {
+    val redo: @Composable (Modifier) -> Unit = {
+        AmaButton("Rehacer", game::redo, p.undo, p.onUndo, it, enabled = game.canRedo, height = height, fontSize = size, horizontalPadding = padding)
+    }
+    val third: @Composable (Modifier) -> Unit = {
         if (game.canNext) {
-            AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
+            AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height, fontSize = size, horizontalPadding = padding)
         } else if (game.finished || game.lost) {
-            AmaButton("Resumen", game::openSummary, p.back, p.onBack, it, height = height)
+            AmaButton("Resumen", game::openSummary, p.back, p.onBack, it, height = height, fontSize = size, horizontalPadding = padding)
         } else {
-            AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.locked, height = height)
+            AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.locked, height = height, fontSize = size, horizontalPadding = padding)
         }
     }
     if (vertical) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             undo(Modifier.fillMaxWidth())
-            second(Modifier.fillMaxWidth())
+            redo(Modifier.fillMaxWidth())
+            third(Modifier.fillMaxWidth())
         }
     } else {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             undo(Modifier.weight(1f))
-            second(Modifier.weight(1f))
+            redo(Modifier.weight(1f))
+            third(Modifier.weight(1f))
         }
     }
 }

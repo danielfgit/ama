@@ -177,6 +177,16 @@ class DesignShots {
         LibraryCard("p-1", "Partida dañada", "18-11-2026 10:00", "Solo se puede borrar", finished = false, damaged = true),
     )
 
+    /** Two moves of the first pieces that can move, and an undo: both "Deshacer" and "Rehacer" are on. */
+    private fun twoMovesAndUndo(state: GameState) {
+        val a = Square.ALL.first { state.board.legalMoves(it).isNotEmpty() }
+        val aTo = state.board.legalMoves(a).first()
+        state.onTap(a); state.onTap(aTo)
+        val b = Square.ALL.first { it != aTo && state.board.legalMoves(it).isNotEmpty() }
+        state.onTap(b); state.onTap(state.board.legalMoves(b).first())
+        state.undo()
+    }
+
     /** Plays the first move of the solution, so at least one piece is usually in place. */
     private fun playFirstMove(state: GameState) {
         val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
@@ -194,6 +204,10 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.5: redo (improvement 22), three buttons in one line.
+        shot("rehacer-vertical.png", 1080, 2340) { twoMovesAndUndo(it) }
+        shot("rehacer-apaisado.png", 2340, 1080) { twoMovesAndUndo(it) }
+        shot("claro-rehacer.png", 1080, 2340, Settings(lightMode = true)) { twoMovesAndUndo(it) }
         // Version 1.5: high contrast (improvement 20), and the queen with its fifth point.
         val contrast = Settings(highContrast = true, markPlaced = true, showMinimum = true)
         shot("contraste-pantalla.png", 1080, 2340, contrast) { playFirstMove(it); selectFirstPiece(it) }

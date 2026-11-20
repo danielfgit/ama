@@ -45,6 +45,9 @@ class GameSession private constructor(private var saved: SavedGame) {
 
     val canUndo: Boolean get() = status == GameStatus.PLAYING && events.appliedPlays().isNotEmpty()
 
+    /** There is a move to redo: the last undone one, and nothing has been played since (GUIA.md section 10, improvement 22). */
+    val canRedo: Boolean get() = status == GameStatus.PLAYING && events.undonePlays().isNotEmpty()
+
     /** There is something to restart: the challenge is being played and a move is applied (GUIA.md section 10, improvement 18). */
     val canRestart: Boolean get() = status == GameStatus.PLAYING && events.appliedPlays().isNotEmpty()
 
@@ -67,6 +70,16 @@ class GameSession private constructor(private var saved: SavedGame) {
         if (!canUndo) return false
         val after = events + HistoryEvent.Undo
         apply(HistoryEvent.Undo, challenge.start.play(after.appliedMoves()))
+        return true
+    }
+
+    /**
+     * Applies again the last move that was undone (GUIA.md section 6 and section 10, improvement 22). False, and nothing
+     * changes, if there is none or the challenge is not being played.
+     */
+    fun redo(): Boolean {
+        if (!canRedo) return false
+        apply(HistoryEvent.Redo, board.move(events.undonePlays().last().move))
         return true
     }
 

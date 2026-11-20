@@ -54,6 +54,7 @@ internal fun replayEventText(event: HistoryEvent?, before: Board?): String = whe
     is HistoryEvent.Play -> (if (event.hint) "Pista " else "Jugada ") + event.move.toAlgebraic(requireNotNull(before))
     HistoryEvent.Undo -> "Deshacer"
     HistoryEvent.Restart -> "Reiniciar"
+    HistoryEvent.Redo -> "Rehacer"
 }
 
 /** "2 / 7" for the challenge with 0-based [index]. */

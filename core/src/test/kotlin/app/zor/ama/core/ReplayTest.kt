@@ -124,4 +124,16 @@ class ReplayTest {
         assertEquals(saved.board, saved.replaySteps(0).last().board)
         SaveFormat.restore(saved)
     }
+
+    @Test
+    fun `GUIA 10-22 and 4 a redo is a step that puts the move back`() {
+        val s = session()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        val after = s.board
+        s.undo(); s.redo()
+        val steps = s.toSaved().replaySteps(0)
+        assertEquals(listOf(s.challenge.start, after, s.challenge.start, after), steps.map { it.board })
+        assertEquals(HistoryEvent.Redo, steps.last().event)
+        assertEquals(listOf(0, 1, 0, 1), steps.map { it.counter })
+    }
 }
