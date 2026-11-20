@@ -90,8 +90,15 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
     /** The medals earned (GUIA.md section 10, improvement 11). */
     val medals: Set<Medal> get() = medalsOf(records)
 
-    /** The medals that [record] would add to these statistics: none if the game is already counted. */
-    fun newMedals(record: StatsRecord): Set<Medal> = add(record).medals - medals
+    /**
+     * The medals that the game [gameId] added when it finished: the medals up to that record minus the ones before it.
+     * Empty if the game is not in the statistics. Derived, so it is the same every time the summary opens.
+     */
+    fun medalsEarnedBy(gameId: String): Set<Medal> {
+        val i = records.indexOfFirst { it.gameId == gameId }
+        if (i < 0) return emptySet()
+        return medalsOf(records.take(i + 1)) - medalsOf(records.take(i))
+    }
 
     companion object {
         const val BEST_COUNT = 3

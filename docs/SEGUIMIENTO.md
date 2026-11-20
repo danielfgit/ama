@@ -464,6 +464,7 @@ Plan: `tmp/plan-version-1.6.md`. Rama `version-1.6-medallas-resaltado`.
 - [x] Paso 1 (20-11-2026): mejor y peor reto en `core` (`Highlights.kt`: `GameSummary.bestChallenge` y `worstChallenge`). 7 tests nuevos (`HighlightsTest`). `./gradlew test`: 0 fallos.
 - [x] Paso 2 (20-11-2026): resaltado en el resumen (`SummaryScreen.kt`: `RowMark`, `rowMark`). Borde y fondo con `p.hint` (mejor) y `p.danger` (peor) de la paleta, sin colores nuevos, y la palabra «Mejor reto» / «Peor reto» en `onCard`. 1 test nuevo en `SummaryTest`. `./gradlew test`: 0 fallos. Capturas `tmp/pantalla-resumen.png` y `tmp/claro-resumen.png`; falta ver el alto contraste.
 - [x] Paso 3 (20-11-2026): medallas en `core` (`Medals.kt`: `Medal`, `MedalGroup`, `medalsOf`; `Statistics.medals` y `newMedals`; `StatsRecord.forMedals`; `DayDate.epochDay` para las rachas). 17 tests nuevos (`MedalsTest`). `./gradlew test`: 0 fallos.
+- [x] Paso 4 (20-11-2026): pantalla «Medallas» (`MedalsScreen.kt`: tarjetas ganadas en dorado, con ✓, y las que faltan apagadas, con –; tres grupos) y botón «Medallas» en Mis partidas. Resumen final con «¡Medallas nuevas!» (`NewMedals`), calculado con `Statistics.medalsEarnedBy(gameId)` (derivado, así sale igual al girar el móvil o reabrir el resumen). Capturas `tmp/medallas*.png`, `tmp/claro-medallas.png`, `tmp/contraste-medallas.png`, `tmp/resumen-medallas.png`. Divergencia con el plan: `newMedals(record)` se sustituyó por `medalsEarnedBy(gameId)`. `./gradlew test`: 0 fallos.
 
 ## Versiones después de la 1.0
 

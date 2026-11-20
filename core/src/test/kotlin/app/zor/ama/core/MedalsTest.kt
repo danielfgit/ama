@@ -144,14 +144,16 @@ class MedalsTest {
     }
 
     @Test
-    fun `GUIA 10-11 newMedals are what a game adds`() {
-        val before = stats(record(extra = 9, hints = 1, gold = 0))
+    fun `GUIA 10-11 medalsEarnedBy are what that game added`() {
+        val first = record(extra = 9, hints = 1, gold = 0)
         val perfect = record(extra = 0)
+        val s = stats(first, perfect)
+        assertEquals(setOf(Medal.GAMES_1), s.medalsEarnedBy(first.gameId))
         assertEquals(
             setOf(Medal.NO_HINTS, Medal.ALMOST_PERFECT, Medal.PERFECT, Medal.GOLD_1),
-            before.newMedals(perfect),
+            s.medalsEarnedBy(perfect.gameId),
         )
-        assertEquals(emptySet(), before.add(perfect).newMedals(perfect), "a game already counted adds nothing")
+        assertEquals(emptySet(), s.medalsEarnedBy("not-there"))
     }
 
     @Test
