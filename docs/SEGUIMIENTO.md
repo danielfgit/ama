@@ -63,7 +63,14 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 - [x] Paso 3 (20-11-2026): mínimo del reto (1). `statCards` (2 tests en `StatCardsTest`). Divergencia con el plan: el mínimo es una línea dentro de la tarjeta Movimientos, no una tarjeta propia, porque en vertical el texto de tres tarjetas se partía. Capturas `tmp/pantalla-minimo-vertical.png` y `tmp/pantalla-minimo-apaisado.png`.
 - [x] Paso 4 (20-11-2026): estrellas (14). `stars`, `ChallengeResult.stars` y `GameSummary.totalStars` en `core` (6 tests en `StarsTest`); `challengeStars` y `starsLine` en `shared` (2 tests). `StarRow` dibuja las estrellas con un `Path`. Divergencia: el aviso «¡Partida terminada!» no lleva estrellas, porque el título no cabía en vertical. Capturas `tmp/pantalla-estrellas.png` y `tmp/pantalla-resumen.png`.
 - [x] Paso 5 (20-11-2026): modo claro y oscuro (13). Paleta `AmaPalettes.Dia` y `AmaPalettes.of`. `PaletteTest` (3 tests) comprueba el contraste WCAG de 4,5:1 en los dos modos. El aviso breve y el ✓ usan ahora `onBack` en vez de `banner` (en `Dia` el banner es blanco). Los botones con el color de tarjeta llevan borde dorado. Probado en el emulador: iconos oscuros en las barras con el modo claro, y el modo se conserva al reiniciar. Capturas `tmp/claro-*.png` y `tmp/emu-claro-mosaico.png`.
-- [ ] Paso 6: cierre, versión 1.1.0 y pruebas en el emulador.
+- [x] Paso 6 (20-11-2026): `ama.version` 1.1.0. Probado en el emulador (Android 15):
+  - el menú con la dedicatoria y el botón Ajustes;
+  - en Ajustes, cada interruptor escribe `ajustes.json` al momento; girar conserva la pantalla; Atrás vuelve al menú;
+  - el modo claro cambia los colores y los iconos de las barras, y se conserva al cerrar y abrir la app;
+  - abrir una partida desde un fichero no cambia `ajustes.json`;
+  - al resolver un reto con pistas sale «2 de 3 estrellas».
+- [ ] Sin probar a mano en escritorio (`./gradlew :desktopApp:run`). Las capturas de `DesignShots` sí dibujan todas las pantallas en el escritorio.
+- [ ] Sin probar en el Cubot KingKong 9 ni con los padres (fase 8).
 - [ ] Pendiente del autor: el texto definitivo de la dedicatoria.
 
 **Comentarios, decisiones y divergencias**
@@ -345,7 +352,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 
 | Versión | Contenido | Estado |
 |---|---|---|
-| 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | En curso (rama `version-1.1-menu-ajustes`) |
+| 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Hecha (20-11-2026, 1.1.0, rama `version-1.1-menu-ajustes`); falta el texto definitivo de la dedicatoria |
 | 1.2 | Sonido y animaciones, jugadas que faltan | Sin empezar |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Sin empezar |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Sin empezar |

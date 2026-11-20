@@ -99,12 +99,15 @@ Cada versión agrupa mejoras de `GUIA.md` §10. El número entre paréntesis es 
 La versión de la aplicación (`ama.version`) sube el número menor en cada versión. Antes de cada una se decide el contenido exacto con el autor.
 
 ### Versión 1.1 — Menú y ajustes
+**Hecha (20-11-2026, `ama.version` 1.1.0, rama `version-1.1-menu-ajustes`).** Falta el texto definitivo de la dedicatoria, que escribe el autor.
+
 Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - Menú principal (26) con Continuar y Nueva partida, y la dedicatoria (23). "Continuar", "Nueva partida" y "Abrir partida" ya están en la pantalla de entrada desde la fase 7: aquí falta el menú con la dedicatoria y el acceso a los ajustes. Paso 1 hecho (20-11-2026): `MenuScreen` con la dedicatoria (texto provisional) y diseño apaisado. El botón Ajustes llega en el paso 2.
 - Paso 2 hecho (20-11-2026): pantalla de ajustes (25) con la opción de piezas en su sitio (15). Ajustes en `ajustes.json`, aparte de las partidas. `GameStore` pasa a llamarse `TextStore`, porque guarda la partida y los ajustes.
 - Paso 3 hecho (20-11-2026): mínimo del reto (1) como opción. Va como una línea «Mínimo: N» dentro de la tarjeta Movimientos: una tarjeta propia no cabía en vertical al lado del Reto pequeño (el texto se partía).
 - Paso 4 hecho (20-11-2026): estrellas (14), dibujadas en código. En el aviso del reto resuelto y en el resumen.
 - Paso 5 hecho (20-11-2026): modo claro y oscuro (13). Paleta `Dia`, opción «Modo claro» y los iconos de las barras de Android siguen el modo.
+- Paso 6 hecho (20-11-2026): versión 1.1.0 y pruebas en el emulador.
 - Pantalla de ajustes (25), construida con su primera opción: piezas en su sitio (15), desactivada por defecto.
 - Mínimo del reto (1), como opción de ajustes desactivada por defecto.
 - Estrellas por reto (14).
