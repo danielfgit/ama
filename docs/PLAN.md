@@ -180,6 +180,8 @@ Rama `version-2.0-peones-dificultad`, desde el último commit de la 1.6 (`cecbe0
 - Negras: el sorteo es justo (50/50 en 200 000 semillas). El autor lo prueba mejor antes de decidir si se cambia el granate o se añade una opción de color.
 
 ### Versión 2.1 — Desafío (multijugador sin perfiles)
+**Hecha (20-11-2026, `ama.version` 2.1.0, rama `version-2.1-desafio`).** Probada en el emulador con una sola cuenta: nombre en ajustes, partida de 1 reto, «Desafiar» desde Mis partidas (el selector de Android abre AMA, que es el único destino del emulador), el desafío recibido dice «Desafío de Maica», terminarlo y «Comparar» con la partida original. Falta enviar un desafío entre dos dispositivos reales por WhatsApp y probar el escritorio a mano. Con dos partidas del mismo nombre, la tabla muestra el mismo nombre en las dos columnas.
+
 Rama `version-2.1-desafio`, desde el último commit de la 2.0. Multijugador (5) como desafío entre dos personas, con la opción «Tu nombre». Sin perfiles.
 - Paso 0: documentos (§10.5 y §8 de `GUIA.md`).
 - Paso 1: `core`: campos `player` y `challengeFrom`, `SavedGame.asChallenge`, `Comparison`.
