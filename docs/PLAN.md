@@ -90,13 +90,22 @@ Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`,
 - Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
+## Fase 8b — Textos cortados en móviles grandes
+Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 15, pantalla grande): en Ajustes, los botones de dificultad salen cortados («Nor», «Dific», «Expe»). En el emulador y en el Cubot KingKong 9 los botones salen bien. Sin medir todavía la causa: puede ser el tamaño de letra del sistema, la anchura de la pantalla o las densidades de píxeles.
+- Revisar todos los textos de botones y tarjetas en los dos móviles, con el tamaño de letra normal y el grande de Android.
+- Corregir los botones de dificultad (`DifficultyRow`) con un diseño que no corte el texto. Opciones: dos filas, texto que se ajusta, o iconos representativos con el nombre debajo (por ejemplo, un peón para Fácil, una torre para Normal, un caballo para Difícil y una dama para Experto).
+- Comprobar que los demás textos de `Theme.kt` y de las pantallas no cortan en ninguno de los dos móviles.
+- **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande.
+
 ## Fase 9 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas, en un lenguaje sencillo y letra grande.
 
 ## Versiones después de la 1.0
-Cada versión agrupa mejoras de `GUIA.md` §10. El número entre paréntesis es el de la mejora, y no cambia. El orden sale de la tabla "Orden de implementación" de `GUIA.md`. Cada versión se prueba y se empaqueta (APK y MSI) antes de empezar la siguiente.
+Cada versión agrupa mejoras de `GUIA.md` §10. El número entre paréntesis es el de la mejora, y no cambia. El orden sale de la tabla "Orden de implementación" de `GUIA.md`. Cada versión se prueba en el emulador y, si hay móvil, en el móvil. El empaquetado (APK y MSI) se hace en la fase 8.
 
-La versión de la aplicación (`ama.version`) sube el número menor en cada versión. Antes de cada una se decide el contenido exacto con el autor.
+**Versión no es release.** Hasta la primera entrega, cada versión es un hito de organización, no una release: nadie ha instalado una versión intermedia y no hay partidas guardadas por ellas. Se hablará de release cuando la aplicación se entregue a los padres (fase 8) y haya instalaciones y partidas guardadas que proteger. Hoy se prevé llamar 1.0 a esa entrega, pero el número lo decide el autor. Mientras tanto no se etiquetan las versiones en git, no se baja `ama.version` y la compatibilidad de guardados entre hitos intermedios no es prioridad (`GUIA.md` §8 sigue mandando).
+
+La versión de la aplicación (`ama.version`) sube el número menor en cada versión. Al cerrar cada versión se comprueba también que `AGENTS.md` sigue siendo cierto. Antes de cada una se decide el contenido exacto con el autor.
 
 ### Versión 1.1 — Menú y ajustes
 **Hecha (20-11-2026, `ama.version` 1.1.0, rama `version-1.1-menu-ajustes`).** Falta el texto definitivo de la dedicatoria, que escribe el autor.
