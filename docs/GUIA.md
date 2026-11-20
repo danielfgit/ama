@@ -158,14 +158,14 @@ Tiempo máximo por reto y configuración del número de retos (rangos para otro 
 - Con el tiempo activado, si se agota, el jugador **pierde** la partida: la partida termina sin total de movimientos.
 
 ### 10.3 Varias partidas («Mis partidas») (mejora 3)
-**Guardar y cargar varias partidas** (decidido el 20-11-2026). Pantalla «Mis partidas», como la lista de una máquina recreativa: una tarjeta grande por partida, la más reciente arriba, para cargarla, verla, repetirla, enviarla o borrarla sin buscar ficheros en el móvil. Reglas de guardado en §8.
+**Guardar y cargar varias partidas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `LibraryScreen.kt`). Pantalla «Mis partidas», como la lista de una máquina recreativa: una tarjeta grande por partida, la más reciente arriba, para cargarla, verla, repetirla, enviarla o borrarla sin buscar ficheros en el móvil. Reglas de guardado en §8.
 - Cada tarjeta muestra la fecha y la hora, «Reto del día 20-11-2026» o «Partida», y el estado: «Reto 3 / 7», o «Terminada · 41 jugadas · 14 de 21 estrellas». Una partida dañada dice «Partida dañada».
 - Tocar una tarjeta abre una lista de botones grandes: **Continuar** (si no está terminada) o **Abrir** (si lo está), **Ver jugadas** (mejora 4), **Jugar otra vez** (mejora 4), **Enviar**, **Borrar** y **Cancelar**.
 - Arriba: **Estadísticas** (mejora 21) y **Abrir un fichero**, para lo que llega por otra vía. «Abrir con» desde WhatsApp o el correo sigue abriendo la partida directamente.
 - «Reto del día» (mejora 16) continúa la partida de hoy si ya existe (la más reciente con la semilla de hoy, también si está terminada); si no, la crea.
 
 ### 10.4 Ver y repetir partidas (mejora 4)
-**Ver y repetir partidas** (decidido el 20-11-2026).
+**Ver y repetir partidas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `ReplayScreen.kt` y `playAgain`).
 - **Ver jugadas:** un visor jugada a jugada de una partida guardada, por retos. Muestra el Reto y el Juego como en la partida, «Reto 2 / 7 · Paso 5 de 12» y el evento («Jugada Dc2», «Pista Dc2», «Deshacer», «Reiniciar»). Botones: Anterior, Siguiente, Reproducir/Pausa (un paso por segundo, con la pieza que se desliza), Reto anterior, Reto siguiente, Jugar otra vez y Volver. El paso 0 es el inicio del reto. El visor no cambia la partida.
 - **Jugar otra vez:** empieza una partida nueva con los mismos Retos y el mismo primer Juego, desde el reto 1, con un identificador nuevo. Usa los Retos guardados, no el generador. Está en cuatro sitios: el diálogo de Mis partidas, el visor, el resumen final y un icono (flecha circular) arriba en la pantalla de juego. El icono pregunta «¿Empezar esta partida otra vez desde el reto 1?»; la partida en curso queda guardada en Mis partidas.
 
@@ -265,7 +265,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Accesibilidad.** Tamaño del texto y del tablero configurable, vibración al mover en Android y modo de alto contraste.
 
 ### 10.21 Estadísticas (mejora 21)
-**Estadísticas** (decidido el 20-11-2026). Pantalla que se abre desde Mis partidas. Muestra las partidas terminadas, los retos resueltos en el mínimo, las estrellas y las 3 mejores partidas.
+**Estadísticas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `Statistics.kt` y `StatsScreen.kt`). Pantalla que se abre desde Mis partidas. Muestra las partidas terminadas, los retos resueltos en el mínimo, las estrellas y las 3 mejores partidas.
 - **Retos en el mínimo:** los retos con 3 estrellas (el mínimo de jugadas y ninguna pista, mejora 14).
 - **Mejor total:** el que tiene menos jugadas de más, es decir, el total menos la suma de los mínimos («3 jugadas de más»), porque cada partida tiene un mínimo distinto. Empate: menos pistas y, después, la más antigua. Cada mejor partida muestra la fecha, el total, el mínimo y las jugadas de más.
 - Las estadísticas van en un fichero aparte (`estadisticas.json`), con un registro por partida terminada, y se actualizan al terminar cada partida. Borrar una partida de Mis partidas no las cambia. Terminar dos veces la misma partida no cuenta dos veces; «Jugar otra vez» crea otra partida y sí cuenta.

@@ -132,7 +132,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** dos personas juegan el mismo reto del día y comparan el resultado por WhatsApp.
 
 ### Versión 1.4 — Varias partidas
-Rama `version-1.4-varias-partidas`, desde el último commit de la 1.3. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: se quitan la pregunta al salir y el aviso de reemplazar; «Mis partidas» es una pantalla propia con la lista, sin buscar ficheros; borrar con confirmación y estadísticas aparte; visor jugada a jugada y «Jugar otra vez» en cuatro sitios; mejor total = menos jugadas de más.
+**Hecha (20-11-2026, `ama.version` 1.4.0, rama `version-1.4-varias-partidas`).** Falta probar en escritorio a mano y en un móvil real. Rama `version-1.4-varias-partidas`, desde el último commit de la 1.3. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: se quitan la pregunta al salir y el aviso de reemplazar; «Mis partidas» es una pantalla propia con la lista, sin buscar ficheros; borrar con confirmación y estadísticas aparte; visor jugada a jugada y «Jugar otra vez» en cuatro sitios; mejor total = menos jugadas de más.
 - Paso 1: biblioteca de partidas y guardado automático (24).
 - Paso 2: pantalla «Mis partidas» (3), con borrar, enviar y abrir un fichero.
 - Paso 3: estadísticas (21).
