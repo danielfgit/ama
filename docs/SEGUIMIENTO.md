@@ -277,7 +277,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] Punto nuevo: validación previa de tamaño y extensión (`checkFile`, 7 tests en `IncomingFileTest`; regla en GUIA §8).
 - [x] Defecto 4: aviso antes de reemplazar la partida guardada (`saveReplacesOther`, `fromStore`; regla en GUIA §8).
 - [x] Defecto 6: girar el móvil conserva el resumen abierto y la pregunta de guardar (`GameStateSaver`, `LeaveSaver`; 6 tests en `RestoreTest`).
-- [ ] Pendiente a mano en el móvil: los casos del apartado "Verificación" de `tmp/plan-revision-fase-7.md` (girar con el selector abierto, "Abrir con" desde WhatsApp, vídeo grande, girar con el resumen).
+- [x] Probado en el emulador (Android 15, 20-11-2026): fichero de 2,5 MB con el selector da el mensaje de tamaño; `.jpg` da «no es una partida»; partida válida abre `Reto 1 / 7`; girar con la partida abierta y con el aviso de reemplazo abierto conserva todo; «Guardar» con otra partida guardada avisa; «Enviar» a AMA con cambios sin guardar pregunta «¿Guardar la partida antes de salir?»; girar con el selector abierto y elegir el fichero abre la partida.
+- [ ] Pendiente en el móvil real: «Abrir con» desde WhatsApp o el correo (el emulador no concede permiso sobre la URI de otra app), vídeo grande desde la galería, y girar con el resumen final abierto.
 
 **Comentarios, decisiones y divergencias**
 - Decisión (20-11-2026): el reloj usa el ciclo de vida de Compose. `ON_START` lo arranca y `ON_STOP` lo para, en Android y en escritorio. Era la pregunta abierta del plan.
