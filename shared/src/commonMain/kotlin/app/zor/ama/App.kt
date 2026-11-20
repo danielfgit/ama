@@ -61,7 +61,7 @@ class AppEvents {
 }
 
 /** Where leaving the game goes: back to the entry screen, out of the app, or to the game [game] that was received. */
-private sealed interface Leave {
+internal sealed interface Leave {
     data object Home : Leave
     data object App : Leave
     class Open(val game: GameState) : Leave
@@ -100,7 +100,12 @@ fun App(
         val palette = AmaPalettes.Noche
         val gameHolder = rememberSaveable(saver = GameStateSaver) { mutableStateOf(null) }
         var game by gameHolder
-        var leaving by remember { mutableStateOf<Leave?>(null) }
+        val leavingHolder = rememberSaveable(saver = LeaveSaver) { mutableStateOf(null) }
+        var leaving by leavingHolder
+        // The "reemplazar" question is open (it follows "¿Guardar la partida?").
+        var confirmingReplace by rememberSaveable { mutableStateOf(false) }
+        // The open game comes from the saved game ("Continuar", or saved by the player), not from a new game or a file.
+        var fromStore by rememberSaveable { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
         var message by remember { mutableStateOf<String?>(null) }
         var hasSave by remember { mutableStateOf(store.load() != null) }
@@ -108,12 +113,13 @@ fun App(
 
         fun leave(where: Leave) {
             leaving = null
+            confirmingReplace = false
             game = null
             when (where) {
                 Leave.Home -> Unit
                 Leave.App -> onExit()
                 // Not in the store, so leaving it asks to save.
-                is Leave.Open -> game = where.game
+                is Leave.Open -> { game = where.game; fromStore = false }
             }
         }
 
@@ -169,6 +175,7 @@ fun App(
                             game = withContext(Dispatchers.Default) {
                                 GameState(GameSession.start(GameGenerator.generate(Random.nextLong())))
                             }
+                            fromStore = false
                             busy = false
                         }
                     },
@@ -178,7 +185,12 @@ fun App(
                         scope.launch {
                             val text = store.load()
                             val loaded = withContext(Dispatchers.Default) { text?.let(::openSave) }
-                            if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
+                            if (loaded == null) {
+                                message = "La partida guardada no se puede abrir"
+                            } else {
+                                game = loaded
+                                fromStore = true
+                            }
                             busy = false
                         }
                     },
@@ -190,22 +202,37 @@ fun App(
             }
             val where = leaving
             if (current != null && where != null) {
-                SaveDialog(
-                    onSave = {
-                        try {
-                            val saved = current.toSaved()
-                            store.save(SaveFormat.encode(saved))
-                            current.markSaved(saved)
-                            hasSave = true
-                            leave(where)
-                        } catch (e: Exception) {
-                            leaving = null
-                            current.showError("No se pudo guardar la partida")
-                        }
-                    },
-                    onDiscard = { leave(where) },
-                    onStay = { leaving = null },
-                )
+                fun save() {
+                    try {
+                        val saved = current.toSaved()
+                        store.save(SaveFormat.encode(saved))
+                        current.markSaved(saved)
+                        hasSave = true
+                        fromStore = true
+                        leave(where)
+                    } catch (e: Exception) {
+                        leaving = null
+                        confirmingReplace = false
+                        current.showError("No se pudo guardar la partida")
+                    }
+                }
+                if (confirmingReplace) {
+                    ConfirmDialog(
+                        title = "Ya tienes otra partida guardada. Si guardas esta, se pierde la otra.",
+                        confirm = "Guardar y reemplazar",
+                        onConfirm = ::save,
+                        onDiscard = { leave(where) },
+                        onStay = { leaving = null; confirmingReplace = false },
+                    )
+                } else {
+                    ConfirmDialog(
+                        title = "¿Guardar la partida antes de salir?",
+                        confirm = "Guardar",
+                        onConfirm = { if (saveReplacesOther(hasSave, fromStore)) confirmingReplace = true else save() },
+                        onDiscard = { leave(where) },
+                        onStay = { leaving = null },
+                    )
+                }
             }
         }
     }
@@ -219,24 +246,61 @@ internal fun openSave(text: String): GameState? = try {
     null
 }
 
+private const val SUMMARY_OPEN = "summary"
+
 /**
- * Keeps the open game when the phone turns or Android stops the app: the save text of the game and of the last
- * saved progress (empty when it was never saved).
+ * Keeps the open game when the phone turns or Android stops the app: the save text of the game, the save text of
+ * the last saved progress (empty when it was never saved) and whether the final summary is open.
  */
-private val GameStateSaver = Saver<MutableState<GameState?>, List<String>>(
+internal val GameStateSaver = Saver<MutableState<GameState?>, List<String>>(
     save = { holder ->
         val game = holder.value ?: return@Saver emptyList()
-        listOf(SaveFormat.encode(game.toSaved()), game.lastSaved?.let(SaveFormat::encode) ?: "")
+        listOf(
+            SaveFormat.encode(game.toSaved()),
+            game.lastSaved?.let(SaveFormat::encode) ?: "",
+            if (game.showingSummary) SUMMARY_OPEN else "",
+        )
     },
     restore = { texts ->
         val game = texts.firstOrNull()?.let(::openSave)
         if (game != null) {
             val last = texts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { runCatching { SaveFormat.decode(it) }.getOrNull() }
             if (last != null) game.markSaved(last) else game.forgetSaved()
+            if (texts.getOrNull(2) == SUMMARY_OPEN) game.openSummary()
         }
         mutableStateOf(game)
     },
 )
+
+/**
+ * Keeps the question "¿Guardar la partida?" and where it goes when the phone turns. A received game that waits to
+ * open is kept as save text, like the open game.
+ */
+internal val LeaveSaver = Saver<MutableState<Leave?>, List<String>>(
+    save = { holder ->
+        when (val where = holder.value) {
+            null -> emptyList()
+            Leave.Home -> listOf("home")
+            Leave.App -> listOf("app")
+            is Leave.Open -> listOf("open", SaveFormat.encode(where.game.toSaved()))
+        }
+    },
+    restore = { texts ->
+        val where: Leave? = when (texts.firstOrNull()) {
+            "home" -> Leave.Home
+            "app" -> Leave.App
+            "open" -> texts.getOrNull(1)?.let(::openSave)?.also { it.forgetSaved() }?.let { Leave.Open(it) }
+            else -> null
+        }
+        mutableStateOf(where)
+    },
+)
+
+/**
+ * Saving replaces the only saved game (GUIA.md section 8). It warns first if there is a saved game and the open one
+ * does not come from it ([fromStore] is false: a new game, or a game from a file).
+ */
+internal fun saveReplacesOther(hasSave: Boolean, fromStore: Boolean): Boolean = hasSave && !fromStore
 
 @Composable
 private fun PresentationScreen(
@@ -279,9 +343,12 @@ private fun PresentationScreen(
     }
 }
 
-/** "¿Guardar la partida?" when leaving a game with changes (GUIA.md section 8). Big buttons, one per line. */
+/**
+ * "¿Guardar la partida?" when leaving a game with changes, and the warning before replacing the other saved game
+ * (GUIA.md section 8). Big buttons, one per line.
+ */
 @Composable
-private fun SaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onStay: () -> Unit) {
+private fun ConfirmDialog(title: String, confirm: String, onConfirm: () -> Unit, onDiscard: () -> Unit, onStay: () -> Unit) {
     val p = LocalAmaPalette.current
     Dialog(onDismissRequest = onStay) {
         Column(
@@ -294,13 +361,13 @@ private fun SaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onStay: () -> 
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                "¿Guardar la partida antes de salir?",
+                title,
                 color = p.onBackground,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            AmaButton("Guardar", onSave, p.back, p.onBack, Modifier.fillMaxWidth())
+            AmaButton(confirm, onConfirm, p.back, p.onBack, Modifier.fillMaxWidth())
             AmaButton("No guardar", onDiscard, p.undo, p.onUndo, Modifier.fillMaxWidth())
             AmaButton("Seguir jugando", onStay, p.hint, p.onHint, Modifier.fillMaxWidth())
         }

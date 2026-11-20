@@ -275,7 +275,9 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 - [x] Defecto 3: lectura fuera del hilo principal y con límite de 1 MB (`readBounded`).
 - [x] Defecto 7: un fichero que no se puede leer da un mensaje (`FILE_UNREADABLE`).
 - [x] Punto nuevo: validación previa de tamaño y extensión (`checkFile`, 7 tests en `IncomingFileTest`; regla en GUIA §8).
-- [ ] Defectos 4 y 6 (paso 4 del plan).
+- [x] Defecto 4: aviso antes de reemplazar la partida guardada (`saveReplacesOther`, `fromStore`; regla en GUIA §8).
+- [x] Defecto 6: girar el móvil conserva el resumen abierto y la pregunta de guardar (`GameStateSaver`, `LeaveSaver`; 6 tests en `RestoreTest`).
+- [ ] Pendiente a mano en el móvil: los casos del apartado "Verificación" de `tmp/plan-revision-fase-7.md` (girar con el selector abierto, "Abrir con" desde WhatsApp, vídeo grande, girar con el resumen).
 
 **Comentarios, decisiones y divergencias**
 - Decisión (20-11-2026): el reloj usa el ciclo de vida de Compose. `ON_START` lo arranca y `ON_STOP` lo para, en Android y en escritorio. Era la pregunta abierta del plan.

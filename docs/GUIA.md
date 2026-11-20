@@ -118,6 +118,8 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - *Extensión:* si el nombre tiene extensión y no es `.json`, no se abre («Ese fichero no es una partida de AMA»). Un nombre sin extensión sí pasa, porque WhatsApp y el correo a veces la quitan. En ese caso decide la comprobación del guardado (arriba).
   - Un fichero que no se puede leer da el mensaje «No se pudo leer el fichero». Cancelar el selector no da ningún mensaje.
   - Si hay una partida abierta con cambios, abrir un fichero recibido primero pregunta si se guarda (también en Android con la aplicación ya abierta).
+- **Un solo hueco de guardado.** La versión 1 guarda una sola partida (varias partidas son la mejora 3, §10). Guardar sustituye la anterior. Si la partida abierta no viene del hueco (es nueva o se abrió desde un fichero) y ya hay otra guardada, «Guardar» avisa antes: «Ya tienes otra partida guardada. Si guardas esta, se pierde la otra». Las opciones son «Guardar y reemplazar», «No guardar» y «Seguir jugando». Si la partida viene del hueco, se guarda sin avisar.
+- **Girar el teléfono** (o cualquier recreación de la pantalla) no pierde nada: ni las jugadas, ni el resumen final abierto, ni la pregunta «¿Guardar la partida?» con su destino (volver, salir o abrir el fichero recibido).
 
 ## 9. Notación
 - Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
