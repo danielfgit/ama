@@ -27,13 +27,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // The saved game lives in the private files of the app (GUIA.md section 8).
-        val store = FileGameStore(File(filesDir, "partida.json"))
+        val store = FileTextStore(File(filesDir, "partida.json"))
+        // The settings live in another file, so opening a game never changes them (GUIA.md section 10, improvement 25).
+        val settingsStore = FileTextStore(File(filesDir, "ajustes.json"))
         // Registers the file picker, so it must be built here, before the activity starts.
         files = AndroidGameFiles(this, events)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
         if (savedInstanceState == null) deliver(intent)
         setContent {
-            App(store = store, files = files, events = events)
+            App(store = store, settingsStore = settingsStore, files = files, events = events)
         }
     }
 

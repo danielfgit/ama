@@ -75,6 +75,7 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play` (devolver la pieza a mano es `undo`), `undo`, `hint`, `next`, `addTime`, `legalMoves`, `toSaved`. `start(game)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 | `GameSummary`, `ChallengeResult` | `GameSummary.kt` | Resumen de `GUIA.md` §7: movimientos, mínimo, pistas y tiempo de cada reto empezado, totales y retos resueltos sin pistas. `SavedGame.summary` lo calcula a partir del guardado; no se guarda. `GameSession.summary` lo expone. |
+| `Settings`, `SettingsFormat` | `Settings.kt` | Opciones del jugador (`GUIA.md` §10, mejora 25): `markPlaced` (15), `showMinimum` (1) y `lightMode` (13), todas desactivadas por defecto. JSON aparte de las partidas. `decode` nunca falla: un campo que falta toma su valor por defecto, uno desconocido se ignora y un fichero roto da `Settings()`. |
 
 ### `Square`: la casilla
 - `data class Square(col, row)`. Ambos van de 0 a 2.
@@ -110,6 +111,7 @@ Operaciones:
 | `successors()` | Lista de todos los tableros que se alcanzan con un movimiento legal. Es lo que usa el BFS: calcula los movimientos una vez y no repite la validación. El orden depende solo del valor del tablero. |
 | `successorsWithMoves()` | Igual que `successors()`, pero cada tablero va con el `Move` que lo produce. Mismo orden. Lo usa el solver para reconstruir la solución. |
 | `pieceCounts()` | Número de piezas de cada tipo. |
+| `placedSquares(target)` | Casillas donde este tablero y `target` tienen una pieza del mismo tipo (`GUIA.md` §10, mejora 15). Solo cuenta el tipo, así que dos piezas iguales son intercambiables. |
 | `Board.of(mapa)` | Crea un tablero desde un mapa. Comprueba los máximos por partida y el límite de 5 piezas. |
 | `Board.parse(texto)` | Lee un tablero como `Ta1 Ca2 Ab2`. Lanza `IllegalArgumentException` si el texto no es válido. |
 
@@ -178,7 +180,9 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 | Elemento | Fichero | Responsabilidad |
 |---|---|---|
 | `App` | `App.kt` | Pantalla de entrada y navegación. La entrada muestra la imagen de presentación y los botones "Continuar" (si hay partida guardada), "Jugar" o "Nueva partida" (semilla al azar) y "Abrir partida" (un fichero recibido). Genera y abre partidas en `Dispatchers.Default`. La partida abierta se conserva como texto de guardado con `rememberSaveable` (`GameStateSaver`, también el resumen final abierto), así que girar el móvil no pierde las jugadas. La pregunta "¿Guardar la partida?" y su destino se conservan igual (`LeaveSaver`). Si la partida no viene del hueco de guardado y ya hay otra guardada (`saveReplacesOther`), "Guardar" avisa antes de reemplazarla. Al salir de una partida con cambios ("Volver", botón Atrás de Android o cerrar la ventana) pregunta "¿Guardar la partida antes de salir?" (`SaveDialog`). `AppEvents` trae de la plataforma la petición de cerrar la ventana y un fichero recibido (una función que lo lee, `() -> OpenedFile`). `App` la ejecuta en `Dispatchers.Default`, comprueba el guardado y, si hay una partida con cambios, pregunta antes de abrirlo. Un fichero malo muestra un mensaje y no cambia la partida abierta. |
-| `GameStore`, `MemoryGameStore` | `GameStore.kt` | Dónde está la partida guardada (una sola en la v1). `FileGameStore` (en `androidMain` y `jvmMain`) la escribe en un fichero: primero un temporal y después lo renombra. Android: `filesDir/partida.json`. Escritorio: `%APPDATA%\AMA\partida.json` en Windows y `$XDG_DATA_HOME/ama/partida.json` (o `~/.local/share/ama/`) en Linux (`desktopSaveFile`). |
+| `MenuScreen` | `MenuScreen.kt` | Menú principal (`GUIA.md` §10, mejoras 26 y 23): imagen, dedicatoria (`DEDICATION`, texto provisional) y los botones Continuar, Nueva partida, Abrir partida y Ajustes. En apaisado, la imagen va a la izquierda. |
+| `SettingsScreen`, `LocalSettings` | `SettingsScreen.kt` | Pantalla de ajustes (mejora 25): una fila grande por opción, que se toca entera, y "Volver". Cada cambio se guarda en el momento. `LocalSettings` lleva los ajustes a la pantalla de juego. |
+| `TextStore`, `MemoryTextStore` | `TextStore.kt` | Un texto guardado en un sitio. Hay dos: la partida guardada (una sola en la v1) y los ajustes (`ajustes.json`, aparte de las partidas). `FileTextStore` (en `androidMain` y `jvmMain`) la escribe en un fichero: primero un temporal y después lo renombra. Android: `filesDir/partida.json`. Escritorio: `%APPDATA%\AMA\partida.json` en Windows y `$XDG_DATA_HOME/ama/partida.json` (o `~/.local/share/ama/`) en Linux (`desktopSaveFile`). |
 | `GameFiles` | `GameFiles.kt` | Enviar y abrir una partida como fichero (`ama-partida.json`). `AndroidGameFiles` (`androidMain`): menú Compartir con un `FileProvider` y selector de ficheros. `DesktopGameFiles` (`jvmMain`): diálogos de guardar y abrir. `open()` no devuelve el texto: deja el fichero en `AppEvents.received`, y así los ficheros de "Abrir partida", "Abrir con" y Compartir siguen el mismo camino. `IncomingFile.kt` (`commonMain`): `checkFile` (tamaño máximo 1 MB y extensión, GUIA §8) y `readBounded` (lectura con límite). En Android la actividad es `singleTask` y `onNewIntent` entrega el fichero a la aplicación ya abierta. |
 | `PlatformBackHandler` | `Platform.kt` | `expect`: el botón Atrás de Android (`BackHandler` de `activity-compose`). En escritorio no hace nada. |
 | `SummaryContent` | `SummaryScreen.kt` | Resumen final (`GUIA.md` §7): tabla con movimientos, mínimo, pistas y tiempo de cada reto, fila de totales y "N retos de 7 sin pistas". Se abre con el botón "Resumen" de la partida terminada. |
@@ -217,7 +221,7 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 - `GameStateTest`: tocar y tocar, arrastrar, devolver la pieza a mano, contador, deshacer, pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal.
 - `SummaryTest`: el resumen final, el detalle del reto resuelto y el formato del tiempo.
 - `ClockTest`: el reloj corre solo con el reto en juego y la app visible, y sigue desde el tiempo guardado. Usa `TestTimeSource`.
-- `SaveTest`: cambios sin guardar, guardar y abrir, fichero roto y `FileGameStore` (escribe en `build/test-files/`, nunca en la carpeta temporal del sistema).
+- `SaveTest`: cambios sin guardar, guardar y abrir, fichero roto y `FileTextStore` (escribe en `build/test-files/`, nunca en la carpeta temporal del sistema).
 - `DesignShots` (en `desktopApp/src/test`, no en `shared`): no es un test del juego. Dibuja la pantalla a PNG en `tmp/` si existe la variable `AMA_SHOTS`. Así `shared` no depende de Skia nativo.
 - `PieceIconsTest`: cada tipo de `PieceType` tiene dibujo, con la cuadrícula de 45 y el número de trazados esperado.
 - Lo que se ve en pantalla se comprueba a mano, en el emulador y en el móvil.

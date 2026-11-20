@@ -23,6 +23,13 @@ class Board private constructor(private val code: Int) {
 
     fun pieceAt(square: Square): PieceType? = pieceAtIndex(square.index)
 
+    /**
+     * The squares where this board and [target] have a piece of the same type (GUIA.md section 10, improvement 15).
+     * Two pieces of the same type are interchangeable (section 4), so only the type counts.
+     */
+    fun placedSquares(target: Board): Set<Square> =
+        Square.ALL.filterTo(HashSet()) { square -> pieceAt(square).let { it != null && it == target.pieceAt(square) } }
+
     fun isEmpty(square: Square): Boolean = cell(square.index) == 0
 
     /** Empty squares the piece on [from] can move to, in a fixed order. Empty set if [from] is empty. */

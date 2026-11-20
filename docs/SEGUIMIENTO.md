@@ -59,7 +59,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 
 - [x] Paso 1 (20-11-2026): menú principal (26) y dedicatoria (23) en `MenuScreen.kt`. Texto provisional en `DEDICATION`. Capturas `tmp/menu-vertical.png`, `tmp/menu-apaisado.png` y `tmp/menu-sin-partida.png` (`DesignShots`).
-- [ ] Paso 2: ajustes (25) y piezas en su sitio (15).
+- [x] Paso 2 (20-11-2026): ajustes (25) y piezas en su sitio (15). `Settings`/`SettingsFormat` y `Board.placedSquares` en `core` (10 tests). Probado en el emulador: el botón Ajustes, el interruptor escribe `ajustes.json`, girar conserva la pantalla y Atrás vuelve al menú. Capturas `tmp/ajustes.png` y `tmp/pantalla-marcas.png`.
 - [ ] Paso 3: mínimo del reto (1).
 - [ ] Paso 4: estrellas (14).
 - [ ] Paso 5: modo claro y oscuro (13).

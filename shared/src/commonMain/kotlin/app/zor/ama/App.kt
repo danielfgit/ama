@@ -35,6 +35,7 @@ import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.SettingsFormat
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -81,13 +82,15 @@ private fun readReceived(read: () -> OpenedFile): Received =
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 
 /**
- * The app: the entry screen, or a game. [store] holds the saved game; [files] sends and opens games as files.
+ * The app: the main menu, the settings, or a game. [store] holds the saved game and [settingsStore] the settings, in
+ * another file (GUIA.md section 10, improvement 25); [files] sends and opens games as files.
  * [onExit] closes the app (desktop only). The open game survives turning the phone: it is kept as save text, so
  * the moves are not lost.
  */
 @Composable
 fun App(
-    store: GameStore = remember { MemoryGameStore() },
+    store: TextStore = remember { MemoryTextStore() },
+    settingsStore: TextStore = remember { MemoryTextStore() },
     files: GameFiles = NoGameFiles,
     events: AppEvents = remember { AppEvents() },
     onExit: () -> Unit = {},
@@ -105,6 +108,10 @@ fun App(
         var busy by remember { mutableStateOf(false) }
         var message by remember { mutableStateOf<String?>(null) }
         var hasSave by remember { mutableStateOf(store.load() != null) }
+        // A missing or broken settings file gives the defaults (SettingsFormat never fails).
+        var settings by remember { mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: "")) }
+        var showingSettings by rememberSaveable { mutableStateOf(false) }
+        var settingsMessage by remember { mutableStateOf<String?>(null) }
         val scope = rememberCoroutineScope()
 
         fun leave(where: Leave) {
@@ -115,7 +122,7 @@ fun App(
                 Leave.Home -> Unit
                 Leave.App -> onExit()
                 // Not in the store, so leaving it asks to save.
-                is Leave.Open -> { game = where.game; fromStore = false }
+                is Leave.Open -> { game = where.game; fromStore = false; showingSettings = false }
             }
         }
 
@@ -157,6 +164,27 @@ fun App(
                     onSend = {
                         if (!files.send(SaveFormat.encode(current.toSaved()))) current.showError("No se pudo enviar la partida")
                     },
+                    settings = settings,
+                )
+            } else if (showingSettings) {
+                SettingsScreen(
+                    settings = settings,
+                    message = settingsMessage,
+                    onChange = { changed ->
+                        settings = changed
+                        // Saved at once (no "Guardar" button). If the file cannot be written, the option still works
+                        // until the app closes.
+                        settingsMessage = try {
+                            settingsStore.save(SettingsFormat.encode(changed))
+                            null
+                        } catch (e: Exception) {
+                            "No se pudieron guardar los ajustes"
+                        }
+                    },
+                    onBack = {
+                        showingSettings = false
+                        settingsMessage = null
+                    },
                 )
             } else {
                 MenuScreen(
@@ -193,6 +221,10 @@ fun App(
                     onOpenFile = {
                         message = null
                         files.open()
+                    },
+                    onSettings = {
+                        message = null
+                        showingSettings = true
                     },
                 )
             }

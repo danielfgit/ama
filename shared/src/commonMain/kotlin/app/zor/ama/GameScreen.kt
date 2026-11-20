@@ -35,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
+import app.zor.ama.core.Settings
 
 /** Share of the Juego board that the Reto board takes when they are one above the other. */
 const val RETO_SCALE = 0.75f
@@ -50,8 +51,14 @@ private const val NOTICE_MILLIS = 1500L
  * [game] is null only in previews, before a game is ready.
  */
 @Composable
-fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette, onSend: (() -> Unit)? = null) {
-    CompositionLocalProvider(LocalAmaPalette provides palette) {
+fun GameContent(
+    game: GameState?,
+    onBack: () -> Unit,
+    palette: AmaPalette,
+    onSend: (() -> Unit)? = null,
+    settings: Settings = Settings(),
+) {
+    CompositionLocalProvider(LocalAmaPalette provides palette, LocalSettings provides settings) {
         Box(
             modifier = Modifier
                 .background(palette.background)
@@ -192,6 +199,8 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         highlighted = !game.solved,
         selected = game.selected,
         targets = game.targets,
+        // Improvement 15 (GUIA.md section 10): only while playing; a solved board has every piece in place.
+        placed = if (LocalSettings.current.markPlaced && !game.solved) game.board.placedSquares(game.challenge.target) else emptySet(),
         onSquareTap = if (game.solved) null else game::onTap,
         onDragStart = if (game.solved) null else game::onDragStart,
         onDrop = if (game.solved) null else game::onDrop,

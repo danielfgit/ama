@@ -28,7 +28,7 @@ const val DEDICATION = ""
 
 /**
  * The main menu (GUIA.md section 10, improvement 26): the app picture, the dedication (23) and the buttons.
- * "Continuar" only with a saved game (section 8). Portrait: everything in one column. Landscape: the picture on the
+ * "Continuar" only with a saved game (section 8). "Ajustes" opens the settings (25). Portrait: everything in one column. Landscape: the picture on the
  * left, the dedication and the buttons on the right, so the picture does not shrink.
  */
 @Composable
@@ -39,6 +39,7 @@ fun MenuScreen(
     onNew: () -> Unit,
     onContinue: () -> Unit,
     onOpenFile: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
@@ -56,7 +57,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onOpenFile) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onOpenFile, onSettings) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -89,6 +90,7 @@ private fun ColumnScope.MenuOptions(
     onNew: () -> Unit,
     onContinue: () -> Unit,
     onOpenFile: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
     Text(
@@ -113,4 +115,5 @@ private fun ColumnScope.MenuOptions(
         enabled = !busy,
     )
     AmaButton("Abrir partida", onOpenFile, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
+    AmaButton("Ajustes", onSettings, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
 }
