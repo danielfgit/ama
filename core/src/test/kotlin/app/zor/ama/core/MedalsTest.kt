@@ -1,0 +1,176 @@
+package app.zor.ama.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** The medals (GUIA.md section 10, improvement 11). */
+class MedalsTest {
+    private var next = 0
+
+    /** A record counted for medals. By default a normal game of 7 challenges with 21 stars, no hints, no extra moves. */
+    private fun record(
+        extra: Int = 0,
+        hints: Int = 0,
+        seed: Long = 1L,
+        stars: Int = 21,
+        gold: Int = 7,
+        lost: Boolean = false,
+        forMedals: Boolean = true,
+    ) = StatsRecord(
+        gameId = "g${next++}", seed = seed, challenges = 7, totalMoves = 36 + extra, totalMinMoves = 36, hints = hints,
+        stars = stars, threeStarChallenges = gold, finishedAtMillis = 1000L + next, lost = lost, forMedals = forMedals,
+    )
+
+    private fun stats(vararg records: StatsRecord) = records.fold(Statistics()) { s, r -> s.add(r) }
+
+    private fun daily(year: Int, month: Int, day: Int, extra: Int = 5) =
+        record(extra = extra, hints = 1, seed = DailyChallenge.seed(DayDate(year, month, day)))
+
+    @Test
+    fun `GUIA 10-11 no records, no medals`() {
+        assertEquals(emptySet(), Statistics().medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 a game with no hints earns Sin pistas`() {
+        assertTrue(Medal.NO_HINTS in stats(record(extra = 4)).medals)
+        assertFalse(Medal.NO_HINTS in stats(record(extra = 0, hints = 1)).medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 Casi perfecta needs 3 extra moves at most`() {
+        assertTrue(Medal.ALMOST_PERFECT in stats(record(extra = 3, hints = 2)).medals)
+        assertFalse(Medal.ALMOST_PERFECT in stats(record(extra = 4)).medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 Perfecta needs no extra moves and no hints`() {
+        val perfect = stats(record(extra = 0, hints = 0)).medals
+        assertTrue(Medal.PERFECT in perfect && Medal.ALMOST_PERFECT in perfect && Medal.NO_HINTS in perfect)
+        assertFalse(Medal.PERFECT in stats(record(extra = 0, hints = 1)).medals)
+        assertFalse(Medal.PERFECT in stats(record(extra = 1)).medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 games finished 1, 10 and 50`() {
+        fun medalsAfter(n: Int) = stats(*Array(n) { record(extra = 9, hints = 1, stars = 0, gold = 0) }).medals
+        assertEquals(emptySet(), medalsAfter(0))
+        assertEquals(setOf(Medal.GAMES_1), medalsAfter(1))
+        assertEquals(setOf(Medal.GAMES_1), medalsAfter(9))
+        assertEquals(setOf(Medal.GAMES_1, Medal.GAMES_10), medalsAfter(10))
+        assertEquals(setOf(Medal.GAMES_1, Medal.GAMES_10, Medal.GAMES_50), medalsAfter(50))
+    }
+
+    @Test
+    fun `GUIA 10-11 gold challenges 1, 10, 50 and 100`() {
+        fun medalsWith(gold: Int) = stats(record(extra = 9, hints = 1, stars = 0, gold = gold)).medals - Medal.GAMES_1
+        assertEquals(emptySet(), medalsWith(0))
+        assertEquals(setOf(Medal.GOLD_1), medalsWith(1))
+        assertEquals(setOf(Medal.GOLD_1), medalsWith(9))
+        assertEquals(setOf(Medal.GOLD_1, Medal.GOLD_10), medalsWith(10))
+        assertEquals(setOf(Medal.GOLD_1, Medal.GOLD_10, Medal.GOLD_50), medalsWith(50))
+        assertEquals(setOf(Medal.GOLD_1, Medal.GOLD_10, Medal.GOLD_50, Medal.GOLD_100), medalsWith(100))
+    }
+
+    @Test
+    fun `GUIA 10-11 stars 50, 100 and 250 add up over the games`() {
+        fun medalsWith(stars: Int) = stats(record(extra = 9, hints = 1, stars = stars, gold = 0)).medals - Medal.GAMES_1
+        assertEquals(emptySet(), medalsWith(49))
+        assertEquals(setOf(Medal.STARS_50), medalsWith(50))
+        assertEquals(setOf(Medal.STARS_50, Medal.STARS_100), medalsWith(100))
+        val two = stats(*Array(12) { record(extra = 9, hints = 1, stars = 21, gold = 0) }).medals
+        assertTrue(Medal.STARS_250 in two, "12 games of 21 stars are 252")
+    }
+
+    @Test
+    fun `GUIA 10-11 a daily challenge earns Reto del dia completado, a normal game does not`() {
+        assertTrue(Medal.DAILY_DONE in stats(daily(2026, 11, 20)).medals)
+        assertFalse(Medal.DAILY_DONE in stats(record()).medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 streak of 3 and 7 consecutive days`() {
+        val three = stats(daily(2026, 11, 18), daily(2026, 11, 19), daily(2026, 11, 20)).medals
+        assertTrue(Medal.DAILY_STREAK_3 in three)
+        assertFalse(Medal.DAILY_STREAK_7 in three)
+        val seven = stats(*Array(7) { daily(2026, 11, 14 + it) }).medals
+        assertTrue(Medal.DAILY_STREAK_7 in seven)
+    }
+
+    @Test
+    fun `GUIA 10-11 a gap breaks the streak`() {
+        val gap = stats(daily(2026, 11, 17), daily(2026, 11, 18), daily(2026, 11, 20)).medals
+        assertFalse(Medal.DAILY_STREAK_3 in gap)
+    }
+
+    @Test
+    fun `GUIA 10-11 the same day twice counts once`() {
+        val twice = stats(daily(2026, 11, 18), daily(2026, 11, 18), daily(2026, 11, 19)).medals
+        assertFalse(Medal.DAILY_STREAK_3 in twice)
+    }
+
+    @Test
+    fun `GUIA 10-11 a streak crosses the end of a month and of a year`() {
+        assertTrue(Medal.DAILY_STREAK_3 in stats(daily(2026, 10, 30), daily(2026, 10, 31), daily(2026, 11, 1)).medals)
+        assertTrue(Medal.DAILY_STREAK_3 in stats(daily(2026, 12, 30), daily(2026, 12, 31), daily(2027, 1, 1)).medals)
+        assertTrue(Medal.DAILY_STREAK_3 in stats(daily(2024, 2, 28), daily(2024, 2, 29), daily(2024, 3, 1)).medals, "leap year")
+        assertTrue(Medal.DAILY_STREAK_3 in stats(daily(2026, 2, 27), daily(2026, 2, 28), daily(2026, 3, 1)).medals, "no 29 Feb in 2026")
+        assertFalse(Medal.DAILY_STREAK_3 in stats(daily(2024, 2, 28), daily(2024, 3, 1), daily(2024, 3, 2)).medals, "29 Feb 2024 is a gap")
+    }
+
+    @Test
+    fun `GUIA 10-11 the streak is the longest one, not the latest`() {
+        val s = stats(daily(2026, 11, 1), daily(2026, 11, 2), daily(2026, 11, 3), daily(2026, 11, 10))
+        assertTrue(Medal.DAILY_STREAK_3 in s.medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 a game lost by time gives no medals and counts for none`() {
+        val lost = record(extra = 0, lost = true)
+        assertEquals(emptySet(), stats(lost).medals)
+        val lostDaily = record(seed = DailyChallenge.seed(DayDate(2026, 11, 19)), lost = true)
+        val s = stats(daily(2026, 11, 18), lostDaily, daily(2026, 11, 20))
+        assertFalse(Medal.DAILY_STREAK_3 in s.medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 records from before version 1-6 give no medals`() {
+        assertEquals(emptySet(), stats(record(forMedals = false), record(forMedals = false, extra = 0)).medals)
+        // And they do not count in the totals: 9 old games and 1 new one are 1 game, not 10.
+        val mixed = stats(*Array(9) { record(forMedals = false) }, record(extra = 9, hints = 1))
+        assertFalse(Medal.GAMES_10 in mixed.medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 newMedals are what a game adds`() {
+        val before = stats(record(extra = 9, hints = 1, gold = 0))
+        val perfect = record(extra = 0)
+        assertEquals(
+            setOf(Medal.NO_HINTS, Medal.ALMOST_PERFECT, Medal.PERFECT, Medal.GOLD_1),
+            before.newMedals(perfect),
+        )
+        assertEquals(emptySet(), before.add(perfect).newMedals(perfect), "a game already counted adds nothing")
+    }
+
+    @Test
+    fun `GUIA 10-11 a record made now is for medals, and the file keeps the field`() {
+        val s = GameSession.start(GameGenerator.generate(1L))
+        repeat(s.game.challenges.size) {
+            for (move in Solver.solve(s.board, s.challenge.target)!!.moves) s.play(move.from, move.to)
+            if (s.status == GameStatus.CHALLENGE_SOLVED) s.next()
+        }
+        val r = StatsRecord.of("x", s.toSaved(), 5L)!!
+        assertTrue(r.forMedals)
+        assertEquals(r, StatsFormat.decode(StatsFormat.encode(Statistics(listOf(r)))).records.single())
+    }
+
+    @Test
+    fun `GUIA 10-11 every medal has an id, a title, a condition and a group`() {
+        val ids = Medal.entries.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(Medal.entries.all { it.title.isNotBlank() && it.description.isNotBlank() })
+        assertEquals(MedalGroup.entries.toSet(), Medal.entries.map { it.group }.toSet())
+    }
+}
