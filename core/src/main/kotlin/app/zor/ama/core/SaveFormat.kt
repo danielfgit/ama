@@ -19,6 +19,7 @@ object SaveFormat {
     private const val HINT = "*"
     private const val UNDO = "<"
     private const val RESTART = "!"
+    private const val LOST_BY_TIME = "lost-by-time"
 
     // Unknown fields are ignored, so a newer optional field never breaks an older reader (GUIA.md section 8).
     private val json = Json { ignoreUnknownKeys = true }
@@ -37,6 +38,9 @@ object SaveFormat {
         val board: String,
         val moves: List<List<String>>,
         val timesMillis: List<Long>,
+        // Optional (GUIA.md section 8): a save of version 1.4 or older does not have them.
+        val timeLimit: String? = null,
+        val outcome: String? = null,
     )
 
     fun encode(saved: SavedGame): String = json.encodeToString(
@@ -54,6 +58,8 @@ object SaveFormat {
             board = saved.board.toString(),
             moves = saved.history.map { list -> list.map(::eventToText) },
             timesMillis = saved.timesMillis,
+            timeLimit = saved.timeLimit?.name,
+            outcome = if (saved.lostByTime) LOST_BY_TIME else null,
         ),
     )
 
@@ -101,6 +107,9 @@ object SaveFormat {
                 board = Board.parse(dto.board),
                 history = dto.moves.map { list -> list.map(::textToEvent) },
                 timesMillis = dto.timesMillis,
+                // A value this version does not know is ignored (GUIA.md section 8, compatibility).
+                timeLimit = dto.timeLimit?.let { name -> TimeLimit.entries.firstOrNull { it.name == name } },
+                lostByTime = dto.outcome == LOST_BY_TIME,
             )
         } catch (e: SaveException) {
             throw e

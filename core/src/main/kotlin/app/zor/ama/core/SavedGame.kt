@@ -69,8 +69,11 @@ fun List<HistoryEvent>.moveCounter(): Int {
 /** Hints used in a challenge (GUIA.md section 6). Undoing a hint does not give it back. */
 fun List<HistoryEvent>.hintCount(): Int = count { it is HistoryEvent.Play && it.hint }
 
-/** Where a saved game stands (GUIA.md section 8). Derived from [SavedGame.board], not stored. */
-enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED }
+/**
+ * Where a saved game stands (GUIA.md section 8). Derived from [SavedGame.board], not stored, except [LOST], which comes
+ * from [SavedGame.lostByTime]: the time of a challenge ran out (GUIA.md section 10, improvement 2).
+ */
+enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED, LOST }
 
 /**
  * Progress of a game, the content of a save file (GUIA.md section 8). It checks its own rules when it is built,
@@ -81,6 +84,10 @@ enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED }
  * challenges. [history] and [timesMillis] have one element per challenge up to [currentChallenge] (1 to the number
  * of challenges). A new challenge adds its empty list only when the player goes on ("Siguiente").
  * [board] is the Juego board of the current challenge.
+ *
+ * [timeLimit] is the time limit rule of this game, or null for none (GUIA.md section 10, improvement 2). [lostByTime]
+ * is true when the time of the current challenge ran out: the game is over and [timesMillis] of that challenge is its
+ * limit. Both are optional in the file.
  */
 data class SavedGame(
     val generatorVersion: Int,
@@ -94,6 +101,8 @@ data class SavedGame(
     val board: Board,
     val history: List<List<HistoryEvent>>,
     val timesMillis: List<Long>,
+    val timeLimit: TimeLimit? = null,
+    val lostByTime: Boolean = false,
 ) {
     init {
         val count = ranges.size
@@ -113,6 +122,18 @@ data class SavedGame(
             val allowed = maxOf(range.first, previousMin)..range.last
             require(minMoves[index] in allowed) { "Challenge ${index + 1}: minimum ${minMoves[index]} is outside $allowed" }
             previousMin = minMoves[index]
+        }
+        require(!lostByTime || timeLimit != null) { "A game lost by time needs a time limit" }
+        require(!lostByTime || board != targets[currentChallenge - 1]) { "A challenge that is solved is not lost by time" }
+        if (timeLimit != null) {
+            for ((index, time) in timesMillis.withIndex()) {
+                val limit = timeLimitMillis(minMoves[index], timeLimit)
+                if (lostByTime && index == currentChallenge - 1) {
+                    require(time == limit) { "Challenge ${index + 1} is lost by time, so its time must be $limit, not $time" }
+                } else {
+                    require(time < limit) { "Challenge ${index + 1} took $time ms, but its limit is $limit ms and the game is not lost" }
+                }
+            }
         }
         for ((index, events) in history.withIndex()) {
             try { events.appliedPlays() } catch (e: IllegalArgumentException) {
@@ -144,17 +165,18 @@ data class SavedGame(
     /** Hints used per challenge (GUIA.md section 6). */
     val hintsPerChallenge: List<Int> get() = history.map { it.hintCount() }
 
-    /** Playing, current challenge solved and waiting for "Siguiente", or the whole game finished (GUIA.md section 8). */
+    /** Playing, solved and waiting for "Siguiente", finished, or lost by time (GUIA.md sections 8 and 10, improvement 2). */
     val status: GameStatus
         get() = when {
+            lostByTime -> GameStatus.LOST
             board != targets[currentChallenge - 1] -> GameStatus.PLAYING
             currentChallenge < ranges.size -> GameStatus.CHALLENGE_SOLVED
             else -> GameStatus.FINISHED
         }
 
     companion object {
-        /** A new save at the start of [game], challenge 1, no moves, time 0. */
-        fun start(game: Game): SavedGame = SavedGame(
+        /** A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null. */
+        fun start(game: Game, timeLimit: TimeLimit? = null): SavedGame = SavedGame(
             generatorVersion = GameGenerator.VERSION,
             seed = game.seed,
             ranges = game.ranges,
@@ -166,6 +188,7 @@ data class SavedGame(
             board = game.challenges.first().start,
             history = listOf(emptyList()),
             timesMillis = listOf(0L),
+            timeLimit = timeLimit,
         )
     }
 }

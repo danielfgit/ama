@@ -23,8 +23,24 @@ data class Settings(
     val showMovesLeft: Boolean = false,
     /** Improvement 17: the name that goes in the result the player shares. Empty by default, see [cleanName]. */
     val playerName: String = "",
+    /** Improvement 2: how many challenges a new game has, 1 to [MAX_CHALLENGES]. Only "Nueva partida" uses it. */
+    val challengeCount: Int = 7,
+    /** Improvement 2: new games have a time limit. Off by default. */
+    val timeLimitOn: Boolean = false,
+    /** Improvement 2: the level of the time limit of new games. */
+    val timeLimit: TimeLimit = TimeLimit.NORMAL,
+    /** Improvement 20: the phone vibrates with every change of the board (Android only). On by default. */
+    val vibration: Boolean = true,
+    /** Improvement 20: the high contrast palette. Off by default. */
+    val highContrast: Boolean = false,
 ) {
+    /** The time limit rule of a new game: the chosen level when the option is on, else none. */
+    val gameTimeLimit: TimeLimit? get() = if (timeLimitOn) timeLimit else null
+
     companion object {
+        /** The most challenges of a game (GUIA.md section 10, improvement 2). */
+        const val MAX_CHALLENGES = GeneratorConfig.MAX_RANGES
+
         /** The most characters of a name (GUIA.md section 10, improvement 17). */
         const val NAME_MAX = 20
 
@@ -38,6 +54,8 @@ object SettingsFormat {
     // Unknown options are ignored (a newer app wrote them); the defaults are written too, so the file is readable.
     private val json = Json {
         ignoreUnknownKeys = true
+        // A value of an option that this version does not know (for example a new time level) takes the default.
+        coerceInputValues = true
         encodeDefaults = true
         prettyPrint = true
     }
@@ -46,7 +64,9 @@ object SettingsFormat {
 
     fun decode(text: String): Settings = try {
         // A name in the file is cleaned like one typed in the app.
-        json.decodeFromString(Settings.serializer(), text).let { it.copy(playerName = Settings.cleanName(it.playerName)) }
+        json.decodeFromString(Settings.serializer(), text).let {
+            it.copy(playerName = Settings.cleanName(it.playerName), challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES))
+        }
     } catch (e: Exception) {
         Settings()
     }

@@ -3,6 +3,7 @@ package app.zor.ama.core
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** GUIA.md section 10, improvement 25: the player options, in a file apart from the games. */
@@ -99,5 +100,52 @@ class SettingsTest {
         assertTrue(cut.length <= Settings.NAME_MAX)
         assertFalse(cut.last().isHighSurrogate(), "the last character was cut in two")
         assertEquals("😀".repeat(cut.length / 2), cut)
+    }
+
+    // GUIA.md section 10, improvements 2 and 20: number of challenges, time limit, vibration and high contrast.
+
+    @Test
+    fun theNewOptionsHaveTheirDefaults() {
+        val settings = Settings()
+        assertEquals(7, settings.challengeCount)
+        assertFalse(settings.timeLimitOn)
+        assertEquals(TimeLimit.NORMAL, settings.timeLimit)
+        assertNull(settings.gameTimeLimit)
+        assertTrue(settings.vibration, "vibration gives no information, so it starts on")
+        assertFalse(settings.highContrast)
+    }
+
+    @Test
+    fun theTimeLimitOfNewGamesIsTheChosenLevelOnlyWhenItIsOn() {
+        assertEquals(TimeLimit.HARD, Settings(timeLimitOn = true, timeLimit = TimeLimit.HARD).gameTimeLimit)
+        assertNull(Settings(timeLimitOn = false, timeLimit = TimeLimit.HARD).gameTimeLimit)
+    }
+
+    @Test
+    fun aFileFromVersion1_4KeepsTheNewOptionsAtTheirDefaults() {
+        val settings = SettingsFormat.decode("""{"markPlaced": true, "sound": false, "playerName": "Maica"}""")
+        assertEquals(Settings(markPlaced = true, sound = false, playerName = "Maica"), settings)
+    }
+
+    @Test
+    fun theNewOptionsSurviveWritingAndReading() {
+        val settings = Settings(challengeCount = 12, timeLimitOn = true, timeLimit = TimeLimit.RELAXED, vibration = false, highContrast = true)
+        assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
+    }
+
+    @Test
+    fun theNumberOfChallengesStaysBetween1And20WhenTheFileIsRead() {
+        assertEquals(20, SettingsFormat.decode("""{"challengeCount": 50}""").challengeCount)
+        assertEquals(1, SettingsFormat.decode("""{"challengeCount": 0}""").challengeCount)
+        assertEquals(1, SettingsFormat.decode("""{"challengeCount": -3}""").challengeCount)
+        assertEquals(7, SettingsFormat.decode("""{"challengeCount": 7}""").challengeCount)
+        assertEquals(GeneratorConfig.MAX_RANGES, Settings.MAX_CHALLENGES)
+    }
+
+    @Test
+    fun aTimeLevelThatThisVersionDoesNotKnowTakesTheDefaultAndKeepsTheOtherOptions() {
+        val settings = SettingsFormat.decode("""{"timeLimit": "EXTREME", "timeLimitOn": true, "markPlaced": true}""")
+        assertEquals(TimeLimit.NORMAL, settings.timeLimit)
+        assertTrue(settings.timeLimitOn && settings.markPlaced)
     }
 }
