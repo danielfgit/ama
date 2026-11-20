@@ -8,6 +8,8 @@ import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
+import app.zor.ama.core.Statistics
+import app.zor.ama.core.StatsRecord
 import app.zor.ama.core.Square
 import java.io.File
 import kotlin.test.Test
@@ -112,7 +114,7 @@ class DesignShots {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 LibraryScreen(
                     cards = cards, busy = false, message = null,
-                    onOpen = {}, onSend = {}, onDelete = {}, onOpenFile = {}, onBack = {},
+                    onOpen = {}, onSend = {}, onDelete = {}, onStats = {}, onOpenFile = {}, onBack = {},
                 )
             }
         }
@@ -124,6 +126,28 @@ class DesignShots {
             scene.close()
         }
     }
+
+    /** Draws the statistics screen. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun statsShot(file: String, width: Int, height: Int, statistics: Statistics, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                StatsScreen(statistics, onBack = {})
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    private fun sampleRecord(id: String, extra: Int, hints: Int, at: Long) = StatsRecord(
+        gameId = id, seed = 1L, challenges = 7, totalMoves = 36 + extra, totalMinMoves = 36, hints = hints,
+        stars = 17 - extra, threeStarChallenges = 5 - extra / 2, finishedAtMillis = at,
+    )
 
     private val sampleCards = listOf(
         LibraryCard("p-4", "Reto del día 20-11-2026", "20-11-2026 14:23", "Reto 3 / 7", finished = false, damaged = false),
@@ -154,6 +178,14 @@ class DesignShots {
         libraryShot("mis-partidas-apaisado.png", 2340, 1080, sampleCards)
         libraryShot("mis-partidas-vacio.png", 1080, 2340, emptyList())
         libraryShot("claro-mis-partidas.png", 1080, 2340, sampleCards, lightMode = true)
+        val sampleStats = Statistics(listOf(
+            sampleRecord("a", 5, 0, 1_795_000_000_000L), sampleRecord("b", 1, 2, 1_795_100_000_000L),
+            sampleRecord("c", 0, 0, 1_795_200_000_000L), sampleRecord("d", 8, 4, 1_795_300_000_000L),
+        ))
+        statsShot("estadisticas.png", 1080, 2340, sampleStats)
+        statsShot("estadisticas-vacio.png", 1080, 2340, Statistics())
+        statsShot("claro-estadisticas.png", 1080, 2340, sampleStats, lightMode = true)
+        statsShot("estadisticas-apaisado.png", 2340, 1080, sampleStats)
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".

@@ -402,9 +402,13 @@ Rama `version-1.4-varias-partidas`, desde la 1.3. Plan: `tmp/plan-versiones-1.3-
 - [x] Probado en el emulador (Android 15): un `partida.json` de la 1.3 pasa a `partidas/p-….json` y aparece «Continuar»; con una pista dada y la app matada con `am force-stop`, «Continuar» recupera el reto con Movimientos 1 y Pistas 1.
 - [x] Paso 2 (20-11-2026): «Mis partidas» (3). `LibraryScreen` (tarjetas, diálogo de botones y confirmación de borrar), `LibraryCard` (`libraryCard`, `libraryActions`, `libraryActionText`), `movesText`, `ChoiceDialog` con desplazamiento y altura de botón, y el botón «Mis partidas» en el menú en lugar de «Abrir partida» (que pasa a «Abrir un fichero» dentro de la pantalla). 6 tests nuevos en `LibraryCardTest`. `./gradlew test`: 221 tests en `core`, 148 en `shared`, 0 fallos. Capturas `tmp/mis-partidas*.png`.
 - [x] Probado en el emulador: la lista con tres partidas (reto del día y dos partidas), el diálogo de una partida (Continuar, Enviar, Borrar, Cancelar), «¿Borrar esta partida?» y el borrado (3 → 2 ficheros en `partidas/`).
+- [x] Paso 3 (20-11-2026): estadísticas (21). En `core`: `StatsRecord` (`of`), `Statistics` (`add`, `best`, totales) y `StatsFormat` (13 tests en `StatisticsTest`). En `shared`: `StatsScreen` y sus textos (`extraMovesText`, `bestGameText`; 4 tests en `StatsTextTest`), el botón «Estadísticas» en «Mis partidas», `statsStore` en `App` y el registro al terminar la partida (`GameState.onFinished`). Fichero `estadisticas.json` (Android: archivos privados; escritorio: la carpeta de datos). `./gradlew test`: 234 tests en `core`, 152 en `shared`, 0 fallos. Capturas `tmp/estadisticas*.png`.
+- [x] Probado en el emulador: al terminar el reto del día con pistas se escribió `estadisticas.json` con un registro (semilla `20261120`, 36 jugadas, mínimo 36, 36 pistas, 14 estrellas, 0 retos en el mínimo).
 
 **Comentarios, decisiones y divergencias**
 
+- El registro no guarda la fecha del reto del día: sale de la semilla (`DailyChallenge.dateOf`).
+- Una partida recibida que ya estaba terminada no entra en las estadísticas: solo cuenta la que se termina con una jugada en este dispositivo (`onFinished` solo sale de `played()`).
 - Divergencia con el plan: «Ver jugadas» y «Jugar otra vez» no están todavía en el diálogo; entran en los pasos 4 y 5. «Estadísticas» entra en el paso 3.
 - En apaisado, «Mis partidas» pone el título y los botones a la izquierda y la lista a la derecha, para ver más de una tarjeta.
 - Divergencia con el plan: `partida.json` se borra después de copiarlo (`TextStore.delete()`), no se renombra a `.migrada`. Solo se mueve si la partida abre (`openSave`), y un fichero roto se deja donde está.

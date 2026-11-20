@@ -36,6 +36,9 @@ fun desktopLibraryDir(): File = File(desktopDataDir(), "partidas")
 /** The file of the settings on desktop, apart from the games (GUIA.md section 10, improvement 25). */
 fun desktopSettingsFile(): File = File(desktopDataDir(), "ajustes.json")
 
+/** The file of the statistics on desktop, apart from the games and the settings (GUIA.md section 10, improvement 21). */
+fun desktopStatsFile(): File = File(desktopDataDir(), "estadisticas.json")
+
 /** The folder of the app data. An empty `XDG_DATA_HOME` counts as missing (XDG specification). */
 internal fun desktopSaveDir(os: String, appData: String?, xdg: String?, home: String): File = when {
     os.startsWith("Windows") && appData != null -> File(appData, "AMA")
