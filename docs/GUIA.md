@@ -162,7 +162,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 10. Sonido de aviso cuando se acaba el tiempo. Es opcional y solo existe con el tiempo máximo activado (mejora 2).
 11. Sistema de premios/medallas.
 12. Unida a la mejora 9. El número se conserva para no cambiar las referencias.
-13. Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026).
+13. Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
 14. **Estrellas por reto** (decidido el 20-11-2026). Al resolver un reto se dan de 1 a 3 estrellas según las jugadas del contador:
     - 3 estrellas: el mínimo de jugadas.
     - 2 estrellas: hasta el mínimo + 2.

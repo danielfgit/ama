@@ -84,7 +84,8 @@ internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 /**
  * The app: the main menu, the settings, or a game. [store] holds the saved game and [settingsStore] the settings, in
  * another file (GUIA.md section 10, improvement 25); [files] sends and opens games as files.
- * [onExit] closes the app (desktop only). The open game survives turning the phone: it is kept as save text, so
+ * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
+ * changes the status bar icons). The open game survives turning the phone: it is kept as save text, so
  * the moves are not lost.
  */
 @Composable
@@ -94,9 +95,9 @@ fun App(
     files: GameFiles = NoGameFiles,
     events: AppEvents = remember { AppEvents() },
     onExit: () -> Unit = {},
+    onLightModeChange: (Boolean) -> Unit = {},
 ) {
     MaterialTheme {
-        val palette = AmaPalettes.Noche
         val gameHolder = rememberSaveable(saver = GameStateSaver) { mutableStateOf(null) }
         var game by gameHolder
         val leavingHolder = rememberSaveable(saver = LeaveSaver) { mutableStateOf(null) }
@@ -112,6 +113,9 @@ fun App(
         var settings by remember { mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: "")) }
         var showingSettings by rememberSaveable { mutableStateOf(false) }
         var settingsMessage by remember { mutableStateOf<String?>(null) }
+        // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
+        val palette = AmaPalettes.of(settings.lightMode)
+        LaunchedEffect(settings.lightMode) { onLightModeChange(settings.lightMode) }
         val scope = rememberCoroutineScope()
 
         fun leave(where: Leave) {

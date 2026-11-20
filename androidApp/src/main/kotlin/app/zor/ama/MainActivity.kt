@@ -18,12 +18,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var files: AndroidGameFiles
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The app is always dark navy (phase 6 design), so the system bars always use light icons, also when the
+        // The app is dark navy by default (phase 6 design), so the system bars start with light icons, also when the
         // phone is in light mode. The default style follows the system mode and would give dark icons on navy.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        // The light mode of the settings (GUIA.md section 10, improvement 13) switches them in setSystemBars.
+        setSystemBars(lightMode = false)
         super.onCreate(savedInstanceState)
 
         // The saved game lives in the private files of the app (GUIA.md section 8).
@@ -35,8 +33,24 @@ class MainActivity : ComponentActivity() {
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
         if (savedInstanceState == null) deliver(intent)
         setContent {
-            App(store = store, settingsStore = settingsStore, files = files, events = events)
+            App(
+                store = store,
+                settingsStore = settingsStore,
+                files = files,
+                events = events,
+                onLightModeChange = { setSystemBars(it) },
+            )
         }
+    }
+
+    /** Dark icons on the light palette, light icons on the dark one. The bars stay transparent (edge to edge). */
+    private fun setSystemBars(lightMode: Boolean) {
+        val style = if (lightMode) {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     /** AMA is already open and another app gives it a file ("Abrir con", Share): see `launchMode` in the manifest. */

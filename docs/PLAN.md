@@ -104,6 +104,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - Paso 2 hecho (20-11-2026): pantalla de ajustes (25) con la opción de piezas en su sitio (15). Ajustes en `ajustes.json`, aparte de las partidas. `GameStore` pasa a llamarse `TextStore`, porque guarda la partida y los ajustes.
 - Paso 3 hecho (20-11-2026): mínimo del reto (1) como opción. Va como una línea «Mínimo: N» dentro de la tarjeta Movimientos: una tarjeta propia no cabía en vertical al lado del Reto pequeño (el texto se partía).
 - Paso 4 hecho (20-11-2026): estrellas (14), dibujadas en código. En el aviso del reto resuelto y en el resumen.
+- Paso 5 hecho (20-11-2026): modo claro y oscuro (13). Paleta `Dia`, opción «Modo claro» y los iconos de las barras de Android siguen el modo.
 - Pantalla de ajustes (25), construida con su primera opción: piezas en su sitio (15), desactivada por defecto.
 - Mínimo del reto (1), como opción de ajustes desactivada por defecto.
 - Estrellas por reto (14).
