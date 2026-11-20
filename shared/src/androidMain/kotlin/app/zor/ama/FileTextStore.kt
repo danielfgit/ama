@@ -10,7 +10,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
  * The saved game in a file. It writes a temporary file next to it and then moves it over the old save in one step,
  * so a crash while writing never leaves half a save, and never leaves no save.
  */
-class FileGameStore(private val file: File) : GameStore {
+class FileTextStore(private val file: File) : TextStore {
     override fun load(): String? = if (file.isFile) file.readText(Charsets.UTF_8) else null
 
     override fun save(text: String) {

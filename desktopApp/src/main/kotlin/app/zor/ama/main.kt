@@ -6,7 +6,8 @@ import androidx.compose.ui.window.application
 
 fun main() = application {
     val events = remember { AppEvents() }
-    val store = remember { FileGameStore(desktopSaveFile()) }
+    val store = remember { FileTextStore(desktopSaveFile()) }
+    val settingsStore = remember { FileTextStore(desktopSettingsFile()) }
     Window(
         // Closing the window first asks to save the open game (GUIA.md section 8).
         onCloseRequest = { events.exitRequested = true },
@@ -14,6 +15,6 @@ fun main() = application {
         icon = appPicture(),
     ) {
         val files = remember { DesktopGameFiles(events) { window } }
-        App(store = store, files = files, events = events, onExit = ::exitApplication)
+        App(store = store, settingsStore = settingsStore, files = files, events = events, onExit = ::exitApplication)
     }
 }
