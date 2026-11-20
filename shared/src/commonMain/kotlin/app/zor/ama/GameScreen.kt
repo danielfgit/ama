@@ -59,6 +59,15 @@ internal const val URGENT_MILLIS = 15_000L
 /** The remaining time as `m:ss`, rounded up to the second, so `0:00` is only when the time is really over. */
 internal fun formatRemaining(millis: Long): String = formatTime((millis.coerceAtLeast(0) + 999) / 1000 * 1000)
 
+/**
+ * Milliseconds between two tics of the tic-tac when [remainingMillis] are left (GUIA.md section 10, improvement 10):
+ * 1000 at 15 s, 250 at the end, in a straight line between them.
+ */
+internal fun tickIntervalMillis(remainingMillis: Long): Long {
+    val left = remainingMillis.coerceIn(0L, URGENT_MILLIS)
+    return 250L + 750L * left / URGENT_MILLIS
+}
+
 /** The time is in its last 15 seconds (GUIA.md section 10, improvements 2 and 10). False without a time limit. */
 internal fun isUrgent(remainingMillis: Long?): Boolean = remainingMillis != null && remainingMillis <= URGENT_MILLIS
 

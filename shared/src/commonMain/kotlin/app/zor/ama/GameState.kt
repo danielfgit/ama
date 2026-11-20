@@ -126,6 +126,9 @@ class GameState(
 
     private var tickVersion by mutableIntStateOf(0)
 
+    /** The remaining time at which the next tic of the clock sounds, or null before the first one (improvement 10). */
+    private var nextTickAt: Long? = null
+
     /** The game was already lost when this state was made, or the loss was announced: it is announced only once. */
     private var lostAnnounced = session.status == GameStatus.LOST
 
@@ -227,7 +230,10 @@ class GameState(
     /** Goes on to the next challenge. Only when the current one is solved. */
     fun next() {
         flushAndCheck() // The wait with the challenge solved does not count: the session ignores it.
-        if (session.next()) changed()
+        if (session.next()) {
+            nextTickAt = null
+            changed()
+        }
     }
 
     /**
@@ -244,7 +250,25 @@ class GameState(
      */
     fun tick() {
         flushAndCheck()
-        if (session.status == GameStatus.PLAYING && hasTimeLimit) tickVersion++
+        if (session.status == GameStatus.PLAYING && hasTimeLimit) {
+            tickVersion++
+            ticTac()
+        }
+    }
+
+    /**
+     * The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10): a tic that comes faster and faster, from
+     * one every second to four every second. It only sounds with the clock running, so not in the background.
+     */
+    private fun ticTac() {
+        if (clockMark == null) return
+        val left = remainingMillis ?: return
+        if (left > URGENT_MILLIS) return
+        val next = nextTickAt
+        if (next == null || left <= next) {
+            onSound(Sound.TICK)
+            nextTickAt = left - tickIntervalMillis(left)
+        }
     }
 
     /** The app is in the background or closed: the time so far is added, the clock stops and the game is saved. */
@@ -284,6 +308,7 @@ class GameState(
         if (!lostAnnounced && session.status == GameStatus.LOST) {
             lostAnnounced = true
             changed()
+            onSound(Sound.TIME_UP)
             onFinished()
         }
     }
