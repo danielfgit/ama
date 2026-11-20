@@ -24,6 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +47,9 @@ const val RETO_SCALE = 0.75f
 /** Height of the message area under the boards. It is always reserved, so the boards never jump. */
 private val MESSAGE_HEIGHT = 60.dp
 
+/** Text size of the small buttons that share a row (Volver, Reiniciar, Enviar). */
+private val SMALL_ROW_TEXT = 18.sp
+
 /** Milliseconds that a short notice stays on screen (GUIA.md section 6). */
 private const val NOTICE_MILLIS = 1500L
 
@@ -58,6 +65,8 @@ fun GameContent(
     onSend: (() -> Unit)? = null,
     settings: Settings = Settings(),
 ) {
+    // "¿Reiniciar el reto?" is open. It survives turning the phone (GUIA.md section 10, improvement 18).
+    var askingRestart by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalAmaPalette provides palette, LocalSettings provides settings) {
         Box(
             modifier = Modifier
@@ -82,8 +91,15 @@ fun GameContent(
                         SummaryContent(game.summary, game::closeSummary)
                     }
                 } else {
+                    val onRestart = { askingRestart = true }
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        if (maxWidth > maxHeight) Landscape(game, onBack, onSend) else Portrait(game, onBack, onSend)
+                        if (maxWidth > maxHeight) Landscape(game, onBack, onSend, onRestart) else Portrait(game, onBack, onSend, onRestart)
+                    }
+                    if (askingRestart && game.canRestart) {
+                        RestartDialog(
+                            onRestart = { askingRestart = false; game.restart() },
+                            onStay = { askingRestart = false },
+                        )
                     }
                 }
             }
@@ -118,7 +134,7 @@ private fun ChallengeClock(game: GameState) {
 
 /** Reto small at the top with the cards beside it, Juego big below, then message, buttons and "Volver". */
 @Composable
-private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?) {
+private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?, onRestart: () -> Unit) {
     val p = LocalAmaPalette.current
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -144,20 +160,19 @@ private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?)
         }
         MessageArea(game)
         Controls(game, vertical = false, height = 64.dp)
-        if (onSend == null) {
-            AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.6f), height = 44.dp)
-        } else {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AmaButton("Volver", onBack, p.back, p.onBack, Modifier.weight(1f), height = 44.dp)
-                AmaButton("Enviar", onSend, p.card, p.onCard, Modifier.weight(1f), height = 44.dp)
-            }
+        // The small row: Volver, Reiniciar and Enviar. The text is smaller so three buttons fit in 360 dp.
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val small = Modifier.weight(1f)
+            AmaButton("Volver", onBack, p.back, p.onBack, small, height = 44.dp, fontSize = SMALL_ROW_TEXT, horizontalPadding = 4.dp)
+            AmaButton("Reiniciar", onRestart, p.card, p.onCard, small, enabled = game.canRestart, height = 44.dp, fontSize = SMALL_ROW_TEXT, horizontalPadding = 4.dp)
+            if (onSend != null) AmaButton("Enviar", onSend, p.card, p.onCard, small, height = 44.dp, fontSize = SMALL_ROW_TEXT, horizontalPadding = 4.dp)
         }
     }
 }
 
 /** Boards side by side on the left; the panel with cards and buttons on the right. */
 @Composable
-private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?) {
+private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?, onRestart: () -> Unit) {
     val p = LocalAmaPalette.current
     Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(modifier = Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -177,7 +192,12 @@ private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
         ) {
             StatCards(game, pairInRow = true)
             Controls(game, vertical = true, height = 52.dp)
-            if (onSend != null) AmaButton("Enviar", onSend, p.card, p.onCard, Modifier.fillMaxWidth(), height = 52.dp)
+            // Reiniciar and Enviar share a row, so the panel needs less height on a phone turned sideways.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val half = Modifier.weight(1f)
+                AmaButton("Reiniciar", onRestart, p.card, p.onCard, half, enabled = game.canRestart, height = 52.dp, fontSize = SMALL_ROW_TEXT, horizontalPadding = 4.dp)
+                if (onSend != null) AmaButton("Enviar", onSend, p.card, p.onCard, half, height = 52.dp, fontSize = SMALL_ROW_TEXT, horizontalPadding = 4.dp)
+            }
             AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 52.dp)
         }
     }

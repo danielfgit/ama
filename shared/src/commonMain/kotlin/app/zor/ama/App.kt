@@ -2,18 +2,9 @@ package app.zor.ama
 
 import ama.shared.generated.resources.Res
 import ama.shared.generated.resources.presentation
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,14 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
@@ -354,26 +339,13 @@ internal fun saveReplacesOther(hasSave: Boolean, fromStore: Boolean): Boolean = 
 @Composable
 private fun ConfirmDialog(title: String, confirm: String, onConfirm: () -> Unit, onDiscard: () -> Unit, onStay: () -> Unit) {
     val p = LocalAmaPalette.current
-    Dialog(onDismissRequest = onStay) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .background(p.banner, RoundedCornerShape(20.dp))
-                .border(2.dp, p.cardBorder, RoundedCornerShape(20.dp))
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                title,
-                color = p.onBackground,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            AmaButton(confirm, onConfirm, p.back, p.onBack, Modifier.fillMaxWidth())
-            AmaButton("No guardar", onDiscard, p.undo, p.onUndo, Modifier.fillMaxWidth())
-            AmaButton("Seguir jugando", onStay, p.hint, p.onHint, Modifier.fillMaxWidth())
-        }
-    }
+    ChoiceDialog(
+        title = title,
+        buttons = listOf(
+            DialogButton(confirm, p.back, p.onBack, onConfirm),
+            DialogButton("No guardar", p.undo, p.onUndo, onDiscard),
+            DialogButton("Seguir jugando", p.hint, p.onHint, onStay),
+        ),
+        onDismiss = onStay,
+    )
 }

@@ -374,10 +374,14 @@ Rama `version-1.3-reto-del-dia`, desde `main`. Plan: `tmp/plan-versiones-1.3-1.5
 
 - [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` §10 (mejoras 16, 17, 18 y 25) y `PLAN.md`.
 - [x] Paso 1 (20-11-2026): reiniciar el reto (18) en `core`. `HistoryEvent.Restart` (`!`), `GameSession.restart()` y `canRestart`. 10 tests nuevos en `GameSessionTest` y `SaveFormatTest`. `./gradlew test`: 205 tests en `core`, 108 en `shared`, 0 fallos.
+- [x] Paso 2 (20-11-2026): reiniciar en la interfaz. `GameState.restart()`, `ChoiceDialog` y `RestartDialog` (`Dialogs.kt`; `App.kt` usa `ChoiceDialog` para la pregunta de guardar), botón «Reiniciar» en la fila pequeña (vertical) y en el panel (apaisado). 4 tests nuevos en `GameStateTest`. `./gradlew test`: 205 tests en `core`, 112 en `shared`, 0 fallos. Capturas `tmp/pantalla-reiniciar-*.png` y `tmp/claro-reiniciar.png`.
 
 **Comentarios, decisiones y divergencias**
 
 - Aclaración de `GUIA.md` §10.18: tras reiniciar, el contador vale las pistas usadas en el reto, también las que se deshicieron. Antes decía «aplicadas», que no cubría una pista deshecha.
+- `DesignShots` dibujaba los tableros invisibles desde la 1.2: `ImageComposeScene` no avanza el reloj de las animaciones y `appear` empieza en transparente. Ahora dibuja con Animaciones desactivado y con el botón «Enviar».
+- Los tres botones de la fila pequeña (Volver, Reiniciar, Enviar) usan texto de 18 sp y 4 dp de relleno (`AmaButton` gana `fontSize` y `horizontalPadding`): a 22 sp «Reiniciar» no cabe en 360 dp. En apaisado, Reiniciar y Enviar comparten una fila; el panel sigue desplazándose en un móvil de 360 dp de alto, como antes.
+- El diálogo «¿Reiniciar el reto?» no sale en las capturas (es una ventana aparte). Se prueba en el emulador en el paso 6.
 
 ## Versiones después de la 1.0
 

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
@@ -166,7 +167,10 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** Big button for elderly players: at least [height] high (64 dp by default), text of 22 sp. A disabled button is plain grey. */
+/**
+ * Big button for elderly players: at least [height] high (64 dp by default), text of 22 sp. A disabled button is plain
+ * grey. [fontSize] and [horizontalPadding] let three buttons share a row of a narrow phone.
+ */
 @Composable
 fun AmaButton(
     text: String,
@@ -176,13 +180,15 @@ fun AmaButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     height: Dp = 64.dp,
+    fontSize: TextUnit = 22.sp,
+    horizontalPadding: Dp = 12.dp,
 ) {
     val p = LocalAmaPalette.current
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = height),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        contentPadding = PaddingValues(horizontal = horizontalPadding),
         // A button with the card colour gets the gold border of the cards: in light mode a white button on cream
         // would hardly show its edge.
         border = if (enabled && container == p.card) BorderStroke(2.dp, p.cardBorder) else null,
@@ -193,7 +199,7 @@ fun AmaButton(
             disabledContentColor = p.onDisabled,
         ),
     ) {
-        Text(text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

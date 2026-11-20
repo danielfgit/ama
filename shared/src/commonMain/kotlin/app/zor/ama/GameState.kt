@@ -73,6 +73,8 @@ class GameState(
         get() { version; return session.moveCounter }
     val canUndo: Boolean
         get() { version; return session.canUndo }
+    val canRestart: Boolean
+        get() { version; return session.canRestart }
     val hintCount: Int
         get() { version; return session.hintCount }
     val challengeNumber: Int
@@ -167,6 +169,15 @@ class GameState(
     fun undo() {
         flushClock()
         if (session.undo()) played()
+    }
+
+    /**
+     * Returns the Juego to the start of the challenge (GUIA.md section 10, improvement 18). The screen asks the
+     * player first, because a restart cannot be undone.
+     */
+    fun restart() {
+        flushClock()
+        if (session.restart()) played()
     }
 
     /** The game makes the next move of a shortest solution (GUIA.md section 6). */
