@@ -385,4 +385,139 @@ class GameSessionTest {
         assertEquals(s.moveCounter, resumed.moveCounter)
         assertEquals(s.hintCount, resumed.hintCount)
     }
+
+    // GUIA.md section 6 and section 10, improvement 22: redo.
+
+    @Test
+    fun `GUIA 10-22 redo applies the move that was undone again`() {
+        val s = session()
+        val start = s.board
+        val m = s.anyMove(); s.play(m.from, m.to)
+        val after = s.board
+        assertFalse(s.canRedo, "nothing to redo before an undo")
+        s.undo()
+        assertTrue(s.canRedo)
+        assertEquals(start, s.board)
+        assertTrue(s.redo())
+        assertEquals(after, s.board)
+        assertEquals(1, s.moveCounter, "undo and redo of a move leave the counter as the move alone")
+        assertEquals(listOf(HistoryEvent.Play(m), HistoryEvent.Undo, HistoryEvent.Redo), s.events)
+        assertFalse(s.canRedo, "there is nothing left to redo")
+        assertFalse(s.redo())
+    }
+
+    @Test
+    fun `GUIA 10-22 redo costs 1 for a move of the player, and nothing for a hint`() {
+        val s = session()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.undo()
+        assertEquals(0, s.moveCounter)
+        s.redo()
+        assertEquals(1, s.moveCounter)
+        val t = session()
+        t.hint()
+        t.undo()
+        assertEquals(1, t.moveCounter, "the hint stays paid after the undo")
+        t.redo()
+        assertEquals(1, t.moveCounter, "redoing a hint changes nothing")
+        assertEquals(1, t.hintCount, "and it is not a new hint")
+    }
+
+    @Test
+    fun `GUIA 10-22 several undos are redone one by one, the last undone first`() {
+        val s = session()
+        val start = s.board
+        val (m1, m2) = start.legalPairs().first { (a, b) -> b.from != a.to }
+        s.play(m1.from, m1.to)
+        val afterFirst = s.board
+        s.play(m2.from, m2.to)
+        val afterSecond = s.board
+        s.undo(); s.undo()
+        assertEquals(start, s.board)
+        s.redo()
+        assertEquals(afterFirst, s.board)
+        assertTrue(s.canRedo)
+        s.redo()
+        assertEquals(afterSecond, s.board)
+        assertFalse(s.canRedo)
+        assertEquals(2, s.moveCounter)
+    }
+
+    @Test
+    fun `GUIA 10-22 a new move cancels redo`() {
+        val s = session()
+        val first = s.board.moves()
+        val m1 = first[0]; val m2 = first[1]
+        s.play(m1.from, m1.to)
+        s.undo()
+        assertTrue(s.canRedo)
+        assertTrue(s.play(m2.from, m2.to))
+        assertFalse(s.canRedo, "a move after the undo cancels it")
+        assertFalse(s.redo())
+        assertEquals(1, s.moveCounter)
+    }
+
+    @Test
+    fun `GUIA 10-22 a hint cancels redo too`() {
+        val s = session()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.undo()
+        s.hint()
+        assertFalse(s.canRedo)
+    }
+
+    @Test
+    fun `GUIA 10-22 after a restart there is nothing to redo`() {
+        val s = session()
+        val (m1, m2) = s.board.legalPairs().first { (a, b) -> b.from != a.to }
+        s.play(m1.from, m1.to)
+        s.play(m2.from, m2.to)
+        s.undo()
+        assertTrue(s.canRedo)
+        assertTrue(s.restart(), "the first move is still applied, so there is something to restart")
+        assertFalse(s.canRedo)
+        assertFalse(s.redo())
+    }
+
+    @Test
+    fun `GUIA 10-22 and 6 returning the piece by hand after a redo is an undo`() {
+        val s = session()
+        val start = s.board
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.undo(); s.redo()
+        assertTrue(s.play(m.to, m.from))
+        assertEquals(start, s.board)
+        assertEquals(0, s.moveCounter)
+        assertEquals(HistoryEvent.Undo, s.events.last())
+        assertTrue(s.canRedo, "a hand return is an undo, so it can be redone")
+    }
+
+    @Test
+    fun `GUIA 10-22 and 6 redo is not allowed with the challenge solved, the game finished or lost`() {
+        val s = timedSession()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.undo()
+        assertTrue(s.canRedo)
+        s.addTime(timeLimitMillis(s.challenge.minMoves, TimeLimit.NORMAL))
+        assertEquals(GameStatus.LOST, s.status)
+        assertFalse(s.canRedo)
+        assertFalse(s.redo())
+        val won = session()
+        won.playSolution()
+        assertFalse(won.canRedo)
+        assertFalse(won.redo())
+    }
+
+    private fun timedSession() = GameSession.start(game, TimeLimit.NORMAL)
+
+    @Test
+    fun `GUIA 10-22 and 8 a game with undo and redo survives encode, decode and resume`() {
+        val s = session()
+        val m = s.anyMove(); s.play(m.from, m.to)
+        s.undo(); s.redo(); s.undo()
+        val resumed = GameSession.resume(SaveFormat.decode(SaveFormat.encode(s.toSaved())))
+        assertEquals(s.toSaved(), resumed.toSaved())
+        assertTrue(resumed.canRedo)
+        assertEquals(s.moveCounter, resumed.moveCounter)
+    }
 }

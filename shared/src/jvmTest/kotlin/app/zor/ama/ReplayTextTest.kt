@@ -40,6 +40,7 @@ class ReplayTextTest {
         val s = session()
         assertEquals("Deshacer", replayEventText(HistoryEvent.Undo, s.board))
         assertEquals("Reiniciar", replayEventText(HistoryEvent.Restart, s.board))
+        assertEquals("Rehacer", replayEventText(HistoryEvent.Redo, s.board))
     }
 
     @Test

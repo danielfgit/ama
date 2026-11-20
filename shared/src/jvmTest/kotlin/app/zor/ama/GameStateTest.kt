@@ -464,4 +464,59 @@ class GameStateTest {
         state.stopClock()
         assertEquals(0, buzzes)
     }
+
+    // GUIA.md section 6 and section 10, improvement 22: redo.
+
+    @Test
+    fun redoPutsBackTheMoveThatWasUndone() {
+        val state = newState()
+        val first = solution(state).first()
+        assertFalse(state.canRedo)
+        state.onTap(first.from); state.onTap(first.to)
+        val after = state.board
+        assertFalse(state.canRedo, "nothing is undone yet")
+        state.undo()
+        assertTrue(state.canRedo)
+        state.redo()
+        assertEquals(after, state.board)
+        assertEquals(1, state.moveCounter)
+        assertFalse(state.canRedo)
+        assertTrue(state.canUndo)
+    }
+
+    @Test
+    fun redoMakesTheMoveSoundVibratesAndSaves() {
+        val state = newState()
+        val sounds = mutableListOf<Sound>()
+        var buzzes = 0
+        var saves = 0
+        solution(state).first().let { state.onTap(it.from); state.onTap(it.to) }
+        state.undo()
+        state.onSound = { sounds += it }
+        state.onHaptic = { buzzes++ }
+        state.onSave = { saves++ }
+        state.redo()
+        assertEquals(listOf(Sound.MOVE), sounds)
+        assertEquals(1, buzzes)
+        assertEquals(1, saves)
+        assertEquals(app.zor.ama.core.HistoryEvent.Redo, state.toSaved().history.last().last())
+    }
+
+    @Test
+    fun redoDoesNothingWithNothingUndone() {
+        val state = newState()
+        var buzzes = 0
+        state.onHaptic = { buzzes++ }
+        state.redo()
+        assertEquals(0, buzzes)
+        assertEquals(0, state.moveCounter)
+    }
+
+    @Test
+    fun redoIsNotPossibleWithTheChallengeSolved() {
+        val state = newState()
+        solution(state).forEach { state.onTap(it.from); state.onTap(it.to) }
+        assertTrue(state.solved)
+        assertFalse(state.canRedo)
+    }
 }

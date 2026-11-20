@@ -441,4 +441,64 @@ class SaveFormatTest {
         )
         assertFailsWith<SaveException> { SaveFormat.restore(saved) }
     }
+
+    // GUIA.md sections 8 and 9, improvement 22: ">" redoes the move that was undone.
+
+    @Test
+    fun `GUIA 9 and 10-22 a redo is saved as the text greater-than and loads back`() {
+        val ok = progress(solved = 1)
+        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val move = Move(from, ok.board.legalMoves(from).first())
+        val events = listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Redo)
+        val saved = ok.copy(history = ok.history.toMutableList().also { it[1] = events }, board = game.challenges[1].start.move(move))
+        val text = SaveFormat.encode(saved)
+        assertTrue("\"<\",\">\"" in text, text)
+        assertEquals(saved, SaveFormat.decode(text))
+        SaveFormat.restore(saved)
+    }
+
+    @Test
+    fun `GUIA 8 and 10-22 a redo with no undone move cannot be built`() {
+        val ok = progress(solved = 1)
+        fun withCurrent(events: List<HistoryEvent>) = ok.copy(history = ok.history.toMutableList().also { it[1] = events })
+        val moves = ok.board.let { b -> Square.ALL.flatMap { f -> b.legalMoves(f).map { Move(f, it) } } }
+        val move = moves[0]
+        val other = moves.first { it != move }
+        assertFailsWith<IllegalArgumentException> { withCurrent(listOf(HistoryEvent.Redo)) }
+        assertFailsWith<IllegalArgumentException> { withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Redo)) }
+        // A move after the undo cancels the redo.
+        assertFailsWith<IllegalArgumentException> {
+            withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Play(other), HistoryEvent.Redo))
+        }
+        // A restart cancels it too.
+        assertFailsWith<IllegalArgumentException> {
+            withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Play(other), HistoryEvent.Restart, HistoryEvent.Redo))
+        }
+        // One redo per undo.
+        assertFailsWith<IllegalArgumentException> {
+            withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Redo, HistoryEvent.Redo))
+        }
+        val text = SaveFormat.encode(withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Redo)))
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"<\",\">\"", "\">\"")) }
+    }
+
+    @Test
+    fun `GUIA 8 and 10-22 the board after redo is the board of the move, and restore checks it`() {
+        val ok = progress(solved = 1)
+        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val move = Move(from, ok.board.legalMoves(from).first())
+        val events = listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Redo)
+        // The saved board is the start: the redo would have moved the piece, so the save does not fit.
+        val wrong = ok.copy(history = ok.history.toMutableList().also { it[1] = events })
+        assertFailsWith<SaveException> { SaveFormat.restore(wrong) }
+    }
+
+    @Test
+    fun `GUIA 10-22 and 6 the counter of a history with undo and redo`() {
+        val move = Move(sq("a1"), sq("b1"))
+        assertEquals(1, listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Redo).moveCounter())
+        assertEquals(0, listOf(HistoryEvent.Play(move), HistoryEvent.Undo).moveCounter())
+        assertEquals(1, listOf(HistoryEvent.Play(move, hint = true), HistoryEvent.Undo, HistoryEvent.Redo).moveCounter())
+        assertEquals(1, listOf(HistoryEvent.Play(move, hint = true), HistoryEvent.Undo, HistoryEvent.Redo).hintCount())
+    }
 }

@@ -92,6 +92,8 @@ class GameState(
         get() { version; return session.canUndo }
     val canRestart: Boolean
         get() { version; return session.canRestart }
+    val canRedo: Boolean
+        get() { version; return session.canRedo }
     val hintCount: Int
         get() { version; return session.hintCount }
     val challengeNumber: Int
@@ -216,6 +218,12 @@ class GameState(
     fun undo() {
         flushAndCheck()
         if (session.undo()) played()
+    }
+
+    /** Puts back the move that was undone (GUIA.md section 6 and section 10, improvement 22). */
+    fun redo() {
+        flushAndCheck()
+        if (session.redo()) played()
     }
 
     /**
