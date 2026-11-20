@@ -150,6 +150,21 @@ fun App(
             }
         }
 
+        /** Starts a new game with the challenges of [saved] (GUIA.md section 10, improvement 4: "Jugar otra vez"). */
+        fun startAgain(saved: SavedGame, from: Screen? = null) {
+            message = null
+            busy = true
+            scope.launch {
+                // The restore runs the BFS, so it is away from the main thread.
+                val again = withContext(Dispatchers.Default) { runCatching { playAgain(saved, newGameId()) }.getOrNull() }
+                if (again == null) message = "No se puede empezar otra vez esa partida" else {
+                    if (from != null) screenName = from.name
+                    game = again
+                }
+                busy = false
+            }
+        }
+
         /** Saves the game after a change (GUIA.md section 10, improvement 24). A game with no events is not saved. */
         fun saveGame(g: GameState) {
             if (!g.hasEvents) return
@@ -217,6 +232,7 @@ fun App(
                         if (!files.send(SaveFormat.encode(current.toSaved()))) current.showError("No se pudo enviar la partida")
                     },
                     onShareResult = files::shareText,
+                    onAgain = { startAgain(current.toSaved()) },
                     settings = settings,
                 )
             } else if (screen == Screen.SETTINGS) {
@@ -259,6 +275,17 @@ fun App(
                         replayId = id
                         screenName = Screen.REPLAY.name
                     },
+                    onAgain = { id ->
+                        message = null
+                        busy = true
+                        scope.launch {
+                            val saved = withContext(Dispatchers.Default) {
+                                runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull()
+                            }
+                            busy = false
+                            if (saved == null) message = "La partida guardada no se puede abrir" else startAgain(saved)
+                        }
+                    },
                     onSend = { id ->
                         message = null
                         val text = library.load(id)
@@ -289,6 +316,7 @@ fun App(
                         viewed,
                         animations = settings.animations,
                         onBack = { replaySaved = null; replayId = null; screenName = Screen.LIBRARY.name },
+                        onAgain = { replaySaved = null; replayId = null; startAgain(viewed, from = Screen.LIBRARY) },
                     )
                 } else {
                     Box(modifier = Modifier.fillMaxSize().background(palette.background))

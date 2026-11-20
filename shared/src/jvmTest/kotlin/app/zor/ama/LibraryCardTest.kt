@@ -77,13 +77,14 @@ class LibraryCardTest {
     fun theButtonsOfAGameInProgressAndOfAFinishedOne() {
         val playing = libraryCard(row(session(1L)), date)
         assertEquals(
-            listOf(LibraryAction.OPEN, LibraryAction.VIEW, LibraryAction.SEND, LibraryAction.DELETE, LibraryAction.CANCEL),
+            listOf(LibraryAction.OPEN, LibraryAction.VIEW, LibraryAction.AGAIN, LibraryAction.SEND, LibraryAction.DELETE, LibraryAction.CANCEL),
             libraryActions(playing),
         )
         assertEquals("Continuar", libraryActionText(LibraryAction.OPEN, playing))
         val finished = libraryCard(row(session(1L).also { it.solveAll() }), date)
         assertEquals("Abrir", libraryActionText(LibraryAction.OPEN, finished))
         assertEquals("Ver jugadas", libraryActionText(LibraryAction.VIEW, finished))
+        assertEquals("Jugar otra vez", libraryActionText(LibraryAction.AGAIN, finished))
         assertEquals("Enviar", libraryActionText(LibraryAction.SEND, finished))
         assertEquals("Borrar", libraryActionText(LibraryAction.DELETE, finished))
         assertEquals("Cancelar", libraryActionText(LibraryAction.CANCEL, finished))

@@ -42,6 +42,7 @@ fun SummaryContent(
     onClose: () -> Unit,
     dailyDate: DayDate? = null,
     onShare: (() -> ShareResult)? = null,
+    onAgain: (() -> Unit)? = null,
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -109,6 +110,10 @@ fun SummaryContent(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth(),
             )
             shareNote?.let { Text(it, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center) }
+        }
+        // A new game with the same challenges (GUIA.md section 10, improvement 4).
+        if (onAgain != null && summary.finished) {
+            AmaButton("Jugar otra vez", onAgain, p.undo, p.onUndo, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         }
         AmaButton("Volver al tablero", onClose, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
     }

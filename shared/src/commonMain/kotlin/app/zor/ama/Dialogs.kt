@@ -27,11 +27,17 @@ internal class DialogButton(val text: String, val container: Color, val content:
 
 /**
  * A question with big buttons, one per line (GUIA.md section 10, improvements 18 and 3: restart the challenge, the
- * saved games). [onDismiss] is the tap outside the dialog and the Back button; it should do what the last, safe
+ * saved games). [message] is an optional line under the title. [onDismiss] is the tap outside the dialog and the Back button; it should do what the last, safe
  * button does.
  */
 @Composable
-internal fun ChoiceDialog(title: String, buttons: List<DialogButton>, onDismiss: () -> Unit, buttonHeight: Dp = 64.dp) {
+internal fun ChoiceDialog(
+    title: String,
+    buttons: List<DialogButton>,
+    onDismiss: () -> Unit,
+    buttonHeight: Dp = 64.dp,
+    message: String? = null,
+) {
     val p = LocalAmaPalette.current
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -51,6 +57,9 @@ internal fun ChoiceDialog(title: String, buttons: List<DialogButton>, onDismiss:
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
+            if (message != null) {
+                Text(message, color = p.onBackground, fontSize = 18.sp, textAlign = TextAlign.Center)
+            }
             for (button in buttons) AmaButton(button.text, button.onClick, button.container, button.content, Modifier.fillMaxWidth(), height = buttonHeight)
         }
     }
@@ -66,6 +75,24 @@ internal fun RestartDialog(onRestart: () -> Unit, onStay: () -> Unit) {
         title = "¿Reiniciar el reto?",
         buttons = listOf(
             DialogButton("Reiniciar", p.undo, p.onUndo, onRestart),
+            DialogButton("Seguir jugando", p.hint, p.onHint, onStay),
+        ),
+        onDismiss = onStay,
+    )
+}
+
+/**
+ * "¿Empezar esta partida otra vez desde el reto 1?" (GUIA.md section 10, improvement 4). The game in progress is not
+ * lost: it stays in Mis partidas.
+ */
+@Composable
+internal fun AgainDialog(onAgain: () -> Unit, onStay: () -> Unit) {
+    val p = LocalAmaPalette.current
+    ChoiceDialog(
+        title = "¿Empezar esta partida otra vez desde el reto 1?",
+        message = "La partida de ahora queda guardada en Mis partidas.",
+        buttons = listOf(
+            DialogButton("Empezar otra vez", p.undo, p.onUndo, onAgain),
             DialogButton("Seguir jugando", p.hint, p.onHint, onStay),
         ),
         onDismiss = onStay,
