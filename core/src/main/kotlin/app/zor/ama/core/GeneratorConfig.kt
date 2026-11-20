@@ -4,8 +4,14 @@ package app.zor.ama.core
  * Minimum-move range of each challenge (GUIA.md section 5). The number of challenges is the number of ranges.
  * [pieceTypes] are the types a game can draw, in a fixed order that the seed depends on. The default is the five
  * types of v1, so a new [PieceType] never changes the game of an existing seed until a config lists it.
+ * [excludedSets] are piece sets that never come out (GUIA.md section 10, improvement 28); none by default, so the
+ * draw of an existing seed does not change.
  */
-data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<PieceType> = V1_PIECE_TYPES) {
+data class GeneratorConfig(
+    val ranges: List<IntRange>,
+    val pieceTypes: List<PieceType> = V1_PIECE_TYPES,
+    val excludedSets: Set<List<PieceType>> = emptySet(),
+) {
     init {
         require(ranges.isNotEmpty()) { "At least one challenge is needed" }
         require(ranges.size <= MAX_RANGES) { "At most $MAX_RANGES challenges, found ${ranges.size}" }
@@ -29,7 +35,11 @@ data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<Piec
             for (n in 0..type.maxPerGame) build(index + 1, chosen + List(n) { type })
         }
         build(0, emptyList())
-        result
+        result.filter { it !in excludedSets }
+    }
+
+    init {
+        require(pieceSets.isNotEmpty()) { "Every piece set is excluded: $excludedSets" }
     }
 
     companion object {
@@ -47,18 +57,28 @@ data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<Piec
 
         /**
          * The config of a game with [count] challenges, 1 to [MAX_RANGES] (GUIA.md section 5 and section 10, improvement
-         * 2). The range of challenge *n* is: maximum *n* + 2 up to 10, width 1 + (*n* + 1) / 3 up to 3, minimum maximum -
-         * width and never less than 2. With 7 challenges it is [DEFAULT].
+         * 2), of the easy level.
          */
-        fun forChallenges(count: Int): GeneratorConfig {
+        fun forChallenges(count: Int): GeneratorConfig = forLevel(Difficulty.EASY, count)
+
+        /**
+         * The config of a game with [count] challenges of [level] (GUIA.md section 5 and section 10, improvement 28).
+         * With the easy level and 7 challenges it is [DEFAULT].
+         */
+        fun forLevel(level: Difficulty, count: Int, pieceTypes: List<PieceType> = V1_PIECE_TYPES): GeneratorConfig {
             require(count in 1..MAX_RANGES) { "A game has 1 to $MAX_RANGES challenges, not $count" }
-            return GeneratorConfig(
-                (1..count).map { n ->
-                    val max = minOf(n + 2, 10)
-                    val width = minOf(1 + (n + 1) / 3, 3)
-                    maxOf(max - width, 2)..max
-                },
-            )
+            return GeneratorConfig(rangesFor(level, count), pieceTypes, level.excludedSets)
+        }
+
+        /**
+         * The range of challenge *n* of a [level], with *k* = [Difficulty.step]: maximum min(*n* + 2 + 2*k*, 10 + *k*),
+         * width 1 + (*n* + 1) / 3 up to 3, minimum maximum - width and never less than 2. With *k* = 0 it is the
+         * table of version 1.
+         */
+        internal fun rangesFor(level: Difficulty, count: Int): List<IntRange> = (1..count).map { n ->
+            val max = minOf(n + 2 + 2 * level.step, 10 + level.step)
+            val width = minOf(1 + (n + 1) / 3, 3)
+            maxOf(max - width, 2)..max
         }
     }
 }
