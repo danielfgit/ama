@@ -25,6 +25,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.zor.ama.core.MAX_STARS
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Colours of the screen around the boards (phase 6 design). The boards, pieces and frames do not change with the
@@ -151,5 +161,44 @@ fun AmaButton(
         ),
     ) {
         Text(text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/**
+ * The stars of a challenge (GUIA.md section 10, improvement 14): [stars] gold stars out of [MAX_STARS]. Drawn in code,
+ * not with the character ★, which Android can show as an emoji (the same reason as the pieces). [outline] goes around
+ * every star, so a missing star still shows its shape on the background.
+ */
+@Composable
+fun StarRow(stars: Int, starSize: Dp, outline: Color, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Row(
+        modifier = modifier.semantics { contentDescription = "$stars de $MAX_STARS estrellas" },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        repeat(MAX_STARS) { i ->
+            Canvas(modifier = Modifier.size(starSize)) {
+                val path = starPath(size.minDimension)
+                if (i < stars) drawPath(path, p.cardBorder)
+                drawPath(path, if (i < stars) outline else outline.copy(alpha = 0.55f), style = Stroke(width = size.minDimension * 0.07f))
+            }
+        }
+    }
+}
+
+/** A five-pointed star in a square of [side], point up. */
+internal fun starPath(side: Float): Path {
+    val center = side / 2
+    val outer = side * 0.48f
+    val inner = outer * 0.45f
+    return Path().apply {
+        for (i in 0 until 10) {
+            val radius = if (i % 2 == 0) outer else inner
+            val angle = -PI / 2 + i * PI / 5
+            val x = center + (radius * cos(angle)).toFloat()
+            val y = center + (radius * sin(angle)).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
     }
 }

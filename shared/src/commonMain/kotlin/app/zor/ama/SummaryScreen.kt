@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.zor.ama.core.GameSummary
+import app.zor.ama.core.MAX_STARS
 
 /**
  * Final summary of the game (GUIA.md section 7): moves, minimum, hints and time of each challenge, the totals and how many
@@ -63,6 +65,7 @@ fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
                         result.hints.toString(),
                         formatTime(result.timeMillis),
                     ),
+                    stars = result.stars,
                 )
             }
             SummaryRow(
@@ -72,6 +75,7 @@ fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
                     summary.totalMinMoves.toString(),
                     summary.totalHints.toString(),
                     formatTime(summary.totalTimeMillis),
+                    summary.totalStars.toString(),
                 ),
                 bold = true,
             )
@@ -82,15 +86,16 @@ fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
             fontSize = 22.sp,
             textAlign = TextAlign.Center,
         )
+        Text(starsLine(summary), color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center)
         AmaButton("Volver al tablero", onClose, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
     }
 }
 
 /** Column titles of the summary table. */
-internal val SUMMARY_HEADER = listOf("Reto", "Movimientos", "Mínimo", "Pistas", "Tiempo")
+internal val SUMMARY_HEADER = listOf("Reto", "Movimientos", "Mínimo", "Pistas", "Tiempo", "Estrellas")
 
-/** Widths of the columns: "Movimientos" is the long title. */
-private val SUMMARY_WEIGHTS = listOf(1.1f, 2f, 1.3f, 1.1f, 1.3f)
+/** Widths of the columns: "Movimientos" is the long title; the stars need room for three small stars. */
+private val SUMMARY_WEIGHTS = listOf(1.1f, 2f, 1.3f, 1.1f, 1.3f, 1.9f)
 
 /** A time as "m:ss", or "h:mm:ss" from one hour. Seconds are cut, not rounded. */
 internal fun formatTime(millis: Long): String {
@@ -101,6 +106,10 @@ internal fun formatTime(millis: Long): String {
     return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$s" else "$m:$s"
 }
 
+/** The stars of the game (GUIA.md section 10, improvement 14), out of the most the solved challenges can give. */
+internal fun starsLine(summary: GameSummary): String =
+    "${summary.totalStars} estrellas de ${summary.solvedCount * MAX_STARS}"
+
 /** The line under the table (GUIA.md section 7): challenges solved without any hint. */
 internal fun summaryLine(summary: GameSummary): String {
     val n = summary.solvedWithoutHints
@@ -108,23 +117,36 @@ internal fun summaryLine(summary: GameSummary): String {
     return "$n $retos de ${summary.solvedCount} sin pistas"
 }
 
+/**
+ * One row of the table. A challenge row has five text cells: its last column draws [stars], or stays empty while the
+ * challenge is being played. The header and the total have a text cell in every column.
+ */
 @Composable
-private fun SummaryRow(cells: List<String>, bold: Boolean = false) {
+private fun SummaryRow(cells: List<String>, bold: Boolean = false, stars: Int? = null) {
     val p = LocalAmaPalette.current
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        for ((i, cell) in cells.withIndex()) {
-            // The text gets smaller only when it does not fit, so "Movimientos" fits on a narrow phone.
-            BasicText(
-                cell,
-                style = TextStyle(
-                    color = p.onCard,
-                    fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-                    textAlign = TextAlign.Center,
-                ),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 18.sp),
-                modifier = Modifier.weight(SUMMARY_WEIGHTS[i]).padding(horizontal = 2.dp),
-            )
+        for ((i, cell) in cells.withIndex()) SummaryCell(cell, bold, Modifier.weight(SUMMARY_WEIGHTS[i]))
+        if (cells.size < SUMMARY_WEIGHTS.size) {
+            Box(modifier = Modifier.weight(SUMMARY_WEIGHTS.last()), contentAlignment = Alignment.Center) {
+                if (stars != null) StarRow(stars, starSize = 15.dp, outline = p.onCard)
+            }
         }
     }
+}
+
+/** A text cell. The text gets smaller only when it does not fit, so "Movimientos" fits on a narrow phone. */
+@Composable
+private fun SummaryCell(cell: String, bold: Boolean, modifier: Modifier) {
+    val p = LocalAmaPalette.current
+    BasicText(
+        cell,
+        style = TextStyle(
+            color = p.onCard,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            textAlign = TextAlign.Center,
+        ),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 18.sp),
+        modifier = modifier.padding(horizontal = 2.dp),
+    )
 }
