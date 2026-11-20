@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import app.zor.ama.core.Medal
 import app.zor.ama.core.Settings
@@ -95,7 +96,8 @@ fun GameContent(
     onCompare: (() -> Unit)? = null,
 ) {
     // "¿Reiniciar el reto?" is open. It survives turning the phone (GUIA.md section 10, improvement 18).
-    var askingRestart by rememberSaveable { mutableStateOf(false) }
+    // It belongs to one game: another game never inherits it.
+    var askingRestart by rememberSaveable(game?.id) { mutableStateOf(false) }
     // "¿Empezar esta partida otra vez desde el reto 1?" is open (GUIA.md section 10, improvement 4).
     var askingAgain by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalAmaPalette provides palette, LocalSettings provides settings) {
@@ -110,13 +112,19 @@ fun GameContent(
                 AmaButton("Volver", onBack, palette.back, palette.onBack, Modifier.align(Alignment.Center))
             } else {
                 ChallengeClock(game)
-                // With a time limit the clock ticks, so the remaining time moves and a lost game is noticed.
-                LaunchedEffect(game) {
-                    if (game.hasTimeLimit) while (true) {
-                        delay(TICK_MILLIS)
-                        game.tick()
+                // With a time limit the clock ticks, so the remaining time moves and a lost game is noticed. It ticks
+                // only while the app is visible: in the background the clock is stopped (ChallengeClock).
+                val lifecycleOwner = LocalLifecycleOwner.current
+                LaunchedEffect(game, lifecycleOwner) {
+                    if (game.hasTimeLimit) lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        while (true) {
+                            delay(TICK_MILLIS)
+                            game.tick()
+                        }
                     }
                 }
+                // The restart dialog closes when the game cannot restart any more (the time ran out while it was open).
+                LaunchedEffect(game.canRestart) { if (!game.canRestart) askingRestart = false }
                 // The notice goes away by itself.
                 LaunchedEffect(game.noticeId) {
                     if (game.notice != null) {

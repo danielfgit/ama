@@ -67,4 +67,15 @@ class MigrationTest {
         }
         assertFalse(migrateLegacy(broken, library))
     }
+
+    @Test
+    fun anOldGameThatCannotBeDeletedIsStillMovedOnce() {
+        val legacy = object : TextStore {
+            override fun load() = validText()
+            override fun save(text: String) = Unit
+            override fun delete() = throw java.io.IOException("locked")
+        }
+        assertTrue(migrateLegacy(legacy, library), "the game is in the library, so it counts as moved")
+        assertEquals(1, library.list().size)
+    }
 }

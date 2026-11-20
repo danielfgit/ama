@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 /** GUIA.md sections 3 and 6: tap to move, move counter, undo, and a solved challenge locks the board. */
 class GameStateTest {
-    private fun newState(seed: Long = 1L) = GameState(GameSession.start(GameGenerator.generate(seed)))
+    private fun newState(seed: Long = 1L) = GameState(GameSession.start(GameGenerator.generate(seed)), id = "p-1-1111")
 
     private fun solution(state: GameState) =
         Solver.solve(state.board, state.challenge.target)!!.moves
@@ -361,7 +361,7 @@ class GameStateTest {
 
     @Test
     fun aGameWithTheSeedOfADateIsTheDailyChallenge() {
-        val daily = GameState(GameSession.start(DailyChallenge.game(DayDate(2026, 11, 20))))
+        val daily = GameState(GameSession.start(DailyChallenge.game(DayDate(2026, 11, 20))), id = "p-1-1111")
         assertEquals(DayDate(2026, 11, 20), daily.dailyDate)
         assertEquals(7, daily.challengeCount)
         assertNull(newState(seed = 1L).dailyDate)

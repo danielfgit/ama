@@ -35,7 +35,7 @@ class DesignShots {
         newMedals: List<Medal> = emptyList(),
         setup: (GameState) -> Unit,
     ) {
-        val state = GameState(session)
+        val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)

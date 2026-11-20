@@ -47,14 +47,15 @@ internal fun findBySeed(library: GameLibrary, seed: Long, player: String? = null
 
 /**
  * Moves the game of version 1.3 or older (`partida.json`) to the library (GUIA.md section 8). True if it moved. Only a
- * game that opens is moved: a broken file stays where it is. Then the old file is deleted. It never throws.
+ * game that opens is moved: a broken file stays where it is. Then the old file is deleted (a failed delete does not undo the move). It never throws.
  */
 internal fun migrateLegacy(legacy: TextStore, library: GameLibrary): Boolean = try {
     val text = legacy.load()
     val id = newGameId()
     if (text != null && openSave(text, id) != null) {
         library.save(id, text)
-        legacy.delete()
+        // The game is in the library now. If the old file cannot be deleted, the next start would copy it again.
+        runCatching { legacy.delete() }
         true
     } else {
         false

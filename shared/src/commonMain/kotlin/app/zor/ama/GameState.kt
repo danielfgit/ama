@@ -28,7 +28,7 @@ import kotlin.time.TimeSource
 class GameState(
     private val session: GameSession,
     /** The name of the game in the library (GUIA.md section 8, Mis partidas): `p-<milliseconds>-<4 digits>`. */
-    val id: String = "",
+    val id: String,
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
     private var version by mutableIntStateOf(0)

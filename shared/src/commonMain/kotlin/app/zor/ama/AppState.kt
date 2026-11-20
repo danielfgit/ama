@@ -93,8 +93,8 @@ internal class AppState(
     var replaySaved by mutableStateOf<SavedGame?>(null)
         private set
 
-    /** The game that "Continuar" opens: the newest that is not finished (GUIA.md section 8). */
-    var continueId by mutableStateOf(runCatching { latestUnfinished(library)?.id }.getOrNull())
+    /** The game that "Continuar" opens: the newest that is not finished (GUIA.md section 8). [refreshContinue] reads it. */
+    var continueId by mutableStateOf<String?>(null)
         private set
 
     /** A missing or broken settings file gives the defaults (SettingsFormat never fails). */
@@ -161,8 +161,10 @@ internal class AppState(
 
     suspend fun refreshOpponent() {
         val g = game
-        opponentId = if (g != null && g.showingSummary && g.finished) {
-            withContext(background) { runCatching { findOpponent(libraryRows(library), g.id, g.toSaved())?.id }.getOrNull() }
+        // toSaved() adds the running time to the game, so it runs on the main thread, like the ticker.
+        val saved = if (g != null && g.showingSummary && g.finished) g.toSaved() else null
+        opponentId = if (g != null && saved != null) {
+            withContext(background) { runCatching { findOpponent(libraryRows(library), g.id, saved)?.id }.getOrNull() }
         } else null
     }
 
@@ -192,11 +194,19 @@ internal class AppState(
     fun startAgain(saved: SavedGame, from: Screen? = null) {
         message = null
         busy = true
+        // The settings are state of Compose: they are read here, on the main thread.
+        val player = playerNameOf(settings)
         scope.launch {
             // The restore runs the BFS, so it is away from the main thread.
-            val again = withContext(background) { runCatching { playAgain(saved, newGameId(), playerNameOf(settings)) }.getOrNull() }
+            val again = withContext(background) { runCatching { playAgain(saved, newGameId(), player) }.getOrNull() }
             if (again == null) message = "No se puede empezar otra vez esa partida" else {
-                if (from != null) screen = from
+                message = null
+                if (from != null) {
+                    // The screen changes first: the viewer of a game is left only when the new game is ready.
+                    screen = from
+                    replaySaved = null
+                    replayId = null
+                }
                 game = again
             }
             busy = false
@@ -370,9 +380,8 @@ internal class AppState(
         screen = Screen.LIBRARY
     }
 
+    /** "Jugar otra vez" in the viewer. The viewer stays (and keeps its game) until the new game is ready. */
     fun replayAgain(viewed: SavedGame) {
-        replaySaved = null
-        replayId = null
         startAgain(viewed, from = Screen.LIBRARY)
     }
 
