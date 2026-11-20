@@ -382,6 +382,11 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | 1.6 | Medallas, ayuda, tutorial | Sin empezar |
 | 2.0 | Peones, multijugador | Sin empezar |
 
+**Pendientes del autor**
+
+- [ ] Dedicatoria definitiva (`DEDICATION` en `MenuScreen.kt`). Versión 1.1.
+- [ ] Canción de la presentación (`shared/src/commonMain/composeResources/files/presentacion.wav`, provisional). Versión 1.2. Se convierte con `ffmpeg` a WAV mono.
+
 **Comentarios, decisiones y divergencias**
 
 > _(hueco libre)_
