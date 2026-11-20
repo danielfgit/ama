@@ -65,7 +65,9 @@ class ChallengeModeTest {
         assertFailsWith<SaveException> { SaveFormat.decode(withField("challengeFrom", "x".repeat(21))) }
         assertFailsWith<SaveException> { SaveFormat.decode(withField("player", "   ")) }
         assertEquals("x".repeat(20), SaveFormat.decode(withField("player", "x".repeat(20))).player)
-        assertFailsWith<IllegalArgumentException> { SavedGame.start(game, player = "") }
+        // The save itself still refuses an empty or long name. Only the start of a game cleans the name it is given.
+        assertFailsWith<IllegalArgumentException> { SavedGame.start(game).copy(player = "") }
+        assertFailsWith<IllegalArgumentException> { SavedGame.start(game).copy(player = "x".repeat(21)) }
     }
 
     @Test
@@ -130,6 +132,32 @@ class ChallengeModeTest {
         val another = GameSession.start(game)
         assertEquals(false, another.claimPlayer("   "))
         assertNull(another.toSaved().player)
+    }
+
+    @Test
+    fun `GUIA 8 only a challenge that is not played yet takes the name of who opens it`() {
+        // A challenge that came back played by someone without a name keeps that: the challenger does not take it.
+        val played = GameSession.resume(finished(null, from = SavedGame.start(game).copy(challengeFrom = "Maica")))
+        assertNull(played.toSaved().player)
+        assertEquals(false, played.claimPlayer("Maica"))
+        assertNull(played.toSaved().player)
+        // A challenge with one move played is not unplayed either.
+        val started = GameSession.resume(SavedGame.start(game).copy(challengeFrom = "Maica"))
+        val move = Solver.solve(started.board, started.challenge.target)!!.moves.first()
+        started.play(move.from, move.to)
+        assertEquals(false, started.claimPlayer("Ángel"))
+        // A normal game is not a challenge, so nobody claims it.
+        assertEquals(false, GameSession.start(game).claimPlayer("Ángel"))
+        // An unplayed challenge is claimed.
+        assertEquals(true, GameSession.resume(SavedGame.start(game).copy(challengeFrom = "Maica")).claimPlayer("Ángel"))
+    }
+
+    @Test
+    fun `GUIA 8 the name of the player of a new game is cleaned like a name of the settings`() {
+        assertNull(SavedGame.start(game, player = "   ").player)
+        assertNull(GameSession.start(game, player = "").toSaved().player)
+        assertEquals("x".repeat(20), GameSession.start(game, player = "x".repeat(25)).toSaved().player)
+        assertEquals("Maica", SavedGame.start(game, player = "  Maica ").player)
     }
 
     // Comparison (GUIA.md section 10, improvement 5).

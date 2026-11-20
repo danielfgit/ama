@@ -149,16 +149,17 @@ class LostByTimeTest {
     }
 
     @Test
-    fun `GUIA 8 values of the new fields that this version does not know are ignored`() {
+    fun `GUIA 8 a value of timeLimit or outcome that version 1 does not know is a save error`() {
+        // A new value changes the rules of the game, so it needs a new format version (it is not ignored).
         val text = SaveFormat.encode(timed().toSaved())
-        val future = text.replace("\"NORMAL\"", "\"EXTREME\"")
-        assertNull(SaveFormat.decode(future).timeLimit)
-        // A game in progress with an outcome of a future version: the outcome is ignored.
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"NORMAL\"", "\"EXTREME\"")) }
         val playing = timed().also { it.addTime(10_000) }
         val unknownOutcome = SaveFormat.encode(playing.toSaved()).replaceFirst("{", "{\"outcome\":\"something-new\",")
-        val read = SaveFormat.decode(unknownOutcome)
-        assertFalse(read.lostByTime)
-        assertEquals(GameStatus.PLAYING, read.status)
+        assertFailsWith<SaveException> { SaveFormat.decode(unknownOutcome) }
+        // The lost game of a future time level is not read as a damaged one: it fails with the same clear error.
+        val lost = timed().also { it.addTime(limitOf(it)) }
+        val future = SaveFormat.encode(lost.toSaved()).replace("\"NORMAL\"", "\"EXTREME\"")
+        assertFailsWith<SaveException> { SaveFormat.decode(future) }
     }
 
     @Test

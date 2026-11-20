@@ -76,6 +76,19 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun theGameOfTodayIsTheOwnOneAndNotTheOneOfAnotherPlayer() {
+        val seed = 20261120L
+        fun named(name: String?) = GameSession.start(GameGenerator.generate(seed), player = name)
+        store("p-1-1111", named("Maica").also { it.solveAll() })
+        store("p-2-2222", named("Ángel"))
+        store("p-3-3333", named(null))
+        assertEquals("p-3-3333", findBySeed(library, seed, null)?.id, "no name matches a game with no name")
+        assertEquals("p-2-2222", findBySeed(library, seed, "Ángel")?.id)
+        assertEquals("p-1-1111", findBySeed(library, seed, "Maica")?.id, "also finished: she sees it again")
+        assertNull(findBySeed(library, seed, "Otra"), "a game of someone else is not opened: a new one starts")
+    }
+
+    @Test
     fun anOldSaveWithNoEventsIsStillAGame() {
         store("p-1-1111", session(1L))
         val row = libraryRows(library).single()

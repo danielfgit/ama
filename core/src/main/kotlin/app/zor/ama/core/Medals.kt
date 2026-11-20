@@ -54,7 +54,8 @@ internal fun medalsOf(records: List<StatsRecord>): Set<Medal> {
     )
     reached(counted.sumOf { it.stars }, 50 to Medal.STARS_50, 100 to Medal.STARS_100, 250 to Medal.STARS_250)
 
-    val days = counted.mapNotNull { DailyChallenge.dateOf(it.seed)?.epochDay() }.toSortedSet().toList()
+    // A daily challenge counts for the day of its date, and only if it was finished that day (dailyOnDay is not false).
+    val days = counted.filter { it.dailyOnDay != false }.mapNotNull { DailyChallenge.dateOf(it.seed)?.epochDay() }.toSortedSet().toList()
     if (days.isNotEmpty()) medals += Medal.DAILY_DONE
     val streak = longestStreak(days)
     reached(streak, 3 to Medal.DAILY_STREAK_3, 7 to Medal.DAILY_STREAK_7)

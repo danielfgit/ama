@@ -209,11 +209,18 @@ fun App(
             if (text == null) tell(NEED_NAME_TO_CHALLENGE) else if (!files.send(text)) tell("No se pudo enviar el desafío")
         }
 
-        /** Saves the game after a change (GUIA.md section 10, improvement 24). A game with no events is not saved. */
-        fun saveGame(g: GameState) {
-            if (!g.hasEvents) return
+        /**
+         * Saves the game after a change (GUIA.md section 10, improvement 24). A game with no events is not saved, unless
+         * [force] (a received game is saved when it arrives). A game whose text is the one already in the library is
+         * not written again, so looking at an old game does not change its date.
+         */
+        fun saveGame(g: GameState, force: Boolean = false) {
+            if (!force && !g.hasEvents) return
             try {
-                library.save(g.id, SaveFormat.encode(g.toSaved()))
+                val text = SaveFormat.encode(g.toSaved())
+                if (text == g.lastSavedText) return
+                library.save(g.id, text)
+                g.lastSavedText = text
                 libraryVersion++
             } catch (e: Exception) {
                 g.showError("No se pudo guardar la partida")
@@ -222,7 +229,10 @@ fun App(
 
         /** A move finished the game: it goes into the statistics once (GUIA.md section 10, improvement 21). */
         fun recordFinished(g: GameState) {
-            val record = StatsRecord.of(g.id, g.toSaved(), nowMillis()) ?: return
+            // A game lost before the first event is not saved (GUIA.md section 8), so it is not counted either.
+            if (g.lost && !g.hasEvents) return
+            // The day it ended decides if a daily challenge counts for the streaks (improvement 11).
+            val record = StatsRecord.of(g.id, g.toSaved(), nowMillis(), runCatching { today() }.getOrNull()) ?: return
             val updated = stats.add(record)
             if (updated === stats) return
             stats = updated
@@ -252,7 +262,7 @@ fun App(
                 when (result) {
                     // A received game is one more game of the library. The open game is already saved.
                     // Who opens a challenge puts their name on it (GUIA.md section 10, improvement 5).
-                    is Received.Opened -> { playerNameOf(settings)?.let(result.game::claimPlayer); saveGame(result.game); screenName = Screen.MENU.name; game = result.game }
+                    is Received.Opened -> { playerNameOf(settings)?.let(result.game::claimPlayer); saveGame(result.game, force = true); screenName = Screen.MENU.name; game = result.game }
                     is Received.Failed -> game?.showError(result.message) ?: run { message = result.message }
                 }
             }
@@ -319,7 +329,7 @@ fun App(
                         message = null
                         busy = true
                         scope.launch {
-                            val loaded = withContext(Dispatchers.Default) { library.load(id)?.let { openSave(it, id) } }
+                            val loaded = withContext(Dispatchers.Default) { library.load(id)?.let { openSave(it, id, onDisk = true) } }
                             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
                             busy = false
                         }
@@ -425,14 +435,18 @@ fun App(
                         busy = true
                         scope.launch {
                             // The game of today: the same on every device (GUIA.md section 10, improvement 16). If it
-                            // is in the library, the player goes on with it (section 8).
-                            val date = today()
+                            // is in the library and it is the player's own, the player goes on with it (section 8).
+                            // The date and the generator can fail (a clock far from today), so nothing escapes.
                             val player = playerNameOf(settings)
-                            game = withContext(Dispatchers.Default) {
-                                findBySeed(library, DailyChallenge.seed(date))
-                                    ?.let { row -> library.load(row.id)?.let { openSave(it, row.id) } }
-                                    ?: GameState(GameSession.start(DailyChallenge.game(date), player = player), id = newGameId())
+                            val daily = withContext(Dispatchers.Default) {
+                                runCatching {
+                                    val date = today()
+                                    findBySeed(library, DailyChallenge.seed(date), player)
+                                        ?.let { row -> library.load(row.id)?.let { openSave(it, row.id, onDisk = true) } }
+                                        ?: GameState(GameSession.start(DailyChallenge.game(date), player = player), id = newGameId())
+                                }.getOrNull()
                             }
+                            if (daily != null) game = daily else message = "No se pudo crear la partida"
                             busy = false
                         }
                     },
@@ -441,7 +455,7 @@ fun App(
                         val id = continueId
                         busy = true
                         scope.launch {
-                            val loaded = withContext(Dispatchers.Default) { id?.let { library.load(it) }?.let { openSave(it, id) } }
+                            val loaded = withContext(Dispatchers.Default) { id?.let { library.load(it) }?.let { openSave(it, id, onDisk = true) } }
                             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
                             busy = false
                         }
@@ -462,9 +476,13 @@ fun App(
     }
 }
 
-/** Reads a save and resumes it as the game [id] (GUIA.md section 8). Null if the text is not a valid save. It runs the BFS. */
-internal fun openSave(text: String, id: String): GameState? = try {
-    GameState(GameSession.resume(SaveFormat.decode(text)), id = id)
+/**
+ * Reads a save and resumes it as the game [id] (GUIA.md section 8). Null if the text is not a valid save. It runs the BFS.
+ * [onDisk] is true when [text] is the file of the game [id] in the library: the game is then not written again until it
+ * changes. A received game has a new id and is not on disk yet.
+ */
+internal fun openSave(text: String, id: String, onDisk: Boolean = false): GameState? = try {
+    GameState(GameSession.resume(SaveFormat.decode(text)), id = id).also { if (onDisk) it.lastSavedText = SaveFormat.encode(it.toSaved()) }
 } catch (e: SaveException) {
     null
 }
@@ -481,7 +499,7 @@ internal val GameStateSaver = Saver<MutableState<GameState?>, List<String>>(
         listOf(game.id, SaveFormat.encode(game.toSaved()), if (game.showingSummary) SUMMARY_OPEN else "")
     },
     restore = { texts ->
-        val game = if (texts.size >= 2) openSave(texts[1], texts[0]) else null
+        val game = if (texts.size >= 2) openSave(texts[1], texts[0], onDisk = true) else null
         if (game != null && texts.getOrNull(2) == SUMMARY_OPEN) game.openSummary()
         mutableStateOf(game)
     },

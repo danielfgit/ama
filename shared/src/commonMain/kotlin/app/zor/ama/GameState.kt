@@ -17,6 +17,7 @@ import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
 import app.zor.ama.core.stars
 import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 /**
@@ -46,6 +47,12 @@ class GameState(
 
     /** Called once when a move solves the last challenge. The screen adds the game to the statistics (improvement 21). */
     var onFinished: () -> Unit = {}
+
+    /**
+     * The save text that is in the library for this game, or null if there is none. The screen writes the game only when
+     * its text is different, so opening a game and leaving it does not touch its file or its date (GUIA.md section 8).
+     */
+    internal var lastSavedText: String? = null
 
     /** The game has at least one event. A game with none is not saved (GUIA.md section 8). */
     val hasEvents: Boolean get() = session.toSaved().history.any { it.isNotEmpty() }
@@ -295,14 +302,20 @@ class GameState(
         }
     }
 
-    /** The app is in the background or closed: the time so far is added, the clock stops and the game is saved. */
+    /**
+     * The app is in the background or closed: the time so far is added, the clock stops and the game is saved. If the
+     * time ran out the game is lost and it is announced, without a sound because the app is not visible.
+     */
     fun stopClock() {
-        flushClock()
+        flushAndCheck(sound = false)
         clockMark = null
         onSave()
     }
 
-    /** The progress to save (GUIA.md section 8), with the running time added. */
+    /**
+     * The progress to save (GUIA.md section 8), with the running time added. It never loses the game: the time stops
+     * 1 ms before the limit, and the next [tick], [stopClock] or move decides the loss and announces it once.
+     */
     fun toSaved(): SavedGame {
         flushClock()
         return session.toSaved()
@@ -317,22 +330,33 @@ class GameState(
 
     /**
      * Adds the time since the last mark to the challenge. Called before every change of the board, so a challenge
-     * gets its time up to the move that solves it.
+     * gets its time up to the move that solves it. Without [allowLoss] it leaves 1 ms of the limit and keeps the rest
+     * running, so a getter or a save never loses the game without [flushAndCheck] announcing it.
      */
-    private fun flushClock() {
+    private fun flushClock(allowLoss: Boolean = false) {
         val mark = clockMark ?: return
         val now = timeSource.markNow()
-        session.addTime((now - mark).inWholeMilliseconds)
-        clockMark = now
+        val elapsed = (now - mark).inWholeMilliseconds
+        val room = session.remainingMillis?.let { (it - 1).coerceAtLeast(0L) }
+        if (allowLoss || room == null || elapsed <= room) {
+            session.addTime(elapsed)
+            clockMark = now
+        } else {
+            session.addTime(room)
+            clockMark = mark + room.milliseconds
+        }
     }
 
-    /** Adds the running time and, if it ran out the time of the challenge, announces the loss once. */
-    private fun flushAndCheck() {
-        flushClock()
+    /**
+     * Adds the running time and, if it ran out the time of the challenge, announces the loss once: the screen redraws,
+     * the sound of the time up plays (if [sound]) and [onFinished] is called.
+     */
+    private fun flushAndCheck(sound: Boolean = true) {
+        flushClock(allowLoss = true)
         if (!lostAnnounced && session.status == GameStatus.LOST) {
             lostAnnounced = true
             changed()
-            onSound(Sound.TIME_UP)
+            if (sound) onSound(Sound.TIME_UP)
             onFinished()
         }
     }
