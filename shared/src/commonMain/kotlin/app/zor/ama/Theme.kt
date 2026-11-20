@@ -62,6 +62,9 @@ class AmaPalette(
     val banner: Color,
     val progressDone: Color,
     val progressPending: Color,
+    /** The button that deletes something (Mis partidas, "Borrar"). */
+    val danger: Color,
+    val onDanger: Color,
 ) {
     val background: Brush get() = Brush.verticalGradient(listOf(backgroundTop, backgroundBottom))
 }
@@ -87,6 +90,8 @@ object AmaPalettes {
         banner = Color(0xFF0B1744),
         progressDone = Color(0xFFFFD54F),
         progressPending = Color(0xFF3A4678),
+        danger = Color(0xFFB3261E),
+        onDanger = Color(0xFFFFFFFF),
     )
 
     /**
@@ -112,6 +117,8 @@ object AmaPalettes {
         banner = Color(0xFFFFFFFF),
         progressDone = Color(0xFFC9940A),
         progressPending = Color(0xFFD6D9E6),
+        danger = Color(0xFFB3261E),
+        onDanger = Color(0xFFFFFFFF),
     )
 
     /** The palette of the settings: [Dia] in light mode, [Noche] otherwise. */

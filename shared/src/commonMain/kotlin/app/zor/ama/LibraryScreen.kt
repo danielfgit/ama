@@ -46,6 +46,7 @@ fun LibraryScreen(
     busy: Boolean,
     message: String?,
     onOpen: (String) -> Unit,
+    onView: (String) -> Unit,
     onSend: (String) -> Unit,
     onDelete: (String) -> Unit,
     onStats: () -> Unit,
@@ -132,14 +133,16 @@ fun LibraryScreen(
             buttons = libraryActions(selected).map { action ->
                 val (container, content) = when (action) {
                     LibraryAction.OPEN -> p.back to p.onBack
+                    LibraryAction.VIEW -> p.undo to p.onUndo
                     LibraryAction.SEND -> p.card to p.onCard
-                    LibraryAction.DELETE -> p.undo to p.onUndo
+                    LibraryAction.DELETE -> p.danger to p.onDanger
                     LibraryAction.CANCEL -> p.hint to p.onHint
                 }
                 DialogButton(libraryActionText(action, selected), container, content) {
                     dismiss()
                     when (action) {
                         LibraryAction.OPEN -> onOpen(selected.id)
+                        LibraryAction.VIEW -> onView(selected.id)
                         LibraryAction.SEND -> onSend(selected.id)
                         LibraryAction.DELETE -> deletingId = selected.id
                         LibraryAction.CANCEL -> Unit
@@ -155,7 +158,7 @@ fun LibraryScreen(
         ChoiceDialog(
             title = "¿Borrar esta partida?\n${deleting.title}\n${deleting.whenText}",
             buttons = listOf(
-                DialogButton("Borrar", p.undo, p.onUndo) { deletingId = null; onDelete(deleting.id) },
+                DialogButton("Borrar", p.danger, p.onDanger) { deletingId = null; onDelete(deleting.id) },
                 DialogButton("No borrar", p.hint, p.onHint) { deletingId = null },
             ),
             onDismiss = { deletingId = null },

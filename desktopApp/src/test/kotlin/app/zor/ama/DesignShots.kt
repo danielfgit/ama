@@ -6,6 +6,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
 import app.zor.ama.core.Statistics
@@ -114,7 +115,7 @@ class DesignShots {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 LibraryScreen(
                     cards = cards, busy = false, message = null,
-                    onOpen = {}, onSend = {}, onDelete = {}, onStats = {}, onOpenFile = {}, onBack = {},
+                    onOpen = {}, onView = {}, onSend = {}, onDelete = {}, onStats = {}, onOpenFile = {}, onBack = {},
                 )
             }
         }
@@ -133,6 +134,23 @@ class DesignShots {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 StatsScreen(statistics, onBack = {})
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** Draws the viewer of a game at a challenge and a step. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun replayShot(file: String, width: Int, height: Int, saved: SavedGame, challenge: Int, step: Int, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                ReplayScreen(saved, animations = false, onBack = {}, initialChallenge = challenge, initialStep = step)
             }
         }
         try {
@@ -182,6 +200,19 @@ class DesignShots {
             sampleRecord("a", 5, 0, 1_795_000_000_000L), sampleRecord("b", 1, 2, 1_795_100_000_000L),
             sampleRecord("c", 0, 0, 1_795_200_000_000L), sampleRecord("d", 8, 4, 1_795_300_000_000L),
         ))
+        // The viewer: a game with a move, a hint, an undo and a restart in the first challenge.
+        val viewed = GameSession.start(GameGenerator.generate(1L)).also {
+            val first = it.board.let { b -> Square.ALL.first { s -> b.legalMoves(s).isNotEmpty() } }
+            it.play(first, it.board.legalMoves(first).first())
+            it.hint(); it.undo(); it.restart()
+            repeat(it.challenge.minMoves) { _ -> it.hint() }
+            it.next()
+            it.hint()
+        }.toSaved()
+        replayShot("visor.png", 1080, 2340, viewed, challenge = 0, step = 2)
+        replayShot("visor-apaisado.png", 2340, 1080, viewed, challenge = 0, step = 4)
+        replayShot("visor-inicio.png", 1080, 2340, viewed, challenge = 1, step = 0)
+        replayShot("claro-visor.png", 1080, 2340, viewed, challenge = 0, step = 3, lightMode = true)
         statsShot("estadisticas.png", 1080, 2340, sampleStats)
         statsShot("estadisticas-vacio.png", 1080, 2340, Statistics())
         statsShot("claro-estadisticas.png", 1080, 2340, sampleStats, lightMode = true)
