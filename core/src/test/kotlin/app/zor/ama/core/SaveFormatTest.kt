@@ -265,7 +265,8 @@ class SaveFormatTest {
         // Back and forth after the target: the board ends on the target again, but the challenge was already solved.
         val back = Move(extra.to, extra.from)
         val surplus = ok.history.toMutableList().also {
-            it[0] = it[0] + listOf(HistoryEvent.Play(extra), HistoryEvent.Play(back))
+            // The way back is a hint: a move of the player that returns the last move is saved as undo (GUIA 6).
+            it[0] = it[0] + listOf(HistoryEvent.Play(extra), HistoryEvent.Play(back, hint = true))
         }
         val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = surplus)) }
         assertTrue("after the target" in error.message.orEmpty(), error.message)
@@ -282,6 +283,29 @@ class SaveFormatTest {
         val undone = ok.history.toMutableList().also { it[0] = it[0] + listOf(HistoryEvent.Undo, last) }
         val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = undone)) }
         assertTrue("Undo after the target" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `GUIA 6 and 8 a move of the player that returns the last applied move is saved as undo, never as a move`() {
+        val ok = progress(solved = 1)
+        fun withCurrent(events: List<HistoryEvent>) = ok.copy(history = ok.history.toMutableList().also { it[1] = events })
+        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val move = Move(from, ok.board.legalMoves(from).first())
+        val back = Move(move.to, move.from)
+        // The move and its way back by hand, in challenge 2.
+        val error = assertFailsWith<IllegalArgumentException> { withCurrent(plays(listOf(move, back))) }
+        assertTrue("Challenge 2" in error.message.orEmpty() && "undo" in error.message.orEmpty(), error.message)
+        // Also when the last applied move was a hint.
+        assertFailsWith<IllegalArgumentException> {
+            withCurrent(listOf(HistoryEvent.Play(move, hint = true), HistoryEvent.Play(back)))
+        }
+        // The text form is a SaveException.
+        val text = SaveFormat.encode(withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Undo)))
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"<\"", "\"$back\"")) }
+        // A hint may take the way back: it is not a move by hand.
+        val viaHint = withCurrent(listOf(HistoryEvent.Play(move), HistoryEvent.Play(back, hint = true)))
+        assertEquals(viaHint, SaveFormat.decode(SaveFormat.encode(viaHint)))
+        SaveFormat.restore(viaHint)
     }
 
     @Test

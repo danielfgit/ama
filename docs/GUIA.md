@@ -134,6 +134,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 10. Sonido nervioso cuando se te acaba el tiempo
 11. Sistema de premios/medallas.
 12. Animaciones al arrancar, empezar cada reto, terminar cada partida...
+13. Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026).
 
 ## 11. Pendiente de confirmar
 - **Reglas del peón:** **decidido 19-11-2026** (mejora 7 de §10).

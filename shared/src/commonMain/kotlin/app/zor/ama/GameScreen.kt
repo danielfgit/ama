@@ -1,0 +1,279 @@
+package app.zor.ama
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.zor.ama.core.GameGenerator
+import app.zor.ama.core.GameSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+/** Share of the Juego board that the Reto board takes when they are one above the other. */
+const val RETO_SCALE = 0.75f
+
+/** Height of the message area under the boards. It is always reserved, so the boards never jump. */
+private val MESSAGE_HEIGHT = 60.dp
+
+/** Milliseconds that a short notice stays on screen (GUIA.md section 6). */
+private const val NOTICE_MILLIS = 1500L
+
+/**
+ * Game screen: a real challenge generated from [seed]. The Reto board is fixed and dimmed; the Juego board moves by
+ * tap and tap. Generating blocks the thread (about 150 ms on a phone), so it runs on [Dispatchers.Default].
+ */
+@Composable
+@Preview
+fun GameScreen(seed: Long = 1L, onBack: () -> Unit = {}, palette: AmaPalette = AmaPalettes.Noche) {
+    var state by remember(seed) { mutableStateOf<GameState?>(null) }
+    LaunchedEffect(seed) {
+        state = withContext(Dispatchers.Default) {
+            GameState(GameSession.start(GameGenerator.generate(seed)))
+        }
+    }
+    GameContent(state, onBack, palette)
+}
+
+/** The screen for a game already generated. [game] is null while it is being generated. */
+@Composable
+fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
+    CompositionLocalProvider(LocalAmaPalette provides palette) {
+        Box(
+            modifier = Modifier
+                .background(palette.background)
+                .safeContentPadding()
+                .fillMaxSize()
+                .padding(16.dp),
+        ) {
+            if (game == null) {
+                AmaButton("Volver", onBack, palette.back, palette.onBack, Modifier.align(Alignment.Center))
+            } else {
+                // The notice goes away by itself.
+                LaunchedEffect(game.noticeId) {
+                    if (game.notice != null) {
+                        delay(NOTICE_MILLIS)
+                        game.clearNotice()
+                    }
+                }
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    if (maxWidth > maxHeight) Landscape(game, onBack) else Portrait(game, onBack)
+                }
+            }
+        }
+    }
+}
+
+/** Reto small at the top with the cards beside it, Juego big below, then message, buttons and "Volver". */
+@Composable
+private fun Portrait(game: GameState, onBack: () -> Unit) {
+    val p = LocalAmaPalette.current
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val gap = 12.dp
+            val juego = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE))
+            val reto = minOf(juego * RETO_SCALE, maxWidth * 0.55f)
+            val rowWidth = maxOf(juego, reto + gap + 120.dp).coerceAtMost(maxWidth)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
+                Row(
+                    modifier = Modifier.width(rowWidth),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RetoBoard(game, reto)
+                    StatCards(game, pairInRow = false, modifier = Modifier.weight(1f))
+                }
+                JuegoBoard(game, juego)
+            }
+        }
+        MessageArea(game)
+        Controls(game, vertical = false, height = 64.dp)
+        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.6f), height = 44.dp)
+    }
+}
+
+/** Boards side by side on the left; the panel with cards and buttons on the right. */
+@Composable
+private fun Landscape(game: GameState, onBack: () -> Unit) {
+    val p = LocalAmaPalette.current
+    Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val gap = 16.dp
+                val side = minOf((maxWidth - gap) / 2, maxHeight)
+                Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                    RetoBoard(game, side)
+                    JuegoBoard(game, side)
+                }
+            }
+            MessageArea(game)
+        }
+        Column(
+            modifier = Modifier.width(250.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        ) {
+            StatCards(game, pairInRow = true)
+            Controls(game, vertical = true, height = 52.dp)
+            AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 52.dp)
+        }
+    }
+}
+
+@Composable
+private fun RetoBoard(game: GameState, side: Dp) {
+    BoardView(
+        board = game.challenge.target,
+        pieceColor = game.pieceColor,
+        dimmed = !game.solved,
+        modifier = Modifier.size(side),
+    )
+}
+
+@Composable
+private fun JuegoBoard(game: GameState, side: Dp) {
+    BoardView(
+        board = game.board,
+        pieceColor = game.pieceColor,
+        highlighted = !game.solved,
+        selected = game.selected,
+        targets = game.targets,
+        onSquareTap = if (game.solved) null else game::onTap,
+        onDragStart = if (game.solved) null else game::onDragStart,
+        onDrop = if (game.solved) null else game::onDrop,
+        modifier = Modifier.size(side),
+    )
+}
+
+/** Challenge number with progress, moves and hints. */
+@Composable
+private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ProgressCard(game.challengeNumber, game.challengeCount, Modifier.fillMaxWidth())
+        if (pairInRow) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                InfoCard("Movimientos", game.moveCounter.toString(), Modifier.weight(1f))
+                InfoCard("Pistas", game.hintCount.toString(), Modifier.weight(1f))
+            }
+        } else {
+            InfoCard("Movimientos", game.moveCounter.toString(), Modifier.fillMaxWidth())
+            InfoCard("Pistas", game.hintCount.toString(), Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). */
+@Composable
+private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
+    val p = LocalAmaPalette.current
+    val undo: @Composable (Modifier) -> Unit = {
+        AmaButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height)
+    }
+    val second: @Composable (Modifier) -> Unit = {
+        if (game.canNext) {
+            AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
+        } else {
+            AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.solved, height = height)
+        }
+    }
+    if (vertical) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            undo(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            undo(Modifier.weight(1f))
+            second(Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * Under the boards: the congratulation when the challenge is solved (GUIA.md section 4), or a short notice for an
+ * illegal tap (section 6). The area keeps its height when it is empty.
+ */
+@Composable
+private fun MessageArea(game: GameState) {
+    val p = LocalAmaPalette.current
+    Box(modifier = Modifier.fillMaxWidth().height(MESSAGE_HEIGHT), contentAlignment = Alignment.Center) {
+        val notice = game.notice
+        when {
+            game.finished -> Banner(
+                "¡Partida terminada!",
+                "Total: ${game.totalMoves} movimientos",
+            )
+            game.solved -> Banner(
+                "¡Reto completado!",
+                "${game.moveCounter} movimientos · Mínimo: ${game.challenge.minMoves}",
+            )
+            notice != null -> Text(
+                notice,
+                color = p.banner,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .background(p.back, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Banner(title: String, detail: String) {
+    val p = LocalAmaPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(p.banner, RoundedCornerShape(30.dp))
+            .border(2.dp, p.cardBorder, RoundedCornerShape(30.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(modifier = Modifier.size(40.dp).background(p.back, CircleShape), contentAlignment = Alignment.Center) {
+            Text("✓", color = p.banner, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(detail, color = p.onBackground, fontSize = 16.sp, maxLines = 1)
+        }
+        Spacer(Modifier.width(2.dp))
+    }
+}

@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado: fases 5 y 5b hechas. `core` tiene reglas, solver, generador, notación y guardado. Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`; este documento describe el código de hoy y marca lo que esos cambios van a modificar. `shared` tiene la pantalla de presentación y, desde la fase 6, una pantalla provisional con los dos tableros y las cinco piezas dibujadas (sección 4b); `androidApp` y `desktopApp` la muestran. Las piezas todavía no se mueven. La interfaz completa llega en las fases 6 y 7.
+Estado (20-11-2026): fases 1 a 6 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -72,7 +72,7 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `GameStatus` | `SavedGame.kt` | `PLAYING`, `CHALLENGE_SOLVED` (espera "Siguiente") o `FINISHED`. Se deduce del tablero. |
 | `SavedGame` | `SavedGame.kt` | Progreso de una partida: versión del generador, semilla, rangos, color, primer Juego, objetivos y mínimos, reto actual, tablero, historial y tiempos. Comprueba sus reglas en `init`. `SavedGame.start(game)` crea el guardado inicial. `toGame()` reconstruye la partida. |
 | `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` comprueba el progreso contra los Retos guardados y devuelve la partida, sin ejecutar el generador. `VERSION` vale 1. |
-| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play`, `undo`, `hint`, `next`, `addTime`, `legalMoves`, `toSaved`. `start(game)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
+| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play` (devolver la pieza a mano es `undo`), `undo`, `hint`, `next`, `addTime`, `legalMoves`, `toSaved`. `start(game)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 
 ### `Square`: la casilla
@@ -176,9 +176,12 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 
 | Elemento | Fichero | Responsabilidad |
 |---|---|---|
-| `App` | `App.kt` | Pantalla de entrada. Muestra la imagen de presentación y el botón "Ver tableros". Guarda con `rememberSaveable` si se ve la pantalla de tableros, para que girar el móvil no vuelva al inicio. |
-| `BoardsScreen` | `App.kt` | Pantalla provisional con el tablero Reto y el tablero Juego, y un botón "Volver". En apaisado los tableros van lado a lado; en vertical, uno sobre otro. Usa tableros fijos de prueba con las cinco piezas. |
-| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador. |
+| `App` | `App.kt` | Pantalla de entrada. Muestra la imagen de presentación y el botón "Jugar", que elige una semilla al azar. Guarda la semilla con `rememberSaveable`, para que girar el móvil no cambie la partida ni vuelva al inicio. |
+| `GameScreen` | `GameScreen.kt` | Pantalla de juego: tablero Reto (fijo y apagado), tablero Juego (se toca), tarjetas de reto, movimientos y pistas, y botones "Deshacer", "Pista" (o "Siguiente" con el reto resuelto) y "Volver". Genera la partida con la semilla en `Dispatchers.Default`. En apaisado los tableros van lado a lado con un panel a la derecha; en vertical, el Reto pequeño arriba con las tarjetas al lado y el Juego grande debajo. `GameContent` dibuja una partida ya generada. Una zona de altura fija muestra "¡Reto completado!" o el aviso de casilla ilegal. |
+| `Theme.kt` | `Theme.kt` | `AmaPalette` (hoy solo `Noche`), `InfoCard`, `ProgressCard` y `AmaButton` (botón grande). |
+| `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada, sus destinos y el aviso breve de una casilla ilegal. `onTap` atiende los toques; `onDragStart` y `onDrop`, el arrastre. Las dos vías llaman a `GameSession.play`, así que devolver la pieza a mano es deshacer también al arrastrar. No tiene reglas de juego: legalidad, contadores, deshacer, pista, "Siguiente" y "resuelto" salen de `GameSession`. |
+| `tap`, `TapResult` | `MoveInput.kt` | Función pura: qué hace un toque en una casilla (seleccionar, quitar la selección, mover o ignorar). |
+| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador con un marco que brilla despacio. `dimmed` pone un velo azul marino (el Reto). `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. Con `onDragStart` y `onDrop` las piezas se arrastran: la pieza sigue al dedo, un poco más grande (`DRAG_SCALE`), y su casilla se ve vacía. `squareAtPosition` da la casilla bajo el dedo. Soltar en la misma casilla deja la pieza seleccionada, como un toque. |
 | `squareAt`, `isDarkSquare` | `BoardView.kt` | Funciones puras: la casilla que se ve en una fila de pantalla y el color de una casilla. |
 | `BoardColors` | `BoardView.kt` | Colores del tablero, del marco (activo y apagado) y de las piezas blancas y negras. |
 | `PieceIcons` | `PieceIcons.kt` | Dibujo vectorial de cada tipo de pieza. |
@@ -191,7 +194,7 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 
 ### Cómo se dibujan las piezas
 - Cada pieza es un `ImageVector` en una cuadrícula de 45 x 45, escrito como trazados SVG en el código. No hay ficheros de imagen.
-- Una pieza tiene partes con relleno (el color de la partida, `PieceColor`) y contorno azul marino, y detalles que se pintan solo con el color del contorno (la ranura del alfil, el ojo del caballo).
+- Una pieza tiene partes con relleno (el color de la partida, `PieceColor`) y contorno azul marino (crema en las piezas oscuras, que son granate, `BoardColors.outlineOf`), y detalles que se pintan solo con el color del contorno (la ranura del alfil, el ojo del caballo).
 - Todas las piezas comparten la misma base y la misma banda (`FOOT`), así que quedan alineadas en la casilla.
 - `PieceIcons.piece(tipo, relleno)` devuelve el dibujo, o `null` si esa pieza aún no está dibujada. Hoy están las cinco de la v1. El peón se dibuja con la mejora 7.
 - Por qué vectores y no Unicode: los símbolos Unicode cambian de aspecto en Android, Windows y Linux, y en Android pueden salir como emoji. Un vector se ve igual en los tres y admite el color de la partida.
@@ -199,6 +202,9 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 
 ### Tests de `shared`
 - `BoardViewTest`: orientación de las filas, color de las casillas y colores de las piezas.
+- `MoveInputTest`: qué hace un toque en una casilla (seleccionar, quitar la selección, mover o ignorar).
+- `GameStateTest`: tocar y tocar, arrastrar, devolver la pieza a mano, contador, deshacer, pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal.
+- `DesignShots`: no es un test del juego. Dibuja la pantalla a PNG en `tmp/` si existe la variable `AMA_SHOTS`.
 - `PieceIconsTest`: cada tipo de `PieceType` tiene dibujo, con la cuadrícula de 45 y el número de trazados esperado.
 - Lo que se ve en pantalla se comprueba a mano, en el emulador y en el móvil.
 
@@ -281,7 +287,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 **Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
 
-**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista y `<` deshace la última jugada aplicada. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
+**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista y `<` deshace la última jugada aplicada. Devolver a mano la pieza de la última jugada aplicada a su origen también se guarda como `<` (`GUIA.md` §6): `GameSession.play` lo convierte en deshacer y `isHandReturn` es el único sitio de esa regla. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
 
 **El lector ignora los campos que no conoce** (`ignoreUnknownKeys`). `decode` analiza el texto una sola vez. El campo `outcome` está reservado para la partida perdida por tiempo (GUIA §10).
 
@@ -291,7 +297,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - El guardado lleva el primer Juego y los Retos como texto (`GUIA.md` §8). `restore` usa esos Retos y no los regenera, así que una partida guardada sigue cargando aunque el generador cambie. La semilla y `generatorVersion` sirven para reproducir una partida desde cero.
 - Los tipos de pieza van como texto (`Ta1`), no como números. Un tipo nuevo, como el peón, no cambia el significado de los guardados antiguos.
 
-**Comprobaciones de `SavedGame`.** Al construirse (también desde `decode`) comprueba: rangos válidos (`GeneratorConfig`), `currentChallenge` entre 1 y el número de retos, eventos y tiempos con `currentChallenge` elementos, tiempos sin negativos, mismas piezas en todos los tableros, cada mínimo dentro de su rango y ningún deshacer sin jugada. Un `SavedGame` que rompe una regla lanza `IllegalArgumentException`; `decode` lo convierte en `SaveException`.
+**Comprobaciones de `SavedGame`.** Al construirse (también desde `decode`) comprueba: rangos válidos (`GeneratorConfig`), `currentChallenge` entre 1 y el número de retos, eventos y tiempos con `currentChallenge` elementos, tiempos sin negativos, mismas piezas en todos los tableros, cada mínimo dentro de su rango ningún deshacer sin jugada y ninguna jugada del jugador que devuelve a mano la última jugada aplicada (`GUIA.md` §6 y §8; esa jugada se guarda como `<`). Una pista que hace ese mismo camino sí es una jugada: no es a mano. Un `SavedGame` que rompe una regla lanza `IllegalArgumentException`; `decode` lo convierte en `SaveException`.
 
 **Estados.** `status` se deduce del tablero: `PLAYING`, `CHALLENGE_SOLVED` (tablero igual al objetivo y quedan retos; espera "Siguiente") o `FINISHED` (objetivo del último reto, con `currentChallenge` igual al último; no existe el reto 8). La lista de eventos del reto siguiente se añade solo al pulsar "Siguiente".
 
@@ -335,5 +341,5 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
 ## 10. Lo que falta (según `PLAN.md`)
-- Fase 6, hecho: tableros, cinco piezas y pantalla provisional. Falta mover las piezas (tocar y tocar), usar `GameSession` en una partida real y arrastrar. El detalle está en `PLAN.md`.
-- Fase 7: interfaz completa (deshacer, pista y resto de funciones de `GUIA.md`).
+- Fase 7: encadenado completo de los retos, resumen final, reloj, guardar, cargar y enviar la partida.
+- Después de la 1.0: las mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`.

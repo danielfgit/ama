@@ -15,8 +15,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
 | 5 | Guardado y notación | Hecha | `:core:test`: 96 tests correctos |
 | 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 116 tests correctos (comprobado 19-11-2026, tras el bloque 6 del plan previo a la fase 6; eran 103), suma de tests 1,5 s (antes 47 s) |
-| 5c | Preparación de la fase 6 | En curso | `revisiones/backend_01/PLAN-PREVIA-FASE-6.md` |
-| 6 | Pantalla de juego | En curso | Rama `board-queen-piece`: tableros y 5 piezas dibujados; falta mover las piezas |
+| 5c | Preparación de la fase 6 | Hecha | Cerrada el 20-11-2026: hallazgos 12, 46 y 47 resueltos (`revisiones/backend_01/PLAN-PREVIA-FASE-6.md`). `./gradlew test` el 20-11-2026: 159 tests en `core` y 33 en `shared`, 0 fallos |
+| 6 | Pantalla de juego | Hecha | Tableros, piezas, partida real con `GameSession`, pista, "Siguiente", devolver la pieza a mano y arrastrar. `./gradlew test` el 20-11-2026: 163 tests en `core` y 41 en `shared`, 0 fallos. La prueba con los padres pasa a la fase 8 |
 | 7 | Partida completa | Sin empezar | — |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
 | 9 | Instrucciones para el usuario | Sin empezar | — |
@@ -210,27 +210,39 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
-**Estado:** En curso
+**Estado:** Hecha (20-11-2026, rama `fase-6-devolver-arrastrar`)
 
 **Hecho** (19-11-2026, rama `board-queen-piece`)
 - [x] Dos tableros dibujados en Compose (`BoardView`), con la orientación de `GUIA.md` §1 (`a1` abajo a la izquierda).
 - [x] Las cinco piezas de la v1 como vectores propios (`PieceIcons`): dama, rey, torre, alfil y caballo.
-- [x] Pantalla provisional `BoardsScreen`, con el botón "Ver tableros" en la pantalla de inicio. Se mantiene la pantalla de presentación.
+- [x] Pantalla provisional `BoardsScreen`, con el botón "Ver tableros" en la pantalla de inicio. Se mantiene la pantalla de presentación. Sustituida por `GameScreen` en el paso 2.
+- [x] Paso 1: tocar y tocar, con destinos resaltados y contador (`MoveInput.kt`; probado en el KingKong 9).
+- [x] Paso 2 (código y tests): partida real con `GameSession` (`GameState`, `GameScreen`), "Deshacer" y mensaje "¡Reto completado!". Falta probarlo en el móvil.
 - [x] `shared` depende de `core` en `commonMain`.
 - [x] Probado en el emulador (vertical y apaisado) y en el KingKong 9. El estado de la pantalla sobrevive al giro (`rememberSaveable`).
 - [x] Tests: orientación y colores de casillas (`BoardViewTest`) y un dibujo por tipo de pieza (`PieceIconsTest`).
 
+**Hecho** (20-11-2026, rama `game-screen-design`)
+- [x] Diseño de la pantalla a partir de `tmp/ama_tablero.png`: estilo oscuro elegido por el autor tras comparar dos estilos con capturas. Detalle en `PLAN.md`, fase 6.
+- [x] `Theme.kt` (paleta, tarjetas, barra de progreso, botones grandes), Reto apagado y marco animado en `BoardView`, disposición vertical y apaisada en `GameScreen`.
+- [x] Pista, contador de pistas, "Siguiente", fin de partida y aviso de casilla ilegal en `GameState`, con 8 tests nuevos que citan `GUIA.md` §6.
+- [x] Probado en el emulador (vertical y apaisado): pista, reto resuelto, "Siguiente" y giro.
+- [x] `DesignShots` (test de `shared`): dibuja la pantalla a PNG en `tmp/`. Solo corre con `AMA_SHOTS=1`. Por eso `jvmTest` depende de `compose.desktop.currentOs` (Skia nativo).
+
 **Pendiente**
-- [ ] Tocar y tocar, casillas legales resaltadas, contador (paso 1 del plan).
-- [ ] Partida real con `GameSession` y mensaje de felicitación (paso 2).
-- [ ] Arrastrar (paso 3).
-- [ ] Barra de progreso de los 7 retos.
+- [x] Devolver la pieza a mano es deshacer, en `core` (paso 3 del plan; `GUIA.md` §6 y §8). Hecho 20-11-2026: 4 tests en `core` y 1 en `shared`.
+- [x] Arrastrar (paso 4 del plan). Hecho 20-11-2026: 7 tests en `shared`. Probado en el emulador: arrastrar, devolver arrastrando (deshacer), soltar en casilla ilegal y tocar y tocar.
+- [ ] Probar el arrastre con el ratón en escritorio (`./gradlew :desktopApp:run`) y en el Cubot KingKong 9.
+- [x] Probar el diseño nuevo en el móvil (Cubot KingKong 9 y móvil de los padres; comprobado 20-11-2026).
+- [ ] Probar tamaños, contraste y animación del marco con los padres. Pasa a la fase 8 (decisión del autor, 20-11-2026).
 - [ ] Peón: no se dibuja hasta la mejora 7.
 
 **Comentarios, decisiones y divergencias**
 - Divergencia con el plan inicial: las piezas no son símbolos Unicode, sino vectores dibujados en código. Los símbolos cambian entre sistemas y en Android pueden salir como emoji.
 - `tmp/ama_tablero.png` sirve de guía de diseño, no de base de dibujo.
-- Valores a ajustar a mano: `PIECE_SIZE_FRACTION` (tamaño de la pieza en la casilla) y los colores de `BoardColors`.
+- Valores a ajustar a mano: `PIECE_SIZE_FRACTION` (tamaño de la pieza en la casilla), `RETO_DIM_ALPHA`, `FRAME_PULSE_MILLIS`, `FRAME_GLOW_ALPHA`, `RETO_SCALE` y los colores de `BoardColors` y `AmaPalettes`.
+- Riesgo a probar con los padres: "Siguiente" ocupa el mismo sitio que "Pista". Quien pulse "Pista" dos veces seguidas con la última jugada puede saltarse la felicitación.
+- Al girar el móvil se conserva la semilla pero no las jugadas (el guardado llega en la fase 7).
 
 ---
 

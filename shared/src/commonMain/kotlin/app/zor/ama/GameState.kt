@@ -1,0 +1,152 @@
+package app.zor.ama
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.zor.ama.core.Board
+import app.zor.ama.core.Challenge
+import app.zor.ama.core.GameSession
+import app.zor.ama.core.GameStatus
+import app.zor.ama.core.Square
+
+/**
+ * Makes a [GameSession] observable by Compose and holds the selection of the piece. It has no game rules: legality,
+ * counter, undo and "solved" come from [GameSession]. Every change bumps [version], so each getter that reads it
+ * makes the screen draw again.
+ */
+class GameState(private val session: GameSession) {
+    private var version by mutableIntStateOf(0)
+
+    /** Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. */
+    var selected by mutableStateOf<Square?>(null)
+        private set
+    var targets by mutableStateOf(emptySet<Square>())
+        private set
+
+    /**
+     * Short message for an illegal tap (GUIA.md section 6). [noticeId] changes with every message, so the screen
+     * can clear it after a moment even when the same text comes twice.
+     */
+    var notice by mutableStateOf<String?>(null)
+        private set
+    var noticeId by mutableIntStateOf(0)
+        private set
+
+    val seed: Long get() = session.game.seed
+    val challengeCount: Int get() = session.game.challenges.size
+    val pieceColor get() = session.game.color
+
+    val challenge: Challenge
+        get() { version; return session.challenge }
+    val board: Board
+        get() { version; return session.board }
+    val status: GameStatus
+        get() { version; return session.status }
+    val moveCounter: Int
+        get() { version; return session.moveCounter }
+    val canUndo: Boolean
+        get() { version; return session.canUndo }
+    val hintCount: Int
+        get() { version; return session.hintCount }
+    val challengeNumber: Int
+        get() { version; return session.challengeNumber }
+    val totalMoves: Int
+        get() { version; return session.totalMoves }
+
+    /** The challenge is solved (waiting for "Siguiente", or the last one). The board is locked. */
+    val solved: Boolean get() = status != GameStatus.PLAYING
+
+    /** The last challenge is solved: there is no "Siguiente". */
+    val finished: Boolean get() = status == GameStatus.FINISHED
+
+    /** The challenge is solved and there are more (GUIA.md section 6). */
+    val canNext: Boolean get() = status == GameStatus.CHALLENGE_SOLVED
+
+    /** A tap on a square of the Juego board (GUIA.md section 6). */
+    fun onTap(square: Square) {
+        val result = tap(selected, square, board) { session.legalMoves(it) }
+        when (result) {
+            is TapResult.Select -> { selected = result.square; targets = result.targets }
+            is TapResult.Move -> {
+                session.play(result.from, result.to)
+                changed()
+            }
+            TapResult.Deselect -> {
+                if (square != selected) showNotice("Esa casilla no vale")
+                clearSelection()
+            }
+            TapResult.Ignore -> if (board.pieceAt(square) != null) showNotice("Esa pieza no se puede mover")
+        }
+    }
+
+    /**
+     * The finger starts to drag the piece on [square] (GUIA.md section 6). It selects the piece and shows its
+     * destinations, as a tap does. False, and nothing is dragged, if there is no piece that can move there.
+     */
+    fun onDragStart(square: Square): Boolean {
+        val destinations = session.legalMoves(square)
+        if (board.pieceAt(square) == null || destinations.isEmpty()) {
+            if (board.pieceAt(square) != null) showNotice("Esa pieza no se puede mover")
+            return false
+        }
+        selected = square
+        targets = destinations
+        return true
+    }
+
+    /**
+     * The dragged piece is let go on [square], or outside the board when it is null. A legal square plays the move
+     * with the same rules as a tap, so taking the piece back is undo too. The same square keeps the piece selected,
+     * so a short drag acts as a tap.
+     */
+    fun onDrop(square: Square?) {
+        val from = selected ?: return
+        when {
+            square == from -> Unit
+            square == null -> clearSelection()
+            square in targets -> {
+                session.play(from, square)
+                changed()
+            }
+            else -> {
+                showNotice("Esa casilla no vale")
+                clearSelection()
+            }
+        }
+    }
+
+    fun undo() {
+        if (session.undo()) changed()
+    }
+
+    /** The game makes the next move of a shortest solution (GUIA.md section 6). */
+    fun hint() {
+        if (session.hint() != null) changed()
+    }
+
+    /** Goes on to the next challenge. Only when the current one is solved. */
+    fun next() {
+        if (session.next()) changed()
+    }
+
+    fun clearNotice() {
+        notice = null
+    }
+
+    private fun changed() {
+        version++
+        notice = null
+        clearSelection()
+    }
+
+    private fun showNotice(text: String) {
+        notice = text
+        noticeId++
+    }
+
+    private fun clearSelection() {
+        selected = null
+        targets = emptySet()
+    }
+}
