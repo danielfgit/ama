@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
+import app.zor.ama.core.Medal
 import app.zor.ama.core.bestChallenge
 import app.zor.ama.core.worstChallenge
 
@@ -45,6 +46,7 @@ fun SummaryContent(
     dailyDate: DayDate? = null,
     onShare: (() -> ShareResult)? = null,
     onAgain: (() -> Unit)? = null,
+    newMedals: List<Medal> = emptyList(),
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -106,6 +108,8 @@ fun SummaryContent(
             )
             Text(starsLine(summary), color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center)
         }
+        // The medals this game earned (GUIA.md section 10, improvement 11).
+        if (newMedals.isNotEmpty()) NewMedals(newMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         // The result as text, for WhatsApp or email (GUIA.md section 10, improvement 17). Only a finished game.
         if (onShare != null && summary.finished) {
             AmaButton(

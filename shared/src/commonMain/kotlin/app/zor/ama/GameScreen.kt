@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
+import app.zor.ama.core.Medal
 import app.zor.ama.core.Settings
 
 /** Share of the Juego board that the Reto board takes when they are one above the other. */
@@ -89,6 +90,7 @@ fun GameContent(
     onShareResult: ((String) -> ShareResult)? = null,
     onAgain: (() -> Unit)? = null,
     settings: Settings = Settings(),
+    newMedals: List<Medal> = emptyList(),
 ) {
     // "¿Reiniciar el reto?" is open. It survives turning the phone (GUIA.md section 10, improvement 18).
     var askingRestart by rememberSaveable { mutableStateOf(false) }
@@ -131,6 +133,7 @@ fun GameContent(
                                 { share(resultText(game.summary, game.dailyDate, settings.playerName)) }
                             },
                             onAgain = onAgain,
+                            newMedals = newMedals,
                         )
                     }
                 } else {

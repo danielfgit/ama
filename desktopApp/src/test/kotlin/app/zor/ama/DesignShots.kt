@@ -4,6 +4,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import app.zor.ama.core.Medal
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SavedGame
@@ -31,13 +32,14 @@ class DesignShots {
         settings: Settings = Settings(),
         seed: Long = 1L,
         session: GameSession = GameSession.start(GameGenerator.generate(seed)),
+        newMedals: List<Medal> = emptyList(),
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session)
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -118,7 +120,7 @@ class DesignShots {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 LibraryScreen(
                     cards = cards, busy = false, message = null,
-                    onOpen = {}, onView = {}, onAgain = {}, onSend = {}, onDelete = {}, onStats = {}, onOpenFile = {}, onBack = {},
+                    onOpen = {}, onView = {}, onAgain = {}, onSend = {}, onDelete = {}, onStats = {}, onMedals = {}, onOpenFile = {}, onBack = {},
                 )
             }
         }
@@ -133,6 +135,21 @@ class DesignShots {
 
     /** Draws the statistics screen. */
     @OptIn(ExperimentalComposeUiApi::class)
+    private fun medalsShot(file: String, width: Int, height: Int, earned: Set<Medal>, lightMode: Boolean = false, highContrast: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
+                MedalsScreen(earned, onBack = {})
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
     private fun statsShot(file: String, width: Int, height: Int, statistics: Statistics, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
@@ -254,6 +271,14 @@ class DesignShots {
         statsShot("estadisticas-vacio.png", 1080, 2340, Statistics())
         statsShot("claro-estadisticas.png", 1080, 2340, sampleStats, lightMode = true)
         statsShot("estadisticas-apaisado.png", 2340, 1080, sampleStats)
+        // Version 1.6: the Medallas screen and the summary with new medals.
+        val someMedals = setOf(Medal.NO_HINTS, Medal.GAMES_1, Medal.GOLD_1, Medal.DAILY_DONE)
+        medalsShot("medallas.png", 1080, 2340, someMedals)
+        medalsShot("medallas-vacio.png", 1080, 2340, emptySet())
+        medalsShot("medallas-apaisado.png", 2340, 1080, someMedals)
+        medalsShot("claro-medallas.png", 1080, 2340, someMedals, lightMode = true)
+        medalsShot("contraste-medallas.png", 1080, 2340, someMedals, highContrast = true)
+        shot("resumen-medallas.png", 1080, 2340, newMedals = listOf(Medal.NO_HINTS, Medal.GAMES_1)) { finish(it); it.openSummary() }
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".
