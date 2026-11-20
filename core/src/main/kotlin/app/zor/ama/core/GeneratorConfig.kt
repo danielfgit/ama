@@ -53,6 +53,9 @@ data class GeneratorConfig(
         const val MAX_RANGES = 20
 
         val V1_PIECE_TYPES = listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
+
+        /** The types of a game with the "Peones" option on (GUIA.md section 10, improvement 7): 70 sets of 5 pieces. */
+        val WITH_PAWNS = V1_PIECE_TYPES + PieceType.PAWN
         val DEFAULT = GeneratorConfig(listOf(2..3, 2..4, 3..5, 4..6, 4..7, 5..8, 6..9))
 
         /**

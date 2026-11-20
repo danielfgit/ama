@@ -123,6 +123,7 @@ class Board private constructor(private val code: Int) {
         private val ORTHOGONAL = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         private val DIAGONAL = listOf(1 to 1, 1 to -1, -1 to 1, -1 to -1)
         private val ALL_DIRECTIONS = ORTHOGONAL + DIAGONAL
+        private val PAWN_STEPS = listOf(0 to 1, 0 to -1)
         private val KNIGHT_STEPS = listOf(1 to 2, 2 to 1, -1 to 2, -2 to 1, 1 to -2, 2 to -1, -1 to -2, -2 to -1)
 
         /** RAYS[pieceType ordinal][from index] = rays in move order; each ray lists square indexes, nearest first. */
@@ -136,6 +137,8 @@ class Board private constructor(private val code: Int) {
             PieceType.ROOK -> slideRays(from, ORTHOGONAL)
             PieceType.BISHOP -> slideRays(from, DIAGONAL)
             PieceType.QUEEN -> slideRays(from, ALL_DIRECTIONS)
+            // One square up or down, never sideways, no double step (GUIA.md section 10, improvement 7).
+            PieceType.PAWN -> jumpRays(from, PAWN_STEPS)
         }
 
         private fun jumpRays(from: Int, steps: List<Pair<Int, Int>>): Array<IntArray> =
