@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado (20-11-2026, versión 1.6): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 1.6 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
+Estado (20-11-2026, versión 2.0): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 2.0 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.

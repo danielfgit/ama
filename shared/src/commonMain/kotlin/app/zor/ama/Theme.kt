@@ -185,7 +185,7 @@ fun InfoCard(label: String, value: String, modifier: Modifier = Modifier, detail
     }
 }
 
-/** "Reto 3 / 7" with one segment per challenge: done and current in gold, the rest dim. */
+/** "Reto" over "3 / 7", with one segment per challenge: done and current in gold, the rest dim. */
 @Composable
 fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
@@ -197,7 +197,9 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("Reto $number / $count", color = p.onCard, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        // Two lines like the other cards: "Reto 10 / 10" in one line did not fit the small card (levels of 10 challenges).
+        Text("Reto", color = p.onCard, fontSize = 15.sp)
+        Text("$number / $count", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, softWrap = false)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (i in 1..count) {
                 Box(
