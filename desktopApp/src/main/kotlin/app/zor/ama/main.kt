@@ -5,14 +5,15 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 
 fun main() = application {
-    val exit = remember { ExitRequest() }
+    val events = remember { AppEvents() }
     val store = remember { FileGameStore(desktopSaveFile()) }
     Window(
         // Closing the window first asks to save the open game (GUIA.md section 8).
-        onCloseRequest = { exit.pending = true },
+        onCloseRequest = { events.exitRequested = true },
         title = "AMA",
         icon = appPicture(),
     ) {
-        App(store = store, exit = exit, onExit = ::exitApplication)
+        val files = remember { DesktopGameFiles { window } }
+        App(store = store, files = files, events = events, onExit = ::exitApplication)
     }
 }
