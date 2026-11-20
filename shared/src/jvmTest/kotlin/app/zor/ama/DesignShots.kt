@@ -42,6 +42,11 @@ class DesignShots {
 
     private fun solve(state: GameState) = repeat(state.challenge.minMoves) { state.hint() }
 
+    private fun finish(state: GameState) {
+        repeat(state.challengeCount - 1) { solve(state); state.next() }
+        solve(state)
+    }
+
     @Test
     fun writeShots() {
         if (System.getenv("AMA_SHOTS") == null) return
@@ -50,5 +55,7 @@ class DesignShots {
         shot("pantalla-vertical-aviso.png", 1080, 2340) { illegalTap(it) }
         shot("pantalla-apaisado.png", 2340, 1080) { selectFirstPiece(it) }
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
+        shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
+        shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
     }
 }

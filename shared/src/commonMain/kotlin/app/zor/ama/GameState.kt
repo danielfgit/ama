@@ -8,6 +8,7 @@ import app.zor.ama.core.Board
 import app.zor.ama.core.Challenge
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
+import app.zor.ama.core.GameSummary
 import app.zor.ama.core.Square
 
 /**
@@ -53,6 +54,12 @@ class GameState(private val session: GameSession) {
         get() { version; return session.challengeNumber }
     val totalMoves: Int
         get() { version; return session.totalMoves }
+    val summary: GameSummary
+        get() { version; return session.summary }
+
+    /** The final summary is on screen instead of the boards (GUIA.md section 7). */
+    var showingSummary by mutableStateOf(false)
+        private set
 
     /** The challenge is solved (waiting for "Siguiente", or the last one). The board is locked. */
     val solved: Boolean get() = status != GameStatus.PLAYING
@@ -128,6 +135,15 @@ class GameState(private val session: GameSession) {
     /** Goes on to the next challenge. Only when the current one is solved. */
     fun next() {
         if (session.next()) changed()
+    }
+
+    /** Shows the final summary. Only when the game is finished. */
+    fun openSummary() {
+        if (finished) showingSummary = true
+    }
+
+    fun closeSummary() {
+        showingSummary = false
     }
 
     fun clearNotice() {

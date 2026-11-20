@@ -87,8 +87,12 @@ fun GameContent(game: GameState?, onBack: () -> Unit, palette: AmaPalette) {
                         game.clearNotice()
                     }
                 }
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    if (maxWidth > maxHeight) Landscape(game, onBack) else Portrait(game, onBack)
+                if (game.showingSummary) {
+                    SummaryContent(game.summary, game::closeSummary)
+                } else {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        if (maxWidth > maxHeight) Landscape(game, onBack) else Portrait(game, onBack)
+                    }
                 }
             }
         }
@@ -196,7 +200,10 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
     }
 }
 
-/** "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). */
+/**
+ * "Deshacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md section 6). With the game finished the
+ * second button opens the final summary (section 7).
+ */
 @Composable
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
@@ -206,6 +213,8 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val second: @Composable (Modifier) -> Unit = {
         if (game.canNext) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
+        } else if (game.finished) {
+            AmaButton("Resumen", game::openSummary, p.back, p.onBack, it, height = height)
         } else {
             AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.solved, height = height)
         }
@@ -237,10 +246,7 @@ private fun MessageArea(game: GameState) {
                 "¡Partida terminada!",
                 "Total: ${game.totalMoves} movimientos",
             )
-            game.solved -> Banner(
-                "¡Reto completado!",
-                "${game.moveCounter} movimientos · Mínimo: ${game.challenge.minMoves}",
-            )
+            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount))
             notice != null -> Text(
                 notice,
                 color = p.banner,
@@ -254,6 +260,12 @@ private fun MessageArea(game: GameState) {
         }
     }
 }
+
+/**
+ * Detail of the congratulation (GUIA.md sections 4 and 7): the minimum and the hints used. The moves are on the
+ * "Movimientos" card beside it, so the line stays short.
+ */
+internal fun solvedDetail(minMoves: Int, hints: Int): String = "Mínimo: $minMoves · Pistas: $hints"
 
 @Composable
 private fun Banner(title: String, detail: String) {
