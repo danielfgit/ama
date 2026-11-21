@@ -16,6 +16,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     private val events = AppEvents()
     private lateinit var files: AndroidGameFiles
+    private lateinit var sounds: AndroidSoundPlayer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The app is dark navy by default (phase 6 design), so the system bars start with light icons, also when the
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
         val statsStore = FileTextStore(File(filesDir, "estadisticas.json"))
         // Registers the file picker, so it must be built here, before the activity starts.
         files = AndroidGameFiles(this, events)
-        val sounds = AndroidSoundPlayer(this)
+        sounds = AndroidSoundPlayer(this)
         val haptics = AndroidHaptics(this)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
         if (savedInstanceState == null) deliver(intent)
@@ -51,6 +52,12 @@ class MainActivity : ComponentActivity() {
                 onLightModeChange = { setSystemBars(it) },
             )
         }
+    }
+
+    /** The player frees its audio tracks: a new activity (turning the phone) builds a new player. */
+    override fun onDestroy() {
+        super.onDestroy()
+        sounds.release()
     }
 
     /** Dark icons on the light palette, light icons on the dark one. The bars stay transparent (edge to edge). */
