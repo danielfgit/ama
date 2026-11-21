@@ -123,6 +123,10 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - `outcome`: `"lost-by-time"` cuando la partida se perdió. Un valor que esta versión no conoce se ignora.
   - El guardado las comprueba: `outcome` solo con `timeLimit`; con `outcome` el tablero no es el objetivo y el tiempo del reto actual es justo el máximo del reto (el tiempo se para ahí); sin `outcome`, el tiempo de todos los retos es menor que su máximo.
   - Estado *perdida por tiempo*: es el estado cuando hay `outcome` (se deduce del campo, no del tablero). El reto actual sigue siendo el reto en que se perdió.
+- **Jugador y desafío (versión 2.1, mejora 5, §10).** Dos campos opcionales, que no cambian la versión del formato y que las versiones anteriores ignoran:
+  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 20 caracteres como máximo. Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre.
+  - `challengeFrom`: el nombre de quien envió la partida como desafío, con el mismo límite. Una partida normal no lo tiene.
+  - Un nombre más largo que el límite es un error de guardado.
 - **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
 - **Compatibilidad.** Una partida guardada con una versión anterior del juego se debe poder cargar siempre, también cuando existan nuevas piezas (como el peón). Un fichero con datos que esta versión no conoce se carga y esos datos se ignoran.
 - Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
@@ -180,7 +184,11 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 5. Multijugador. Decidido el 20-11-2026: se hace como **desafío**, sin perfiles (versión 2.1). Los perfiles en el mismo móvil y el color por jugador quedan para más adelante.
    - Una persona envía una partida sin jugar («Desafiar»), con su nombre (opción «Tu nombre», 25). La otra la juega y devuelve la partida terminada con «Enviar».
    - Al abrir una partida terminada de otra persona, si hay una propia terminada con los mismos retos, se ofrece «Comparar»: tabla reto a reto.
-   - Gana quien hizo menos jugadas (los mínimos son iguales). Empate: menos pistas y, después, menos tiempo.
+   - Gana quien hizo menos jugadas (los mínimos son iguales). Empate: menos pistas y, después, menos tiempo. Cada reto se compara con la misma regla. Si todo empata, es empate.
+   - Solo se pueden comparar dos partidas **terminadas** con el mismo primer Juego y los mismos Retos (no importa la semilla ni el nombre). Una partida perdida por tiempo no se compara.
+   - Un desafío es la partida sin jugar: los mismos Retos desde el reto 1, con el tiempo máximo de la original. Lleva el nombre de quien lo envía (`challengeFrom`).
+   - Sin nombre en los ajustes, los nombres de la tabla son «Jugador 1» y «Jugador 2».
+   - «Desafiar» necesita un nombre en los ajustes: sin él, la aplicación pide escribirlo antes.
    - El guardado lleva dos campos opcionales: `player` y `challengeFrom` (§8).
 6. Gráficos bonitos en lugar de símbolos Unicode. **Hecho** el 19-11-2026: las cinco piezas de la v1 son dibujos vectoriales (`PLAN.md`). El peón se dibuja con la mejora 7.
 7. Peones como variante. Reglas decididas el 19-11-2026:

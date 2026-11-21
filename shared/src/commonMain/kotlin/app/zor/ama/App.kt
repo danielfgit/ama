@@ -22,11 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import app.zor.ama.core.Comparison
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.compare
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.SettingsFormat
 import app.zor.ama.core.StatsFormat
@@ -114,6 +116,11 @@ fun App(
         var settings by remember { mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: "")) }
         // The statistics of the finished games (improvement 21). A missing or broken file gives none.
         var stats by remember { mutableStateOf(StatsFormat.decode(runCatching { statsStore.load() }.getOrNull() ?: "")) }
+        // The two games being compared (GUIA.md section 10, improvement 5), as `comparisonKey`. It survives turning the phone.
+        var compareKey by rememberSaveable { mutableStateOf<String?>(null) }
+        var comparison by remember { mutableStateOf<Comparison?>(null) }
+        // The game the open summary can be compared with, or null.
+        var opponentId by remember { mutableStateOf<String?>(null) }
         var settingsMessage by remember { mutableStateOf<String?>(null) }
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode, settings.highContrast)
@@ -134,11 +141,36 @@ fun App(
         LaunchedEffect(libraryVersion, game == null, screen) {
             if (game == null && screen == Screen.LIBRARY) {
                 cards = withContext(Dispatchers.Default) {
-                    runCatching { libraryRows(library).map { libraryCard(it) } }.getOrDefault(emptyList())
+                    runCatching { libraryCards(libraryRows(library)) }.getOrDefault(emptyList())
                 }
             }
         }
 
+        LaunchedEffect(compareKey) {
+            val key = compareKey
+            comparison = null
+            if (key == null) return@LaunchedEffect
+            val result = withContext(Dispatchers.Default) {
+                runCatching {
+                    parseComparisonKey(key)?.let { (a, b) ->
+                        val first = library.load(a)?.let(SaveFormat::decode)
+                        val second = library.load(b)?.let(SaveFormat::decode)
+                        if (first != null && second != null) compare(first, second) else null
+                    }
+                }.getOrNull()
+            }
+            if (result != null) comparison = result else {
+                compareKey = null
+                val text = "No se pueden comparar esas partidas"
+                game?.showError(text) ?: run { message = text }
+            }
+        }
+        LaunchedEffect(game?.id, game?.showingSummary, libraryVersion) {
+            val g = game
+            opponentId = if (g != null && g.showingSummary && g.finished) {
+                withContext(Dispatchers.Default) { runCatching { findOpponent(libraryRows(library), g.id, g.toSaved())?.id }.getOrNull() }
+            } else null
+        }
         LaunchedEffect(replayId, screen) {
             if (screen == Screen.REPLAY && game == null) {
                 val id = replayId
@@ -159,13 +191,22 @@ fun App(
             busy = true
             scope.launch {
                 // The restore runs the BFS, so it is away from the main thread.
-                val again = withContext(Dispatchers.Default) { runCatching { playAgain(saved, newGameId()) }.getOrNull() }
+                val again = withContext(Dispatchers.Default) { runCatching { playAgain(saved, newGameId(), playerNameOf(settings)) }.getOrNull() }
                 if (again == null) message = "No se puede empezar otra vez esa partida" else {
                     if (from != null) screenName = from.name
                     game = again
                 }
                 busy = false
             }
+        }
+
+        /**
+         * Sends [saved] as a challenge (GUIA.md section 10, improvement 5). Without a name in the settings it only tells
+         * the player to write one. [tell] shows the notice where the player is.
+         */
+        fun sendChallenge(saved: SavedGame, tell: (String) -> Unit) {
+            val text = challengeText(saved, settings.playerName)
+            if (text == null) tell(NEED_NAME_TO_CHALLENGE) else if (!files.send(text)) tell("No se pudo enviar el desafío")
         }
 
         /** Saves the game after a change (GUIA.md section 10, improvement 24). A game with no events is not saved. */
@@ -210,7 +251,8 @@ fun App(
                 busy = false
                 when (result) {
                     // A received game is one more game of the library. The open game is already saved.
-                    is Received.Opened -> { saveGame(result.game); screenName = Screen.MENU.name; game = result.game }
+                    // Who opens a challenge puts their name on it (GUIA.md section 10, improvement 5).
+                    is Received.Opened -> { playerNameOf(settings)?.let(result.game::claimPlayer); saveGame(result.game); screenName = Screen.MENU.name; game = result.game }
                     is Received.Failed -> game?.showError(result.message) ?: run { message = result.message }
                 }
             }
@@ -218,7 +260,11 @@ fun App(
 
         CompositionLocalProvider(LocalAmaPalette provides palette) {
             val current = game
-            if (current != null) {
+            val shownComparison = comparison
+            if (compareKey != null) {
+                if (shownComparison != null) ComparisonScreen(shownComparison, onBack = { compareKey = null })
+                else Box(modifier = Modifier.fillMaxSize().background(palette.background))
+            } else if (current != null) {
                 // The sounds of the game, only with Sound on. The setting is read when the sound is made.
                 val soundOn by rememberUpdatedState(settings.sound)
                 val vibrationOn by rememberUpdatedState(settings.vibration)
@@ -238,6 +284,8 @@ fun App(
                     },
                     onShareResult = files::shareText,
                     onAgain = { startAgain(current.toSaved()) },
+                    onChallenge = { sendChallenge(current.toSaved(), current::showError) },
+                    onCompare = opponentId?.let { other -> { compareKey = comparisonKey(current.id, other) } },
                     settings = settings,
                     newMedals = stats.medalsEarnedBy(current.id).sortedBy { it.ordinal },
                 )
@@ -292,6 +340,15 @@ fun App(
                             busy = false
                             if (saved == null) message = "La partida guardada no se puede abrir" else startAgain(saved)
                         }
+                    },
+                    onCompare = { a, b ->
+                        message = null
+                        compareKey = comparisonKey(a, b)
+                    },
+                    onChallenge = { id ->
+                        message = null
+                        val saved = runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull()
+                        if (saved == null) message = "La partida guardada no se puede abrir" else sendChallenge(saved) { message = it }
                     },
                     onSend = { id ->
                         message = null
@@ -350,12 +407,13 @@ fun App(
                         // challenges and the time limit.
                         val config = settings.newGameConfig()
                         val timeLimit = settings.newGameTimeLimit()
+                        val player = playerNameOf(settings)
                         scope.launch {
                             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
                             val created = withContext(Dispatchers.Default) {
                                 runCatching {
                                     val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
-                                    GameState(GameSession.start(generated, timeLimit), id = newGameId())
+                                    GameState(GameSession.start(generated, timeLimit, player), id = newGameId())
                                 }.getOrNull()
                             }
                             if (created != null) game = created else message = "No se pudo crear la partida"
@@ -369,10 +427,11 @@ fun App(
                             // The game of today: the same on every device (GUIA.md section 10, improvement 16). If it
                             // is in the library, the player goes on with it (section 8).
                             val date = today()
+                            val player = playerNameOf(settings)
                             game = withContext(Dispatchers.Default) {
                                 findBySeed(library, DailyChallenge.seed(date))
                                     ?.let { row -> library.load(row.id)?.let { openSave(it, row.id) } }
-                                    ?: GameState(GameSession.start(DailyChallenge.game(date)), id = newGameId())
+                                    ?: GameState(GameSession.start(DailyChallenge.game(date), player = player), id = newGameId())
                             }
                             busy = false
                         }

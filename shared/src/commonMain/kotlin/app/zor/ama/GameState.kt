@@ -79,6 +79,12 @@ class GameState(
     /** The day of the daily challenge (GUIA.md section 10, improvement 16), or null for a normal game. */
     val dailyDate: DayDate? get() = DailyChallenge.dateOf(seed)
 
+    /** Who sent this game as a challenge (GUIA.md section 10, improvement 5), or null. */
+    val challengeFrom: String? get() = session.toSaved().challengeFrom
+
+    /** Writes [name] as the player if the game has none (a challenge that was just opened). True if it was written. */
+    fun claimPlayer(name: String): Boolean = session.claimPlayer(name)
+
     /** The level of difficulty of the game, deduced from its ranges (GUIA.md section 10, improvement 28). Null if unknown. */
     val level: Difficulty? get() = Difficulty.of(session.game.ranges)
     val challengeCount: Int get() = session.game.challenges.size

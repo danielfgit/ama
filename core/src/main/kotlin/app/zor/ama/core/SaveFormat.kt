@@ -42,6 +42,9 @@ object SaveFormat {
         // Optional (GUIA.md section 8): a save of version 1.4 or older does not have them.
         val timeLimit: String? = null,
         val outcome: String? = null,
+        // Optional (GUIA.md section 8, version 2.1): the player and who sent the game as a challenge.
+        val player: String? = null,
+        val challengeFrom: String? = null,
     )
 
     fun encode(saved: SavedGame): String = json.encodeToString(
@@ -61,6 +64,8 @@ object SaveFormat {
             timesMillis = saved.timesMillis,
             timeLimit = saved.timeLimit?.name,
             outcome = if (saved.lostByTime) LOST_BY_TIME else null,
+            player = saved.player,
+            challengeFrom = saved.challengeFrom,
         ),
     )
 
@@ -113,6 +118,8 @@ object SaveFormat {
                 // A value this version does not know is ignored (GUIA.md section 8, compatibility).
                 timeLimit = dto.timeLimit?.let { name -> TimeLimit.entries.firstOrNull { it.name == name } },
                 lostByTime = dto.outcome == LOST_BY_TIME,
+                player = dto.player,
+                challengeFrom = dto.challengeFrom,
             )
         } catch (e: SaveException) {
             throw e
