@@ -14,6 +14,7 @@ import app.zor.ama.core.SettingsFormat
 import app.zor.ama.core.StatsFormat
 import app.zor.ama.core.StatsRecord
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -33,10 +34,15 @@ internal sealed interface Received {
 }
 
 /** Reads a received file and checks it as a save. The game gets an id of its own: it is a new game of the library. */
-internal fun readReceived(read: () -> OpenedFile): Received =
+internal fun readReceived(
+    read: () -> OpenedFile,
+    open: (String, String) -> GameState? = { text, id -> openSave(text, id) },
+): Received =
     when (val file = runCatching(read).getOrElse { OpenedFile.Error(FILE_UNREADABLE) }) {
         is OpenedFile.Error -> Received.Failed(file.message)
-        is OpenedFile.Text -> openSave(file.text, newGameId())?.let(Received::Opened) ?: Received.Failed(NOT_A_GAME)
+        // Whatever goes wrong with the text, the file is not a game: nothing escapes to the coroutine.
+        is OpenedFile.Text ->
+            runCatching { open(file.text, newGameId()) }.getOrNull()?.let(Received::Opened) ?: Received.Failed(NOT_A_GAME)
     }
 
 /**
@@ -54,6 +60,9 @@ internal class Restored(
  * The state of the app and what it does with it: the navigation (which screen, which game), the saving of the games,
  * the statistics, the challenges. It has no screens, so it can be tested without Compose. [App] only draws it. Its
  * values are Compose state: a screen that reads one draws again when it changes.
+ *
+ * Only one operation runs at a time (see [launchWork]): the newest wins and cancels the one before it, so a result
+ * that arrives late never replaces what the player sees.
  *
  * [scope] runs the work that must not block the interface; [background] is where that work runs (tests give
  * `Dispatchers.Unconfined`, so everything finishes at once).
@@ -100,8 +109,36 @@ internal class AppState(
     var opponentId by mutableStateOf<String?>(null)
         private set
 
-    /** The game that "Jugar otra vez" is making. Leaving the viewer cancels it, so no game appears out of nowhere. */
-    private var againJob: Job? = null
+    /** The operation that is running (see [launchWork]), or null. */
+    private var work: Job? = null
+
+    /** The game that "Jugar otra vez" is making in the viewer. Leaving the viewer cancels it, so no game appears out of nowhere. */
+    private var viewerAgain: Job? = null
+
+    /**
+     * Runs [block] as the only operation of the app: the newest operation wins. A running one is cancelled, so its
+     * result never replaces the newer one. [busy] is true while [block] runs; the operation that ends last-started
+     * resets it in `finally`, so an error never leaves the buttons disabled.
+     */
+    private fun launchWork(block: suspend () -> Unit): Job {
+        work?.cancel()
+        busy = true
+        // Lazy: with an immediate dispatcher the block could end before [work] is set.
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val self = coroutineContext[Job]
+            try {
+                block()
+            } finally {
+                if (work === self) {
+                    work = null
+                    busy = false
+                }
+            }
+        }
+        work = job
+        job.start()
+        return job
+    }
 
     /** What to keep when the phone turns. */
     fun toRestored() = Restored(game, screen, replay.id, compare.key)
@@ -142,27 +179,25 @@ internal class AppState(
     }
 
     /** Starts a new game with the challenges of [saved] (GUIA.md section 10, improvement 4: "Jugar otra vez"). */
-    fun startAgain(saved: SavedGame, from: Screen? = null, tell: (String) -> Unit = { message = it }) {
+    fun startAgain(saved: SavedGame, from: Screen? = null, tell: (String) -> Unit = { message = it }): Job {
         message = null
-        busy = true
         // The settings are state of Compose: they are read here, on the main thread.
         val player = playerNameOf(settings)
-        againJob = scope.launch {
-            try {
-                // The restore runs the BFS, so it is away from the main thread.
-                val again = withContext(background) { runCatching { playAgain(saved, newGameId(), player) }.getOrNull() }
-                if (again == null) tell("No se puede empezar otra vez esa partida") else {
-                    message = null
-                    if (from != null) {
-                        // The screen changes first: the viewer of a game is left only when the new game is ready.
-                        go(from)
-                        replay.clear()
-                    }
-                    game = again
-                }
-            } finally {
-                busy = false
+        return launchWork { makeAgain(saved, from, tell, player) }
+    }
+
+    /** The work of [startAgain], to run inside an operation. */
+    private suspend fun makeAgain(saved: SavedGame, from: Screen?, tell: (String) -> Unit, player: String?) {
+        // The restore runs the BFS, so it is away from the main thread.
+        val again = withContext(background) { runCatching { playAgain(saved, newGameId(), player) }.getOrNull() }
+        if (again == null) tell("No se puede empezar otra vez esa partida") else {
+            message = null
+            if (from != null) {
+                // The screen changes first: the viewer of a game is left only when the new game is ready.
+                go(from)
+                replay.clear()
             }
+            game = again
         }
     }
 
@@ -219,16 +254,15 @@ internal class AppState(
      * A file arrived (GUIA.md section 8, "Abrir un fichero"). It is read away from the main thread. It is one more
      * game of the library; the open game is already saved.
      */
-    fun received(read: () -> OpenedFile) {
-        scope.launch {
-            busy = true
+    fun received(onHandled: () -> Unit = {}, read: () -> OpenedFile) {
+        // The settings are state of Compose: they are read here, on the main thread.
+        val player = playerNameOf(settings)
+        launchWork {
             // Reading and the BFS of the save check block the thread, so they run in the background.
-            val result = withContext(background) { readReceived(read) }
-            busy = false
-            when (result) {
+            when (val result = withContext(background) { readReceived(read) }) {
                 // Who opens a challenge puts their name on it (GUIA.md section 10, improvement 5).
                 is Received.Opened -> {
-                    playerNameOf(settings)?.let(result.game::claimPlayer)
+                    player?.let { runCatching { result.game.claimPlayer(it) } }
                     saveGame(result.game, force = true)
                     // The new game replaces whatever the player was looking at.
                     compare.close()
@@ -238,6 +272,8 @@ internal class AppState(
                 }
                 is Received.Failed -> game?.showError(result.message) ?: run { message = result.message }
             }
+            // Only a file that was dealt with is forgotten: if the phone turns before, the platform gives it again.
+            onHandled()
         }
     }
 
@@ -288,11 +324,9 @@ internal class AppState(
 
     fun openFromLibrary(id: String) {
         message = null
-        busy = true
-        scope.launch {
+        launchWork {
             val loaded = withContext(background) { runCatching { library.load(id)?.let { openSave(it, id, onDisk = true) } }.getOrNull() }
             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
-            busy = false
         }
     }
 
@@ -303,13 +337,12 @@ internal class AppState(
 
     fun againFromLibrary(id: String) {
         message = null
-        busy = true
-        scope.launch {
+        val player = playerNameOf(settings)
+        launchWork {
             val saved = withContext(background) {
                 runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull()
             }
-            busy = false
-            if (saved == null) message = "La partida guardada no se puede abrir" else startAgain(saved)
+            if (saved == null) message = "La partida guardada no se puede abrir" else makeAgain(saved, null, { message = it }, player)
         }
     }
 
@@ -320,20 +353,16 @@ internal class AppState(
 
     fun challengeFromLibrary(id: String) {
         message = null
-        busy = true
-        scope.launch {
+        launchWork {
             val saved = withContext(background) { runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull() }
-            busy = false
             if (saved == null) message = "La partida guardada no se puede abrir" else sendChallenge(saved) { message = it }
         }
     }
 
     fun sendFromLibrary(id: String) {
         message = null
-        busy = true
-        scope.launch {
+        launchWork {
             val text = withContext(background) { runCatching { library.load(id) }.getOrNull() }
-            busy = false
             if (text == null || !files.send(text)) message = "No se pudo enviar la partida"
         }
     }
@@ -344,28 +373,31 @@ internal class AppState(
     }
 
     fun replayBack() {
-        // A game that was being made for "Jugar otra vez" is dropped: the player left.
-        againJob?.cancel()
-        againJob = null
-        busy = false
+        // A game that was being made for "Jugar otra vez" is dropped: the player left. Another operation (a received
+        // file, for example) is not the viewer's and goes on.
+        viewerAgain?.takeIf { it === work }?.let {
+            it.cancel()
+            work = null
+            busy = false
+        }
+        viewerAgain = null
         replay.clear()
         go(Screen.LIBRARY)
     }
 
     /** "Jugar otra vez" in the viewer. The viewer stays (and keeps its game) until the new game is ready. */
     fun replayAgain(viewed: SavedGame) {
-        if (!busy) startAgain(viewed, from = Screen.LIBRARY)
+        if (!busy) viewerAgain = startAgain(viewed, from = Screen.LIBRARY)
     }
 
     fun newGame() {
         message = null
-        busy = true
         // The options of a new game (GUIA.md section 10, improvements 2 and 28): the level, the number of
         // challenges and the time limit.
         val config = settings.newGameConfig()
         val timeLimit = settings.newGameTimeLimit()
         val player = playerNameOf(settings)
-        scope.launch {
+        launchWork {
             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
             val created = withContext(background) {
                 runCatching {
@@ -374,14 +406,12 @@ internal class AppState(
                 }.getOrNull()
             }
             if (created != null) game = created else message = "No se pudo crear la partida"
-            busy = false
         }
     }
 
     fun daily() {
         message = null
-        busy = true
-        scope.launch {
+        launchWork {
             // The game of today: the same on every device (GUIA.md section 10, improvement 16). If it is in the
             // library and it is the player's own, the player goes on with it (section 8). The date and the
             // generator can fail (a clock far from today), so nothing escapes.
@@ -395,18 +425,15 @@ internal class AppState(
                 }.getOrNull()
             }
             if (daily != null) game = daily else message = "No se pudo crear la partida"
-            busy = false
         }
     }
 
     fun continueGame() {
         message = null
         val id = libraryState.continueId
-        busy = true
-        scope.launch {
+        launchWork {
             val loaded = withContext(background) { runCatching { id?.let { library.load(it) }?.let { openSave(it, id, onDisk = true) } }.getOrNull() }
             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
-            busy = false
         }
     }
 }

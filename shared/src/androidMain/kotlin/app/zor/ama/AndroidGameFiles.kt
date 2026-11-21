@@ -55,8 +55,17 @@ class AndroidGameFiles(private val activity: ComponentActivity, private val even
         picker.launch(arrayOf("*/*"))
     }
 
+    /**
+     * The file that was given to the app and may not be dealt with yet, or null. The activity keeps it when the phone
+     * turns and gives it again, because the reading is cancelled with the old activity.
+     */
+    val pending: Uri? get() = pendingUri.takeIf { events.received != null }
+
+    private var pendingUri: Uri? = null
+
     /** Gives the file at [uri] to the app (picker, "Abrir con", Share). */
     fun received(uri: Uri) {
+        pendingUri = uri
         events.received = { readFile(uri) }
     }
 

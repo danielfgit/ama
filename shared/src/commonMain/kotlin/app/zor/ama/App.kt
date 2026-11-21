@@ -78,8 +78,8 @@ fun App(
         }
         LaunchedEffect(events.received) {
             val read = events.received ?: return@LaunchedEffect
-            events.received = null
-            state.received(read)
+            // The file stays in [events] until it is dealt with: if the phone turns while it is read, it is not lost.
+            state.received(onHandled = { if (events.received === read) events.received = null }, read = read)
         }
 
         CompositionLocalProvider(LocalAmaPalette provides palette) {
