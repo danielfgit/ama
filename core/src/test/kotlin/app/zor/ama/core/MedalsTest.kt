@@ -214,4 +214,22 @@ class MedalsTest {
         assertTrue(Medal.DAILY_STREAK_3 in s.medals)
         assertFalse(Medal.DAILY_STREAK_7 in s.medals)
     }
+
+    @Test
+    fun `GUIA 10-11 every medal has the metal of the table`() {
+        val expected = mapOf(
+            MedalTier.BRONZE to setOf(Medal.NO_HINTS, Medal.ALMOST_PERFECT, Medal.GAMES_1, Medal.STARS_50),
+            MedalTier.SILVER to setOf(Medal.GAMES_10, Medal.STARS_100, Medal.DAILY_STREAK_3),
+            MedalTier.GOLD to setOf(Medal.GAMES_50, Medal.GOLD_1, Medal.GOLD_10),
+            MedalTier.PLATINUM to setOf(Medal.PERFECT, Medal.GOLD_50, Medal.STARS_250, Medal.DAILY_STREAK_7),
+            MedalTier.DIAMOND to setOf(Medal.GOLD_100),
+            MedalTier.BADGE to setOf(Medal.DAILY_DONE),
+        )
+        assertEquals(expected, Medal.entries.groupBy { it.tier }.mapValues { it.value.toSet() })
+    }
+
+    @Test
+    fun `GUIA 10-11 the metals have their Spanish names in order of difficulty, then the badge`() {
+        assertEquals(listOf("Bronce", "Plata", "Oro", "Platino", "Diamante", "Insignia"), MedalTier.entries.map { it.title })
+    }
 }

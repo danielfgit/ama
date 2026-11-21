@@ -222,7 +222,19 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día. Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta.
     - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
     - **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
-    - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en dorado con ✓ y las que faltan apagadas con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
+    - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en color con ✓ y las que faltan apagadas en gris con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
+    - **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: «Sin pistas» una bombilla tachada, «Casi perfecta» una diana con el dardo cerca del centro, «Perfecta» una corona, partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
+    - **Metal según la dificultad.** La pantalla escribe el nombre del metal, no solo el color:
+
+        | Metal | Medallas |
+        |---|---|
+        | Bronce | Sin pistas, Casi perfecta, 1 partida, 50 estrellas |
+        | Plata | 10 partidas, 100 estrellas, racha de 3 días |
+        | Oro | 50 partidas, 1 reto de oro, 10 retos de oro |
+        | Platino | Perfecta, 50 retos de oro, 250 estrellas, racha de 7 días |
+        | Diamante | 100 retos de oro |
+
+    - **Insignia** (decidido el 21-11-2026). «Reto del día completado» no es de metal: es una insignia especial, una escarapela roja con dos cintas y el calendario en el centro. La pantalla escribe «Insignia».
     - **Hecho** en la versión 1.6 (`Medals.kt`, `MedalsScreen.kt`).
 12. Unida a la mejora 9. El número se conserva para no cambiar las referencias.
 13. Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.

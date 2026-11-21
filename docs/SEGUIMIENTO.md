@@ -86,6 +86,7 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
   - En apaisado en 360 dp de alto el panel de la derecha se desplaza (ya era así): «Pista» queda debajo de los dos iconos y hay que bajar para verla. Los botones de texto de la fila pequeña («Volver», «Reiniciar», «Enviar») no cambian.
   - La nota anterior de la 1.5 sobre 19 sp y 4 dp en los tres botones ya no vale.
   - Primero se probó la bombilla para «Pista»; se quitó porque no se entendía. «Pista» vuelve a ser texto.
+- **Medallas con dibujo propio (21-11-2026, rama `version-2.1-desafio`).** Cambia `GUIA.md` §10, mejora 11: cada medalla tiene un metal según la dificultad (bronce, plata, oro, platino, diamante), una forma por grupo y un emblema por serie. «Reto del día completado» es una insignia (escarapela). El autor fijó el reparto de metales el mismo día. `MedalTier` en `core` (con test), dibujo en `MedalIcons.kt`. Capturas `tmp/medallas-todas.png` y `tmp/claro-medallas-todas.png`. Falta verlas en un móvil real.
 
 > _(hueco libre)_
 >

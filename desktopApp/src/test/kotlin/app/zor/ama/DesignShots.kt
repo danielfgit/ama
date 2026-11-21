@@ -278,6 +278,9 @@ class DesignShots {
         val someMedals = setOf(Medal.NO_HINTS, Medal.GAMES_1, Medal.GOLD_1, Medal.DAILY_DONE)
         medalsShot("medallas.png", 1080, 2340, someMedals)
         medalsShot("medallas-vacio.png", 1080, 2340, emptySet())
+        // All the medals earned, tall enough to show the whole list: every shape, emblem and metal.
+        medalsShot("medallas-todas.png", 1080, 6600, Medal.entries.toSet())
+        medalsShot("claro-medallas-todas.png", 1080, 6600, Medal.entries.toSet(), lightMode = true)
         medalsShot("medallas-apaisado.png", 2340, 1080, someMedals)
         medalsShot("claro-medallas.png", 1080, 2340, someMedals, lightMode = true)
         medalsShot("contraste-medallas.png", 1080, 2340, someMedals, highContrast = true)
