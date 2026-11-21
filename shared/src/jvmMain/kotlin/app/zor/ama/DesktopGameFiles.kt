@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import java.awt.AWTError
 import java.awt.FileDialog
 import java.awt.Frame
 import java.awt.Toolkit
@@ -23,6 +24,8 @@ class DesktopGameFiles(private val events: AppEvents, private val window: () -> 
         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
         ShareResult.COPIED
     } catch (e: Exception) { // For example HeadlessException: no screen, no clipboard.
+        ShareResult.FAILED
+    } catch (e: AWTError) { // The toolkit cannot start, for example with no display.
         ShareResult.FAILED
     }
 

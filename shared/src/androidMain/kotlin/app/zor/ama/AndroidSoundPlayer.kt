@@ -20,7 +20,27 @@ class AndroidSoundPlayer(private val context: Context) : SoundPlayer {
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
 
+    private var released = false
+
+    /**
+     * Frees the song and every [AudioTrack]. The activity calls it in `onDestroy`, so a turn of the phone does not leave
+     * the tracks of the old player in memory. After it, the player is silent.
+     */
+    fun release() {
+        released = true
+        stopMusic()
+        for (track in tracks.values) {
+            try {
+                track?.release()
+            } catch (e: Exception) {
+                // Silent.
+            }
+        }
+        tracks.clear()
+    }
+
     override fun play(sound: Sound) {
+        if (released) return
         try {
             val track = tracks.getOrPut(sound) { open(sound) } ?: return
             track.stop()
@@ -32,7 +52,7 @@ class AndroidSoundPlayer(private val context: Context) : SoundPlayer {
     }
 
     override fun startMusic(wav: ByteArray) {
-        if (music != null) return
+        if (released || music != null) return
         try {
             val file = File(context.cacheDir, "presentacion.wav")
             file.writeBytes(wav)
