@@ -64,10 +64,13 @@ fun GameContent(
     palette: AmaPalette,
     onSend: (() -> Unit)? = null,
     onShareResult: ((String) -> ShareResult)? = null,
+    onAgain: (() -> Unit)? = null,
     settings: Settings = Settings(),
 ) {
     // "¿Reiniciar el reto?" is open. It survives turning the phone (GUIA.md section 10, improvement 18).
     var askingRestart by rememberSaveable { mutableStateOf(false) }
+    // "¿Empezar esta partida otra vez desde el reto 1?" is open (GUIA.md section 10, improvement 4).
+    var askingAgain by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalAmaPalette provides palette, LocalSettings provides settings) {
         Box(
             modifier = Modifier
@@ -97,12 +100,24 @@ fun GameContent(
                             onShare = onShareResult?.let { share ->
                                 { share(resultText(game.summary, game.dailyDate, settings.playerName)) }
                             },
+                            onAgain = onAgain,
                         )
                     }
                 } else {
                     val onRestart = { askingRestart = true }
+                    val onAskAgain = onAgain?.let { { askingAgain = true } }
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        if (maxWidth > maxHeight) Landscape(game, onBack, onSend, onRestart) else Portrait(game, onBack, onSend, onRestart)
+                        if (maxWidth > maxHeight) {
+                            Landscape(game, onBack, onSend, onRestart, onAskAgain)
+                        } else {
+                            Portrait(game, onBack, onSend, onRestart, onAskAgain)
+                        }
+                    }
+                    if (askingAgain && onAgain != null) {
+                        AgainDialog(
+                            onAgain = { askingAgain = false; onAgain() },
+                            onStay = { askingAgain = false },
+                        )
                     }
                     if (askingRestart && game.canRestart) {
                         RestartDialog(
@@ -143,13 +158,17 @@ private fun ChallengeClock(game: GameState) {
 
 /** Reto small at the top with the cards beside it, Juego big below, then message, buttons and "Volver". */
 @Composable
-private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?, onRestart: () -> Unit) {
+private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?, onRestart: () -> Unit, onAgain: (() -> Unit)?) {
     val p = LocalAmaPalette.current
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // The round "otra vez" button, top right (GUIA.md section 10, improvement 4).
+        if (onAgain != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AgainButton(onAgain) }
+        }
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val gap = 12.dp
             val juego = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE))
@@ -181,7 +200,7 @@ private fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?,
 
 /** Boards side by side on the left; the panel with cards and buttons on the right. */
 @Composable
-private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?, onRestart: () -> Unit) {
+private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?, onRestart: () -> Unit, onAgain: (() -> Unit)?) {
     val p = LocalAmaPalette.current
     Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(modifier = Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,6 +218,9 @@ private fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
             modifier = Modifier.width(250.dp).fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
+            if (onAgain != null) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AgainButton(onAgain) }
+            }
             StatCards(game, pairInRow = true)
             Controls(game, vertical = true, height = 52.dp)
             // Reiniciar and Enviar share a row, so the panel needs less height on a phone turned sideways.

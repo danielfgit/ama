@@ -6,8 +6,11 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
+import app.zor.ama.core.Statistics
+import app.zor.ama.core.StatsRecord
 import app.zor.ama.core.Square
 import java.io.File
 import kotlin.test.Test
@@ -31,7 +34,7 @@ class DesignShots {
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, onShareResult = { ShareResult.SHARED }, settings = drawn) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -71,7 +74,7 @@ class DesignShots {
     private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
-                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onOpenFile = {}, onSettings = {})
+                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
             }
         }
         try {
@@ -105,6 +108,72 @@ class DesignShots {
         }
     }
 
+    /** Draws Mis partidas with [cards]. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun libraryShot(file: String, width: Int, height: Int, cards: List<LibraryCard>?, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                LibraryScreen(
+                    cards = cards, busy = false, message = null,
+                    onOpen = {}, onView = {}, onAgain = {}, onSend = {}, onDelete = {}, onStats = {}, onOpenFile = {}, onBack = {},
+                )
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** Draws the statistics screen. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun statsShot(file: String, width: Int, height: Int, statistics: Statistics, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                StatsScreen(statistics, onBack = {})
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** Draws the viewer of a game at a challenge and a step. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun replayShot(file: String, width: Int, height: Int, saved: SavedGame, challenge: Int, step: Int, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                ReplayScreen(saved, animations = false, onBack = {}, onAgain = {}, initialChallenge = challenge, initialStep = step)
+            }
+        }
+        try {
+            scene.render(0)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    private fun sampleRecord(id: String, extra: Int, hints: Int, at: Long) = StatsRecord(
+        gameId = id, seed = 1L, challenges = 7, totalMoves = 36 + extra, totalMinMoves = 36, hints = hints,
+        stars = 17 - extra, threeStarChallenges = 5 - extra / 2, finishedAtMillis = at,
+    )
+
+    private val sampleCards = listOf(
+        LibraryCard("p-4", "Reto del día 20-11-2026", "20-11-2026 14:23", "Reto 3 / 7", finished = false, damaged = false),
+        LibraryCard("p-3", "Partida", "19-11-2026 21:05", "Terminada · 41 jugadas · 17 de 21 estrellas", finished = true, damaged = false),
+        LibraryCard("p-2", "Partida", "19-11-2026 18:40", "Reto 6 / 7", finished = false, damaged = false),
+        LibraryCard("p-1", "Partida dañada", "18-11-2026 10:00", "Solo se puede borrar", finished = false, damaged = true),
+    )
+
     /** Plays the first move of the solution, so at least one piece is usually in place. */
     private fun playFirstMove(state: GameState) {
         val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
@@ -122,6 +191,32 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.4: Mis partidas.
+        libraryShot("mis-partidas.png", 1080, 2340, sampleCards)
+        libraryShot("mis-partidas-apaisado.png", 2340, 1080, sampleCards)
+        libraryShot("mis-partidas-vacio.png", 1080, 2340, emptyList())
+        libraryShot("claro-mis-partidas.png", 1080, 2340, sampleCards, lightMode = true)
+        val sampleStats = Statistics(listOf(
+            sampleRecord("a", 5, 0, 1_795_000_000_000L), sampleRecord("b", 1, 2, 1_795_100_000_000L),
+            sampleRecord("c", 0, 0, 1_795_200_000_000L), sampleRecord("d", 8, 4, 1_795_300_000_000L),
+        ))
+        // The viewer: a game with a move, a hint, an undo and a restart in the first challenge.
+        val viewed = GameSession.start(GameGenerator.generate(1L)).also {
+            val first = it.board.let { b -> Square.ALL.first { s -> b.legalMoves(s).isNotEmpty() } }
+            it.play(first, it.board.legalMoves(first).first())
+            it.hint(); it.undo(); it.restart()
+            repeat(it.challenge.minMoves) { _ -> it.hint() }
+            it.next()
+            it.hint()
+        }.toSaved()
+        replayShot("visor.png", 1080, 2340, viewed, challenge = 0, step = 2)
+        replayShot("visor-apaisado.png", 2340, 1080, viewed, challenge = 0, step = 4)
+        replayShot("visor-inicio.png", 1080, 2340, viewed, challenge = 1, step = 0)
+        replayShot("claro-visor.png", 1080, 2340, viewed, challenge = 0, step = 3, lightMode = true)
+        statsShot("estadisticas.png", 1080, 2340, sampleStats)
+        statsShot("estadisticas-vacio.png", 1080, 2340, Statistics())
+        statsShot("claro-estadisticas.png", 1080, 2340, sampleStats, lightMode = true)
+        statsShot("estadisticas-apaisado.png", 2340, 1080, sampleStats)
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".

@@ -1,0 +1,54 @@
+package app.zor.ama
+
+import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.GameStatus
+import app.zor.ama.core.MAX_STARS
+import app.zor.ama.core.summary
+
+/**
+ * The text of the card of a game in Mis partidas (GUIA.md section 10, improvement 3): [title] (the daily challenge with
+ * its date, or "Partida"), [whenText] (the date and time of the last save) and [status] (the challenge it is on, or
+ * the result of a finished game).
+ */
+data class LibraryCard(
+    val id: String,
+    val title: String,
+    val whenText: String,
+    val status: String,
+    val finished: Boolean,
+    val damaged: Boolean,
+)
+
+/** The card of [row]. [formatDate] writes the time of the last save. A game that does not read is damaged. */
+internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::formatDateTime): LibraryCard {
+    val saved = row.saved
+    val whenText = formatDate(row.modifiedMillis)
+    if (saved == null) return LibraryCard(row.id, "Partida dañada", whenText, "Solo se puede borrar", finished = false, damaged = true)
+    val title = DailyChallenge.dateOf(saved.seed)?.let { "Reto del día $it" } ?: "Partida"
+    val finished = saved.status == GameStatus.FINISHED
+    val status = if (finished) {
+        val summary = saved.summary
+        "Terminada · ${movesText(summary.totalMoves)} · ${summary.totalStars} de ${summary.solvedCount * MAX_STARS} estrellas"
+    } else {
+        "Reto ${saved.currentChallenge} / ${saved.ranges.size}"
+    }
+    return LibraryCard(row.id, title, whenText, status, finished, damaged = false)
+}
+
+/** What the player can do with a game of Mis partidas. */
+internal enum class LibraryAction { OPEN, VIEW, AGAIN, SEND, DELETE, CANCEL }
+
+/** The buttons of the dialog of a game, in order. A damaged game can only be deleted. */
+internal fun libraryActions(card: LibraryCard): List<LibraryAction> =
+    if (card.damaged) listOf(LibraryAction.DELETE, LibraryAction.CANCEL)
+    else listOf(LibraryAction.OPEN, LibraryAction.VIEW, LibraryAction.AGAIN, LibraryAction.SEND, LibraryAction.DELETE, LibraryAction.CANCEL)
+
+/** The text of a button: "Continuar" for a game in progress, "Abrir" for a finished one. */
+internal fun libraryActionText(action: LibraryAction, card: LibraryCard): String = when (action) {
+    LibraryAction.OPEN -> if (card.finished) "Abrir" else "Continuar"
+    LibraryAction.VIEW -> "Ver jugadas"
+    LibraryAction.AGAIN -> "Jugar otra vez"
+    LibraryAction.SEND -> "Enviar"
+    LibraryAction.DELETE -> "Borrar"
+    LibraryAction.CANCEL -> "Cancelar"
+}

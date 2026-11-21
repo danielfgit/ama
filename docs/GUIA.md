@@ -93,7 +93,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 - **Cuándo corre el reloj:** solo con el reto en juego y la aplicación visible en pantalla. Se para con el reto resuelto, con la partida terminada y con la aplicación en segundo plano o cerrada. Al cargar una partida guardada, el reloj sigue desde el tiempo guardado.
 
 ## 8. Guardar y salir
-- Guardar y cargar partida. Al salir se ofrece guardar.
+- **Guardado automático** (versión 1.4, mejora 24, §10): la aplicación guarda sola cada partida. No hay botón «Guardar» ni pregunta al salir. Las partidas guardadas están en «Mis partidas» (mejora 3, §10).
 - Una partida guardada contiene:
   - la **semilla** y la **versión del generador** con que se creó,
   - los **rangos** de mínimo de jugadas de cada reto (su número es el número de retos),
@@ -117,9 +117,15 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - *Tamaño:* un fichero de más de 1 MB no se abre («Ese fichero es demasiado grande para ser una partida de AMA»). Un guardado real pesa unos pocos KB. La lectura también se detiene al pasar el límite cuando el tamaño no se conoce.
   - *Extensión:* si el nombre tiene extensión y no es `.json`, no se abre («Ese fichero no es una partida de AMA»). Un nombre sin extensión sí pasa, porque WhatsApp y el correo a veces la quitan. En ese caso decide la comprobación del guardado (arriba).
   - Un fichero que no se puede leer da el mensaje «No se pudo leer el fichero». Cancelar el selector no da ningún mensaje.
-  - Si hay una partida abierta con cambios, abrir un fichero recibido primero pregunta si se guarda (también en Android con la aplicación ya abierta).
-- **Un solo hueco de guardado.** La versión 1 guarda una sola partida (varias partidas son la mejora 3, §10). Guardar sustituye la anterior. Si la partida abierta no viene del hueco (es nueva o se abrió desde un fichero) y ya hay otra guardada, «Guardar» avisa antes: «Ya tienes otra partida guardada. Si guardas esta, se pierde la otra». Las opciones son «Guardar y reemplazar», «No guardar» y «Seguir jugando». Si la partida viene del hueco, se guarda sin avisar.
-- **Girar el teléfono** (o cualquier recreación de la pantalla) no pierde nada: ni las jugadas, ni el resumen final abierto, ni la pregunta «¿Guardar la partida?» con su destino (volver, salir o abrir el fichero recibido).
+  - Un fichero recibido es una partida más: entra en «Mis partidas» con un identificador nuevo y se abre. No pregunta nada, porque la partida que estaba abierta ya está guardada (también en Android con la aplicación ya abierta). Abrir el mismo fichero dos veces da dos partidas.
+  - Una partida recibida que ya estaba terminada no cuenta en las estadísticas (mejora 21, §10): solo cuentan las partidas que se terminan en este dispositivo.
+- **Mis partidas** (versión 1.4, mejora 3, §10). Cada partida es un fichero propio con su identificador (`p-<milisegundos>-<4 cifras>`) en una carpeta de la aplicación, con el formato de este apartado. No hay un límite de partidas.
+  - **Cuándo se guarda:** tras cada jugada, deshacer, reiniciar, pista y «Siguiente», y al pasar la aplicación a segundo plano o cerrarla (así se guarda el tiempo). Solo se guarda una partida con al menos un evento: abrir una partida nueva y salir sin jugar no deja ninguna entrada. Un error al guardar muestra el aviso «No se pudo guardar la partida» y la partida sigue.
+  - **Continuar** abre la partida sin terminar que se guardó más recientemente. Sin ninguna, el botón no sale.
+  - **Borrar** una partida pide confirmación («¿Borrar esta partida?», con «Borrar» y «No borrar»). Borrar no cambia las estadísticas (mejora 21).
+  - Un fichero guardado que no se puede leer aparece como «Partida dañada» y solo se puede borrar. La aplicación nunca se cierra por él.
+  - **Una partida de la versión 1.3 o anterior** (`partida.json`) pasa a «Mis partidas» la primera vez que se abre la versión 1.4, solo si es válida. Después se borra `partida.json`. Un fichero roto se deja donde está.
+- **Girar el teléfono** (o cualquier recreación de la pantalla) no pierde nada: ni las jugadas, ni el resumen final abierto, ni la pantalla en la que está el jugador (Mis partidas, estadísticas, ver una partida).
 
 ## 9. Notación
 - Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
@@ -142,8 +148,14 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
    - El reloj cuenta como en §7. Pedir una pista o deshacer no lo para.
    - El tiempo activado y su multiplicador son una regla de esa partida y van en el guardado, no en el fichero de ajustes. Son un campo opcional, como `outcome` (§8), que la versión 1 ignora. Así una partida cargada no cambia de dificultad según los ajustes de quien la abre.
    - Con el tiempo activado, si se agota, el jugador **pierde** la partida: la partida termina sin total de movimientos.
-3. Guardar y cargar varias partidas.
-4. Visualizar partidas guardadas y repetir sus movimientos.
+3. **Guardar y cargar varias partidas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `LibraryScreen.kt`). Pantalla «Mis partidas», como la lista de una máquina recreativa: una tarjeta grande por partida, la más reciente arriba, para cargarla, verla, repetirla, enviarla o borrarla sin buscar ficheros en el móvil. Reglas de guardado en §8.
+   - Cada tarjeta muestra la fecha y la hora, «Reto del día 20-11-2026» o «Partida», y el estado: «Reto 3 / 7», o «Terminada · 41 jugadas · 14 de 21 estrellas». Una partida dañada dice «Partida dañada».
+   - Tocar una tarjeta abre una lista de botones grandes: **Continuar** (si no está terminada) o **Abrir** (si lo está), **Ver jugadas** (mejora 4), **Jugar otra vez** (mejora 4), **Enviar**, **Borrar** y **Cancelar**.
+   - Arriba: **Estadísticas** (mejora 21) y **Abrir un fichero**, para lo que llega por otra vía. «Abrir con» desde WhatsApp o el correo sigue abriendo la partida directamente.
+   - «Reto del día» (mejora 16) continúa la partida de hoy si ya existe (la más reciente con la semilla de hoy, también si está terminada); si no, la crea.
+4. **Ver y repetir partidas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `ReplayScreen.kt` y `playAgain`).
+   - **Ver jugadas:** un visor jugada a jugada de una partida guardada, por retos. Muestra el Reto y el Juego como en la partida, «Reto 2 / 7 · Paso 5 de 12» y el evento («Jugada Dc2», «Pista Dc2», «Deshacer», «Reiniciar»). Botones: Anterior, Siguiente, Reproducir/Pausa (un paso por segundo, con la pieza que se desliza), Reto anterior, Reto siguiente, Jugar otra vez y Volver. El paso 0 es el inicio del reto. El visor no cambia la partida.
+   - **Jugar otra vez:** empieza una partida nueva con los mismos Retos y el mismo primer Juego, desde el reto 1, con un identificador nuevo. Usa los Retos guardados, no el generador. Está en cuatro sitios: el diálogo de Mis partidas, el visor, el resumen final y un icono (flecha circular) arriba en la pantalla de juego. El icono pregunta «¿Empezar esta partida otra vez desde el reto 1?»; la partida en curso queda guardada en Mis partidas.
 5. Multijugador: perfiles con sus partidas, color configurable, generador de partidas con semilla compartida y comparación de tiempos y movimientos por reto y total.
 6. Gráficos bonitos en lugar de símbolos Unicode. **Hecho** el 19-11-2026: las cinco piezas de la v1 son dibujos vectoriales (`PLAN.md`). El peón se dibuja con la mejora 7.
 7. Peones como variante. Reglas decididas el 19-11-2026:
@@ -207,10 +219,13 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - **Pide confirmación** (decidido el 20-11-2026): «¿Reiniciar el reto?», con «Reiniciar» y «Seguir jugando». Reiniciar no se puede deshacer: tras reiniciar, Deshacer no tiene ninguna jugada. **Hecho** en la versión 1.3 (`GameSession.restart`, `RestartDialog`): botón «Reiniciar» en la fila pequeña (vertical) y en el panel (apaisado).
 19. **Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador, **desactivada por defecto** (decidido el 20-11-2026). Se muestra como línea «Faltan: N» en la tarjeta de Movimientos, como el mínimo (1).
 20. **Accesibilidad.** Tamaño del texto y del tablero configurable, vibración al mover en Android y modo de alto contraste.
-21. **Estadísticas.** Partidas jugadas, mejores totales y retos resueltos en el mínimo.
+21. **Estadísticas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `Statistics.kt` y `StatsScreen.kt`). Pantalla que se abre desde Mis partidas. Muestra las partidas terminadas, los retos resueltos en el mínimo, las estrellas y las 3 mejores partidas.
+    - **Retos en el mínimo:** los retos con 3 estrellas (el mínimo de jugadas y ninguna pista, mejora 14).
+    - **Mejor total:** el que tiene menos jugadas de más, es decir, el total menos la suma de los mínimos («3 jugadas de más»), porque cada partida tiene un mínimo distinto. Empate: menos pistas y, después, la más antigua. Cada mejor partida muestra la fecha, el total, el mínimo y las jugadas de más.
+    - Las estadísticas van en un fichero aparte (`estadisticas.json`), con un registro por partida terminada, y se actualizan al terminar cada partida. Borrar una partida de Mis partidas no las cambia. Terminar dos veces la misma partida no cuenta dos veces; «Jugar otra vez» crea otra partida y sí cuenta.
 22. **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja.
 23. **Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`, constante `DEDICATION`), con un texto provisional. El autor escribe el texto definitivo.
-24. **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" (§8) no llega a aplicarse. Fuera de la v1 (decidido el 20-11-2026).
+24. **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera de la v1 (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
 25. **Pantalla de ajustes** (propuesta del 20-11-2026). Un solo sitio para las opciones del jugador:
     - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
@@ -219,7 +234,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
     - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
-26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día (**hecho** en la versión 1.3, entre Continuar y Nueva partida), y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
+26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas (versión 1.4: Continuar, Reto del día, Nueva partida, Mis partidas y Ajustes; «Abrir partida» y «Estadísticas» pasan a Mis partidas), y con la 16 añade Reto del día (**hecho** en la versión 1.3, entre Continuar y Nueva partida), y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
 27. **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
 
 ### Orden de implementación

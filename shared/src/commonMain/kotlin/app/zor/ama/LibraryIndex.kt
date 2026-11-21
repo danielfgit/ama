@@ -1,0 +1,71 @@
+package app.zor.ama
+
+import app.zor.ama.core.GameSession
+import app.zor.ama.core.GameStatus
+import app.zor.ama.core.SaveException
+import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.SavedGame
+
+/**
+ * A game of the library with its text read. [saved] is null when the file does not read: a damaged game that can only
+ * be deleted (GUIA.md section 8, Mis partidas).
+ */
+internal class LibraryRow(val id: String, val modifiedMillis: Long, val saved: SavedGame?)
+
+/** Reads a save without running the BFS (that is `GameSession.resume`, when the game opens). Null if it does not read. */
+private fun read(text: String?): SavedGame? = try {
+    text?.let(SaveFormat::decode)
+} catch (e: SaveException) {
+    null
+}
+
+/** Every game of [library], the newest first, each with its text read. */
+internal fun libraryRows(library: GameLibrary): List<LibraryRow> =
+    library.list().map { LibraryRow(it.id, it.modifiedMillis, read(library.load(it.id))) }
+
+/** The newest game that is not finished (GUIA.md section 8, "Continuar"), or null. Damaged games are skipped. */
+internal fun latestUnfinished(library: GameLibrary): LibraryRow? {
+    for (entry in library.list()) {
+        val saved = read(library.load(entry.id)) ?: continue
+        if (saved.status != GameStatus.FINISHED) return LibraryRow(entry.id, entry.modifiedMillis, saved)
+    }
+    return null
+}
+
+/** The newest game with this [seed], finished or not (GUIA.md section 10, improvement 16: the game of today). */
+internal fun findBySeed(library: GameLibrary, seed: Long): LibraryRow? {
+    for (entry in library.list()) {
+        val saved = read(library.load(entry.id)) ?: continue
+        if (saved.seed == seed) return LibraryRow(entry.id, entry.modifiedMillis, saved)
+    }
+    return null
+}
+
+/**
+ * Moves the game of version 1.3 or older (`partida.json`) to the library (GUIA.md section 8). True if it moved. Only a
+ * game that opens is moved: a broken file stays where it is. Then the old file is deleted. It never throws.
+ */
+internal fun migrateLegacy(legacy: TextStore, library: GameLibrary): Boolean = try {
+    val text = legacy.load()
+    val id = newGameId()
+    if (text != null && openSave(text, id) != null) {
+        library.save(id, text)
+        legacy.delete()
+        true
+    } else {
+        false
+    }
+} catch (e: Exception) {
+    false
+}
+
+/**
+ * A new game with the same challenges as [saved], from challenge 1, as the game [id] (GUIA.md section 10, improvement
+ * 4: "Jugar otra vez"). It uses the saved first board and challenges, not the generator, so it works even if the
+ * generator has changed, and the game keeps its seed and its generator version. It runs the BFS of the restore, so
+ * call it away from the main thread.
+ */
+internal fun playAgain(saved: SavedGame, id: String): GameState {
+    val fresh = saved.copy(currentChallenge = 1, board = saved.firstBoard, history = listOf(emptyList()), timesMillis = listOf(0L))
+    return GameState(GameSession.resume(fresh), id = id)
+}

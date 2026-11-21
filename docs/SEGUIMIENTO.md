@@ -393,6 +393,38 @@ Rama `version-1.3-reto-del-dia`, desde `main`. Plan: `tmp/plan-versiones-1.3-1.5
 - Menú apaisado: con cinco botones la columna de la derecha se desplaza en un móvil de 360 dp de alto (Ajustes queda abajo). Sin partida guardada, «Reto del día» queda el primero y «Jugar» el segundo, como pedía el plan (entre Continuar y Nueva partida).
 - El diálogo «¿Reiniciar el reto?» no sale en las capturas (es una ventana aparte). Se prueba en el emulador en el paso 6.
 
+### Versión 1.4 — Varias partidas
+
+Rama `version-1.4-varias-partidas`, desde la 1.3. Plan: `tmp/plan-versiones-1.3-1.5.md`. Un commit por paso.
+
+- [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` (§8 y §10, mejoras 3, 4, 21, 24 y 26) y `PLAN.md`.
+- [x] Paso 1 (20-11-2026): biblioteca de partidas y guardado automático (24). `GameLibrary`, `MemoryGameLibrary` y `FileGameLibrary` (un fichero por partida en `partidas/`), `LibraryIndex.kt` (`libraryRows`, `latestUnfinished`, `findBySeed`, `migrateLegacy`), `newGameId`, `TextStore.delete()`, `nowMillis()` y `formatDateTime()`. `GameState` gana `id`, `onSave`, `onFinished` y `hasEvents` y pierde `hasUnsavedChanges`, `markSaved` y `forgetSaved`. `App` guarda tras cada cambio, ya no pregunta al salir (se quitan `Leave`, `LeaveSaver`, `saveReplacesOther` y el diálogo de guardar) y «Continuar» abre la partida sin terminar más reciente. 16 tests nuevos (`GameLibraryTest`, `LibraryIndexTest`, `MigrationTest`, 5 en `GameStateTest`); `SaveTest` y `RestoreTest` adaptados. `./gradlew test`: 221 tests en `core`, 141 en `shared`, 0 fallos.
+- [x] Probado en el emulador (Android 15): un `partida.json` de la 1.3 pasa a `partidas/p-….json` y aparece «Continuar»; con una pista dada y la app matada con `am force-stop`, «Continuar» recupera el reto con Movimientos 1 y Pistas 1.
+- [x] Paso 2 (20-11-2026): «Mis partidas» (3). `LibraryScreen` (tarjetas, diálogo de botones y confirmación de borrar), `LibraryCard` (`libraryCard`, `libraryActions`, `libraryActionText`), `movesText`, `ChoiceDialog` con desplazamiento y altura de botón, y el botón «Mis partidas» en el menú en lugar de «Abrir partida» (que pasa a «Abrir un fichero» dentro de la pantalla). 6 tests nuevos en `LibraryCardTest`. `./gradlew test`: 221 tests en `core`, 148 en `shared`, 0 fallos. Capturas `tmp/mis-partidas*.png`.
+- [x] Probado en el emulador: la lista con tres partidas (reto del día y dos partidas), el diálogo de una partida (Continuar, Enviar, Borrar, Cancelar), «¿Borrar esta partida?» y el borrado (3 → 2 ficheros en `partidas/`).
+- [x] Paso 3 (20-11-2026): estadísticas (21). En `core`: `StatsRecord` (`of`), `Statistics` (`add`, `best`, totales) y `StatsFormat` (13 tests en `StatisticsTest`). En `shared`: `StatsScreen` y sus textos (`extraMovesText`, `bestGameText`; 4 tests en `StatsTextTest`), el botón «Estadísticas» en «Mis partidas», `statsStore` en `App` y el registro al terminar la partida (`GameState.onFinished`). Fichero `estadisticas.json` (Android: archivos privados; escritorio: la carpeta de datos). `./gradlew test`: 234 tests en `core`, 152 en `shared`, 0 fallos. Capturas `tmp/estadisticas*.png`.
+- [x] Probado en el emulador: al terminar el reto del día con pistas se escribió `estadisticas.json` con un registro (semilla `20261120`, 36 jugadas, mínimo 36, 36 pistas, 14 estrellas, 0 retos en el mínimo).
+- [x] Paso 4 (20-11-2026): ver partidas (4). En `core`: `ReplayStep`, `SavedGame.replaySteps` y `replayChallenge` (10 tests en `ReplayTest`); `SaveFormat.restore` usa ahora `replayChallenge`, así que la regla de repetir un historial está en un solo sitio. En `shared`: `ReplayScreen` (Anterior, Siguiente, Reproducir/Pausa a un paso por segundo, Reto anterior, Reto siguiente y Volver; en apaisado los botones van apilados), sus textos (`replayEventText`, `replayChallengeValue`, `replayStepValue`; 5 tests en `ReplayTextTest`), la acción «Ver jugadas» de «Mis partidas» y el color `danger` de la paleta (botón «Borrar» rojo; `PaletteTest` comprueba su contraste). `./gradlew test`: 244 tests en `core`, 157 en `shared`, 0 fallos. Capturas `tmp/visor*.png`.
+- [x] Probado en el emulador: «Ver jugadas» abre el visor («Reto 1 / 7», «Paso 1 de 1», «Pista Ca3»); «Volver» deja en «Mis partidas». Un fichero recibido con el selector («Abrir un fichero») entra en la biblioteca con un identificador nuevo y se abre sin preguntar nada.
+- [x] Paso 5 (20-11-2026): «Jugar otra vez» (4) en los cuatro sitios. `playAgain` (`LibraryIndex.kt`; parte de los Retos guardados, conserva la semilla y la versión del generador; 6 tests en `PlayAgainTest`), la acción «Jugar otra vez» del diálogo de «Mis partidas», un botón en el visor, otro en el resumen final y el icono `AgainButton` (flecha circular dibujada en código) arriba en la pantalla de juego, con la pregunta «¿Empezar esta partida otra vez desde el reto 1?» (`AgainDialog`). `./gradlew test`: 244 tests en `core`, 163 en `shared`, 0 fallos. Capturas `tmp/pantalla-reiniciar-*.png` y `tmp/icono-otra-vez.png`.
+- [x] Probado en el emulador: «Jugar otra vez» desde «Mis partidas» abre una partida con el mismo Reto y Juego del reto 1, y tras una pista la biblioteca pasa de 3 a 4 ficheros; el icono arriba a la derecha abre la pregunta, «Seguir jugando» la cierra.
+- [x] Paso 6 (20-11-2026): `ama.version` 1.4.0 y documentos (GUIA §10, PLAN, ARQUITECTURA, TECNOLOGIA). `./gradlew test`: 244 tests en `core`, 163 en `shared`, 0 fallos; `:core:performanceTest`: 2 tests correctos.
+- [x] Probado en el emulador (Android 15, 1.4.0), resumen: migración de `partida.json`; recuperar la partida tras `am force-stop` («Listo cuando» de la versión); «Mis partidas» con tres y cuatro partidas, el diálogo, «¿Borrar esta partida?» y el borrado; un fichero recibido con el selector; estadísticas escritas al terminar una partida; el visor; «Jugar otra vez» desde «Mis partidas» y desde el icono; girar el móvil en el visor conserva el paso. Sin errores de la app en `logcat`.
+- [x] El escritorio arranca y sigue vivo a los 45 s sin errores. Al arrancar migró el `partida.json` antiguo de esta máquina a `~/.local/share/ama/partidas/`.
+- [ ] Sin probar a mano en escritorio: los diálogos y «Compartir resultado» (portapapeles).
+- [ ] Sin probar en un móvil real: el guardado tras cerrar la app desde el sistema (el emulador usó `am force-stop`) ni «Abrir con» desde WhatsApp.
+
+**Comentarios, decisiones y divergencias**
+
+- En el diálogo de «Mis partidas», «Cancelar" pasa a color crema para que el verde sea «Jugar otra vez».
+- Al volver de un fichero recibido el jugador llega al menú, no a «Mis partidas» (el fichero se abre desde cualquier pantalla).
+- El registro no guarda la fecha del reto del día: sale de la semilla (`DailyChallenge.dateOf`).
+- Una partida recibida que ya estaba terminada no entra en las estadísticas: solo cuenta la que se termina con una jugada en este dispositivo (`onFinished` solo sale de `played()`).
+- Divergencia con el plan: «Ver jugadas» y «Jugar otra vez» no están todavía en el diálogo; entran en los pasos 4 y 5. «Estadísticas» entra en el paso 3.
+- En apaisado, «Mis partidas» pone el título y los botones a la izquierda y la lista a la derecha, para ver más de una tarjeta.
+- Divergencia con el plan: `partida.json` se borra después de copiarlo (`TextStore.delete()`), no se renombra a `.migrada`. Solo se mueve si la partida abre (`openSave`), y un fichero roto se deja donde está.
+- Mientras no llega «Mis partidas» (paso 2), el menú conserva el botón «Abrir partida».
+
 ## Versiones después de la 1.0
 
 Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.
@@ -402,7 +434,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Hecha (20-11-2026, 1.1.0, rama `version-1.1-menu-ajustes`); falta el texto definitivo de la dedicatoria |
 | 1.2 | Sonido y animaciones, jugadas que faltan | Hecha en código (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); falta oír y ver los resultados y la canción del padre |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
-| 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Sin empezar |
+| 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Hecha (20-11-2026, 1.4.0, rama `version-1.4-varias-partidas`); falta probarla en escritorio a mano y en un móvil real |
 | 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Sin empezar |
 | 1.6 | Medallas, ayuda, tutorial | Sin empezar |
 | 2.0 | Peones, multijugador | Sin empezar |

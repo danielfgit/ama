@@ -366,4 +366,69 @@ class GameStateTest {
         assertEquals(7, daily.challengeCount)
         assertNull(newState(seed = 1L).dailyDate)
     }
+
+    // GUIA.md section 8 and section 10, improvement 24: every change of the game is saved.
+
+    @Test
+    fun aNewGameHasNoEventsSoItIsNotSaved() {
+        assertFalse(newState().hasEvents)
+        val state = newState()
+        state.onTap(solution(state).first().from) // Only a selection.
+        assertFalse(state.hasEvents)
+    }
+
+    @Test
+    fun everyChangeOfTheGameCallsOnSave() {
+        val state = newState()
+        var saves = 0
+        state.onSave = { saves++ }
+        val first = solution(state).first()
+        state.onTap(first.from)
+        assertEquals(0, saves, "selecting a piece changes nothing in the game")
+        state.onTap(first.to)
+        assertEquals(1, saves)
+        assertTrue(state.hasEvents)
+        state.undo()
+        assertEquals(2, saves)
+        state.hint()
+        assertEquals(3, saves)
+        state.undo()
+        state.restart() // Nothing to restart after the undo: no change, no save.
+        assertEquals(4, saves)
+        state.hint()
+        state.restart()
+        assertEquals(6, saves)
+    }
+
+    @Test
+    fun nextAndTheClockCallOnSaveToo() {
+        val state = newState()
+        var saves = 0
+        repeat(state.challenge.minMoves) { state.hint() }
+        state.onSave = { saves++ }
+        state.next()
+        assertEquals(1, saves)
+        state.stopClock()
+        assertEquals(2, saves, "going to the background saves the time")
+    }
+
+    @Test
+    fun aGameKeepsItsId() {
+        val state = GameState(GameSession.start(GameGenerator.generate(1L)), id = "p-9-9999")
+        assertEquals("p-9-9999", state.id)
+    }
+
+    @Test
+    fun onFinishedIsCalledOnceWhenTheLastChallengeIsSolved() {
+        val state = newState()
+        var finished = 0
+        state.onFinished = { finished++ }
+        repeat(state.challengeCount - 1) { repeat(state.challenge.minMoves) { state.hint() }; state.next() }
+        assertEquals(0, finished)
+        repeat(state.challenge.minMoves) { state.hint() }
+        assertTrue(state.finished)
+        assertEquals(1, finished)
+        state.stopClock()
+        assertEquals(1, finished, "the clock does not finish a game again")
+    }
 }
