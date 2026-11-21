@@ -322,7 +322,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - Las estadísticas van en un fichero aparte (`estadisticas.json`), con un registro por partida terminada, y se actualizan al terminar cada partida. Borrar una partida de Mis partidas no las cambia. Terminar dos veces la misma partida no cuenta dos veces; «Jugar otra vez» crea otra partida y sí cuenta.
 
 ### 10.22 Rehacer (mejora 22)
-**Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja. Regla en §6. **Hecho** en la versión 1.5: botón «Rehacer» entre «Deshacer» y «Pista».
+**Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja. Regla en §6. **Hecho** en la versión 1.5: botón «Rehacer» entre «Deshacer» y «Pista». **Iconos** (21-11-2026): en la pantalla de juego «Deshacer» y «Rehacer» son iconos dibujados en código (flecha que gira a la izquierda y la misma a la derecha), porque el texto se cortaba en un móvil de 360 dp. Un icono apagado se ve gris, como un botón de texto apagado. El lector de pantalla dice «Deshacer» y «Rehacer». «Pista» y «Siguiente» siguen con texto y ocupan el doble de ancho que un icono, en el sitio de «Pista». En apaisado, los dos iconos van en una fila y «Pista» o «Siguiente» debajo.
 
 ### 10.23 Dedicatoria (mejora 23)
 **Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`, constante `DEDICATION`), con un texto provisional. El autor escribe el texto definitivo.
@@ -356,6 +356,7 @@ AMA · Reto del día 20-11-2026 · Maica
 | Difícil | §5 | 10 | relajado |
 | Experto | §5 | 10 | normal |
 
+- **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo relajado». El lector de pantalla dice el nombre de cada nivel.
 - **Personalizado:** un interruptor deja elegir a mano el número de retos y el tiempo máximo (mejora 2), con los mínimos del nivel elegido. Tope de retos: Fácil 20, Normal 15, Difícil 12, Experto 10, porque con más retos el sorteo falla casi siempre.
 - En Difícil y Experto no salen los conjuntos de piezas QRRBB y KRRBB: con dos torres y dos alfiles ningún tablero está a más de 7–10 jugadas y casi todos los intentos se descartan.
 - La partida guardada no lleva el nivel: se deduce de sus rangos. El nivel es una regla de la partida y no cambia al abrirla otra persona.

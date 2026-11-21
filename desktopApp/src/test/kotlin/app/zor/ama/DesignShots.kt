@@ -6,6 +6,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.Medal
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
@@ -307,5 +308,13 @@ class DesignShots {
         shot("claro-apaisado.png", 2340, 1080, light) { playFirstMove(it) }
         shot("claro-reiniciar.png", 1080, 2340, light) { playFirstMove(it) }
         shot("claro-resumen.png", 1080, 2340, light) { finish(it); it.openSummary() }
+        // A phone of 360 x 735 dp of free space (the WP56 without its bars), with every card line on (the worst case).
+        val tall = Settings(showMinimum = true, showMovesLeft = true)
+        shot("estrecho-vertical.png", 1080, 2205, tall) { playFirstMove(it) }
+        shot("estrecho-undo.png", 1080, 2205) { twoMovesAndUndo(it) }
+        shot("estrecho-resuelto.png", 1080, 2205, tall) { solve(it) }
+        shot("estrecho-claro.png", 1080, 2205, Settings(lightMode = true)) { twoMovesAndUndo(it) }
+        shot("estrecho-apaisado.png", 2205, 1080, tall) { twoMovesAndUndo(it) }
+        settingsShot("estrecho-ajustes.png", 1080, 2205, Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = true))
     }
 }

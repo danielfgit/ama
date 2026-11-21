@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +38,7 @@ fun ComparisonScreen(comparison: Comparison, onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .background(p.background)
-            .safeContentPadding()
+            .safeDrawingPadding()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
