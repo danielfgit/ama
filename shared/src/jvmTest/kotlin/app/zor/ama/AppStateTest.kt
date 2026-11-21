@@ -92,7 +92,7 @@ class AppStateTest {
         val s = state()
         s.saveGame(newGame(), force = true)
         assertEquals(listOf("p-1-1111"), library.list().map { it.id })
-        assertEquals(1, s.libraryVersion)
+        assertEquals(1, s.libraryState.version)
     }
 
     @Test
@@ -101,12 +101,12 @@ class AppStateTest {
         val g = newGame()
         g.playFirstMove()
         s.saveGame(g)
-        val version = s.libraryVersion
+        val version = s.libraryState.version
         s.saveGame(g)
-        assertEquals(version, s.libraryVersion)
+        assertEquals(version, s.libraryState.version)
         g.undo()
         s.saveGame(g)
-        assertEquals(version + 1, s.libraryVersion)
+        assertEquals(version + 1, s.libraryState.version)
     }
 
     @Test
@@ -116,7 +116,7 @@ class AppStateTest {
         g.playFirstMove()
         s.saveGame(g)
         assertEquals("No se pudo guardar la partida", g.notice)
-        assertEquals(0, s.libraryVersion)
+        assertEquals(0, s.libraryState.version)
     }
 
     @Test
@@ -212,9 +212,9 @@ class AppStateTest {
         val s = state()
         s.openLibrary()
         assertEquals(Screen.LIBRARY, s.screen)
-        assertNull(s.cards)
-        runBlocking { s.refreshCards() }
-        assertEquals(emptyList(), s.cards)
+        assertNull(s.libraryState.cards)
+        runBlocking { s.libraryState.refreshCards() }
+        assertEquals(emptyList(), s.libraryState.cards)
         s.backToMenu()
         assertEquals(Screen.MENU, s.screen)
     }
@@ -225,7 +225,7 @@ class AppStateTest {
         val s = state()
         s.delete("p-1-1111")
         assertTrue(library.list().isEmpty())
-        assertEquals(1, s.libraryVersion)
+        assertEquals(1, s.libraryState.version)
     }
 
     @Test
@@ -233,16 +233,16 @@ class AppStateTest {
         val s = state()
         s.changeSettings(Settings(lightMode = true))
         assertTrue(s.settings.lightMode)
-        assertNull(s.settingsMessage)
+        assertNull(s.message)
         assertTrue(SettingsFormat.decode(settingsStore.text!!).lightMode)
 
         val failing = AppState(library, legacy, FailingTextStore(), statsStore, files, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
         failing.changeSettings(Settings(lightMode = true))
         assertTrue(failing.settings.lightMode, "the option works until the app closes")
-        assertEquals("No se pudieron guardar los ajustes", failing.settingsMessage)
+        assertEquals("No se pudieron guardar los ajustes", failing.message)
         failing.openSettings()
         failing.leaveSettings()
-        assertNull(failing.settingsMessage)
+        assertNull(failing.message)
         assertEquals(Screen.MENU, failing.screen)
     }
 
@@ -252,9 +252,9 @@ class AppStateTest {
         g.playFirstMove()
         library.save(g.id, SaveFormat.encode(g.toSaved()))
         val s = state()
-        assertNull(s.continueId, "the library is not read on the main thread when the app starts")
-        runBlocking { s.refreshContinue() }
-        assertEquals(g.id, s.continueId)
+        assertNull(s.libraryState.continueId, "the library is not read on the main thread when the app starts")
+        runBlocking { s.libraryState.refreshContinue() }
+        assertEquals(g.id, s.libraryState.continueId)
         s.continueGame()
         assertEquals(g.id, s.game?.id)
     }
@@ -359,7 +359,7 @@ class AppStateTest {
         val s = state()
         s.viewReplay(g.id)
         runBlocking { s.loadReplay() }
-        assertNotNull(s.replaySaved)
+        assertNotNull(s.replay.saved)
         assertEquals(Screen.REPLAY, s.screen)
     }
 
@@ -376,8 +376,8 @@ class AppStateTest {
         assertEquals(g.id, back.game?.id)
         assertEquals(g.toSaved(), back.game?.toSaved())
         assertEquals(Screen.REPLAY, back.screen)
-        assertEquals("p-2-2222", back.replayId)
-        assertEquals("p-1-1111 p-2-2222", back.compareKey)
+        assertEquals("p-2-2222", back.replay.id)
+        assertEquals("p-1-1111 p-2-2222", back.compare.key)
     }
 
     @Test
@@ -387,8 +387,8 @@ class AppStateTest {
         val back = saver.restore(texts)!!
         assertNull(back.game)
         assertEquals(Screen.MENU, back.screen)
-        assertNull(back.replayId)
-        assertNull(back.compareKey)
+        assertNull(back.replay.id)
+        assertNull(back.compare.key)
     }
 
     // ---- corrections of the review of shared ----
@@ -402,7 +402,7 @@ class AppStateTest {
         val s = state(background = Dispatchers.Default)
         s.viewReplay(old.id)
         runBlocking { s.loadReplay() }
-        val viewed = assertNotNull(s.replaySaved)
+        val viewed = assertNotNull(s.replay.saved)
         s.replayAgain(viewed)
         // The effect of the viewer runs again in the app while the game is being made: it must not fail.
         runBlocking { s.loadReplay() }
@@ -411,8 +411,8 @@ class AppStateTest {
         while (s.game == null && System.currentTimeMillis() < end) Thread.sleep(10)
         assertNotNull(s.game)
         assertEquals(Screen.LIBRARY, s.screen)
-        assertNull(s.replayId)
-        assertNull(s.replaySaved)
+        assertNull(s.replay.id)
+        assertNull(s.replay.saved)
         assertNull(s.message)
     }
 
@@ -468,7 +468,117 @@ class AppStateTest {
         opened.startClock()
         time += kotlin.time.Duration.parse("2s")
         opened.stopClock()
-        assertEquals(1, s.libraryVersion, "the time of the session is saved")
+        assertEquals(1, s.libraryState.version, "the time of the session is saved")
         assertNotEquals(library.load(g.id), SaveFormat.encode(g.toSaved()))
+    }
+
+    // ---- Review findings of version 2.1.4 ----
+
+    /** A library whose files cannot be read (an I/O error, not a bad text). */
+    private class UnreadableLibrary(private val inner: GameLibrary = MemoryGameLibrary()) : GameLibrary by inner {
+        override fun load(id: String): String? = throw java.io.IOException("no permission")
+    }
+
+    /** Runs nothing until the test says so, to stop an operation halfway. */
+    private class QueueDispatcher : kotlinx.coroutines.CoroutineDispatcher() {
+        val queue = ArrayDeque<Runnable>()
+        var immediate = true
+        override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { if (immediate) block.run() else queue.add(block) }
+        fun runAll() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+    }
+
+    @Test
+    fun aLibraryFileThatCannotBeReadNeverBreaksTheApp() {
+        val g = newGame()
+        val lib = UnreadableLibrary().also { it.save(g.id, SaveFormat.encode(g.toSaved())) }
+        val s = state(lib = lib, restored = Restored())
+        s.openFromLibrary(g.id)
+        assertEquals("La partida guardada no se puede abrir", s.message)
+        assertFalse(s.busy)
+        s.againFromLibrary(g.id)
+        assertEquals("La partida guardada no se puede abrir", s.message)
+        s.challengeFromLibrary(g.id)
+        assertEquals("La partida guardada no se puede abrir", s.message)
+        s.sendFromLibrary(g.id)
+        assertEquals("No se pudo enviar la partida", s.message)
+        assertFalse(s.busy)
+        s.continueGame()
+        assertEquals("La partida guardada no se puede abrir", s.message)
+        assertFalse(s.busy)
+        assertNull(s.game)
+    }
+
+    @Test
+    fun playingAgainReportsAFailureWhereThePlayerIs() {
+        val s = state()
+        val ok = newGame().toSaved()
+        val broken = ok.copy(minMoves = ok.minMoves.toMutableList().also { it[6] = if (it[6] == 9) 8 else it[6] + 1 })
+        var told: String? = null
+        s.startAgain(broken) { told = it }
+        assertEquals("No se puede empezar otra vez esa partida", told)
+        assertNull(s.message, "the notice goes where the caller says, not to the menu")
+        assertNull(s.game)
+    }
+
+    @Test
+    fun aMessageBelongsToTheScreenWhereItAppeared() {
+        val s = state()
+        s.openSettings()
+        s.received { OpenedFile.Text("not json") }
+        assertEquals(Screen.SETTINGS, s.screen)
+        assertEquals(NOT_A_GAME, s.message)
+        s.leaveSettings()
+        assertNull(s.message, "leaving the screen clears its message")
+    }
+
+    @Test
+    fun leavingTheViewerWhileAGameIsStartingCancelsIt() {
+        val queue = QueueDispatcher()
+        val g = newGame(seed = 5L)
+        g.playFirstMove()
+        library.save(g.id, SaveFormat.encode(g.toSaved()))
+        val s = state(background = queue)
+        s.viewReplay(g.id)
+        runBlocking { s.loadReplay() }
+        assertNotNull(s.replay.saved)
+        queue.immediate = false
+        s.replayAgain(s.replay.saved!!)
+        assertTrue(s.busy)
+        s.replayBack()
+        queue.runAll()
+        assertNull(s.game, "the player left: no game appears out of nowhere")
+        assertFalse(s.busy)
+        assertEquals(Screen.LIBRARY, s.screen)
+    }
+
+    @Test
+    fun aReceivedFileClosesTheComparisonAndTheViewer() {
+        val a = newGame(id = "p-1-1111", seed = 1L).also { it.finish() }
+        val b = newGame(id = "p-2-2222", seed = 1L).also { it.finish() }
+        library.save(a.id, SaveFormat.encode(a.toSaved()))
+        library.save(b.id, SaveFormat.encode(b.toSaved()))
+        val s = state()
+        s.compareFromLibrary(a.id, b.id)
+        assertNotNull(s.compare.key)
+        s.received { OpenedFile.Text(SaveFormat.encode(newGame(seed = 3L).toSaved())) }
+        assertNull(s.compare.key)
+        assertNull(s.compare.comparison)
+        assertNotNull(s.game)
+        assertEquals(Screen.MENU, s.screen)
+    }
+
+    @Test
+    fun aGameThatFailedToSaveIsStillUnsavedAfterTurningThePhone() {
+        val g = newGame()
+        val s = state(lib = FailingLibrary(), restored = Restored(game = g))
+        g.playFirstMove()
+        s.saveGame(g)
+        assertNull(g.lastSavedText, "the save failed")
+        with(appStateSaver { AppState(library, legacy, settingsStore, statsStore, files, CoroutineScope(Dispatchers.Unconfined), initial = it) }) {
+            val texts = androidx.compose.runtime.saveable.SaverScope { true }.save(s)!!
+            val restored = restore(texts)!!
+            assertNotNull(restored.game)
+            assertNull(restored.game!!.lastSavedText, "it must be written again")
+        }
     }
 }

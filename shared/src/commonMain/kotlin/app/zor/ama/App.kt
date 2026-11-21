@@ -2,22 +2,16 @@ package app.zor.ama
 
 import ama.shared.generated.resources.Res
 import ama.shared.generated.resources.presentation
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import org.jetbrains.compose.resources.painterResource
 
@@ -76,11 +70,6 @@ fun App(
         MenuMusic(sounds, enabled = settings.sound && state.game == null)
 
         LaunchedEffect(Unit) { state.migrate() }
-        LaunchedEffect(state.libraryVersion, state.game == null) { state.refreshContinue() }
-        LaunchedEffect(state.libraryVersion, state.game == null, state.screen) { state.refreshCards() }
-        LaunchedEffect(state.compareKey) { state.loadComparison() }
-        LaunchedEffect(state.game?.id, state.game?.showingSummary, state.libraryVersion) { state.refreshOpponent() }
-        LaunchedEffect(state.replayId, state.screen) { state.loadReplay() }
         LaunchedEffect(events.exitRequested) {
             if (events.exitRequested) {
                 events.exitRequested = false
@@ -95,91 +84,16 @@ fun App(
 
         CompositionLocalProvider(LocalAmaPalette provides palette) {
             val current = state.game
-            val shownComparison = state.comparison
-            if (state.compareKey != null) {
-                if (shownComparison != null) ComparisonScreen(shownComparison, onBack = state::closeComparison)
-                else {
-                    // Loading: Back must not close the app.
-                    PlatformBackHandler(enabled = true, onBack = state::closeComparison)
-                    Box(modifier = Modifier.fillMaxSize().background(palette.background))
-                }
-            } else if (current != null) {
-                // The sounds of the game, only with Sound on. The setting is read when the sound is made.
-                val soundOn by rememberUpdatedState(settings.sound)
-                val vibrationOn by rememberUpdatedState(settings.vibration)
-                SideEffect {
-                    current.onSound = { if (soundOn) sounds.play(it) }
-                    current.onHaptic = { if (vibrationOn) haptics.vibrate() }
-                    state.bindGame(current)
-                }
-                PlatformBackHandler(enabled = true, onBack = state::closeGame)
-                GameContent(
-                    current,
-                    onBack = state::closeGame,
-                    palette = palette,
-                    onSend = { state.sendGame(current) },
-                    onShareResult = files::shareText,
-                    onAgain = { state.startAgain(current.toSaved()) },
-                    onChallenge = { state.sendChallenge(current.toSaved(), current::showError) },
-                    onCompare = state.opponentId?.let { other -> { state.compareGame(current.id, other) } },
-                    settings = settings,
-                    newMedals = state.stats.medalsEarnedBy(current.id).sortedBy { it.ordinal },
-                )
-            } else when (state.screen) {
-                Screen.SETTINGS -> SettingsScreen(
-                    settings = settings,
-                    message = state.settingsMessage,
-                    onChange = state::changeSettings,
-                    onBack = state::leaveSettings,
-                    showVibration = haptics.available,
-                )
-                Screen.LIBRARY -> LibraryScreen(
-                    cards = state.cards,
-                    busy = state.busy,
-                    message = state.message,
-                    onOpen = state::openFromLibrary,
-                    onView = state::viewReplay,
-                    onAgain = state::againFromLibrary,
-                    onCompare = state::compareFromLibrary,
-                    onChallenge = state::challengeFromLibrary,
-                    onSend = state::sendFromLibrary,
-                    onDelete = state::delete,
-                    onStats = state::openStats,
-                    onMedals = state::openMedals,
-                    onOpenFile = state::openFile,
-                    onBack = state::backToMenu,
-                )
-                Screen.REPLAY -> {
-                    val viewed = state.replaySaved
-                    if (viewed != null) {
-                        ReplayScreen(
-                            viewed,
-                            animations = settings.animations,
-                            onBack = state::replayBack,
-                            onAgain = { state.replayAgain(viewed) },
-                        )
-                    } else {
-                        // Loading: Back must not close the app.
-                        PlatformBackHandler(enabled = true, onBack = state::replayBack)
-                        Box(modifier = Modifier.fillMaxSize().background(palette.background))
-                    }
-                }
-                Screen.STATS -> StatsScreen(state.stats, onBack = state::backToLibrary)
-                Screen.MEDALS -> MedalsScreen(state.stats.medals, onBack = state::backToLibrary)
-                Screen.MENU -> {
-                    // The presentation appears when the app starts and each time the player comes back (improvement 9).
-                    Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
-                        MenuScreen(
-                            hasSave = state.continueId != null,
-                            busy = state.busy,
-                            message = state.message,
-                            onNew = state::newGame,
-                            onDaily = state::daily,
-                            onContinue = state::continueGame,
-                            onLibrary = state::openLibrary,
-                            onSettings = state::openSettings,
-                        )
-                    }
+            when {
+                state.compare.key != null -> ComparisonRoute(state, palette)
+                current != null -> GameRoute(state, current, palette, settings, files, sounds, haptics)
+                else -> when (state.screen) {
+                    Screen.MENU -> MenuRoute(state, settings)
+                    Screen.LIBRARY -> LibraryRoute(state)
+                    Screen.REPLAY -> ReplayRoute(state, palette, settings)
+                    Screen.SETTINGS -> SettingsRoute(state, haptics)
+                    Screen.STATS -> StatsRoute(state)
+                    Screen.MEDALS -> MedalsRoute(state)
                 }
             }
         }

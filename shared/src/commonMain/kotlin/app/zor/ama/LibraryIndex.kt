@@ -2,7 +2,6 @@ package app.zor.ama
 
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
-import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SavedGame
 
@@ -12,21 +11,24 @@ import app.zor.ama.core.SavedGame
  */
 internal class LibraryRow(val id: String, val modifiedMillis: Long, val saved: SavedGame?)
 
-/** Reads a save without running the BFS (that is `GameSession.resume`, when the game opens). Null if it does not read. */
-private fun read(text: String?): SavedGame? = try {
-    text?.let(SaveFormat::decode)
-} catch (e: SaveException) {
+/**
+ * Reads the save of the game [id] without running the BFS (that is `GameSession.resume`, when the game opens). Null if it
+ * does not read: a bad text or a file that cannot be read (GUIA.md section 8: one damaged file never breaks the rest).
+ */
+private fun readEntry(library: GameLibrary, id: String): SavedGame? = try {
+    library.load(id)?.let(SaveFormat::decode)
+} catch (e: Exception) {
     null
 }
 
 /** Every game of [library], the newest first, each with its text read. */
 internal fun libraryRows(library: GameLibrary): List<LibraryRow> =
-    library.list().map { LibraryRow(it.id, it.modifiedMillis, read(library.load(it.id))) }
+    library.list().map { LibraryRow(it.id, it.modifiedMillis, readEntry(library, it.id)) }
 
 /** The newest game that is not over (GUIA.md section 8, "Continuar"), or null. Damaged and lost games are skipped. */
 internal fun latestUnfinished(library: GameLibrary): LibraryRow? {
     for (entry in library.list()) {
-        val saved = read(library.load(entry.id)) ?: continue
+        val saved = readEntry(library, entry.id) ?: continue
         if (saved.status != GameStatus.FINISHED && saved.status != GameStatus.LOST) return LibraryRow(entry.id, entry.modifiedMillis, saved)
     }
     return null
@@ -39,7 +41,7 @@ internal fun latestUnfinished(library: GameLibrary): LibraryRow? {
  */
 internal fun findBySeed(library: GameLibrary, seed: Long, player: String? = null): LibraryRow? {
     for (entry in library.list()) {
-        val saved = read(library.load(entry.id)) ?: continue
+        val saved = readEntry(library, entry.id) ?: continue
         if (saved.seed == seed && saved.player == player) return LibraryRow(entry.id, entry.modifiedMillis, saved)
     }
     return null
