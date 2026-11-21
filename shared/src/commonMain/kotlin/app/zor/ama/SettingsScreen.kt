@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -58,7 +60,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .background(p.background)
-            .safeContentPadding()
+            .safeDrawingPadding()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
@@ -187,7 +189,10 @@ internal fun withCustom(settings: Settings, on: Boolean): Settings = if (!on) se
     )
 }
 
-/** The four levels as big buttons, with a line that tells the challenges and the time of the chosen one. */
+/**
+ * The four levels as big buttons with 1 to 4 bars (a word like "Experto" is cut on a narrow phone), with a line that tells
+ * the name, the challenges and the time of the chosen one.
+ */
 @Composable
 private fun DifficultyRow(selected: Difficulty, onSelect: (Difficulty) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
@@ -202,21 +207,32 @@ private fun DifficultyRow(selected: Difficulty, onSelect: (Difficulty) -> Unit, 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (level in Difficulty.entries) {
                 val chosen = level == selected
-                AmaButton(
+                val style = levelStyle(level)
+                AmaIconButton(
                     difficultyName(level),
                     { onSelect(level) },
-                    if (chosen) p.back else p.undo,
-                    if (chosen) p.onBack else p.onUndo,
+                    style.container,
+                    style.content,
                     Modifier.weight(1f),
                     height = 56.dp,
-                    fontSize = 18.sp,
-                    horizontalPadding = 2.dp,
+                    outline = if (chosen) BorderStroke(4.dp, p.onCard) else null,
+                    icon = { drawLevelIcon(it, bars = level.ordinal + 1, total = Difficulty.entries.size) },
                 )
             }
         }
-        Text(difficultyDescription(selected), color = p.onCard, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("${difficultyName(selected)}: ${difficultyDescription(selected)}", color = p.onCard, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text("Cuanto más alto, más jugadas necesita cada reto. Vale para las partidas nuevas.", color = p.onCard, fontSize = 18.sp)
     }
+}
+
+/** The colours of a level, from green (easiest) to red (hardest). The content is the colour of the icon on it. */
+private data class LevelStyle(val container: Color, val content: Color)
+
+private fun levelStyle(level: Difficulty): LevelStyle = when (level) {
+    Difficulty.EASY -> LevelStyle(Color(0xFF2E7D32), Color.White)
+    Difficulty.NORMAL -> LevelStyle(Color(0xFFF2C200), Color(0xFF1A1A2E))
+    Difficulty.HARD -> LevelStyle(Color(0xFFE65100), Color.White)
+    Difficulty.EXPERT -> LevelStyle(Color(0xFFB71C1C), Color.White)
 }
 
 /** "Número de retos" with a big "−" and a big "+" and the number between them. [onChange] gets -1 or +1. */

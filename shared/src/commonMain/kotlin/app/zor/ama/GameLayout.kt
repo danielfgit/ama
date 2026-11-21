@@ -52,9 +52,12 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
         TopRow(game, onAgain)
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val gap = 12.dp
-            val juego = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE))
-            val reto = minOf(juego * RETO_SCALE, maxWidth * 0.55f)
-            val rowWidth = maxOf(juego, reto + gap + 120.dp).coerceAtMost(maxWidth)
+            // The size the boards would have if the top row were as high as the Reto board.
+            val wanted = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE))
+            val reto = minOf(wanted * RETO_SCALE, maxWidth * 0.55f)
+            val rowWidth = maxOf(wanted, reto + gap + 120.dp).coerceAtMost(maxWidth)
+            // The top row is as high as its tallest part: the three cards can be taller than the Reto board on a narrow
+            // phone. The Juego board gets what is left, so the two never overlap.
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
                 Row(
                     modifier = Modifier.width(rowWidth),
@@ -64,7 +67,9 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
                     RetoBoard(game, reto)
                     StatCards(game, pairInRow = false, modifier = Modifier.weight(1f))
                 }
-                JuegoBoard(game, juego)
+                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    JuegoBoard(game, minOf(maxWidth, maxHeight))
+                }
             }
         }
         MessageArea(game)
@@ -225,38 +230,40 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
 
 /**
  * "Deshacer", "Rehacer", and "Pista" or, with the challenge solved, "Siguiente" (GUIA.md sections 6 and 10, improvement
- * 22). With the game finished or lost "Pista" stays off; the notice opens the summary. In portrait the three share a
- * line, so the text is a little smaller than in the panel of a phone turned sideways.
+ * 22). With the game finished or lost "Pista" stays off; the notice opens the summary. "Deshacer" and "Rehacer" are icons
+ * drawn in code, so they never get cut on a narrow phone. "Pista" and "Siguiente" are text and get a double width. In
+ * portrait the three share a line; in the panel of a phone turned sideways the two icons share a line and the third
+ * button is below.
  */
 @Composable
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
-    val size = if (vertical) 22.sp else 19.sp
-    val padding = if (vertical) 12.dp else 4.dp
     val undo: @Composable (Modifier) -> Unit = {
-        AmaButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height, fontSize = size, horizontalPadding = padding)
+        AmaIconButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height, icon = { drawUndoIcon(it) })
     }
     val redo: @Composable (Modifier) -> Unit = {
-        AmaButton("Rehacer", game::redo, p.undo, p.onUndo, it, enabled = game.canRedo, height = height, fontSize = size, horizontalPadding = padding)
+        AmaIconButton("Rehacer", game::redo, p.undo, p.onUndo, it, enabled = game.canRedo, height = height, icon = { drawRedoIcon(it) })
     }
     val third: @Composable (Modifier) -> Unit = {
         if (game.canNext) {
-            AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height, fontSize = size, horizontalPadding = padding)
+            AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
         } else {
-            AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.locked, height = height, fontSize = size, horizontalPadding = padding)
+            AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.locked, height = height)
         }
     }
     if (vertical) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            undo(Modifier.fillMaxWidth())
-            redo(Modifier.fillMaxWidth())
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                undo(Modifier.weight(1f))
+                redo(Modifier.weight(1f))
+            }
             third(Modifier.fillMaxWidth())
         }
     } else {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             undo(Modifier.weight(1f))
             redo(Modifier.weight(1f))
-            third(Modifier.weight(1f))
+            third(Modifier.weight(2f))
         }
     }
 }

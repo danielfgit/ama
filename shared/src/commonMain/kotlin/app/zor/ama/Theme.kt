@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -247,6 +249,44 @@ fun AmaButton(
         ),
     ) {
         Text(text, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/**
+ * A button like [AmaButton] with a picture instead of text, for buttons that must not be cut on a narrow phone
+ * (GUIA.md section 10, improvement 22). [icon] draws in a square of [iconSize] with the colour of the button text, so a
+ * disabled button gets the disabled colour. [outline] is an optional border. [description] is what a screen reader says.
+ */
+@Composable
+fun AmaIconButton(
+    description: String,
+    onClick: () -> Unit,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    height: Dp = 64.dp,
+    iconSize: Dp = 32.dp,
+    outline: BorderStroke? = null,
+    icon: DrawScope.(Color) -> Unit,
+) {
+    val p = LocalAmaPalette.current
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = height).semantics { contentDescription = description },
+        contentPadding = PaddingValues(horizontal = 4.dp),
+        // [outline] (for example the chosen level) wins over the gold border of the cards.
+        border = outline ?: if (enabled && container == p.card) BorderStroke(2.dp, p.cardBorder) else null,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = container,
+            contentColor = content,
+            disabledContainerColor = p.disabled,
+            disabledContentColor = p.onDisabled,
+        ),
+    ) {
+        val ink = LocalContentColor.current
+        Canvas(modifier = Modifier.size(iconSize)) { icon(ink) }
     }
 }
 
