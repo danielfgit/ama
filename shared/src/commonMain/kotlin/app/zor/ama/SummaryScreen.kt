@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.sp
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
+import app.zor.ama.core.Medal
+import app.zor.ama.core.bestChallenge
+import app.zor.ama.core.worstChallenge
 
 /**
  * Final summary of the game (GUIA.md section 7): moves, minimum, hints and time of each challenge, the totals and how many
@@ -43,6 +46,7 @@ fun SummaryContent(
     dailyDate: DayDate? = null,
     onShare: (() -> ShareResult)? = null,
     onAgain: (() -> Unit)? = null,
+    newMedals: List<Medal> = emptyList(),
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -69,7 +73,7 @@ fun SummaryContent(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SummaryRow(SUMMARY_HEADER, bold = true)
-            for (result in summary.challenges) {
+            for ((index, result) in summary.challenges.withIndex()) {
                 SummaryRow(
                     listOf(
                         result.number.toString(),
@@ -79,6 +83,7 @@ fun SummaryContent(
                         formatTime(result.timeMillis),
                     ),
                     stars = result.stars,
+                    mark = rowMark(summary, index),
                 )
             }
             // A game lost by time has no total of moves (GUIA.md section 10, improvement 2).
@@ -103,6 +108,8 @@ fun SummaryContent(
             )
             Text(starsLine(summary), color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center)
         }
+        // The medals this game earned (GUIA.md section 10, improvement 11).
+        if (newMedals.isNotEmpty()) NewMedals(newMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         // The result as text, for WhatsApp or email (GUIA.md section 10, improvement 17). Only a finished game.
         if (onShare != null && summary.finished) {
             AmaButton(
@@ -163,14 +170,31 @@ internal fun summaryLine(summary: GameSummary): String {
  * challenge is being played. The header and the total have a text cell in every column.
  */
 @Composable
-private fun SummaryRow(cells: List<String>, bold: Boolean = false, stars: Int? = null) {
+private fun SummaryRow(cells: List<String>, bold: Boolean = false, stars: Int? = null, mark: RowMark? = null) {
     val p = LocalAmaPalette.current
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        for ((i, cell) in cells.withIndex()) SummaryCell(cell, bold, Modifier.weight(SUMMARY_WEIGHTS[i]))
-        if (cells.size < SUMMARY_WEIGHTS.size) {
-            Box(modifier = Modifier.weight(SUMMARY_WEIGHTS.last()), contentAlignment = Alignment.Center) {
-                if (stars != null) StarRow(stars, starSize = 15.dp, outline = p.onCard)
+    val markColor = when (mark) {
+        RowMark.BEST -> p.hint
+        RowMark.WORST -> p.danger
+        null -> null
+    }
+    Column(
+        modifier = if (markColor == null) Modifier.fillMaxWidth() else Modifier
+            .fillMaxWidth()
+            .background(markColor.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+            .border(2.dp, markColor, RoundedCornerShape(8.dp))
+            .padding(vertical = 2.dp),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            for ((i, cell) in cells.withIndex()) SummaryCell(cell, bold, Modifier.weight(SUMMARY_WEIGHTS[i]))
+            if (cells.size < SUMMARY_WEIGHTS.size) {
+                Box(modifier = Modifier.weight(SUMMARY_WEIGHTS.last()), contentAlignment = Alignment.Center) {
+                    if (stars != null) StarRow(stars, starSize = 15.dp, outline = p.onCard)
+                }
             }
+        }
+        // The word as well as the colour (GUIA.md section 7), so the mark does not depend on seeing the colour.
+        if (mark != null) {
+            Text(mark.label, color = p.onCard, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -190,4 +214,14 @@ private fun SummaryCell(cell: String, bold: Boolean, modifier: Modifier) {
         autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 18.sp),
         modifier = modifier.padding(horizontal = 2.dp),
     )
+}
+
+/** The mark of a row of the summary: the best or the worst challenge (GUIA.md section 7). */
+internal enum class RowMark(val label: String) { BEST("Mejor reto"), WORST("Peor reto") }
+
+/** The mark of challenge [index] of [summary], or null. */
+internal fun rowMark(summary: GameSummary, index: Int): RowMark? = when (index) {
+    summary.bestChallenge -> RowMark.BEST
+    summary.worstChallenge -> RowMark.WORST
+    else -> null
 }

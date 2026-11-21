@@ -68,7 +68,7 @@ private fun readReceived(read: () -> OpenedFile): Received =
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS, REPLAY }
+internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS, MEDALS, REPLAY }
 
 /**
  * The app: the main menu, the settings, or a game. [library] holds the saved games (GUIA.md section 8, Mis partidas);
@@ -240,6 +240,7 @@ fun App(
                     onShareResult = files::shareText,
                     onAgain = { startAgain(current.toSaved()) },
                     settings = settings,
+                    newMedals = stats.medalsEarnedBy(current.id).sortedBy { it.ordinal },
                 )
             } else if (screen == Screen.SETTINGS) {
                 SettingsScreen(
@@ -307,6 +308,10 @@ fun App(
                         message = null
                         screenName = Screen.STATS.name
                     },
+                    onMedals = {
+                        message = null
+                        screenName = Screen.MEDALS.name
+                    },
                     onOpenFile = {
                         message = null
                         files.open()
@@ -330,6 +335,8 @@ fun App(
                 }
             } else if (screen == Screen.STATS) {
                 StatsScreen(stats, onBack = { screenName = Screen.LIBRARY.name })
+            } else if (screen == Screen.MEDALS) {
+                MedalsScreen(stats.medals, onBack = { screenName = Screen.LIBRARY.name })
             } else {
                 // The presentation appears when the app starts and each time the player comes back (improvement 9).
                 Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {

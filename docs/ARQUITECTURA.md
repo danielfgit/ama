@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado (20-11-2026, versión 1.5): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 1.5 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
+Estado (20-11-2026, versión 1.6): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 1.6 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -77,6 +77,8 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 | `GameSummary`, `ChallengeResult`, `stars` | `GameSummary.kt` | `GameSummary.lost` es la partida perdida por tiempo (nunca está terminada).  Estrellas de un reto (`GUIA.md` §10, mejora 14: 3 con el mínimo, 2 hasta el mínimo + 2, 1 con más; con pistas, 2 como máximo) y `totalStars`. Resumen de `GUIA.md` §7: movimientos, mínimo, pistas y tiempo de cada reto empezado, totales y retos resueltos sin pistas. `SavedGame.summary` lo calcula a partir del guardado; no se guarda. `GameSession.summary` lo expone. |
 | `DayDate`, `DailyChallenge` | `DailyChallenge.kt` | Reto del día (`GUIA.md` §10, mejora 16). `DayDate` es un día del calendario (años 2000 a 2999, `toString` da `20-11-2026`). `DailyChallenge.seed` da `año × 10000 + mes × 100 + día`, `dateOf` hace el camino contrario (null si la semilla no es una fecha), `game(fecha)` genera la partida de 7 retos y `randomSeed` sortea la semilla de una partida normal sin que parezca una fecha. |
+| `Medal`, `MedalGroup`, `medalsOf` | `Medals.kt` | Medallas (`GUIA.md` §10, mejora 11): 16 medallas con id estable en tres grupos. Se derivan de los registros de estadísticas con `forMedals` (partidas ganadas desde la 1.6); `Statistics.medals` las da todas y `medalsEarnedBy(gameId)` las que ganó una partida. Rachas con `DayDate.epochDay`. |
+| `bestChallenge`, `worstChallenge` | `Highlights.kt` | Mejor y peor reto del resumen (`GUIA.md` §7): menos y más jugadas de más, después pistas; empate al primero. |
 | `StatsRecord`, `Statistics`, `StatsFormat` | `Statistics.kt` | Estadísticas (`GUIA.md` §10, mejora 21). `StatsRecord` copia el resumen de una partida terminada o perdida por tiempo (`of`, con `lost`); `Statistics` suma los registros (uno por partida, `add`; las perdidas cuentan aparte en `gamesLost`), calcula las 3 mejores (menos jugadas de más, después menos pistas y la más antigua) y los totales; `StatsFormat` las guarda como JSON y nunca falla. |
 | `ReplayStep`, `replaySteps`, `replayChallenge` | `Replay.kt` | Los pasos de un reto de una partida (mejora 4): el inicio y un paso por evento, con el tablero, el contador y las pistas. `replayChallenge` es el único sitio donde se repite un historial: lo usan `SaveFormat.restore` (último tablero) y el visor (todos). |
 | `Settings`, `SettingsFormat` | `Settings.kt` | Opciones del jugador (`GUIA.md` §10, mejora 25): `markPlaced` (15), `showMinimum` (1), `lightMode` (13), `sound`, `animations`, `showMovesLeft`, `playerName` (17, `cleanName`: 20 caracteres como máximo), `challengeCount` (de 1 a 20) con `timeLimitOn` y `timeLimit` (2, `gameTimeLimit` es el tiempo de las partidas nuevas), `vibration` (20, activada) y `highContrast` (20). Las que dan información empiezan desactivadas. JSON aparte de las partidas. `decode` nunca falla: un campo que falta toma su valor por defecto, uno desconocido se ignora, un valor que no se conoce (un nivel de tiempo nuevo) toma el valor por defecto y un fichero roto da `Settings()`. |
@@ -372,7 +374,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - `BoardTest`, `BlockingTest`, `NoCapturesTest` y las pruebas de cada pieza cubren las reglas de movimiento.
 - El nombre de cada test cita el apartado de la guía: `` `GUIA 3 knight jumps over pieces` ``.
 - `TestSupport.kt` tiene ayudas: `sq("a1")`, `squares("a1", "b2")`, `board("Ta1 Rb2")`.
-- Se ejecutan con `./gradlew :core:test`. El 20-11-2026 (versión 1.5) pasan 298 tests, sin fallos. `PerformanceTest` no entra: se ejecuta con `:core:performanceTest`.
+- Se ejecutan con `./gradlew :core:test`. El 20-11-2026 (versión 1.6) pasan 326 tests, sin fallos. `PerformanceTest` no entra: se ejecuta con `:core:performanceTest`.
 
 ## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
@@ -382,5 +384,5 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 ## 10. Lo que falta (según `PLAN.md`)
 - Fase 7 hecha en código el 20-11-2026. Falta probar en escritorio a mano y cargar una partida en otro dispositivo real.
-- Versiones 1.1 a 1.5 hechas el 20-11-2026 (ramas `version-1.1-…` a `version-1.5-tiempo-accesibilidad`). Siguen la 1.6 (medallas, ayuda y tutorial) y la 2.0 (peones y multijugador).
+- Versiones 1.1 a 1.6 hechas el 20-11-2026 (ramas `version-1.1-…` a `version-1.6-medallas-resaltado`). Siguen la 2.0 (peones y multijugador) y la 2.1 (ayuda y tutorial).
 - Después de la 1.0: las mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`.

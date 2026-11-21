@@ -51,6 +51,7 @@ fun LibraryScreen(
     onSend: (String) -> Unit,
     onDelete: (String) -> Unit,
     onStats: () -> Unit,
+    onMedals: () -> Unit,
     onOpenFile: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -91,6 +92,7 @@ fun LibraryScreen(
         val title = @Composable { Text("Mis partidas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold) }
         val topButtons = @Composable { modifier: Modifier ->
             AmaButton("Estadísticas", onStats, p.card, p.onCard, modifier, enabled = !busy, height = 52.dp)
+            AmaButton("Medallas", onMedals, p.card, p.onCard, modifier, enabled = !busy, height = 52.dp)
             AmaButton("Abrir un fichero", onOpenFile, p.card, p.onCard, modifier, enabled = !busy, height = 52.dp)
         }
         val error = @Composable {

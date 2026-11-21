@@ -13,6 +13,16 @@ data class DayDate(val year: Int, val month: Int, val day: Int) {
     /** Day-month-year with two digits, as the players read it: `20-11-2026`. */
     override fun toString(): String = "${day.toString().padStart(2, '0')}-${month.toString().padStart(2, '0')}-$year"
 
+    /** Days since 1970-01-01, to tell whether two dates are consecutive (days from civil, proleptic Gregorian). */
+    internal fun epochDay(): Long {
+        val y = if (month <= 2) year - 1L else year.toLong()
+        val era = y / 400
+        val yoe = y - era * 400
+        val doy = (153 * (if (month > 2) month - 3 else month + 9) + 2) / 5 + day - 1
+        val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era * 146_097 + doe - 719_468
+    }
+
     companion object {
         const val FIRST_YEAR = 2000
         const val LAST_YEAR = 2999
