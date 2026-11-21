@@ -1,5 +1,7 @@
 package app.zor.ama
 
+import app.zor.ama.core.GameSummary
+import app.zor.ama.core.ChallengeResult
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
@@ -77,5 +79,19 @@ class SummaryTest {
     fun theSummaryOfADailyChallengeNamesTheDate() {
         assertEquals("Reto del día 20-11-2026", dailyLine(DayDate(2026, 11, 20)))
         assertNull(dailyLine(null))
+    }
+
+    @Test
+    fun theMarkOfARowIsBestOrWorst() {
+        // GUIA.md section 7: the best and the worst challenge. Equal challenges get no mark.
+        val marked = GameSummary(
+            listOf(
+                ChallengeResult(1, 6, 4, 0, 0, true),
+                ChallengeResult(2, 3, 3, 0, 0, true),
+                ChallengeResult(3, 5, 3, 0, 0, true),
+            ),
+            challengeCount = 3,
+        )
+        assertEquals(listOf(RowMark.WORST, RowMark.BEST, null), marked.challenges.indices.map { rowMark(marked, it) })
     }
 }

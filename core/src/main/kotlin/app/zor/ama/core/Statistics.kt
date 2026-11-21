@@ -21,6 +21,11 @@ data class StatsRecord(
     val finishedAtMillis: Long,
     /** The game was lost by time (GUIA.md section 10, improvement 2). Optional: a record of version 1.4 is a win. */
     val lost: Boolean = false,
+    /**
+     * The record counts for the medals (GUIA.md section 10, improvement 11). True in a game finished from version 1.6;
+     * false in an older record, so there are no medals from the past. Optional.
+     */
+    val forMedals: Boolean = false,
 ) {
     /** Moves above the sum of the minimums: how good the game was, whatever its difficulty. */
     val extraMoves: Int get() = totalMoves - totalMinMoves
@@ -41,6 +46,7 @@ data class StatsRecord(
                 threeStarChallenges = summary.challenges.count { it.stars == MAX_STARS },
                 finishedAtMillis = finishedAtMillis,
                 lost = summary.lost,
+                forMedals = true,
             )
         }
     }
@@ -80,6 +86,19 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
     /** These statistics with [record]. A game that is already counted is not counted again. */
     fun add(record: StatsRecord): Statistics =
         if (records.any { it.gameId == record.gameId }) this else Statistics(records + record)
+
+    /** The medals earned (GUIA.md section 10, improvement 11). */
+    val medals: Set<Medal> get() = medalsOf(records)
+
+    /**
+     * The medals that the game [gameId] added when it finished: the medals up to that record minus the ones before it.
+     * Empty if the game is not in the statistics. Derived, so it is the same every time the summary opens.
+     */
+    fun medalsEarnedBy(gameId: String): Set<Medal> {
+        val i = records.indexOfFirst { it.gameId == gameId }
+        if (i < 0) return emptySet()
+        return medalsOf(records.take(i + 1)) - medalsOf(records.take(i))
+    }
 
     companion object {
         const val BEST_COUNT = 3
