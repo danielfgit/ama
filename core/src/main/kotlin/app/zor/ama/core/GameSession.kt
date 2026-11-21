@@ -41,6 +41,9 @@ class GameSession private constructor(private var saved: SavedGame) {
 
     val canUndo: Boolean get() = status == GameStatus.PLAYING && events.appliedPlays().isNotEmpty()
 
+    /** There is something to restart: the challenge is being played and a move is applied (GUIA.md section 10, improvement 18). */
+    val canRestart: Boolean get() = status == GameStatus.PLAYING && events.appliedPlays().isNotEmpty()
+
     /** Squares the piece on [from] can move to. Empty when the challenge is solved or the game is finished. */
     fun legalMoves(from: Square): Set<Square> = if (status == GameStatus.PLAYING) board.legalMoves(from) else emptySet()
 
@@ -60,6 +63,16 @@ class GameSession private constructor(private var saved: SavedGame) {
         if (!canUndo) return false
         val after = events + HistoryEvent.Undo
         apply(HistoryEvent.Undo, challenge.start.play(after.appliedMoves()))
+        return true
+    }
+
+    /**
+     * Returns the Juego to the start of the challenge (GUIA.md section 10, improvement 18). The restart is an event
+     * of its own: the moves before it stay in the history. False, and nothing changes, if there is no applied move.
+     */
+    fun restart(): Boolean {
+        if (!canRestart) return false
+        apply(HistoryEvent.Restart, challenge.start)
         return true
     }
 

@@ -1,10 +1,12 @@
 package app.zor.ama
 
+import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** GUIA.md section 7: the final summary of the game and the detail of a solved challenge. */
@@ -67,5 +69,13 @@ class SummaryTest {
         assertEquals("1:05", formatTime(65_000))
         assertEquals("59:59", formatTime(3_599_999))
         assertEquals("1:00:07", formatTime(3_607_000))
+    }
+
+    // GUIA.md section 10, improvement 16: the summary of a daily challenge says so.
+
+    @Test
+    fun theSummaryOfADailyChallengeNamesTheDate() {
+        assertEquals("Reto del día 20-11-2026", dailyLine(DayDate(2026, 11, 20)))
+        assertNull(dailyLine(null))
     }
 }

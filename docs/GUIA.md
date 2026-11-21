@@ -178,16 +178,33 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 
     **Hecho** en la versión 1.1 (`stars` en `core`): las estrellas salen en el aviso «¡Reto completado!» y en una columna del resumen, con la suma («14 estrellas de 21»). El aviso «¡Partida terminada!» no las lleva, porque el título necesita toda la línea; el resumen las muestra todas.
 15. **Marcar las piezas que ya están en su sitio** (decidido el 20-11-2026). Una pieza del tablero de Juego está en su sitio si en esa casilla el Reto tiene una pieza del mismo tipo. Dos torres (o dos alfiles/caballos) son intercambiables, como en §4. Esas piezas llevan una marca, por ejemplo un borde verde. Es una opción del jugador, porque da información. **Desactivada por defecto** (decidido el 20-11-2026): resolver sin esa ayuda es el reto del juego. **Hecho** en la versión 1.1: borde verde (`BoardColors.Placed`) en el tablero de Juego mientras se juega el reto (`Board.placedSquares`).
-16. **Reto del día.** La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
-17. **Compartir el resultado como texto**, por WhatsApp o email. Por ejemplo: "AMA 20-11-2026: 41 jugadas, mínimo 36, 0 pistas". Encaja con la mejora 16.
+16. **Reto del día** (decidido el 20-11-2026). La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
+    - Semilla: `año × 10000 + mes × 100 + día`, con la fecha local del dispositivo. El 20-11-2026 es la semilla `20261120`.
+    - Siempre son 7 retos (`GeneratorConfig.DEFAULT`) y sin tiempo máximo. No usa el número de retos ni el tiempo de los ajustes (mejora 2), para que todos jueguen exactamente lo mismo.
+    - Una partida normal nunca usa una semilla con forma de fecha: si el sorteo da una, se sortea otra. Así el reto del día se reconoce por su semilla.
+    - Entra en el menú (26) con el botón «Reto del día». **Hecho** en la versión 1.3 (`DailyChallenge` en `core`; el resumen del reto del día lleva la fecha).
+17. **Compartir el resultado como texto**, por WhatsApp o email (decidido el 20-11-2026). Encaja con la mejora 16. Botón «Compartir resultado» en el resumen final de cualquier partida terminada. Formato:
+
+    ```
+    AMA · Reto del día 20-11-2026 · Maica
+    41 jugadas (mínimo 36) · 0 pistas
+    ★★★ ★★☆ ★★★ ★☆☆ ★★★ ★★☆ ★★★
+    17 de 21 estrellas
+    ```
+
+    - La primera línea de una partida normal es «AMA · Partida de 7 retos» (con su número de retos).
+    - El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 20 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
+    - Las estrellas van como texto Unicode, porque las dibuja la aplicación que recibe el mensaje.
+    - Android abre el menú Compartir. Escritorio copia el texto al portapapeles y avisa «Copiado. Pégalo en WhatsApp o en el correo». **Hecho** en la versión 1.3 (`ShareText.kt`).
 18. **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
     - Reiniciar es un evento propio del historial, como deshacer. No borra las jugadas anteriores. Se guarda como `!` (§9).
-    - Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas aplicadas en él (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6).
+    - Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas usadas en él, también las que se deshicieron (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6).
     - El contador de pistas no baja, igual que con deshacer (§6).
     - Las estrellas (14) no cambian: salen del contador y de las pistas.
     - El reloj no se para ni se reinicia.
     - Con el reto resuelto o la partida terminada no se puede reiniciar (§6).
     - Sin jugadas aplicadas, el botón no hace nada. El guardado no admite ningún reinicio sin jugada que reiniciar (§8).
+    - **Pide confirmación** (decidido el 20-11-2026): «¿Reiniciar el reto?», con «Reiniciar» y «Seguir jugando». Reiniciar no se puede deshacer: tras reiniciar, Deshacer no tiene ninguna jugada. **Hecho** en la versión 1.3 (`GameSession.restart`, `RestartDialog`): botón «Reiniciar» en la fila pequeña (vertical) y en el panel (apaisado).
 19. **Jugadas que faltan.** Mostrar el mínimo de jugadas desde el Juego actual hasta el Reto. El BFS ya lo calcula (§5). Da información, así que es una opción del jugador, **desactivada por defecto** (decidido el 20-11-2026). Se muestra como línea «Faltan: N» en la tarjeta de Movimientos, como el mínimo (1).
 20. **Accesibilidad.** Tamaño del texto y del tablero configurable, vibración al mover en Android y modo de alto contraste.
 21. **Estadísticas.** Partidas jugadas, mejores totales y retos resueltos en el mínimo.
@@ -198,10 +215,11 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2).
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
     - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
+    - **Tu nombre** (17), texto de 20 caracteres como máximo, vacío por defecto. Sale en el resultado que se comparte. **Hecho** en la versión 1.3.
     - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
     - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
-26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día, y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
+26. **Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas, y con la 16 añade Reto del día (**hecho** en la versión 1.3, entre Continuar y Nueva partida), y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
 27. **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
 
 ### Orden de implementación

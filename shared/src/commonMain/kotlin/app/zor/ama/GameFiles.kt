@@ -13,13 +13,24 @@ interface GameFiles {
      * give to AMA). If the player cancels, nothing arrives.
      */
     fun open()
+
+    /**
+     * Shares the text of a result (GUIA.md section 10, improvement 17): the Share menu on Android, the clipboard on
+     * desktop. It never throws: it tells what happened.
+     */
+    fun shareText(text: String): ShareResult
 }
+
+/** What [GameFiles.shareText] did. [SHARED]: the Share menu opened. [COPIED]: the text is in the clipboard. */
+enum class ShareResult { SHARED, COPIED, FAILED }
 
 /** No sending and no opening, for tests and previews. */
 object NoGameFiles : GameFiles {
     override fun send(text: String) = true
 
     override fun open() = Unit
+
+    override fun shareText(text: String) = ShareResult.SHARED
 }
 
 /** Name of the file that is sent. */

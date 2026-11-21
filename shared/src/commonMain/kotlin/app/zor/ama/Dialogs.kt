@@ -1,0 +1,69 @@
+package app.zor.ama
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+
+/** One big button of a [ChoiceDialog]. */
+internal class DialogButton(val text: String, val container: Color, val content: Color, val onClick: () -> Unit)
+
+/**
+ * A question with big buttons, one per line (GUIA.md section 10, improvements 18 and 3: restart the challenge, the
+ * saved games). [onDismiss] is the tap outside the dialog and the Back button; it should do what the last, safe
+ * button does.
+ */
+@Composable
+internal fun ChoiceDialog(title: String, buttons: List<DialogButton>, onDismiss: () -> Unit) {
+    val p = LocalAmaPalette.current
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .background(p.banner, RoundedCornerShape(20.dp))
+                .border(2.dp, p.cardBorder, RoundedCornerShape(20.dp))
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                title,
+                color = p.onBackground,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            for (button in buttons) AmaButton(button.text, button.onClick, button.container, button.content, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/**
+ * "¿Reiniciar el reto?" (GUIA.md section 10, improvement 18). Restarting cannot be undone, so it always asks.
+ */
+@Composable
+internal fun RestartDialog(onRestart: () -> Unit, onStay: () -> Unit) {
+    val p = LocalAmaPalette.current
+    ChoiceDialog(
+        title = "¿Reiniciar el reto?",
+        buttons = listOf(
+            DialogButton("Reiniciar", p.undo, p.onUndo, onRestart),
+            DialogButton("Seguir jugando", p.hint, p.onHint, onStay),
+        ),
+        onDismiss = onStay,
+    )
+}

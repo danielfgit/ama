@@ -17,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -24,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
 
@@ -32,8 +37,14 @@ import app.zor.ama.core.MAX_STARS
  * challenges were solved without hints. [onClose] goes back to the game screen.
  */
 @Composable
-fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
+fun SummaryContent(
+    summary: GameSummary,
+    onClose: () -> Unit,
+    dailyDate: DayDate? = null,
+    onShare: (() -> ShareResult)? = null,
+) {
     val p = LocalAmaPalette.current
+    var shareNote by remember { mutableStateOf<String?>(null) }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -46,6 +57,7 @@ fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
+        dailyLine(dailyDate)?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -87,9 +99,23 @@ fun SummaryContent(summary: GameSummary, onClose: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         Text(starsLine(summary), color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center)
+        // The result as text, for WhatsApp or email (GUIA.md section 10, improvement 17). Only a finished game.
+        if (onShare != null && summary.finished) {
+            AmaButton(
+                "Compartir resultado",
+                { shareNote = shareMessage(onShare()) },
+                p.hint,
+                p.onHint,
+                Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+            )
+            shareNote?.let { Text(it, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center) }
+        }
         AmaButton("Volver al tablero", onClose, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
     }
 }
+
+/** The line under the title of a daily challenge (GUIA.md section 10, improvement 16), or null for a normal game. */
+internal fun dailyLine(date: DayDate?): String? = date?.let { "Reto del día $it" }
 
 /** Column titles of the summary table. */
 internal val SUMMARY_HEADER = listOf("Reto", "Movimientos", "Mínimo", "Pistas", "Tiempo", "Estrellas")
