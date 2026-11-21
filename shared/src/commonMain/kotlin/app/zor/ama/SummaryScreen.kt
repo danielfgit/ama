@@ -49,6 +49,9 @@ fun SummaryContent(
     onAgain: (() -> Unit)? = null,
     newMedals: List<Medal> = emptyList(),
     level: Difficulty? = null,
+    onChallenge: (() -> Unit)? = null,
+    challengeFrom: String? = null,
+    onCompare: (() -> Unit)? = null,
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -65,7 +68,7 @@ fun SummaryContent(
             textAlign = TextAlign.Center,
         )
         // A daily challenge has its date; a normal game tells its level (GUIA.md section 10, improvement 28).
-        (dailyLine(dailyDate) ?: levelLine(level))?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
+        (dailyLine(dailyDate) ?: challengeLine(challengeFrom) ?: levelLine(level))?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -127,6 +130,14 @@ fun SummaryContent(
         // A new game with the same challenges (GUIA.md section 10, improvement 4).
         if (onAgain != null && (summary.finished || summary.lost)) {
             AmaButton("Jugar otra vez", onAgain, p.undo, p.onUndo, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+        }
+        // Another finished game with the same challenges is there to compare with (improvement 5).
+        if (onCompare != null && summary.finished) {
+            AmaButton("Comparar", onCompare, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+        }
+        // Send the same game to another person (GUIA.md section 10, improvement 5).
+        if (onChallenge != null && summary.finished) {
+            AmaButton("Desafiar", onChallenge, p.hint, p.onHint, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         }
         AmaButton("Volver al tablero", onClose, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
     }

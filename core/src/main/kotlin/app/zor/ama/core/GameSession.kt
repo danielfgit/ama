@@ -131,6 +131,17 @@ class GameSession private constructor(private var saved: SavedGame) {
         saved = saved.copy(timesMillis = saved.timesMillis.dropLast(1) + time, lostByTime = limit != null && total >= limit)
     }
 
+    /**
+     * Writes [name] (cleaned like a name of the settings) as the player of this game, but only if it has none (GUIA.md
+     * section 10, improvement 5: who opens a challenge puts their name). True if it was written.
+     */
+    fun claimPlayer(name: String): Boolean {
+        val clean = Settings.cleanName(name)
+        if (saved.player != null || clean.isEmpty()) return false
+        saved = saved.copy(player = clean)
+        return true
+    }
+
     /** The progress as a [SavedGame], ready for [SaveFormat.encode]. */
     fun toSaved(): SavedGame = saved
 
@@ -140,7 +151,8 @@ class GameSession private constructor(private var saved: SavedGame) {
 
     companion object {
         /** A new game at challenge 1. [timeLimit] is the time limit rule of the game, or null for none (improvement 2). */
-        fun start(game: Game, timeLimit: TimeLimit? = null): GameSession = GameSession(SavedGame.start(game, timeLimit))
+        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null): GameSession =
+            GameSession(SavedGame.start(game, timeLimit, player))
 
         /** Continues a saved game. Throws [SaveException] if the save breaks the rules (see [SaveFormat.restore]). */
         fun resume(saved: SavedGame): GameSession {
