@@ -46,14 +46,15 @@ data class StatsRecord(
     val extraMoves: Int get() = totalMoves - totalMinMoves
 
     companion object {
-        /**
-         * The record of [saved] if the game is over (finished, or lost by time), else null. [finishedOn] is the local day
-         * when it ended, or null if unknown; it only matters for a daily challenge ([dailyOnDay]).
-         */
+        /** True for a daily challenge, or a game with the challenges and the time of one level (a level package). */
         private fun isLevelPack(saved: SavedGame): Boolean =
             DailyChallenge.dateOf(saved.seed) != null ||
                 Difficulty.of(saved.ranges)?.let { saved.ranges.size == it.packChallenges && saved.timeLimit == it.packTime } == true
 
+        /**
+         * The record of [saved] if the game is over (finished, or lost by time), else null. [finishedOn] is the local day
+         * when it ended, or null if unknown; it only matters for a daily challenge ([dailyOnDay]).
+         */
         fun of(gameId: String, saved: SavedGame, finishedAtMillis: Long, finishedOn: DayDate? = null): StatsRecord? {
             val summary = saved.summary
             if (!summary.finished && !summary.lost) return null

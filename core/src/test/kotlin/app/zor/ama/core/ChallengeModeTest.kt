@@ -230,7 +230,23 @@ class ChallengeModeTest {
     }
 
     @Test
-    fun `GUIA 10-5 the same seed with other challenges is not comparable, the same challenges with another seed is`() {
+    fun `GUIA 10-5 the same seed with other challenges is not comparable`() {
+        val a = finished("Maica")
+        // The same seed, but the level changes the challenges.
+        val other = GameGenerator.generate(7L, GeneratorConfig.forLevel(Difficulty.HARD, 3))
+        assertNotEquals(game.challenges.map { it.target }, other.challenges.map { it.target })
+        val session = GameSession.start(other)
+        for (n in 1..3) {
+            for (move in Solver.solve(session.board, session.challenge.target)!!.moves) session.play(move.from, move.to)
+            if (n < 3) session.next()
+        }
+        val b = session.toSaved()
+        assertEquals(a.seed, b.seed)
+        assertNull(compare(a, b))
+    }
+
+    @Test
+    fun `GUIA 10-5 the same challenges with another seed are comparable`() {
         val a = finished("Maica")
         assertEquals(Side.TIE, compare(a, a.copy(seed = 99L, player = "Ángel"))!!.winner)
     }

@@ -38,7 +38,8 @@ class MainActivity : ComponentActivity() {
         sounds = AndroidSoundPlayer(this)
         val haptics = AndroidHaptics(this)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
-        if (savedInstanceState == null) deliver(intent)
+        // A file that was still being read when the phone turned is given again: its reading was cancelled.
+        if (savedInstanceState == null) deliver(intent) else pendingFile(savedInstanceState)?.let(files::received)
         setContent {
             App(
                 library = library,
@@ -53,6 +54,20 @@ class MainActivity : ComponentActivity() {
             )
         }
     }
+
+    /** Keeps the file that is not dealt with yet, so turning the phone does not lose it. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        files.pending?.let { outState.putParcelable(PENDING_FILE, it) }
+    }
+
+    private fun pendingFile(state: Bundle): Uri? =
+        if (Build.VERSION.SDK_INT >= 33) {
+            state.getParcelable(PENDING_FILE, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            state.getParcelable(PENDING_FILE)
+        }
 
     /** The player frees its audio tracks: a new activity (turning the phone) builds a new player. */
     override fun onDestroy() {
@@ -94,6 +109,8 @@ class MainActivity : ComponentActivity() {
         else -> null
     }
 }
+
+private const val PENDING_FILE = "pending_file"
 
 @Preview
 @Composable

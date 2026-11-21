@@ -9,6 +9,8 @@ import app.zor.ama.core.SettingsFormat
 import app.zor.ama.core.Solver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,7 +60,8 @@ class AppStateTest {
         stats: TextStore = statsStore,
         restored: Restored = Restored(),
         background: kotlin.coroutines.CoroutineContext = Dispatchers.Unconfined,
-    ) = AppState(lib, legacy, settingsStore, stats, files, CoroutineScope(Dispatchers.Unconfined), background, restored)
+        scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
+    ) = AppState(lib, legacy, settingsStore, stats, files, scope, background, restored)
 
     private fun withName(name: String) = settingsStore.save(SettingsFormat.encode(Settings(playerName = name)))
 
@@ -318,11 +321,13 @@ class AppStateTest {
     fun aReceivedGameIsSavedAndOpenedWithTheNameOfThePlayer() {
         withName("Ángel")
         val s = state()
-        val sent = newGame(seed = 3L)
-        s.received { OpenedFile.Text(SaveFormat.encode(sent.toSaved())) }
+        val sent = newGame(seed = 3L).toSaved().asChallenge("Maica")
+        s.received { OpenedFile.Text(SaveFormat.encode(sent)) }
         val g = assertNotNull(s.game)
-        assertNotEquals(sent.id, g.id)
+        assertEquals("Ángel", g.toSaved().player, "who opens a challenge puts their name on it")
+        assertEquals("Maica", g.toSaved().challengeFrom)
         assertEquals(listOf(g.id), library.list().map { it.id })
+        assertEquals("Ángel", SaveFormat.decode(library.load(g.id)!!).player, "the name is saved with the game")
         assertEquals(Screen.MENU, s.screen)
         assertFalse(s.busy)
     }
@@ -398,22 +403,28 @@ class AppStateTest {
         val old = newGame()
         old.playFirstMove()
         library.save(old.id, SaveFormat.encode(old.toSaved()))
-        // The restore runs on another thread, so the viewer is on screen while it works (as in the app).
-        val s = state(background = Dispatchers.Default)
+        // The restore waits in a queue, so the viewer is on screen while it works (as in the app) and no thread races.
+        val queue = QueueDispatcher()
+        val s = state(background = queue)
         s.viewReplay(old.id)
         runBlocking { s.loadReplay() }
         val viewed = assertNotNull(s.replay.saved)
+        queue.immediate = false
         s.replayAgain(viewed)
         // The effect of the viewer runs again in the app while the game is being made: it must not fail.
-        runBlocking { s.loadReplay() }
+        CoroutineScope(Dispatchers.Unconfined).launch { s.loadReplay() }
+        queue.runLast()
         assertNull(s.message, "no error message when nothing failed")
-        val end = System.currentTimeMillis() + 10_000
-        while (s.game == null && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertNull(s.game, "the new game is not ready yet")
+        assertEquals(Screen.REPLAY, s.screen)
+        assertNotNull(s.replay.saved)
+        queue.runAll()
         assertNotNull(s.game)
         assertEquals(Screen.LIBRARY, s.screen)
         assertNull(s.replay.id)
         assertNull(s.replay.saved)
         assertNull(s.message)
+        assertFalse(s.busy)
     }
 
     @Test
@@ -443,14 +454,14 @@ class AppStateTest {
         val a = newGame(id = "p-1-1111")
         a.finish()
         library.save(a.id, SaveFormat.encode(a.toSaved()))
-        val b = newGame(id = "p-2-2222").also { it.claimPlayer("Maica") }
+        val b = newGame(id = "p-2-2222")
         b.finish()
         b.openSummary()
         library.save(b.id, SaveFormat.encode(b.toSaved()))
         val s = state(restored = Restored(b))
         runBlocking { s.refreshOpponent() }
-        // Without a challenge from each other there may be no opponent: the call must not fail.
-        assertTrue(s.opponentId == null || s.opponentId == a.id)
+        // The same challenges, both finished: the other game is the opponent.
+        assertEquals(a.id, s.opponentId)
     }
 
     // GUIA.md section 8: the time counts as a change, so an unfinished game that was open is written again.
@@ -476,7 +487,8 @@ class AppStateTest {
 
     /** A library whose files cannot be read (an I/O error, not a bad text). */
     private class UnreadableLibrary(private val inner: GameLibrary = MemoryGameLibrary()) : GameLibrary by inner {
-        override fun load(id: String): String? = throw java.io.IOException("no permission")
+        var readable = false
+        override fun load(id: String): String? = if (readable) inner.load(id) else throw java.io.IOException("no permission")
     }
 
     /** Runs nothing until the test says so, to stop an operation halfway. */
@@ -485,6 +497,7 @@ class AppStateTest {
         var immediate = true
         override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { if (immediate) block.run() else queue.add(block) }
         fun runAll() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+        fun runLast() { queue.removeLast().run() }
     }
 
     @Test
@@ -502,6 +515,11 @@ class AppStateTest {
         s.sendFromLibrary(g.id)
         assertEquals("No se pudo enviar la partida", s.message)
         assertFalse(s.busy)
+        // "Continuar" knows the game (it was readable when the app started) and then the file cannot be read.
+        lib.readable = true
+        runBlocking { s.libraryState.refreshContinue() }
+        assertEquals(g.id, s.libraryState.continueId)
+        lib.readable = false
         s.continueGame()
         assertEquals("La partida guardada no se puede abrir", s.message)
         assertFalse(s.busy)
@@ -558,11 +576,16 @@ class AppStateTest {
         library.save(a.id, SaveFormat.encode(a.toSaved()))
         library.save(b.id, SaveFormat.encode(b.toSaved()))
         val s = state()
+        s.viewReplay(a.id)
+        runBlocking { s.loadReplay() }
+        assertNotNull(s.replay.saved)
         s.compareFromLibrary(a.id, b.id)
         assertNotNull(s.compare.key)
         s.received { OpenedFile.Text(SaveFormat.encode(newGame(seed = 3L).toSaved())) }
         assertNull(s.compare.key)
         assertNull(s.compare.comparison)
+        assertNull(s.replay.id)
+        assertNull(s.replay.saved)
         assertNotNull(s.game)
         assertEquals(Screen.MENU, s.screen)
     }
@@ -580,5 +603,110 @@ class AppStateTest {
             assertNotNull(restored.game)
             assertNull(restored.game!!.lastSavedText, "it must be written again")
         }
+    }
+
+    // ---- Review findings of version 2.1.6: one operation at a time ----
+
+    private fun received(seed: Long) = OpenedFile.Text(SaveFormat.encode(newGame(seed = seed).toSaved()))
+
+    @Test
+    fun aFileThatArrivesWhileAGameIsBeingCreatedWins() {
+        val queue = QueueDispatcher()
+        val s = state(background = queue)
+        queue.immediate = false
+        s.newGame()
+        assertTrue(s.busy)
+        s.received { received(seed = 3L) }
+        // The file is dealt with first and the older operation ends late: it must not replace the file.
+        queue.runLast()
+        queue.runAll()
+        val g = assertNotNull(s.game)
+        assertEquals(newGame(seed = 3L).toSaved().seed, g.toSaved().seed, "the received game, not the new one")
+        assertEquals(listOf(g.id), library.list().map { it.id })
+        assertFalse(s.busy)
+    }
+
+    @Test
+    fun theNewestOperationCancelsTheOneBefore() {
+        val g = newGame()
+        library.save(g.id, SaveFormat.encode(g.toSaved()))
+        val queue = QueueDispatcher()
+        val s = state(background = queue)
+        queue.immediate = false
+        s.openFromLibrary(g.id)
+        s.newGame()
+        assertEquals(2, queue.queue.size)
+        // The newest ends first and the older one ends late: its result is dropped.
+        queue.runLast()
+        queue.runAll()
+        assertNotEquals(g.id, s.game?.id, "only the newest result is used")
+        assertFalse(s.busy)
+    }
+
+    @Test
+    fun playingAgainTwiceFromTheViewerStartsOneGame() {
+        val old = newGame(seed = 5L)
+        old.playFirstMove()
+        library.save(old.id, SaveFormat.encode(old.toSaved()))
+        val queue = QueueDispatcher()
+        val s = state(background = queue)
+        s.viewReplay(old.id)
+        runBlocking { s.loadReplay() }
+        val viewed = assertNotNull(s.replay.saved)
+        queue.immediate = false
+        s.replayAgain(viewed)
+        s.replayAgain(viewed)
+        assertEquals(1, queue.queue.size, "the second tap does nothing while the first game is being made")
+        queue.runAll()
+        assertNotNull(s.game)
+    }
+
+    @Test
+    fun leavingTheViewerDoesNotCancelAReceivedFile() {
+        val old = newGame(seed = 5L)
+        old.playFirstMove()
+        library.save(old.id, SaveFormat.encode(old.toSaved()))
+        val queue = QueueDispatcher()
+        val s = state(background = queue)
+        s.viewReplay(old.id)
+        runBlocking { s.loadReplay() }
+        queue.immediate = false
+        s.replayAgain(assertNotNull(s.replay.saved))
+        s.received { received(seed = 3L) }
+        s.replayBack()
+        assertTrue(s.busy, "the received file is still being read")
+        queue.runAll()
+        assertEquals(newGame(seed = 3L).toSaved().seed, s.game?.toSaved()?.seed)
+        assertFalse(s.busy)
+    }
+
+    // ---- Review findings of version 2.1.6: received files ----
+
+    @Test
+    fun aSaveThatFailsInAnUnexpectedWayIsNotAGame() {
+        val result = readReceived({ OpenedFile.Text("{}") }, open = { _, _ -> throw IllegalStateException("not a save error") })
+        assertEquals(NOT_A_GAME, (result as Received.Failed).message)
+    }
+
+    @Test
+    fun aReceivedFileIsFlaggedAsHandledOnlyWhenItIsDealtWith() {
+        val s = state()
+        var handled = 0
+        s.received(onHandled = { handled++ }) { OpenedFile.Text("not json") }
+        assertEquals(1, handled, "a file that fails is dealt with")
+        s.received(onHandled = { handled++ }) { received(seed = 3L) }
+        assertEquals(2, handled)
+
+        // The phone turns while the file is read: the scope dies and the file is not forgotten.
+        val job = Job()
+        val queue = QueueDispatcher()
+        val turning = state(background = queue, scope = CoroutineScope(Dispatchers.Unconfined + job))
+        queue.immediate = false
+        turning.received(onHandled = { handled++ }) { received(seed = 4L) }
+        job.cancel()
+        queue.runAll()
+        assertEquals(2, handled)
+        assertNull(turning.game)
+        assertFalse(turning.busy)
     }
 }
