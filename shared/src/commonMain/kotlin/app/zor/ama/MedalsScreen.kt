@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -32,7 +30,7 @@ internal fun medalCountText(earned: Int, total: Int = Medal.entries.size): Strin
     "$earned de $total medallas"
 
 /**
- * The medals (GUIA.md section 10, improvement 11): the ones earned in gold and the missing ones dim, each with its
+ * The medals (GUIA.md section 10, improvement 11): the ones earned in colour and the missing ones in grey, each with its
  * condition. Opened from Mis partidas.
  */
 @Composable
@@ -68,12 +66,15 @@ fun MedalsScreen(earned: Set<Medal>, onBack: () -> Unit, message: String? = null
     }
 }
 
-/** One medal: a gold card with a tick if earned, a dim card with its condition if not. The tick is text, not only colour. */
+/**
+ * One medal: its drawing in colour if earned, in grey if not, with its name, its metal and its condition. A ✓ or a –
+ * says it in text too, not only with colour.
+ */
 @Composable
 internal fun MedalCard(medal: Medal, earned: Boolean, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
-    val container = if (earned) p.back else p.disabled
-    val content = if (earned) p.onBack else p.onDisabled
+    val container = if (earned) p.card else p.disabled
+    val content = if (earned) p.onCard else p.onDisabled
     Row(
         modifier = modifier
             .background(container, RoundedCornerShape(14.dp))
@@ -82,16 +83,13 @@ internal fun MedalCard(medal: Medal, earned: Boolean, modifier: Modifier = Modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier.size(44.dp).background(content.copy(alpha = if (earned) 1f else 0.25f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(if (earned) "✓" else "–", color = container, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        }
+        MedalIcon(medal, earned, 64.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(medal.title, color = content, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(medal.tier.title, color = content, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(medal.description, color = content, fontSize = 17.sp)
         }
+        Text(if (earned) "✓" else "–", color = content, fontSize = 28.sp, fontWeight = FontWeight.Bold)
     }
 }
 
