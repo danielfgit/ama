@@ -18,10 +18,13 @@ Una sesión de preguntas no toca código.
 
 ## 2. Planes
 - Cada versión empieza con un **paso 0: documentos y decisiones**. Primero cambia `GUIA.md` y después el código.
+- Un plan define sus términos al empezar. Por ejemplo, «versión» no significa «release» ([glosario](GLOSARIO.md)).
+- El agente pregunta cuando una palabra puede implicar usuarios reales.
 
 ## 3. Ramas y commits
 - Una rama por unidad de trabajo: fase, versión, revisión o experimento de diseño.
 - `main` contiene lo terminado y revisado.
+- Las ramas apiladas se evitan: un arreglo en la primera debe pasar a todas las siguientes.
 - Si la revisión encuentra defectos después de un merge, el merge se puede deshacer. Se corrige en la rama y se vuelve a unir.
 - El mensaje del commit dice qué paso del plan o qué hallazgo resuelve.
 
