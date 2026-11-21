@@ -307,13 +307,13 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Tu nombre (sale al compartir el resultado)", color = p.onCard, fontSize = 22.sp)
+        Text("Tu nombre", color = p.onCard, fontSize = 22.sp)
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
             singleLine = true,
             textStyle = TextStyle(fontSize = 24.sp, color = p.onCard),
-            placeholder = { Text("Escribe tu nombre", color = p.onCard.copy(alpha = 0.6f), fontSize = 22.sp) },
+            placeholder = { Text("Escriba su nombre o nick", color = p.onCard.copy(alpha = 0.6f), fontSize = 20.sp, maxLines = 1) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = p.onCard,
                 unfocusedTextColor = p.onCard,
