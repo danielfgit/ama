@@ -18,9 +18,11 @@ class MedalsTest {
         gold: Int = 7,
         lost: Boolean = false,
         forMedals: Boolean = true,
+        dailyOnDay: Boolean? = null,
     ) = StatsRecord(
         gameId = "g${next++}", seed = seed, challenges = 7, totalMoves = 36 + extra, totalMinMoves = 36, hints = hints,
         stars = stars, threeStarChallenges = gold, finishedAtMillis = 1000L + next, lost = lost, forMedals = forMedals,
+        dailyOnDay = dailyOnDay,
     )
 
     private fun stats(vararg records: StatsRecord) = records.fold(Statistics()) { s, r -> s.add(r) }
@@ -100,6 +102,28 @@ class MedalsTest {
     }
 
     @Test
+    fun `GUIA 10-11 a daily challenge finished on another day than its date gives no daily medal`() {
+        val seed = DailyChallenge.seed(DayDate(2026, 11, 11))
+        // Playing again an old daily challenge, or a challenge made from it, ends on another day.
+        val old = stats(record(seed = seed, dailyOnDay = false)).medals
+        assertFalse(Medal.DAILY_DONE in old)
+        // It is still a finished game for the other medals.
+        assertTrue(Medal.GAMES_1 in old)
+        val streak = stats(
+            daily(2026, 11, 10), daily(2026, 11, 12), daily(2026, 11, 13),
+            record(seed = seed, dailyOnDay = false),
+        ).medals
+        assertFalse(Medal.DAILY_STREAK_3 in streak, "the 11th was not played on the 11th, so 10, 12, 13 is not a streak")
+    }
+
+    @Test
+    fun `GUIA 10-11 a daily challenge finished on its day counts, and a record without the field counts by its seed`() {
+        val seed = DailyChallenge.seed(DayDate(2026, 11, 20))
+        assertTrue(Medal.DAILY_DONE in stats(record(seed = seed, dailyOnDay = true)).medals)
+        assertTrue(Medal.DAILY_DONE in stats(record(seed = seed, dailyOnDay = null)).medals, "records before version 2.1")
+    }
+
+    @Test
     fun `GUIA 10-11 a gap breaks the streak`() {
         val gap = stats(daily(2026, 11, 17), daily(2026, 11, 18), daily(2026, 11, 20)).medals
         assertFalse(Medal.DAILY_STREAK_3 in gap)
@@ -174,5 +198,38 @@ class MedalsTest {
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(Medal.entries.all { it.title.isNotBlank() && it.description.isNotBlank() })
         assertEquals(MedalGroup.entries.toSet(), Medal.entries.map { it.group }.toSet())
+    }
+
+    @Test
+    fun `GUIA 10-11 a game outside a level package gives no medal`() {
+        val custom = record(extra = 0).copy(levelPack = false)
+        assertEquals(emptySet(), stats(custom).medals)
+        assertTrue(Medal.GAMES_1 in stats(custom.copy(levelPack = true)).medals)
+        assertTrue(Medal.GAMES_1 in stats(custom.copy(levelPack = null)).medals, "a record without levelPack counts")
+    }
+
+    @Test
+    fun `GUIA 10-11 daily streak counts consecutive days once each`() {
+        val s = stats(daily(2026, 11, 20), daily(2026, 11, 18), daily(2026, 11, 19), daily(2026, 11, 19))
+        assertTrue(Medal.DAILY_STREAK_3 in s.medals)
+        assertFalse(Medal.DAILY_STREAK_7 in s.medals)
+    }
+
+    @Test
+    fun `GUIA 10-11 every medal has the metal of the table`() {
+        val expected = mapOf(
+            MedalTier.BRONZE to setOf(Medal.NO_HINTS, Medal.ALMOST_PERFECT, Medal.GAMES_1, Medal.STARS_50),
+            MedalTier.SILVER to setOf(Medal.GAMES_10, Medal.STARS_100, Medal.DAILY_STREAK_3),
+            MedalTier.GOLD to setOf(Medal.GAMES_50, Medal.GOLD_1, Medal.GOLD_10),
+            MedalTier.PLATINUM to setOf(Medal.PERFECT, Medal.GOLD_50, Medal.STARS_250, Medal.DAILY_STREAK_7),
+            MedalTier.DIAMOND to setOf(Medal.GOLD_100),
+            MedalTier.BADGE to setOf(Medal.DAILY_DONE),
+        )
+        assertEquals(expected, Medal.entries.groupBy { it.tier }.mapValues { it.value.toSet() })
+    }
+
+    @Test
+    fun `GUIA 10-11 the metals have their Spanish names in order of difficulty, then the badge`() {
+        assertEquals(listOf("Bronce", "Plata", "Oro", "Platino", "Diamante", "Insignia"), MedalTier.entries.map { it.title })
     }
 }

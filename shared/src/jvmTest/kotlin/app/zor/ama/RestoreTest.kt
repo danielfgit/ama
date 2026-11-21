@@ -1,6 +1,7 @@
 package app.zor.ama
 
-import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.saveable.SaverScope
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
@@ -23,10 +24,18 @@ class RestoreTest {
         }
     }
 
-    private fun roundTrip(game: GameState?): GameState? = with(GameStateSaver) {
-        val texts = scope.save(mutableStateOf(game))!!
-        restore(texts)!!.value
+    private fun newApp(restored: Restored = Restored()) = AppState(
+        MemoryGameLibrary(), MemoryTextStore(), MemoryTextStore(), MemoryTextStore(), NoGameFiles,
+        CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, restored,
+    )
+
+    private val saver = appStateSaver { newApp(it) }
+
+    private fun roundTripApp(game: GameState?): AppState = with(saver) {
+        restore(scope.save(newApp(Restored(game = game)))!!)!!
     }
+
+    private fun roundTrip(game: GameState?): GameState? = roundTripApp(game).game
 
     @Test
     fun theOpenSummarySurvivesTurningThePhone() {
@@ -62,8 +71,8 @@ class RestoreTest {
 
     @Test
     fun aSavedTextThatDoesNotOpenGivesNoGame() {
-        val broken = with(GameStateSaver) { restore(listOf("p-1-1111", "not json", ""))!!.value }
+        val broken = with(saver) { restore(listOf("p-1-1111", "not json", "", "", "MENU", "", ""))!!.game }
         assertNull(broken)
-        assertNull(with(GameStateSaver) { restore(listOf("p-1-1111"))!!.value })
+        assertNull(with(saver) { restore(listOf("p-1-1111"))!!.game })
     }
 }

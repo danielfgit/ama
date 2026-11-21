@@ -76,6 +76,19 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun theGameOfTodayIsTheOwnOneAndNotTheOneOfAnotherPlayer() {
+        val seed = 20261120L
+        fun named(name: String?) = GameSession.start(GameGenerator.generate(seed), player = name)
+        store("p-1-1111", named("Maica").also { it.solveAll() })
+        store("p-2-2222", named("Ángel"))
+        store("p-3-3333", named(null))
+        assertEquals("p-3-3333", findBySeed(library, seed, null)?.id, "no name matches a game with no name")
+        assertEquals("p-2-2222", findBySeed(library, seed, "Ángel")?.id)
+        assertEquals("p-1-1111", findBySeed(library, seed, "Maica")?.id, "also finished: she sees it again")
+        assertNull(findBySeed(library, seed, "Otra"), "a game of someone else is not opened: a new one starts")
+    }
+
+    @Test
     fun anOldSaveWithNoEventsIsStillAGame() {
         store("p-1-1111", session(1L))
         val row = libraryRows(library).single()
@@ -90,5 +103,24 @@ class LibraryIndexTest {
         lost.addTime(timeLimitMillis(lost.challenge.minMoves, TimeLimit.HARD))
         store("p-2-2222", lost)
         assertEquals("p-1-1111", latestUnfinished(library)?.id, "a lost game is over: it is not continued")
+    }
+
+    /** A library whose file [badId] cannot be read (an I/O error, not a bad text). */
+    private inner class UnreadableLibrary(private val badId: String) : GameLibrary by library {
+        override fun load(id: String): String? = if (id == badId) throw java.io.IOException("no permission") else library.load(id)
+    }
+
+    @Test
+    fun aFileThatThrowsWhenReadIsOneDamagedGameAndNotTheEndOfTheList() {
+        store("p-1-1111", session(1L))
+        store("p-2-2222", session(2L))
+        store("p-3-3333", session(3L))
+        val bad = UnreadableLibrary("p-2-2222")
+        val rows = libraryRows(bad)
+        assertEquals(listOf("p-3-3333", "p-2-2222", "p-1-1111"), rows.map { it.id })
+        assertNull(rows[1].saved)
+        assertEquals("p-3-3333", latestUnfinished(bad)?.id)
+        assertEquals("p-1-1111", findBySeed(bad, 1L)?.id)
+        assertNull(findBySeed(bad, 2L), "the unreadable game is skipped")
     }
 }

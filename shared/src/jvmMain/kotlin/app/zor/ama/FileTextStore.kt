@@ -11,7 +11,9 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
  * so a crash while writing never leaves half a save, and never leaves no save.
  */
 class FileTextStore(private val file: File) : TextStore {
-    override fun load(): String? = if (file.isFile) file.readText(Charsets.UTF_8) else null
+    // NIO opens the file with delete sharing on Windows, so a save that moves a new file over it never fails because
+    // another thread is reading it. `File.readText` does not share.
+    override fun load(): String? = if (file.isFile) String(Files.readAllBytes(file.toPath()), Charsets.UTF_8) else null
 
     override fun delete() {
         file.delete()

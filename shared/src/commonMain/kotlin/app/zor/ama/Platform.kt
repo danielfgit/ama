@@ -18,3 +18,9 @@ expect fun nowMillis(): Long
 
 /** [millis] as the local date and time the players read, `20-11-2026 14:23`. */
 expect fun formatDateTime(millis: Long): String
+
+/** `dd-MM-yyyy HH:mm` with Latin digits, whatever the language of the device (`format` would follow the locale). */
+internal fun dateTimeText(day: Int, month: Int, year: Int, hour: Int, minute: Int): String =
+    "${two(day)}-${two(month)}-${year.toString().padStart(4, '0')} ${two(hour)}:${two(minute)}"
+
+private fun two(n: Int): String = n.toString().padStart(2, '0')

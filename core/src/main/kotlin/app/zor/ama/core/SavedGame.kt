@@ -20,37 +20,79 @@ sealed interface HistoryEvent {
 internal class HistoryState(val applied: List<HistoryEvent.Play>, val undone: List<HistoryEvent.Play>)
 
 /**
- * Runs a history and gives what it leaves. The only place of these rules. Throws if an [HistoryEvent.Undo] or a
- * [HistoryEvent.Restart] has nothing to cancel, if a [HistoryEvent.Redo] has nothing to redo, or if a move of the
- * player returns the last applied move by hand: that move is an undo (see [isHandReturn]). A move, a hint or a restart
- * cancels the moves that could be redone.
+ * Follows a history one event at a time: the moves applied, the moves that a redo can apply again, the move counter and
+ * the hints of the challenge so far (GUIA.md section 6). The only place of the rules of the counter. Each event costs
+ * the same whatever the length of the history, so a long history is read in linear time. Throws
+ * [IllegalArgumentException] if an [HistoryEvent.Undo] or a [HistoryEvent.Restart] has nothing to cancel, or if a
+ * [HistoryEvent.Redo] has nothing to redo. A move, a hint or a restart cancels the moves that could be redone.
+ *
+ * Undoing a move of the player takes 1 from the counter, undoing a hint does not. A restart takes away every applied move
+ * of the player and leaves the hints (improvement 18). Redoing a move of the player adds 1 again, redoing a hint changes
+ * nothing (improvement 22). Undoing a hint does not give it back.
  */
-internal fun List<HistoryEvent>.historyState(): HistoryState {
-    val applied = ArrayList<HistoryEvent.Play>()
-    val undone = ArrayList<HistoryEvent.Play>()
-    for (event in this) when (event) {
-        is HistoryEvent.Play -> {
-            require(event.hint || !isHandReturn(applied.lastOrNull(), event.move)) {
-                "Move ${event.move} returns the last move by hand and must be saved as undo"
+internal class HistoryTracker {
+    private val appliedPlays = ArrayList<HistoryEvent.Play>()
+    private val undonePlays = ArrayList<HistoryEvent.Play>()
+
+    /** The moves still applied, in order. */
+    val applied: List<HistoryEvent.Play> get() = appliedPlays
+
+    /** The moves a redo can apply again, the last undone at the end. */
+    val undone: List<HistoryEvent.Play> get() = undonePlays
+
+    /** The move counter so far. */
+    var counter = 0
+        private set
+
+    /** The hints used so far. */
+    var hints = 0
+        private set
+
+    fun accept(event: HistoryEvent) {
+        when (event) {
+            is HistoryEvent.Play -> {
+                appliedPlays += event
+                undonePlays.clear()
+                counter++
+                if (event.hint) hints++
             }
-            applied += event
-            undone.clear()
-        }
-        HistoryEvent.Undo -> {
-            require(applied.isNotEmpty()) { "Undo with no move to undo" }
-            undone += applied.removeLast()
-        }
-        HistoryEvent.Restart -> {
-            require(applied.isNotEmpty()) { "Restart with no move to restart" }
-            applied.clear()
-            undone.clear()
-        }
-        HistoryEvent.Redo -> {
-            require(undone.isNotEmpty()) { "Redo with no move to redo" }
-            applied += undone.removeLast()
+            HistoryEvent.Undo -> {
+                require(appliedPlays.isNotEmpty()) { "Undo with no move to undo" }
+                val play = appliedPlays.removeLast()
+                undonePlays += play
+                if (!play.hint) counter--
+            }
+            HistoryEvent.Restart -> {
+                require(appliedPlays.isNotEmpty()) { "Restart with no move to restart" }
+                counter -= appliedPlays.count { !it.hint }
+                appliedPlays.clear()
+                undonePlays.clear()
+            }
+            HistoryEvent.Redo -> {
+                require(undonePlays.isNotEmpty()) { "Redo with no move to redo" }
+                val play = undonePlays.removeLast()
+                appliedPlays += play
+                if (!play.hint) counter++
+            }
         }
     }
-    return HistoryState(applied, undone)
+}
+
+/**
+ * Runs a history and gives what it leaves (see [HistoryTracker] for the rules of undo, restart and redo). Also throws if
+ * a move of the player returns the last applied move by hand: that move is an undo (see [isHandReturn]).
+ */
+internal fun List<HistoryEvent>.historyState(): HistoryState {
+    val tracker = HistoryTracker()
+    for (event in this) {
+        if (event is HistoryEvent.Play) {
+            require(event.hint || !isHandReturn(tracker.applied.lastOrNull(), event.move)) {
+                "Move ${event.move} returns the last move by hand and must be saved as undo"
+            }
+        }
+        tracker.accept(event)
+    }
+    return HistoryState(tracker.applied, tracker.undone)
 }
 
 /**
@@ -78,31 +120,9 @@ fun List<HistoryEvent>.appliedMoves(): List<Move> = appliedPlays().map { it.move
  * again; redoing a hint changes nothing (improvement 22). Derived from the history, so it can never disagree with it.
  */
 fun List<HistoryEvent>.moveCounter(): Int {
-    val applied = ArrayList<HistoryEvent.Play>()
-    val undone = ArrayList<HistoryEvent.Play>()
-    var counter = 0
-    for (event in this) when (event) {
-        is HistoryEvent.Play -> { applied += event; undone.clear(); counter++ }
-        HistoryEvent.Undo -> {
-            require(applied.isNotEmpty()) { "Undo with no move to undo" }
-            val play = applied.removeLast()
-            undone += play
-            if (!play.hint) counter--
-        }
-        HistoryEvent.Restart -> {
-            require(applied.isNotEmpty()) { "Restart with no move to restart" }
-            counter -= applied.count { !it.hint }
-            applied.clear()
-            undone.clear()
-        }
-        HistoryEvent.Redo -> {
-            require(undone.isNotEmpty()) { "Redo with no move to redo" }
-            val play = undone.removeLast()
-            applied += play
-            if (!play.hint) counter++
-        }
-    }
-    return counter
+    val tracker = HistoryTracker()
+    for (event in this) tracker.accept(event)
+    return tracker.counter
 }
 
 /** Hints used in a challenge (GUIA.md section 6). Undoing a hint does not give it back. */
@@ -239,7 +259,10 @@ data class SavedGame(
         }
 
     companion object {
-        /** A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null. [player] is the name of who plays. */
+        /**
+         * A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null.
+         * [player] is the name of who plays, cleaned like a name of the settings: an empty one is no name.
+         */
         fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null): SavedGame = SavedGame(
             generatorVersion = GameGenerator.VERSION,
             seed = game.seed,
@@ -253,7 +276,7 @@ data class SavedGame(
             history = listOf(emptyList()),
             timesMillis = listOf(0L),
             timeLimit = timeLimit,
-            player = player,
+            player = player?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
         )
     }
 }

@@ -153,6 +153,26 @@ class StatisticsTest {
         assertTrue(DailyChallenge.dateOf(record("b", 0).seed) == null)
     }
 
+    @Test
+    fun `GUIA 10-11 a record says if a daily challenge was finished on the day of its date`() {
+        val date = DayDate(2026, 11, 20)
+        val s = GameSession.start(DailyChallenge.game(date)).also { it.solveByHand() }.toSaved()
+        assertEquals(true, StatsRecord.of("a", s, 1L, finishedOn = date)?.dailyOnDay)
+        assertEquals(false, StatsRecord.of("a", s, 1L, finishedOn = DayDate(2026, 11, 21))?.dailyOnDay)
+        assertNull(StatsRecord.of("a", s, 1L)?.dailyOnDay, "unknown day: counts by the seed")
+        // A normal game has no date, whatever the day.
+        val normal = session(1L).also { it.solveByHand() }.toSaved()
+        assertNull(StatsRecord.of("b", normal, 1L, finishedOn = date)?.dailyOnDay)
+    }
+
+    @Test
+    fun `GUIA 10-11 the day of a record survives writing and reading, and an old file has none`() {
+        val record = record("a", 0).copy(dailyOnDay = false)
+        assertEquals(false, StatsFormat.decode(StatsFormat.encode(Statistics(listOf(record)))).records.single().dailyOnDay)
+        val old = """{"records":[{"gameId":"x","seed":1,"challenges":7,"totalMoves":36,"totalMinMoves":36,"hints":0,"stars":21,"threeStarChallenges":7,"finishedAtMillis":1}]}"""
+        assertNull(StatsFormat.decode(old).records.single().dailyOnDay)
+    }
+
     // GUIA.md section 10, improvements 2 and 21: a game lost by time counts apart.
 
     private fun lostSession(): GameSession {
@@ -201,5 +221,42 @@ class StatisticsTest {
         val stats = Statistics().add(lost).add(lost)
         assertEquals(1, stats.gamesLost)
         assertEquals(stats, StatsFormat.decode(StatsFormat.encode(stats)))
+    }
+
+    private fun levelPackOf(config: GeneratorConfig, timeLimit: TimeLimit?, seed: Long = 1L): Boolean? {
+        val s = GameSession.start(GameGenerator.generate(seed, config), timeLimit)
+        s.solveByHand()
+        return assertNotNull(StatsRecord.of("p-$seed", s.toSaved(), 5_000L)).levelPack
+    }
+
+    @Test
+    fun `GUIA 10-11 and 21 a game of a level package counts for the ranking`() {
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.RELAXED))
+    }
+
+    @Test
+    fun `GUIA 10-11 and 21 a Personalizado game with other challenges or time does not count`() {
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 1), null))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), null))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), TimeLimit.NORMAL))
+    }
+
+    @Test
+    fun `GUIA 10-11 and 21 a daily challenge counts for the ranking`() {
+        val date = DayDate(2026, 11, 20)
+        val s = GameSession.start(DailyChallenge.game(date))
+        s.solveByHand()
+        assertEquals(true, assertNotNull(StatsRecord.of("daily", s.toSaved(), 5_000L, date)).levelPack)
+    }
+
+    @Test
+    fun `GUIA 10-21 the best games leave out the ones that do not count and a record without levelPack counts`() {
+        val custom = record("custom", extra = 0).copy(levelPack = false)
+        val old = record("old", extra = 5)
+        val pack = record("pack", extra = 2).copy(levelPack = true)
+        val best = Statistics(listOf(custom, old, pack)).best
+        assertEquals(listOf("pack", "old"), best.map { it.gameId })
+        assertEquals(3, Statistics(listOf(custom, old, pack)).gamesFinished)
     }
 }

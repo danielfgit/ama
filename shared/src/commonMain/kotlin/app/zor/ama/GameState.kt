@@ -16,7 +16,6 @@ import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
 import app.zor.ama.core.stars
-import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
 
 /**
@@ -27,7 +26,7 @@ import kotlin.time.TimeSource
 class GameState(
     private val session: GameSession,
     /** The name of the game in the library (GUIA.md section 8, Mis partidas): `p-<milliseconds>-<4 digits>`. */
-    val id: String = "",
+    val id: String,
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
     private var version by mutableIntStateOf(0)
@@ -47,6 +46,12 @@ class GameState(
     /** Called once when a move solves the last challenge. The screen adds the game to the statistics (improvement 21). */
     var onFinished: () -> Unit = {}
 
+    /**
+     * The save text that is in the library for this game, or null if there is none. The screen writes the game only when
+     * its text is different, so opening a game and leaving it does not touch its file or its date (GUIA.md section 8).
+     */
+    internal var lastSavedText: String? = null
+
     /** The game has at least one event. A game with none is not saved (GUIA.md section 8). */
     val hasEvents: Boolean get() = session.toSaved().history.any { it.isNotEmpty() }
 
@@ -56,8 +61,7 @@ class GameState(
      */
     var onSound: (Sound) -> Unit = {}
 
-    /** Start of the time not yet added to the challenge. Null while the clock is stopped. */
-    private var clockMark: ComparableTimeMark? = null
+    private val clock = GameClock(session, timeSource)
 
     /** Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. */
     var selected by mutableStateOf<Square?>(null)
@@ -144,9 +148,6 @@ class GameState(
 
     private var tickVersion by mutableIntStateOf(0)
 
-    /** The remaining time at which the next tic of the clock sounds, or null before the first one (improvement 10). */
-    private var nextTickAt: Long? = null
-
     /** The game was already lost when this state was made, or the loss was announced: it is announced only once. */
     private var lostAnnounced = session.status == GameStatus.LOST
 
@@ -159,7 +160,7 @@ class GameState(
             version
             tickVersion
             val left = session.remainingMillis ?: return null
-            val running = if (session.status == GameStatus.PLAYING) clockMark?.let { (timeSource.markNow() - it).inWholeMilliseconds } ?: 0L else 0L
+            val running = if (session.status == GameStatus.PLAYING) clock.pendingMillis() else 0L
             return (left - running).coerceAtLeast(0L)
         }
 
@@ -255,7 +256,7 @@ class GameState(
     fun next() {
         flushAndCheck() // The wait with the challenge solved does not count: the session ignores it.
         if (session.next()) {
-            nextTickAt = null
+            clock.resetTicTac()
             changed()
         }
     }
@@ -265,7 +266,7 @@ class GameState(
      * is being played, because the session ignores time with the challenge solved or the game finished.
      */
     fun startClock() {
-        if (clockMark == null) clockMark = timeSource.markNow()
+        clock.start()
     }
 
     /**
@@ -280,29 +281,26 @@ class GameState(
         }
     }
 
-    /**
-     * The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10): a tic that comes faster and faster, from
-     * one every second to four every second. It only sounds with the clock running, so not in the background.
-     */
+    /** The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10). */
     private fun ticTac() {
-        if (clockMark == null) return
         val left = remainingMillis ?: return
-        if (left > URGENT_MILLIS) return
-        val next = nextTickAt
-        if (next == null || left <= next) {
-            onSound(Sound.TICK)
-            nextTickAt = left - tickIntervalMillis(left)
-        }
+        if (clock.ticDue(left)) onSound(Sound.TICK)
     }
 
-    /** The app is in the background or closed: the time so far is added, the clock stops and the game is saved. */
+    /**
+     * The app is in the background or closed: the time so far is added, the clock stops and the game is saved. If the
+     * time ran out the game is lost and it is announced, without a sound because the app is not visible.
+     */
     fun stopClock() {
-        flushClock()
-        clockMark = null
+        flushAndCheck(sound = false)
+        clock.stop()
         onSave()
     }
 
-    /** The progress to save (GUIA.md section 8), with the running time added. */
+    /**
+     * The progress to save (GUIA.md section 8), with the running time added. It never loses the game: the time stops
+     * 1 ms before the limit, and the next [tick], [stopClock] or move decides the loss and announces it once.
+     */
     fun toSaved(): SavedGame {
         flushClock()
         return session.toSaved()
@@ -315,24 +313,18 @@ class GameState(
     val elapsedMillis: List<Long>
         get() { flushClock(); return session.elapsedMillis }
 
-    /**
-     * Adds the time since the last mark to the challenge. Called before every change of the board, so a challenge
-     * gets its time up to the move that solves it.
-     */
-    private fun flushClock() {
-        val mark = clockMark ?: return
-        val now = timeSource.markNow()
-        session.addTime((now - mark).inWholeMilliseconds)
-        clockMark = now
-    }
+    private fun flushClock(allowLoss: Boolean = false) = clock.flush(allowLoss)
 
-    /** Adds the running time and, if it ran out the time of the challenge, announces the loss once. */
-    private fun flushAndCheck() {
-        flushClock()
+    /**
+     * Adds the running time and, if it ran out the time of the challenge, announces the loss once: the screen redraws,
+     * the sound of the time up plays (if [sound]) and [onFinished] is called.
+     */
+    private fun flushAndCheck(sound: Boolean = true) {
+        flushClock(allowLoss = true)
         if (!lostAnnounced && session.status == GameStatus.LOST) {
             lostAnnounced = true
             changed()
-            onSound(Sound.TIME_UP)
+            if (sound) onSound(Sound.TIME_UP)
             onFinished()
         }
     }

@@ -8,7 +8,7 @@ data class ComparisonRow(val number: Int, val first: ChallengeResult, val second
 
 /**
  * Two finished games with the same challenges, side by side (GUIA.md section 10, improvement 5). [firstName] and
- * [secondName] are the names of the players, or "Jugador 1" and "Jugador 2" when a save has none.
+ * [secondName] are the names of the players, or "Jugador 1" and "Jugador 2" when a save has none; with the same name in both they get " (1)" and " (2)".
  */
 data class Comparison(
     val firstName: String,
@@ -36,12 +36,16 @@ fun compare(first: SavedGame, second: SavedGame): Comparison? {
     if (first.firstBoard != second.firstBoard || first.targets != second.targets) return null
     val a = first.summary
     val b = second.summary
+    val name1 = first.player ?: "Jugador 1"
+    val name2 = second.player ?: "Jugador 2"
+    // Two games by the same name (a game played again): the table must still say who is who.
+    val sameName = name1 == name2
     val rows = a.challenges.zip(b.challenges).map { (x, y) ->
         ComparisonRow(x.number, x, y, better(x.moves to y.moves, x.hints to y.hints, x.timeMillis to y.timeMillis))
     }
     return Comparison(
-        firstName = first.player ?: "Jugador 1",
-        secondName = second.player ?: "Jugador 2",
+        firstName = if (sameName) "$name1 (1)" else name1,
+        secondName = if (sameName) "$name2 (2)" else name2,
         rows = rows,
         first = a,
         second = b,

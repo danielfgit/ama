@@ -6,6 +6,9 @@ import java.io.File
  * The saved games as files: one `<id>.json` in [dir] per game (GUIA.md section 8, Mis partidas). Each file is written
  * through [FileTextStore], a temporary file first and then moved over the old one, so a crash while saving never
  * leaves half a game. An id that is not valid ([isValidGameId]) never reaches the file system.
+ *
+ * The order of [list] uses the modification time of the file: the save format has no save time. If two games have the
+ * same time (for example after a backup restore), the id decides: `p-<milliseconds>-<4 digits>` sorts by creation.
  */
 class FileGameLibrary(private val dir: File) : GameLibrary {
     private fun fileOf(id: String): File? = if (isValidGameId(id)) File(dir, "$id.json") else null
@@ -23,6 +26,9 @@ class FileGameLibrary(private val dir: File) : GameLibrary {
     }
 
     override fun delete(id: String) {
-        fileOf(id)?.delete()
+        val file = fileOf(id) ?: return
+        file.delete()
+        // A save that failed after writing its temporary file leaves it behind: [list] does not show it.
+        File(file.parentFile, file.name + ".tmp").delete()
     }
 }

@@ -67,6 +67,19 @@ class GameLibraryTest {
     }
 
     @Test
+    fun deletingAGameAlsoDeletesItsLeftoverTemporaryFile() {
+        val library = file()
+        val dir = File("build/test-files/library")
+        library.save("p-8-8888", "{}")
+        // A save that failed between writing the temporary file and moving it leaves this file.
+        dir.resolve("p-8-8888.json.tmp").writeText("half")
+        dir.resolve("p-9-9999.json.tmp").writeText("other game")
+        library.delete("p-8-8888")
+        assertEquals(listOf("p-9-9999.json.tmp"), dir.list()!!.toList(), "only the temporary file of another game stays")
+        dir.deleteRecursively()
+    }
+
+    @Test
     fun theFileLibraryIgnoresOtherFilesAndUnsafeNames() {
         val library = file()
         val dir = File("build/test-files/library").apply { mkdirs() }

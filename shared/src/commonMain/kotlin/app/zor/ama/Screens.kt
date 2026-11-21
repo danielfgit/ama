@@ -1,0 +1,143 @@
+package app.zor.ama
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import app.zor.ama.core.Settings
+
+/*
+ * One composable per screen. Each one reads the part of [AppState] that it needs and runs its own effects (the reading
+ * that depends on what it shows), so [App] only chooses which one to draw.
+ */
+
+/** A blank screen while something loads. Back must not close the app, so it leaves the screen. */
+@Composable
+private fun Loading(palette: AmaPalette, onBack: () -> Unit) {
+    PlatformBackHandler(enabled = true, onBack = onBack)
+    Box(modifier = Modifier.fillMaxSize().background(palette.background))
+}
+
+@Composable
+internal fun ComparisonRoute(state: AppState, palette: AmaPalette) {
+    LaunchedEffect(state.compare.key) { state.loadComparison() }
+    val shown = state.compare.comparison
+    if (shown != null) ComparisonScreen(shown, onBack = state::closeComparison) else Loading(palette, state::closeComparison)
+}
+
+@Composable
+internal fun GameRoute(
+    state: AppState,
+    game: GameState,
+    palette: AmaPalette,
+    settings: Settings,
+    files: GameFiles,
+    sounds: SoundPlayer,
+    haptics: Haptics,
+) {
+    LaunchedEffect(game.id, game.showingSummary, state.libraryState.version) { state.refreshOpponent() }
+    // The sounds of the game, only with Sound on. The setting is read when the sound is made.
+    val soundOn by rememberUpdatedState(settings.sound)
+    val vibrationOn by rememberUpdatedState(settings.vibration)
+    SideEffect {
+        game.onSound = { if (soundOn) sounds.play(it) }
+        game.onHaptic = { if (vibrationOn) haptics.vibrate() }
+        state.bindGame(game)
+    }
+    PlatformBackHandler(enabled = true, onBack = state::closeGame)
+    GameContent(
+        game,
+        onBack = state::closeGame,
+        palette = palette,
+        onSend = { state.sendGame(game) },
+        onShareResult = files::shareText,
+        onAgain = { state.startAgain(game.toSaved(), tell = game::showError) },
+        onChallenge = { state.sendChallenge(game.toSaved(), game::showError) },
+        onCompare = state.opponentId?.let { other -> { state.compareGame(game.id, other) } },
+        settings = settings,
+        newMedals = state.stats.medalsEarnedBy(game.id).sortedBy { it.ordinal },
+    )
+}
+
+@Composable
+internal fun MenuRoute(state: AppState, settings: Settings) {
+    LaunchedEffect(state.libraryState.version) { state.libraryState.refreshContinue() }
+    // The presentation appears when the app starts and each time the player comes back (improvement 9).
+    Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
+        MenuScreen(
+            hasSave = state.libraryState.continueId != null,
+            busy = state.busy,
+            message = state.message,
+            onNew = state::newGame,
+            onDaily = state::daily,
+            onContinue = state::continueGame,
+            onLibrary = state::openLibrary,
+            onSettings = state::openSettings,
+        )
+    }
+}
+
+@Composable
+internal fun LibraryRoute(state: AppState) {
+    LaunchedEffect(state.libraryState.version) { state.libraryState.refreshCards() }
+    LibraryScreen(
+        cards = state.libraryState.cards,
+        busy = state.busy,
+        message = state.message,
+        onOpen = state::openFromLibrary,
+        onView = state::viewReplay,
+        onAgain = state::againFromLibrary,
+        onCompare = state::compareFromLibrary,
+        onChallenge = state::challengeFromLibrary,
+        onSend = state::sendFromLibrary,
+        onDelete = state::delete,
+        onStats = state::openStats,
+        onMedals = state::openMedals,
+        onOpenFile = state::openFile,
+        onBack = state::backToMenu,
+    )
+}
+
+@Composable
+internal fun ReplayRoute(state: AppState, palette: AmaPalette, settings: Settings) {
+    LaunchedEffect(state.replay.id) { state.loadReplay() }
+    val viewed = state.replay.saved
+    if (viewed != null) {
+        ReplayScreen(
+            viewed,
+            animations = settings.animations,
+            onBack = state::replayBack,
+            onAgain = { state.replayAgain(viewed) },
+            message = state.message,
+            busy = state.busy,
+        )
+    } else {
+        Loading(palette, state::replayBack)
+    }
+}
+
+@Composable
+internal fun SettingsRoute(state: AppState, haptics: Haptics) {
+    SettingsScreen(
+        settings = state.settings,
+        message = state.message,
+        onChange = state::changeSettings,
+        onBack = state::leaveSettings,
+        showVibration = haptics.available,
+    )
+}
+
+@Composable
+internal fun StatsRoute(state: AppState) {
+    StatsScreen(state.stats, onBack = state::backToLibrary, message = state.message)
+}
+
+@Composable
+internal fun MedalsRoute(state: AppState) {
+    MedalsScreen(state.stats.medals, onBack = state::backToLibrary, message = state.message)
+}

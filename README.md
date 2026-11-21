@@ -10,6 +10,7 @@ Juego de puzles de ajedrez en un tablero 3x3, para Android, Windows y Linux. Hec
 - [Seguimiento del plan](docs/SEGUIMIENTO.md)
 - [Glosario](docs/GLOSARIO.md)
 - [Guía de aprendizaje de Kotlin y Android](docs/APRENDER_KOTLIN.md)
+- [Metodología de trabajo](docs/METODOLOGIA.md)
 
 ## Estructura
 - `docs/`: documentación del proyecto.

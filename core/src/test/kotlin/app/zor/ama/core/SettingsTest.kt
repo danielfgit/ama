@@ -110,15 +110,15 @@ class SettingsTest {
         assertEquals(7, settings.challengeCount)
         assertFalse(settings.timeLimitOn)
         assertEquals(TimeLimit.NORMAL, settings.timeLimit)
-        assertNull(settings.gameTimeLimit)
+        assertNull(settings.newGameTimeLimit())
         assertTrue(settings.vibration, "vibration gives no information, so it starts on")
         assertFalse(settings.highContrast)
     }
 
     @Test
     fun theTimeLimitOfNewGamesIsTheChosenLevelOnlyWhenItIsOn() {
-        assertEquals(TimeLimit.HARD, Settings(timeLimitOn = true, timeLimit = TimeLimit.HARD).gameTimeLimit)
-        assertNull(Settings(timeLimitOn = false, timeLimit = TimeLimit.HARD).gameTimeLimit)
+        assertEquals(TimeLimit.HARD, Settings(custom = true, timeLimitOn = true, timeLimit = TimeLimit.HARD).newGameTimeLimit())
+        assertNull(Settings(custom = true, timeLimitOn = false, timeLimit = TimeLimit.HARD).newGameTimeLimit())
     }
 
     @Test
@@ -242,5 +242,15 @@ class SettingsTest {
         assertFalse(SettingsFormat.decode("""{"difficulty": "HARD"}""").pawns)
         val settings = Settings(pawns = true)
         assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
+    }
+
+    @Test
+    fun theTimeLimitOfNewGamesIsThatOfTheLevelUnlessCustom() {
+        assertEquals(TimeLimit.RELAXED, Settings(difficulty = Difficulty.HARD, timeLimitOn = false).newGameTimeLimit())
+        assertEquals(
+            TimeLimit.HARD,
+            Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = true, timeLimit = TimeLimit.HARD).newGameTimeLimit(),
+        )
+        assertNull(Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = false).newGameTimeLimit())
     }
 }
