@@ -139,6 +139,61 @@ class TimeLimitStateTest {
     }
 
     @Test
+    fun aGameLostWhileTheAppGoesToTheBackgroundIsAnnouncedOnce() {
+        val state = timed()
+        var finishes = 0
+        val sounds = mutableListOf<Sound>()
+        state.onFinished = { finishes++ }
+        state.onSound = { sounds += it }
+        var saves = 0
+        state.onSave = { saves++ }
+        state.startClock()
+        // The time runs out between two ticks and the player presses Home.
+        time += (limitMillis(state) + 3_000).milliseconds
+        state.stopClock()
+        assertTrue(state.lost)
+        assertEquals(1, finishes, "the loss is recorded, so it is in the statistics")
+        assertTrue(Sound.TIME_UP !in sounds, "the app is not visible: no sound")
+        assertTrue(saves >= 1)
+        state.tick()
+        state.stopClock()
+        assertEquals(1, finishes, "it is announced only once")
+    }
+
+    @Test
+    fun savingTheGameNeverLosesItWithoutAnnouncingIt() {
+        val state = timed()
+        var finishes = 0
+        state.onFinished = { finishes++ }
+        state.startClock()
+        time += (limitMillis(state) + 3_000).milliseconds
+        // The phone turns: the save text is made while the time is already over.
+        val saved = state.toSaved()
+        assertEquals(GameStatus.PLAYING, saved.status, "the time stops 1 ms before the limit")
+        assertFalse(saved.lostByTime)
+        assertEquals(0, finishes)
+        // The next tick decides the loss and announces it once.
+        state.tick()
+        assertTrue(state.lost)
+        assertEquals(1, finishes)
+        assertEquals(limitMillis(state), state.elapsedMillis.last(), "the time of a lost challenge is its limit")
+    }
+
+    @Test
+    fun theTimeThatIsLeftAfterASaveIsNotLost() {
+        val state = timed()
+        val limit = limitMillis(state)
+        state.startClock()
+        time += (limit - 5_000).milliseconds
+        assertEquals(limit - 5_000, state.toSaved().timesMillis.last())
+        time += 4_000.milliseconds
+        assertEquals(limit - 1_000, state.toSaved().timesMillis.last())
+        time += 1_000.milliseconds
+        state.tick()
+        assertTrue(state.lost)
+    }
+
+    @Test
     fun theTimeOfTheNextChallengeStartsFromItsOwnLimit() {
         val state = timed()
         state.startClock()
@@ -171,7 +226,7 @@ class TimeLimitStateTest {
 
     @Test
     fun theTitleOfTheSummaryFollowsHowTheGameEnded() {
-        val won = GameState(GameSession.start(GameGenerator.generate(1L)), timeSource = time).also {
+        val won = GameState(GameSession.start(GameGenerator.generate(1L)), id = "p-1-1111", timeSource = time).also {
             repeat(it.challengeCount) { _ -> it.solveWithHints(); if (it.canNext) it.next() }
         }
         assertEquals("¡Partida terminada!", summaryTitle(won.summary))

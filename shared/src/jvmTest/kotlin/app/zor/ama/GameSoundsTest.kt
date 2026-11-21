@@ -13,7 +13,7 @@ class GameSoundsTest {
     private val heard = mutableListOf<Sound>()
 
     private fun newState(seed: Long = 1L) =
-        GameState(GameSession.start(GameGenerator.generate(seed))).also { it.onSound = { s -> heard += s } }
+        GameState(GameSession.start(GameGenerator.generate(seed)), id = "p-1-1111").also { it.onSound = { s -> heard += s } }
 
     private fun solution(state: GameState) = Solver.solve(state.board, state.challenge.target)!!.moves
 

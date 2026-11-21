@@ -1,0 +1,493 @@
+package app.zor.ama
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.setValue
+import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.GameGenerator
+import app.zor.ama.core.GameSession
+import app.zor.ama.core.SaveException
+import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.SavedGame
+import app.zor.ama.core.SettingsFormat
+import app.zor.ama.core.StatsFormat
+import app.zor.ama.core.StatsRecord
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+
+/** The screens that are not a game. A game, when there is one, is shown instead of them. */
+internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS, MEDALS, REPLAY }
+
+/** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
+internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
+
+/** What came of a received file: a game ready to open, or the message for the player. */
+internal sealed interface Received {
+    class Opened(val game: GameState) : Received
+    class Failed(val message: String) : Received
+}
+
+/** Reads a received file and checks it as a save. The game gets an id of its own: it is a new game of the library. */
+internal fun readReceived(
+    read: () -> OpenedFile,
+    open: (String, String) -> GameState? = { text, id -> openSave(text, id) },
+): Received =
+    when (val file = runCatching(read).getOrElse { OpenedFile.Error(FILE_UNREADABLE) }) {
+        is OpenedFile.Error -> Received.Failed(file.message)
+        // Whatever goes wrong with the text, the file is not a game: nothing escapes to the coroutine.
+        is OpenedFile.Text ->
+            runCatching { open(file.text, newGameId()) }.getOrNull()?.let(Received::Opened) ?: Received.Failed(NOT_A_GAME)
+    }
+
+/**
+ * The part of [AppState] that survives turning the phone: the open game, the screen, the game being viewed and the
+ * two games being compared.
+ */
+internal class Restored(
+    val game: GameState? = null,
+    val screen: Screen = Screen.MENU,
+    val replayId: String? = null,
+    val compareKey: String? = null,
+)
+
+/**
+ * The state of the app and what it does with it: the navigation (which screen, which game), the saving of the games,
+ * the statistics, the challenges. It has no screens, so it can be tested without Compose. [App] only draws it. Its
+ * values are Compose state: a screen that reads one draws again when it changes.
+ *
+ * Only one operation runs at a time (see [launchWork]): the newest wins and cancels the one before it, so a result
+ * that arrives late never replaces what the player sees.
+ *
+ * [scope] runs the work that must not block the interface; [background] is where that work runs (tests give
+ * `Dispatchers.Unconfined`, so everything finishes at once).
+ */
+internal class AppState(
+    private val library: GameLibrary,
+    private val legacyStore: TextStore,
+    private val settingsStore: TextStore,
+    private val statsStore: TextStore,
+    private val files: GameFiles,
+    private val scope: CoroutineScope,
+    private val background: CoroutineContext = Dispatchers.Default,
+    initial: Restored = Restored(),
+) {
+    var game by mutableStateOf(initial.game)
+        private set
+    var screen by mutableStateOf(initial.screen)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+
+    /** The notice of the screen the player is on. [go] clears it, so a notice never shows up on another screen. */
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    /** The cards of Mis partidas, the game of "Continuar" and the version of the library. */
+    val libraryState = LibraryState(library, background)
+
+    /** The game being viewed (improvement 4). */
+    val replay = ReplayState(library, background, initial.replayId)
+
+    /** The two games being compared (improvement 5). */
+    val compare = ComparisonState(library, background, initial.compareKey)
+
+    /** A missing or broken settings file gives the defaults (SettingsFormat never fails). */
+    var settings by mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: ""))
+        private set
+
+    /** The statistics of the finished games (improvement 21). A missing or broken file gives none. */
+    var stats by mutableStateOf(StatsFormat.decode(runCatching { statsStore.load() }.getOrNull() ?: ""))
+        private set
+
+    /** The game the open summary can be compared with, or null. */
+    var opponentId by mutableStateOf<String?>(null)
+        private set
+
+    /** The operation that is running (see [launchWork]), or null. */
+    private var work: Job? = null
+
+    /** The game that "Jugar otra vez" is making in the viewer. Leaving the viewer cancels it, so no game appears out of nowhere. */
+    private var viewerAgain: Job? = null
+
+    /**
+     * Runs [block] as the only operation of the app: the newest operation wins. A running one is cancelled, so its
+     * result never replaces the newer one. [busy] is true while [block] runs; the operation that ends last-started
+     * resets it in `finally`, so an error never leaves the buttons disabled.
+     */
+    private fun launchWork(block: suspend () -> Unit): Job {
+        work?.cancel()
+        busy = true
+        // Lazy: with an immediate dispatcher the block could end before [work] is set.
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val self = coroutineContext[Job]
+            try {
+                block()
+            } finally {
+                if (work === self) {
+                    work = null
+                    busy = false
+                }
+            }
+        }
+        work = job
+        job.start()
+        return job
+    }
+
+    /** What to keep when the phone turns. */
+    fun toRestored() = Restored(game, screen, replay.id, compare.key)
+
+    // ---- Effects: the reading that depends on the state. App runs each one when its inputs change. ----
+
+    suspend fun migrate() = libraryState.migrate(legacyStore)
+
+    suspend fun loadComparison() {
+        if (!compare.load()) {
+            val text = "No se pueden comparar esas partidas"
+            game?.showError(text) ?: run { message = text }
+        }
+    }
+
+    suspend fun refreshOpponent() {
+        val g = game
+        // toSaved() adds the running time to the game, so it runs on the main thread, like the ticker.
+        val saved = if (g != null && g.showingSummary && g.finished) g.toSaved() else null
+        opponentId = if (g != null && saved != null) {
+            withContext(background) { runCatching { findOpponent(libraryRows(library), g.id, saved)?.id }.getOrNull() }
+        } else null
+    }
+
+    suspend fun loadReplay() {
+        if (screen == Screen.REPLAY && game == null && !replay.load { screen == Screen.REPLAY && game == null }) {
+            go(Screen.LIBRARY)
+            message = "No se pueden ver las jugadas de esa partida"
+        }
+    }
+
+    // ---- Operations. ----
+
+    /** Gives a game the callbacks that save it and count it. The sounds and the vibration are set by [App]. */
+    fun bindGame(g: GameState) {
+        g.onSave = { saveGame(g) }
+        g.onFinished = { recordFinished(g) }
+    }
+
+    /** Starts a new game with the challenges of [saved] (GUIA.md section 10, improvement 4: "Jugar otra vez"). */
+    fun startAgain(saved: SavedGame, from: Screen? = null, tell: (String) -> Unit = { message = it }): Job {
+        message = null
+        // The settings are state of Compose: they are read here, on the main thread.
+        val player = playerNameOf(settings)
+        return launchWork { makeAgain(saved, from, tell, player) }
+    }
+
+    /** The work of [startAgain], to run inside an operation. */
+    private suspend fun makeAgain(saved: SavedGame, from: Screen?, tell: (String) -> Unit, player: String?) {
+        // The restore runs the BFS, so it is away from the main thread.
+        val again = withContext(background) { runCatching { playAgain(saved, newGameId(), player) }.getOrNull() }
+        if (again == null) tell("No se puede empezar otra vez esa partida") else {
+            message = null
+            if (from != null) {
+                // The screen changes first: the viewer of a game is left only when the new game is ready.
+                go(from)
+                replay.clear()
+            }
+            game = again
+        }
+    }
+
+    /**
+     * Sends [saved] as a challenge (GUIA.md section 10, improvement 5). Without a name in the settings it only tells
+     * the player to write one. [tell] shows the notice where the player is.
+     */
+    fun sendChallenge(saved: SavedGame, tell: (String) -> Unit) {
+        val text = challengeText(saved, settings.playerName)
+        if (text == null) tell(NEED_NAME_TO_CHALLENGE) else if (!files.send(text)) tell("No se pudo enviar el desafío")
+    }
+
+    /**
+     * Saves the game after a change (GUIA.md section 10, improvement 24). A game with no events is not saved, unless
+     * [force] (a received game is saved when it arrives). A game whose text is the one already in the library is
+     * not written again, so looking at an old game does not change its date.
+     */
+    fun saveGame(g: GameState, force: Boolean = false) {
+        if (!force && !g.hasEvents) return
+        try {
+            val text = SaveFormat.encode(g.toSaved())
+            if (text == g.lastSavedText) return
+            library.save(g.id, text)
+            g.lastSavedText = text
+            libraryState.changed()
+        } catch (e: Exception) {
+            g.showError("No se pudo guardar la partida")
+        }
+    }
+
+    /** A move finished the game: it goes into the statistics once (GUIA.md section 10, improvement 21). */
+    fun recordFinished(g: GameState) {
+        // A game lost before the first event is not saved (GUIA.md section 8), so it is not counted either.
+        if (g.lost && !g.hasEvents) return
+        // The day it ended decides if a daily challenge counts for the streaks (improvement 11).
+        val record = StatsRecord.of(g.id, g.toSaved(), nowMillis(), runCatching { today() }.getOrNull()) ?: return
+        val updated = stats.add(record)
+        if (updated === stats) return
+        stats = updated
+        try {
+            statsStore.save(StatsFormat.encode(updated))
+        } catch (e: Exception) {
+            g.showError("No se pudieron guardar las estadísticas")
+        }
+    }
+
+    /** The desktop window asks to close: the running time is added and the game is saved. */
+    fun exitRequested(onExit: () -> Unit) {
+        game?.stopClock() // Adds the running time and saves.
+        onExit()
+    }
+
+    /**
+     * A file arrived (GUIA.md section 8, "Abrir un fichero"). It is read away from the main thread. It is one more
+     * game of the library; the open game is already saved.
+     */
+    fun received(onHandled: () -> Unit = {}, read: () -> OpenedFile) {
+        // The settings are state of Compose: they are read here, on the main thread.
+        val player = playerNameOf(settings)
+        launchWork {
+            // Reading and the BFS of the save check block the thread, so they run in the background.
+            when (val result = withContext(background) { readReceived(read) }) {
+                // Who opens a challenge puts their name on it (GUIA.md section 10, improvement 5).
+                is Received.Opened -> {
+                    player?.let { runCatching { result.game.claimPlayer(it) } }
+                    saveGame(result.game, force = true)
+                    // The new game replaces whatever the player was looking at.
+                    compare.close()
+                    replay.clear()
+                    go(Screen.MENU)
+                    game = result.game
+                }
+                is Received.Failed -> game?.showError(result.message) ?: run { message = result.message }
+            }
+            // Only a file that was dealt with is forgotten: if the phone turns before, the platform gives it again.
+            onHandled()
+        }
+    }
+
+    // ---- Navigation and actions of the screens. ----
+
+    fun closeGame() { game = null }
+
+    fun closeComparison() = compare.close()
+
+    fun compareGame(first: String, second: String) = compare.open(first, second)
+
+    fun sendGame(g: GameState) {
+        if (!files.send(SaveFormat.encode(g.toSaved()))) g.showError("No se pudo enviar la partida")
+    }
+
+    fun changeSettings(changed: app.zor.ama.core.Settings) {
+        settings = changed
+        // Saved at once (no "Guardar" button). If the file cannot be written, the option still works until the app closes.
+        message = try {
+            settingsStore.save(SettingsFormat.encode(changed))
+            null
+        } catch (e: Exception) {
+            "No se pudieron guardar los ajustes"
+        }
+    }
+
+    /** The only place that changes [screen]. The notice of the screen that is left goes with it. */
+    private fun go(to: Screen) {
+        message = null
+        screen = to
+    }
+
+    fun leaveSettings() = go(Screen.MENU)
+
+    fun openSettings() = go(Screen.SETTINGS)
+
+    fun openLibrary() { libraryState.clearCards(); go(Screen.LIBRARY) }
+
+    fun backToMenu() = go(Screen.MENU)
+
+    fun backToLibrary() = go(Screen.LIBRARY)
+
+    fun openStats() = go(Screen.STATS)
+
+    fun openMedals() = go(Screen.MEDALS)
+
+    fun openFile() { message = null; files.open() }
+
+    fun openFromLibrary(id: String) {
+        message = null
+        launchWork {
+            val loaded = withContext(background) { runCatching { library.load(id)?.let { openSave(it, id, onDisk = true) } }.getOrNull() }
+            if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
+        }
+    }
+
+    fun viewReplay(id: String) {
+        replay.view(id)
+        go(Screen.REPLAY)
+    }
+
+    fun againFromLibrary(id: String) {
+        message = null
+        val player = playerNameOf(settings)
+        launchWork {
+            val saved = withContext(background) {
+                runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull()
+            }
+            if (saved == null) message = "La partida guardada no se puede abrir" else makeAgain(saved, null, { message = it }, player)
+        }
+    }
+
+    fun compareFromLibrary(first: String, second: String) {
+        message = null
+        compareGame(first, second)
+    }
+
+    fun challengeFromLibrary(id: String) {
+        message = null
+        launchWork {
+            val saved = withContext(background) { runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull() }
+            if (saved == null) message = "La partida guardada no se puede abrir" else sendChallenge(saved) { message = it }
+        }
+    }
+
+    fun sendFromLibrary(id: String) {
+        message = null
+        launchWork {
+            val text = withContext(background) { runCatching { library.load(id) }.getOrNull() }
+            if (text == null || !files.send(text)) message = "No se pudo enviar la partida"
+        }
+    }
+
+    fun delete(id: String) {
+        message = null
+        libraryState.delete(id)
+    }
+
+    fun replayBack() {
+        // A game that was being made for "Jugar otra vez" is dropped: the player left. Another operation (a received
+        // file, for example) is not the viewer's and goes on.
+        viewerAgain?.takeIf { it === work }?.let {
+            it.cancel()
+            work = null
+            busy = false
+        }
+        viewerAgain = null
+        replay.clear()
+        go(Screen.LIBRARY)
+    }
+
+    /** "Jugar otra vez" in the viewer. The viewer stays (and keeps its game) until the new game is ready. */
+    fun replayAgain(viewed: SavedGame) {
+        if (!busy) viewerAgain = startAgain(viewed, from = Screen.LIBRARY)
+    }
+
+    fun newGame() {
+        message = null
+        // The options of a new game (GUIA.md section 10, improvements 2 and 28): the level, the number of
+        // challenges and the time limit.
+        val config = settings.newGameConfig()
+        val timeLimit = settings.newGameTimeLimit()
+        val player = playerNameOf(settings)
+        launchWork {
+            // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
+            val created = withContext(background) {
+                runCatching {
+                    val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
+                    GameState(GameSession.start(generated, timeLimit, player), id = newGameId())
+                }.getOrNull()
+            }
+            if (created != null) game = created else message = "No se pudo crear la partida"
+        }
+    }
+
+    fun daily() {
+        message = null
+        launchWork {
+            // The game of today: the same on every device (GUIA.md section 10, improvement 16). If it is in the
+            // library and it is the player's own, the player goes on with it (section 8). The date and the
+            // generator can fail (a clock far from today), so nothing escapes.
+            val player = playerNameOf(settings)
+            val daily = withContext(background) {
+                runCatching {
+                    val date = today()
+                    findBySeed(library, DailyChallenge.seed(date), player)
+                        ?.let { row -> library.load(row.id)?.let { openSave(it, row.id, onDisk = true) } }
+                        ?: GameState(GameSession.start(DailyChallenge.game(date), player = player), id = newGameId())
+                }.getOrNull()
+            }
+            if (daily != null) game = daily else message = "No se pudo crear la partida"
+        }
+    }
+
+    fun continueGame() {
+        message = null
+        val id = libraryState.continueId
+        launchWork {
+            val loaded = withContext(background) { runCatching { id?.let { library.load(it) }?.let { openSave(it, id, onDisk = true) } }.getOrNull() }
+            if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
+        }
+    }
+}
+
+/**
+ * Reads a save and resumes it as the game [id] (GUIA.md section 8). Null if the text is not a valid save. It runs the BFS.
+ * [onDisk] is true when [text] is the file of the game [id] in the library: the game is then not written again until it
+ * changes. A received game has a new id and is not on disk yet.
+ */
+internal fun openSave(text: String, id: String, onDisk: Boolean = false): GameState? = try {
+    GameState(GameSession.resume(SaveFormat.decode(text)), id = id).also { if (onDisk) it.lastSavedText = SaveFormat.encode(it.toSaved()) }
+} catch (e: SaveException) {
+    null
+}
+
+private const val SUMMARY_OPEN = "summary"
+private const val ON_DISK = "disk"
+
+/**
+ * The open game as texts: its id, its save text, whether the final summary is open and whether the text is in the
+ * library. Empty if there is no game.
+ */
+private fun gameToTexts(game: GameState?): List<String> =
+    if (game == null) emptyList() else {
+        val text = SaveFormat.encode(game.toSaved())
+        // Only a game whose text is in the library is restored as saved: if the save failed, it is written again.
+        listOf(game.id, text, if (game.showingSummary) SUMMARY_OPEN else "", if (game.lastSavedText == text) ON_DISK else "")
+    }
+
+/** The game of [gameToTexts], or null if the texts are not a game that opens. */
+private fun gameFromTexts(texts: List<String>): GameState? {
+    val game = if (texts.size >= 2 && texts[0].isNotEmpty()) openSave(texts[1], texts[0], onDisk = texts.getOrNull(3) == ON_DISK) else null
+    if (game != null && texts.getOrNull(2) == SUMMARY_OPEN) game.openSummary()
+    return game
+}
+
+/**
+ * Keeps the [AppState] when the phone turns: the open game (as [gameToTexts]), the screen, the game being viewed
+ * and the two games being compared. [create] builds the state again from what was kept.
+ */
+internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List<String>> = Saver(
+    save = { state ->
+        val restored = state.toRestored()
+        val game = gameToTexts(restored.game).ifEmpty { listOf("", "", "", "") }
+        game + listOf(restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty())
+    },
+    restore = { texts ->
+        create(
+            Restored(
+                game = gameFromTexts(texts.take(4)),
+                screen = texts.getOrNull(4)?.let { name -> Screen.entries.firstOrNull { it.name == name } } ?: Screen.MENU,
+                replayId = texts.getOrNull(5)?.takeIf { it.isNotEmpty() },
+                compareKey = texts.getOrNull(6)?.takeIf { it.isNotEmpty() },
+            ),
+        )
+    },
+)

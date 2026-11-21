@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -79,6 +79,8 @@ fun ReplayScreen(
     animations: Boolean,
     onBack: () -> Unit,
     onAgain: () -> Unit,
+    message: String? = null,
+    busy: Boolean = false,
     initialChallenge: Int = 0,
     initialStep: Int = 0,
 ) {
@@ -101,6 +103,7 @@ fun ReplayScreen(
         challengeValue = replayChallengeValue(challenge, saved.ranges.size),
         stepValue = replayStepValue(shown, lastStep),
         eventText = replayEventText(step.event, steps.getOrNull(shown - 1)?.board),
+        message = message,
     )
 
     LaunchedEffect(playing, challenge) {
@@ -131,12 +134,13 @@ fun ReplayScreen(
         onNextChallenge = { playing = false; challengeIndex = challenge + 1; stepIndex = 0 },
         onBack = onBack,
         onAgain = onAgain,
+        canAgain = !busy,
     )
 
     BoxWithConstraints(
         modifier = Modifier
             .background(p.background)
-            .safeContentPadding()
+            .safeDrawingPadding()
             .fillMaxSize()
             .padding(16.dp),
     ) {
@@ -153,6 +157,8 @@ private class ReplayView(
     val challengeValue: String,
     val stepValue: String,
     val eventText: String,
+    /** A notice for the player (for example, the game could not start again). It takes the place of the event. */
+    val message: String? = null,
 )
 
 /** What the buttons of the viewer can do and do. */
@@ -170,6 +176,7 @@ private class ReplayActions(
     val onNextChallenge: () -> Unit,
     val onBack: () -> Unit,
     val onAgain: () -> Unit,
+    val canAgain: Boolean = true,
 )
 
 /** The challenge and the step, in a card like the ones of the game screen: a small label and a big value each. */
@@ -196,7 +203,7 @@ private fun ReplayEvent(view: ReplayView) {
     val p = LocalAmaPalette.current
     Box(modifier = Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
         Text(
-            view.eventText,
+            view.message ?: view.eventText,
             color = p.onBack,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -258,12 +265,12 @@ private fun ReplayButtons(a: ReplayActions, stepHeight: Dp, smallHeight: Dp, sta
         }
         // "Jugar otra vez" starts a new game with these challenges (GUIA.md section 10, improvement 4).
         if (stacked) {
-            AmaButton("Jugar otra vez", a.onAgain, p.hint, p.onHint, Modifier.fillMaxWidth(), height = smallHeight)
+            AmaButton("Jugar otra vez", a.onAgain, p.hint, p.onHint, Modifier.fillMaxWidth(), enabled = a.canAgain, height = smallHeight)
             AmaButton("Volver", a.onBack, p.back, p.onBack, Modifier.fillMaxWidth(), height = 44.dp)
         } else {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AmaButton("Volver", a.onBack, p.back, p.onBack, Modifier.weight(1f), height = 44.dp, fontSize = 18.sp, horizontalPadding = 4.dp)
-                AmaButton("Jugar otra vez", a.onAgain, p.hint, p.onHint, Modifier.weight(1f), height = 44.dp, fontSize = 18.sp, horizontalPadding = 4.dp)
+                AmaButton("Jugar otra vez", a.onAgain, p.hint, p.onHint, Modifier.weight(1f), enabled = a.canAgain, height = 44.dp, fontSize = 18.sp, horizontalPadding = 4.dp)
             }
         }
     }

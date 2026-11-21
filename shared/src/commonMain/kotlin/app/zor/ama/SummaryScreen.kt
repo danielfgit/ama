@@ -52,6 +52,7 @@ fun SummaryContent(
     onChallenge: (() -> Unit)? = null,
     challengeFrom: String? = null,
     onCompare: (() -> Unit)? = null,
+    notice: String? = null,
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -139,6 +140,8 @@ fun SummaryContent(
         if (onChallenge != null && summary.finished) {
             AmaButton("Desafiar", onChallenge, p.hint, p.onHint, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         }
+        // What went wrong with "Desafiar", "Jugar otra vez" and the like: the notice under the boards is not on screen here.
+        notice?.let { Text(it, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center) }
         AmaButton("Volver al tablero", onClose, p.back, p.onBack, Modifier.widthIn(max = 560.dp).fillMaxWidth())
     }
 }

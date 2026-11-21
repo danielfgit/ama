@@ -136,4 +136,10 @@ class ReplayTest {
         assertEquals(HistoryEvent.Redo, steps.last().event)
         assertEquals(listOf(0, 1, 0, 1), steps.map { it.counter })
     }
+
+    @Test
+    fun `GUIA 10-4 an undo with nothing to undo is an illegal history`() {
+        val challenge = session().challenge
+        assertFailsWith<IllegalArgumentException> { replayChallenge(challenge, listOf(HistoryEvent.Undo)) }
+    }
 }

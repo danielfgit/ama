@@ -43,4 +43,24 @@ class PlatformTest {
         val expected = (-1L..1L).map { now.plusDays(it) }.map { it.year * 10000L + it.monthValue * 100 + it.dayOfMonth }
         assertTrue(seed in expected, "today() gave $date")
     }
+
+    // The date and time the players read (`20-11-2026 14:23`) does not depend on the language of the device.
+
+    @Test
+    fun theDateTimeHasTwoDigitsEverywhereAndFourForTheYear() {
+        assertEquals("05-03-2026 09:07", dateTimeText(5, 3, 2026, 9, 7))
+        assertEquals("20-11-2026 14:23", dateTimeText(20, 11, 2026, 14, 23))
+    }
+
+    @Test
+    fun theDateTimeUsesLatinDigitsInAnyLocale() {
+        val saved = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG-u-nu-arab"))
+            val text = formatDateTime(1_795_181_477_119L)
+            assertTrue(Regex("\\d\\d-\\d\\d-\\d{4} \\d\\d:\\d\\d").matches(text) && text.all { it.code < 128 }, text)
+        } finally {
+            java.util.Locale.setDefault(saved)
+        }
+    }
 }

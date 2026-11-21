@@ -16,6 +16,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     private val events = AppEvents()
     private lateinit var files: AndroidGameFiles
+    private lateinit var sounds: AndroidSoundPlayer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The app is dark navy by default (phase 6 design), so the system bars start with light icons, also when the
@@ -34,10 +35,11 @@ class MainActivity : ComponentActivity() {
         val statsStore = FileTextStore(File(filesDir, "estadisticas.json"))
         // Registers the file picker, so it must be built here, before the activity starts.
         files = AndroidGameFiles(this, events)
-        val sounds = AndroidSoundPlayer(this)
+        sounds = AndroidSoundPlayer(this)
         val haptics = AndroidHaptics(this)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
-        if (savedInstanceState == null) deliver(intent)
+        // A file that was still being read when the phone turned is given again: its reading was cancelled.
+        if (savedInstanceState == null) deliver(intent) else pendingFile(savedInstanceState)?.let(files::received)
         setContent {
             App(
                 library = library,
@@ -51,6 +53,26 @@ class MainActivity : ComponentActivity() {
                 onLightModeChange = { setSystemBars(it) },
             )
         }
+    }
+
+    /** Keeps the file that is not dealt with yet, so turning the phone does not lose it. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        files.pending?.let { outState.putParcelable(PENDING_FILE, it) }
+    }
+
+    private fun pendingFile(state: Bundle): Uri? =
+        if (Build.VERSION.SDK_INT >= 33) {
+            state.getParcelable(PENDING_FILE, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            state.getParcelable(PENDING_FILE)
+        }
+
+    /** The player frees its audio tracks: a new activity (turning the phone) builds a new player. */
+    override fun onDestroy() {
+        super.onDestroy()
+        sounds.release()
     }
 
     /** Dark icons on the light palette, light icons on the dark one. The bars stay transparent (edge to edge). */
@@ -87,6 +109,8 @@ class MainActivity : ComponentActivity() {
         else -> null
     }
 }
+
+private const val PENDING_FILE = "pending_file"
 
 @Preview
 @Composable

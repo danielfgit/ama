@@ -4,17 +4,18 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import app.zor.ama.core.Medal
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.Difficulty
+import app.zor.ama.core.Medal
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
+import app.zor.ama.core.Square
 import app.zor.ama.core.Statistics
+import app.zor.ama.core.StatsRecord
 import app.zor.ama.core.TimeLimit
 import app.zor.ama.core.timeLimitMillis
-import app.zor.ama.core.StatsRecord
-import app.zor.ama.core.Square
 import java.io.File
 import kotlin.test.Test
 import org.jetbrains.skia.EncodedImageFormat
@@ -35,7 +36,7 @@ class DesignShots {
         newMedals: List<Medal> = emptyList(),
         setup: (GameState) -> Unit,
     ) {
-        val state = GameState(session)
+        val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
@@ -133,7 +134,7 @@ class DesignShots {
         }
     }
 
-    /** Draws the statistics screen. */
+    /** Draws the medals screen with the [earned] medals. */
     @OptIn(ExperimentalComposeUiApi::class)
     private fun medalsShot(file: String, width: Int, height: Int, earned: Set<Medal>, lightMode: Boolean = false, highContrast: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
@@ -150,6 +151,8 @@ class DesignShots {
         }
     }
 
+    /** Draws the statistics screen. */
+    @OptIn(ExperimentalComposeUiApi::class)
     private fun statsShot(file: String, width: Int, height: Int, statistics: Statistics, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
@@ -229,7 +232,7 @@ class DesignShots {
         val contrast = Settings(highContrast = true, markPlaced = true, showMinimum = true)
         shot("contraste-pantalla.png", 1080, 2340, contrast) { playFirstMove(it); selectFirstPiece(it) }
         shot("contraste-resuelto.png", 1080, 2340, contrast) { solveByHand(it) }
-        shot("contraste-tiempo.png", 1080, 2340, contrast, session = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL).also { it.addTime(3_000_000) }) { playFirstMove(it) }
+        shot("contraste-tiempo.png", 1080, 2340, contrast, session = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL).also { it.addTime(30_000) }) { playFirstMove(it) }
         menuShot("contraste-menu.png", 1080, 2340, hasSave = true, highContrast = true)
         settingsShot("contraste-ajustes.png", 1080, 2340, Settings(highContrast = true, timeLimitOn = true))
         // Version 1.5: the time limit (improvement 2).
@@ -275,6 +278,9 @@ class DesignShots {
         val someMedals = setOf(Medal.NO_HINTS, Medal.GAMES_1, Medal.GOLD_1, Medal.DAILY_DONE)
         medalsShot("medallas.png", 1080, 2340, someMedals)
         medalsShot("medallas-vacio.png", 1080, 2340, emptySet())
+        // All the medals earned, tall enough to show the whole list: every shape, emblem and metal.
+        medalsShot("medallas-todas.png", 1080, 6600, Medal.entries.toSet())
+        medalsShot("claro-medallas-todas.png", 1080, 6600, Medal.entries.toSet(), lightMode = true)
         medalsShot("medallas-apaisado.png", 2340, 1080, someMedals)
         medalsShot("claro-medallas.png", 1080, 2340, someMedals, lightMode = true)
         medalsShot("contraste-medallas.png", 1080, 2340, someMedals, highContrast = true)
@@ -305,5 +311,13 @@ class DesignShots {
         shot("claro-apaisado.png", 2340, 1080, light) { playFirstMove(it) }
         shot("claro-reiniciar.png", 1080, 2340, light) { playFirstMove(it) }
         shot("claro-resumen.png", 1080, 2340, light) { finish(it); it.openSummary() }
+        // A phone of 360 x 735 dp of free space (the WP56 without its bars), with every card line on (the worst case).
+        val tall = Settings(showMinimum = true, showMovesLeft = true)
+        shot("estrecho-vertical.png", 1080, 2205, tall) { playFirstMove(it) }
+        shot("estrecho-undo.png", 1080, 2205) { twoMovesAndUndo(it) }
+        shot("estrecho-resuelto.png", 1080, 2205, tall) { solve(it) }
+        shot("estrecho-claro.png", 1080, 2205, Settings(lightMode = true)) { twoMovesAndUndo(it) }
+        shot("estrecho-apaisado.png", 2205, 1080, tall) { twoMovesAndUndo(it) }
+        settingsShot("estrecho-ajustes.png", 1080, 2205, Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = true))
     }
 }

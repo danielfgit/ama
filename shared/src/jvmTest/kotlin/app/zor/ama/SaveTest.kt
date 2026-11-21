@@ -22,6 +22,21 @@ class SaveTest {
     }
 
     @Test
+    fun aGameOpenedFromTheLibraryKnowsItsTextAndOneReceivedDoesNot() {
+        val state = newState()
+        state.playFirstMove()
+        val text = SaveFormat.encode(state.toSaved())
+        // From the library the text is already saved, so the screen does not write it again (GUIA.md section 8).
+        assertEquals(SaveFormat.encode(state.toSaved()), openSave(text, state.id, onDisk = true)!!.lastSavedText)
+        // A received game has a new id and is not on disk: it must be written whatever its text.
+        assertNull(openSave(text, "p-2-2222")!!.lastSavedText)
+        // After a change its text is another one.
+        val opened = openSave(text, state.id, onDisk = true)!!
+        opened.undo()
+        assertTrue(SaveFormat.encode(opened.toSaved()) != opened.lastSavedText)
+    }
+
+    @Test
     fun aNewGameWithNoMovesHasNothingToSave() {
         assertFalse(newState().hasEvents)
     }

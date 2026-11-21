@@ -13,12 +13,12 @@ actual fun nowMillis(): Long = System.currentTimeMillis()
 
 actual fun formatDateTime(millis: Long): String =
     java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(millis), java.time.ZoneId.systemDefault()).let {
-        "%02d-%02d-%04d %02d:%02d".format(it.dayOfMonth, it.monthValue, it.year, it.hour, it.minute)
+        dateTimeText(it.dayOfMonth, it.monthValue, it.year, it.hour, it.minute)
     }
 
 /**
- * The folder of the app data on desktop: the saved game and the settings. Windows: `%APPDATA%\AMA`. Linux:
- * `$XDG_DATA_HOME/ama`, or `~/.local/share/ama`.
+ * The folder of the app data on desktop: `partidas/` (the saved games), `ajustes.json`, `estadisticas.json` and, if it
+ * still exists, the old `partida.json`. Windows: `%APPDATA%\AMA`. Linux: `$XDG_DATA_HOME/ama`, or `~/.local/share/ama`.
  */
 fun desktopDataDir(): File = desktopSaveDir(
     os = System.getProperty("os.name"),

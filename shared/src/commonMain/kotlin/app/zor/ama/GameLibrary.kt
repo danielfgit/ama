@@ -2,7 +2,10 @@ package app.zor.ama
 
 import kotlin.random.Random
 
-/** A saved game in the library: its [id] and when it was last saved. */
+/**
+ * A saved game in the library: its [id] and when it was last saved. On the platforms this is the modification time of
+ * the file, because the save format has no save time.
+ */
 class LibraryEntry(val id: String, val modifiedMillis: Long)
 
 /**
@@ -11,7 +14,10 @@ class LibraryEntry(val id: String, val modifiedMillis: Long)
  * `androidMain` and `jvmMain`).
  */
 interface GameLibrary {
-    /** The saved games, the one saved last first. */
+    /**
+     * The saved games, the one saved last first. Games with the same time (for example after a backup restore) are
+     * ordered by id, and an id from [newGameId] sorts by creation time.
+     */
     fun list(): List<LibraryEntry>
 
     /** The text of the game [id], or null if there is none (or [id] is not a valid id). */
