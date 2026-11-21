@@ -36,9 +36,9 @@ fun stars(moves: Int, minMoves: Int, hints: Int): Int {
  * Summary of a game (GUIA.md section 7): one [ChallengeResult] per challenge started, the total of moves and the
  * hints apart. Derived from the save, so it never disagrees with the history and is never saved (section 8).
  */
-data class GameSummary(val challenges: List<ChallengeResult>, val challengeCount: Int) {
-    /** The last challenge is solved. */
-    val finished: Boolean get() = solvedCount == challengeCount
+data class GameSummary(val challenges: List<ChallengeResult>, val challengeCount: Int, val lost: Boolean = false) {
+    /** The last challenge is solved. A game lost by time (GUIA.md section 10, improvement 2) is never finished. */
+    val finished: Boolean get() = !lost && solvedCount == challengeCount
 
     val solvedCount: Int get() = challenges.count { it.solved }
 
@@ -62,7 +62,7 @@ data class GameSummary(val challenges: List<ChallengeResult>, val challengeCount
 /** The summary of this save (GUIA.md section 7). */
 val SavedGame.summary: GameSummary
     get() {
-        val solvedUpTo = if (status == GameStatus.PLAYING) currentChallenge - 1 else currentChallenge
+        val solvedUpTo = if (status == GameStatus.PLAYING || status == GameStatus.LOST) currentChallenge - 1 else currentChallenge
         val results = history.indices.map { i ->
             ChallengeResult(
                 number = i + 1,
@@ -73,5 +73,5 @@ val SavedGame.summary: GameSummary
                 solved = i < solvedUpTo,
             )
         }
-        return GameSummary(results, ranges.size)
+        return GameSummary(results, ranges.size, lost = status == GameStatus.LOST)
     }

@@ -6,6 +6,8 @@ import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.Square
+import app.zor.ama.core.TimeLimit
+import app.zor.ama.core.timeLimitMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -81,5 +83,17 @@ class PlayAgainTest {
         assertTrue(again.hasEvents)
         assertEquals(1, saves)
         assertEquals(1, again.moveCounter)
+    }
+
+    @Test
+    fun aGameLostByTimeCanBePlayedAgainWithTheSameTimeLimit() {
+        val lost = GameSession.start(GameGenerator.generate(1L), TimeLimit.HARD)
+        lost.addTime(timeLimitMillis(lost.challenge.minMoves, TimeLimit.HARD))
+        assertEquals(GameStatus.LOST, lost.status)
+        val again = playAgain(lost.toSaved(), "p-2-2222")
+        assertEquals(GameStatus.PLAYING, again.status)
+        assertEquals(TimeLimit.HARD, again.toSaved().timeLimit)
+        assertFalse(again.toSaved().lostByTime)
+        assertEquals(timeLimitMillis(again.challenge.minMoves, TimeLimit.HARD), again.remainingMillis)
     }
 }

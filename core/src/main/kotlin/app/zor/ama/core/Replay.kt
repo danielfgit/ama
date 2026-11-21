@@ -26,12 +26,15 @@ fun SavedGame.replaySteps(challengeIndex: Int): List<ReplayStep> {
 internal fun replayChallenge(challenge: Challenge, events: List<HistoryEvent>): List<ReplayStep> {
     var board = challenge.start
     val previous = ArrayList<Board>()
+    // The boards that a redo puts back, the last undone at the end (GUIA.md section 10, improvement 22).
+    val undoneBoards = ArrayList<Board>()
     val steps = ArrayList<ReplayStep>(events.size + 1)
     steps += ReplayStep(null, board, counter = 0, hints = 0)
     for ((index, event) in events.withIndex()) {
         when (event) {
             is HistoryEvent.Play -> {
                 require(board != challenge.target) { "Move ${event.move} after the target was reached" }
+                undoneBoards.clear()
                 previous += board
                 board = try { board.move(event.move) } catch (e: IllegalArgumentException) {
                     throw IllegalArgumentException("Illegal move ${event.move}: ${e.message}", e)
@@ -39,12 +42,20 @@ internal fun replayChallenge(challenge: Challenge, events: List<HistoryEvent>): 
             }
             HistoryEvent.Undo -> {
                 require(board != challenge.target) { "Undo after the target was reached" }
+                undoneBoards += board
                 board = previous.removeLast()
+            }
+            HistoryEvent.Redo -> {
+                require(board != challenge.target) { "Redo after the target was reached" }
+                require(undoneBoards.isNotEmpty()) { "Redo with no move to redo" }
+                previous += board
+                board = undoneBoards.removeLast()
             }
             HistoryEvent.Restart -> {
                 require(board != challenge.target) { "Restart after the target was reached" }
                 board = challenge.start
                 previous.clear()
+                undoneBoards.clear()
             }
         }
         val sofar = events.subList(0, index + 1)

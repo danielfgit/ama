@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.GeneratorConfig
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SavedGame
@@ -75,7 +76,8 @@ internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS, REPLAY }
  * holds the settings, in another file (GUIA.md section 10, improvement 25), and [statsStore] the statistics (improvement 21), in
  * a third one; [files] sends and opens games as files.
  * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
- * changes the status bar icons). [sounds] plays the sounds and the song (improvement 9).
+ * changes the status bar icons). [sounds] plays the sounds and the song (improvement 9). [haptics] vibrates the phone
+ * (improvement 20).
  *
  * A game is saved after every change (improvement 24), so leaving never asks. The open game survives turning the
  * phone: it is kept as save text, so the moves are not lost.
@@ -91,6 +93,7 @@ fun App(
     onExit: () -> Unit = {},
     onLightModeChange: (Boolean) -> Unit = {},
     sounds: SoundPlayer = SilentSoundPlayer,
+    haptics: Haptics = NoHaptics,
 ) {
     MaterialTheme {
         val gameHolder = rememberSaveable(saver = GameStateSaver) { mutableStateOf(null) }
@@ -114,8 +117,9 @@ fun App(
         var stats by remember { mutableStateOf(StatsFormat.decode(runCatching { statsStore.load() }.getOrNull() ?: "")) }
         var settingsMessage by remember { mutableStateOf<String?>(null) }
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
-        val palette = AmaPalettes.of(settings.lightMode)
-        LaunchedEffect(settings.lightMode) { onLightModeChange(settings.lightMode) }
+        val palette = AmaPalettes.of(settings.lightMode, settings.highContrast)
+        // High contrast is black, so the icons of the status bar are light (improvement 20).
+        LaunchedEffect(settings.lightMode, settings.highContrast) { onLightModeChange(isLightBackground(settings.lightMode, settings.highContrast)) }
         // The song plays in the menu and the settings, not in a game, and only with Sound on.
         MenuMusic(sounds, enabled = settings.sound && game == null)
         val scope = rememberCoroutineScope()
@@ -218,8 +222,10 @@ fun App(
             if (current != null) {
                 // The sounds of the game, only with Sound on. The setting is read when the sound is made.
                 val soundOn by rememberUpdatedState(settings.sound)
+                val vibrationOn by rememberUpdatedState(settings.vibration)
                 SideEffect {
                     current.onSound = { if (soundOn) sounds.play(it) }
+                    current.onHaptic = { if (vibrationOn) haptics.vibrate() }
                     current.onSave = { saveGame(current) }
                     current.onFinished = { recordFinished(current) }
                 }
@@ -254,6 +260,7 @@ fun App(
                         screenName = Screen.MENU.name
                         settingsMessage = null
                     },
+                    showVibration = haptics.available,
                 )
             } else if (screen == Screen.LIBRARY) {
                 LibraryScreen(
@@ -333,10 +340,14 @@ fun App(
                     onNew = {
                         message = null
                         busy = true
+                        // The options of a new game (GUIA.md section 10, improvement 2): the number of challenges and the time limit.
+                        val config = GeneratorConfig.forChallenges(settings.challengeCount)
+                        val timeLimit = settings.gameTimeLimit
                         scope.launch {
                             // Generating blocks the thread (about 150 ms on a phone).
                             game = withContext(Dispatchers.Default) {
-                                GameState(GameSession.start(GameGenerator.generate(DailyChallenge.randomSeed())), id = newGameId())
+                                val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
+                                GameState(GameSession.start(generated, timeLimit), id = newGameId())
                             }
                             busy = false
                         }

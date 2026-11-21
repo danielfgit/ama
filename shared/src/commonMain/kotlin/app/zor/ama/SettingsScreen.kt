@@ -29,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.zor.ama.core.Settings
+import app.zor.ama.core.TimeLimit
 
 /** The player options for the screens of a game. [App] provides them; previews and tests get the defaults. */
 val LocalSettings = compositionLocalOf { Settings() }
@@ -40,9 +42,16 @@ val LocalSettings = compositionLocalOf { Settings() }
 /**
  * The settings screen (GUIA.md section 10, improvement 25): one row per option and "Volver". Each change is saved at
  * once through [onChange]; there is no "Guardar" button. [message] shows an error, for example when saving fails.
+ * [showVibration] shows the option to vibrate, only where the device can.
  */
 @Composable
-fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    settings: Settings,
+    message: String?,
+    onChange: (Settings) -> Unit,
+    onBack: () -> Unit,
+    showVibration: Boolean = false,
+) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -62,6 +71,21 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
             onNameChange = { onChange(settings.copy(playerName = it.take(Settings.NAME_MAX))) },
             modifier = rows,
         )
+        StepperRow(
+            text = "Número de retos",
+            value = settings.challengeCount,
+            onChange = { onChange(settings.copy(challengeCount = stepChallengeCount(settings.challengeCount, it))) },
+            modifier = rows,
+        )
+        SettingRow(
+            text = "Tiempo máximo en cada reto",
+            checked = settings.timeLimitOn,
+            onCheckedChange = { onChange(settings.copy(timeLimitOn = it)) },
+            modifier = rows,
+        )
+        if (settings.timeLimitOn) {
+            TimeLevelRow(settings.timeLimit, { onChange(settings.copy(timeLimit = it)) }, rows)
+        }
         SettingRow(
             text = "Marcar las piezas que ya están en su sitio",
             checked = settings.markPlaced,
@@ -92,10 +116,25 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
             onCheckedChange = { onChange(settings.copy(animations = it)) },
             modifier = rows,
         )
+        // Vibration only where the device can vibrate (GUIA.md section 10, improvement 20).
+        if (showVibration) {
+            SettingRow(
+                text = "Vibrar al mover",
+                checked = settings.vibration,
+                onCheckedChange = { onChange(settings.copy(vibration = it)) },
+                modifier = rows,
+            )
+        }
         SettingRow(
             text = "Modo claro",
             checked = settings.lightMode,
             onCheckedChange = { onChange(settings.copy(lightMode = it)) },
+            modifier = rows,
+        )
+        SettingRow(
+            text = "Alto contraste",
+            checked = settings.highContrast,
+            onCheckedChange = { onChange(settings.copy(highContrast = it)) },
             modifier = rows,
         )
         if (message != null) {
@@ -104,6 +143,67 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
         Spacer(Modifier.heightIn(min = 8.dp))
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
+}
+
+/** The number of challenges after pressing "−" or "+" ([delta] is -1 or +1), kept between 1 and 20 (GUIA.md §10.2). */
+internal fun stepChallengeCount(current: Int, delta: Int): Int = (current + delta).coerceIn(1, Settings.MAX_CHALLENGES)
+
+/** "Número de retos" with a big "−" and a big "+" and the number between them. [onChange] gets -1 or +1. */
+@Composable
+private fun StepperRow(text: String, value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Row(
+        modifier = modifier
+            .heightIn(min = 80.dp)
+            .background(p.card, RoundedCornerShape(14.dp))
+            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(text, color = p.onCard, fontSize = 22.sp, modifier = Modifier.weight(1f))
+        AmaButton("−", { onChange(-1) }, p.undo, p.onUndo, Modifier.width(56.dp), enabled = value > 1, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+        Text(value.toString(), color = p.onCard, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
+        AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(56.dp), enabled = value < Settings.MAX_CHALLENGES, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+    }
+}
+
+/** The three levels of the time limit: "Relajado", "Normal" and "Difícil". The chosen one is gold. */
+@Composable
+private fun TimeLevelRow(selected: TimeLimit, onSelect: (TimeLimit) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(
+        modifier = modifier
+            .background(p.card, RoundedCornerShape(14.dp))
+            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Nivel del tiempo", color = p.onCard, fontSize = 22.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (level in TimeLimit.entries) {
+                val chosen = level == selected
+                AmaButton(
+                    timeLevelText(level),
+                    { onSelect(level) },
+                    if (chosen) p.back else p.undo,
+                    if (chosen) p.onBack else p.onUndo,
+                    Modifier.weight(1f),
+                    height = 56.dp,
+                    fontSize = 18.sp,
+                    horizontalPadding = 2.dp,
+                )
+            }
+        }
+        Text("Cada reto da 60 s más 30 s por jugada del mínimo. Relajado: el doble. Difícil: la mitad.", color = p.onCard, fontSize = 18.sp)
+    }
+}
+
+/** The name of a level of the time limit, as the settings show it. */
+internal fun timeLevelText(level: TimeLimit): String = when (level) {
+    TimeLimit.RELAXED -> "Relajado"
+    TimeLimit.NORMAL -> "Normal"
+    TimeLimit.HARD -> "Difícil"
 }
 
 /**

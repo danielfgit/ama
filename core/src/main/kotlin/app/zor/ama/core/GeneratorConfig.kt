@@ -44,5 +44,21 @@ data class GeneratorConfig(val ranges: List<IntRange>, val pieceTypes: List<Piec
 
         val V1_PIECE_TYPES = listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
         val DEFAULT = GeneratorConfig(listOf(2..3, 2..4, 3..5, 4..6, 4..7, 5..8, 6..9))
+
+        /**
+         * The config of a game with [count] challenges, 1 to [MAX_RANGES] (GUIA.md section 5 and section 10, improvement
+         * 2). The range of challenge *n* is: maximum *n* + 2 up to 10, width 1 + (*n* + 1) / 3 up to 3, minimum maximum -
+         * width and never less than 2. With 7 challenges it is [DEFAULT].
+         */
+        fun forChallenges(count: Int): GeneratorConfig {
+            require(count in 1..MAX_RANGES) { "A game has 1 to $MAX_RANGES challenges, not $count" }
+            return GeneratorConfig(
+                (1..count).map { n ->
+                    val max = minOf(n + 2, 10)
+                    val width = minOf(1 + (n + 1) / 3, 3)
+                    maxOf(max - width, 2)..max
+                },
+            )
+        }
     }
 }

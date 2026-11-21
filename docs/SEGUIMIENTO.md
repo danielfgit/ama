@@ -425,6 +425,37 @@ Rama `version-1.4-varias-partidas`, desde la 1.3. Plan: `tmp/plan-versiones-1.3-
 - Divergencia con el plan: `partida.json` se borra después de copiarlo (`TextStore.delete()`), no se renombra a `.migrada`. Solo se mueve si la partida abre (`openSave`), y un fichero roto se deja donde está.
 - Mientras no llega «Mis partidas» (paso 2), el menú conserva el botón «Abrir partida».
 
+### Versión 1.5 — Tiempo y accesibilidad
+
+Rama `version-1.5-tiempo-accesibilidad`, desde la 1.4. Plan: `tmp/plan-versiones-1.3-1.5.md`. Un commit por paso.
+
+- [x] Paso 0 (20-11-2026): decisiones en `GUIA.md` (§6, §8, §9 y §10, mejoras 2, 10, 20, 22 y 25) y `PLAN.md`.
+- [x] Paso 1 (20-11-2026): número de retos y tiempo máximo en `core` (2). `GeneratorConfig.forChallenges` (la fórmula de §5), `TimeLimit` y `timeLimitMillis`, campos opcionales `timeLimit` y `outcome` del guardado (`SavedGame.timeLimit` y `lostByTime`), `GameStatus.LOST`, `GameSession.start(game, timeLimit)`, `remainingMillis` y `addTime` que para en el límite y pierde la partida, `GameSummary.lost`, `Settings` (`challengeCount`, `timeLimitOn`, `timeLimit`, `vibration`, `highContrast`) y `StatsRecord.lost` con `Statistics.gamesLost`. 38 tests nuevos (`ChallengeCountTest`, `TimeLimitTest`, `LostByTimeTest` y los de `SettingsTest` y `StatisticsTest`). `./gradlew test`: 284 tests en `core`, 163 en `shared`, 0 fallos. `PerformanceTest`: 20 partidas de 20 retos en 0,6 s.
+- [x] Paso 2 (20-11-2026): el tiempo en la interfaz (2). `GameState` (`tick`, `remainingMillis`, `lost`, `locked`, `hasTimeLimit`; la pérdida se anuncia una vez con `onFinished`), etiqueta «Tiempo» (`TimePill`, roja en los últimos 15 s) en una fila superior con el icono de «otra vez», aviso «¡Se acabó el tiempo!», «Resumen» sustituye a «Pista», resumen «Partida perdida por tiempo» sin totales ni «Compartir resultado», tarjeta «Perdida por tiempo» en «Mis partidas» («Continuar» la salta), «Perdidas por tiempo» en las estadísticas, y en Ajustes «Número de retos» (− y +), «Tiempo máximo en cada reto» y el nivel «Relajado / Normal / Difícil». «Nueva partida» usa esos ajustes; el reto del día no; «Jugar otra vez» conserva el tiempo de la partida. 14 tests nuevos en `shared` (`TimeLimitStateTest`, más los de `PlayAgainTest`, `LibraryCardTest` y `LibraryIndexTest`). `./gradlew test`: 284 tests en `core`, 178 en `shared`, 0 fallos. Capturas `tmp/tiempo-*.png` y `tmp/ajustes-tiempo.png`.
+- [x] Probado en el emulador (Android 15): con 1 reto y tiempo Difícil, el reto 1 / 1 da «Tiempo 1:12» (mínimo 3, 1:15 menos unos segundos); sin tocar nada la partida se pierde al llegar a 0:00 con el aviso y «Resumen»; el resumen dice «Partida perdida por tiempo» sin totales; `estadisticas.json` lleva un registro con `"lost": true`. «Jugar otra vez» desde el resumen conserva el nivel y, con tres pistas, la partida se gana con el reloj parado en 1:09.
+- [x] Paso 3 (20-11-2026): aviso de tiempo (10). `Sound.TICK` (un clic corto) y `Sound.TIME_UP` (tres notas que bajan) en `SoundBank`; `tickIntervalMillis` (de 1000 ms a 15 s a 250 ms al final); `GameState.tick` emite el tic en los últimos 15 s solo con el reloj en marcha, y `TIME_UP` una vez al perder. `App` los reproduce solo con Sonido activado (el mismo `onSound`). 9 tests nuevos (`TimeSoundsTest` y uno en `SoundBankTest`).
+- [ ] Sin oír en un dispositivo real: el emulador va sin audio, así que el volumen y el ritmo del tic-tac solo se probaron con tests.
+- [x] Paso 4 (20-11-2026): accesibilidad (20) y dama. Paleta `AmaPalettes.AltoContraste` (fondo negro, texto blanco, amarillo; `PaletteTest` exige 7:1 o más), `AmaPalettes.of(lightMode, highContrast)` (el alto contraste manda sobre el modo claro) e iconos de las barras de Android según `isLightBackground`; interfaz `Haptics` con `NoHaptics` y `AndroidHaptics` (30 ms con `VibrationEffect.createOneShot`, permiso `VIBRATE`); `GameState.onHaptic` con cada cambio del tablero (jugada, pista, deshacer y reiniciar; no con la casilla ilegal ni con los tics); filas «Vibrar al mover» (solo si el dispositivo vibra) y «Alto contraste» en Ajustes; la dama gana el quinto pico bajo la bola central (`PieceIconsTest` cuenta cinco picos y cinco bolas). 6 tests nuevos. `./gradlew test`: 284 tests en `core`, 192 en `shared`, 0 fallos. Capturas `tmp/contraste-*.png`.
+- [x] Probado en el emulador: `dumpsys vibrator_manager` registra una vibración de 30 ms de `app.zor.ama` al pedir una pista.
+- [ ] Sin probar a mano: el alto contraste en el móvil (iconos de las barras) y la vibración en un móvil real.
+- [x] Paso 5 (20-11-2026): rehacer (22). En `core`: `HistoryEvent.Redo` (`>`), `historyState` (el único sitio que ejecuta un historial: jugadas aplicadas y jugadas deshechas que se pueden rehacer), `undonePlays`, `moveCounter` con rehacer (una jugada suma 1, una pista no cambia nada), `replayChallenge` con la pila de tableros deshechos, `GameSession.redo` y `canRedo`. En `shared`: `GameState.redo` y `canRedo` (sonido, vibración y guardado como cualquier cambio del tablero), botón «Rehacer» entre «Deshacer» y «Pista» (tres botones en una línea con texto de 19 sp; en apaisado, uno bajo otro) y «Rehacer» en el visor. 17 tests nuevos. `./gradlew test`: 298 tests en `core`, 196 en `shared`, 0 fallos. Capturas `tmp/rehacer-*.png`.
+- [x] Probado en el emulador: pista, deshacer (Movimientos 1, Pistas 1, «Rehacer» activo y «Deshacer» apagado) y rehacer (la pieza vuelve, Movimientos 1 y Pistas 1 sin cambio, «Rehacer» apagado).
+- [x] Paso 6 (20-11-2026): `ama.version` 1.5.0 y documentos (GUIA §10, PLAN, ARQUITECTURA, TECNOLOGIA). `./gradlew test`: 298 tests en `core`, 196 en `shared`, 0 fallos; `:core:performanceTest`: 3 tests correctos (20 partidas de 20 retos en menos de 1 s).
+- [x] Probado en el emulador (Android 15, 1.5.0), resumen: ganar y perder con tiempo (Difícil, 1 reto); estadísticas con una partida perdida; «Jugar otra vez» conserva el nivel; vibración de 30 ms registrada por `dumpsys`; alto contraste con iconos claros en las barras; rehacer (una pista rehecha no cambia el contador); el reloj sigue al girar. Sin errores de la app en `logcat`.
+- [x] El escritorio arranca y sigue vivo a los 45 s sin errores (`tmp/desktop-run-1.5.log`).
+- [ ] Sin probar: el tic-tac y el sonido de fallo con audio (el emulador va sin audio); la vibración en un móvil real; los diálogos y el tiempo en escritorio a mano.
+- [ ] Pendiente del autor (fase 8): comprobar con los padres que leen bien el texto y el tablero, también con alto contraste.
+
+**Comentarios, decisiones y divergencias**
+
+- Los tres botones de la fila grande usan 19 sp y 4 dp de relleno: a 22 sp «Deshacer» no cabe en un tercio de 360 dp. Con un móvil más estrecho de 320 dp el texto de «Deshacer» ajustaría justo.
+- Divergencia con el plan: la dama no tiene un «quinto pico bajo la bola central» entre `L15 11` y `L30 11` con un solo punto, sino dos valles (`19.5 21` y `25.5 21`) y un pico en `22.5 10`.
+- Divergencia con el plan: la etiqueta del tiempo no es una tarjeta más de la columna (en vertical no cabía una cuarta tarjeta): va en una fila superior, con el icono de «otra vez» a la derecha.
+- `GameState.solved` ya no incluye la partida perdida: es el reto resuelto de verdad. `locked` es «el tablero no se puede jugar» (resuelto, terminada o perdida).
+- La altura del aviso bajo los tableros sube de 60 a 64 dp: el texto de dos líneas se cortaba por abajo.
+- El campo reservado `outcome` de la 1.0 ya no se ignora: `lost-by-time` es la partida perdida. Un valor que la versión no conoce se ignora, y un guardado con `outcome` sin `timeLimit` o con otro tiempo que el máximo es un error de guardado.
+- Un guardado con tiempo máximo exige que el tiempo de todo reto sea menor que su máximo, salvo el del reto perdido, que es justo el máximo.
+
 ## Versiones después de la 1.0
 
 Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.
@@ -435,7 +466,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | 1.2 | Sonido y animaciones, jugadas que faltan | Hecha en código (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); falta oír y ver los resultados y la canción del padre |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Hecha (20-11-2026, 1.4.0, rama `version-1.4-varias-partidas`); falta probarla en escritorio a mano y en un móvil real |
-| 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Sin empezar |
+| 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Hecha (20-11-2026, 1.5.0, rama `version-1.5-tiempo-accesibilidad`); falta oír el tic-tac y la vibración en un móvil real y la prueba con los padres |
 | 1.6 | Medallas, ayuda, tutorial | Sin empezar |
 | 2.0 | Peones, multijugador | Sin empezar |
 

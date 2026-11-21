@@ -43,7 +43,20 @@ class PerformanceTest {
         assertTrue(time < GENERATION_LIMIT, "Generating 5 games took $time, limit is $GENERATION_LIMIT")
     }
 
+    @Test
+    fun `generating games of 20 challenges stays within the time limit`() {
+        // GUIA.md section 10, improvement 2: a game can have up to 20 challenges. The ranges stay at 7-10 from the
+        // 8th challenge on, so many starts have no free board and the generator retries: this measures that cost.
+        val config = GeneratorConfig.forChallenges(20)
+        GameGenerator.generate(1000, config) // warm-up
+        val time = measureTime { for (seed in 1L..20L) GameGenerator.generate(seed, config) }
+        println("Generating 20 games of 20 challenges: $time (limit $LONG_GAME_LIMIT)")
+        assertTrue(time < LONG_GAME_LIMIT, "Generating 20 games of 20 challenges took $time, limit is $LONG_GAME_LIMIT")
+    }
+
     private companion object {
+        // Measured at about 1 s for 56 games of 1 to 20 challenges; 20 games of 20 challenges get a generous limit.
+        val LONG_GAME_LIMIT = 5000.milliseconds
         val LIMIT = 150.milliseconds
         // About 10 ms per game on the baseline machine (about 52 ms for 5 games), so the limit is about 10 times that.
         val GENERATION_LIMIT = 500.milliseconds

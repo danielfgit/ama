@@ -12,13 +12,15 @@ class SaveException(message: String, cause: Throwable? = null) : Exception(messa
 /**
  * Small JSON text for a game in progress (GUIA.md section 8).
  * Boards, moves and ranges are plain text ("Ta1 Ca2", "a1-c2", "2-3"), so the file stays short and readable.
- * A hint move has a "*" after it, an undo is "<" (GUIA.md section 6) and a restart is "!" (section 10, improvement 18).
+ * A hint move has a "*" after it, an undo is "<" (GUIA.md section 6) and a restart is "!" (section 10, improvement 18) and a redo is ">" (improvement 22).
  */
 object SaveFormat {
     const val VERSION = 1
     private const val HINT = "*"
     private const val UNDO = "<"
     private const val RESTART = "!"
+    private const val REDO = ">"
+    private const val LOST_BY_TIME = "lost-by-time"
 
     // Unknown fields are ignored, so a newer optional field never breaks an older reader (GUIA.md section 8).
     private val json = Json { ignoreUnknownKeys = true }
@@ -37,6 +39,9 @@ object SaveFormat {
         val board: String,
         val moves: List<List<String>>,
         val timesMillis: List<Long>,
+        // Optional (GUIA.md section 8): a save of version 1.4 or older does not have them.
+        val timeLimit: String? = null,
+        val outcome: String? = null,
     )
 
     fun encode(saved: SavedGame): String = json.encodeToString(
@@ -54,6 +59,8 @@ object SaveFormat {
             board = saved.board.toString(),
             moves = saved.history.map { list -> list.map(::eventToText) },
             timesMillis = saved.timesMillis,
+            timeLimit = saved.timeLimit?.name,
+            outcome = if (saved.lostByTime) LOST_BY_TIME else null,
         ),
     )
 
@@ -61,11 +68,13 @@ object SaveFormat {
         is HistoryEvent.Play -> event.move.toString() + if (event.hint) HINT else ""
         HistoryEvent.Undo -> UNDO
         HistoryEvent.Restart -> RESTART
+        HistoryEvent.Redo -> REDO
     }
 
     private fun textToEvent(text: String): HistoryEvent = when {
         text == UNDO -> HistoryEvent.Undo
         text == RESTART -> HistoryEvent.Restart
+        text == REDO -> HistoryEvent.Redo
         text.endsWith(HINT) -> HistoryEvent.Play(Move.parse(text.removeSuffix(HINT)), hint = true)
         else -> HistoryEvent.Play(Move.parse(text))
     }
@@ -101,6 +110,9 @@ object SaveFormat {
                 board = Board.parse(dto.board),
                 history = dto.moves.map { list -> list.map(::textToEvent) },
                 timesMillis = dto.timesMillis,
+                // A value this version does not know is ignored (GUIA.md section 8, compatibility).
+                timeLimit = dto.timeLimit?.let { name -> TimeLimit.entries.firstOrNull { it.name == name } },
+                lostByTime = dto.outcome == LOST_BY_TIME,
             )
         } catch (e: SaveException) {
             throw e
