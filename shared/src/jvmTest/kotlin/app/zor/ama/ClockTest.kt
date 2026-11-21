@@ -12,7 +12,7 @@ import kotlin.time.TestTimeSource
 class ClockTest {
     private val time = TestTimeSource()
 
-    private fun newState(session: GameSession = GameSession.start(GameGenerator.generate(1L))) = GameState(session, time)
+    private fun newState(session: GameSession = GameSession.start(GameGenerator.generate(1L))) = GameState(session, timeSource = time)
 
     private fun GameState.solveWithHints() = repeat(challenge.minMoves) { hint() }
 

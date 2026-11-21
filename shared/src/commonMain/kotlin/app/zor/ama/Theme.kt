@@ -29,6 +29,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +69,9 @@ class AmaPalette(
     val banner: Color,
     val progressDone: Color,
     val progressPending: Color,
+    /** The button that deletes something (Mis partidas, "Borrar"). */
+    val danger: Color,
+    val onDanger: Color,
 ) {
     val background: Brush get() = Brush.verticalGradient(listOf(backgroundTop, backgroundBottom))
 }
@@ -87,6 +97,8 @@ object AmaPalettes {
         banner = Color(0xFF0B1744),
         progressDone = Color(0xFFFFD54F),
         progressPending = Color(0xFF3A4678),
+        danger = Color(0xFFB3261E),
+        onDanger = Color(0xFFFFFFFF),
     )
 
     /**
@@ -112,6 +124,8 @@ object AmaPalettes {
         banner = Color(0xFFFFFFFF),
         progressDone = Color(0xFFC9940A),
         progressPending = Color(0xFFD6D9E6),
+        danger = Color(0xFFB3261E),
+        onDanger = Color(0xFFFFFFFF),
     )
 
     /** The palette of the settings: [Dia] in light mode, [Noche] otherwise. */
@@ -239,5 +253,54 @@ internal fun starPath(side: Float): Path {
             if (i == 0) moveTo(x, y) else lineTo(x, y)
         }
         close()
+    }
+}
+
+/**
+ * The round button "Empezar otra vez" (GUIA.md section 10, improvement 4): a circular arrow drawn in code, like the
+ * stars, because a character can turn into an emoji on Android. [size] is 44 dp or more, so a finger hits it.
+ */
+@Composable
+fun AgainButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+    val p = LocalAmaPalette.current
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(p.card, CircleShape)
+            .border(2.dp, p.cardBorder, CircleShape)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Empezar esta partida otra vez" },
+        contentAlignment = Alignment.Center,
+    ) {
+        val ink = p.onCard
+        Canvas(modifier = Modifier.size(size * 0.56f)) {
+            val stroke = this.size.minDimension * 0.14f
+            val radius = this.size.minDimension / 2f - stroke
+            val center = Offset(this.size.width / 2f, this.size.height / 2f)
+            // An open circle: from 1:30 clockwise to 10:30, with the gap at the top.
+            drawArc(
+                color = ink,
+                startAngle = -45f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = Offset(center.x - radius, center.y - radius),
+                size = Size(radius * 2, radius * 2),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+            // The arrow head at the end of the arc (10:30), pointing along the circle.
+            val end = Math.toRadians(225.0)
+            val tip = Offset(center.x + radius * cos(end).toFloat(), center.y + radius * sin(end).toFloat())
+            val dir = Offset(-sin(end).toFloat(), cos(end).toFloat()) // Clockwise tangent.
+            val side = Offset(-dir.y, dir.x)
+            val len = stroke * 2.2f
+            val head = Path().apply {
+                moveTo(tip.x + dir.x * len, tip.y + dir.y * len)
+                lineTo(tip.x + side.x * len * 0.8f, tip.y + side.y * len * 0.8f)
+                lineTo(tip.x - side.x * len * 0.8f, tip.y - side.y * len * 0.8f)
+                close()
+            }
+            drawPath(head, ink)
+        }
     }
 }

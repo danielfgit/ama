@@ -25,6 +25,7 @@ class PaletteTest {
             "back" to (palette.onBack to palette.back),
             "hint" to (palette.onHint to palette.hint),
             "disabled" to (palette.onDisabled to palette.disabled),
+            "danger" to (palette.onDanger to palette.danger),
         )
         for ((name, colors) in pairs) {
             val ratio = contrast(colors.first, colors.second)

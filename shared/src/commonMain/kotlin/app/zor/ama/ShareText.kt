@@ -24,9 +24,8 @@ internal fun resultText(summary: GameSummary, dailyDate: DayDate?, playerName: S
         "Partida de ${summary.challengeCount} ${if (summary.challengeCount == 1) "reto" else "retos"}"
     }
     val name = playerName.trim().takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""
-    val moves = summary.totalMoves
     val hints = summary.totalHints
-    val counts = "$moves ${if (moves == 1) "jugada" else "jugadas"} (mínimo ${summary.totalMinMoves}) · " +
+    val counts = "${movesText(summary.totalMoves)} (mínimo ${summary.totalMinMoves}) · " +
         "$hints ${if (hints == 1) "pista" else "pistas"}"
     val stars = summary.challenges.joinToString(" ") { result ->
         val n = result.stars ?: 0
@@ -46,3 +45,6 @@ internal fun shareMessage(result: ShareResult): String? = when (result) {
     ShareResult.COPIED -> "Copiado. Pégalo en WhatsApp o en el correo"
     ShareResult.FAILED -> "No se pudo compartir el resultado"
 }
+
+/** "1 jugada", "2 jugadas": a number of moves, in the singular for 1. */
+internal fun movesText(n: Int): String = "$n ${if (n == 1) "jugada" else "jugadas"}"

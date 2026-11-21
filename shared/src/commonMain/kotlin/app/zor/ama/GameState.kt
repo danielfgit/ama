@@ -25,17 +25,23 @@ import kotlin.time.TimeSource
  */
 class GameState(
     private val session: GameSession,
+    /** The name of the game in the library (GUIA.md section 8, Mis partidas): `p-<milliseconds>-<4 digits>`. */
+    val id: String = "",
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
-    saved: SavedGame? = session.toSaved(),
 ) {
-    /**
-     * The progress in the store, or null if this game is not there. A new game starts equal to it, so leaving
-     * a game with no moves does not ask to save.
-     */
-    var lastSaved: SavedGame? = saved
-        private set
-
     private var version by mutableIntStateOf(0)
+
+    /**
+     * Called after every change of the game and when the clock stops, so the screen can save it (GUIA.md section 10,
+     * improvement 24). It runs on the thread of the interface. Whether there is something to save is [hasEvents].
+     */
+    var onSave: () -> Unit = {}
+
+    /** Called once when a move solves the last challenge. The screen adds the game to the statistics (improvement 21). */
+    var onFinished: () -> Unit = {}
+
+    /** The game has at least one event. A game with none is not saved (GUIA.md section 8). */
+    val hasEvents: Boolean get() = session.toSaved().history.any { it.isNotEmpty() }
 
     /**
      * Called with each sound the game makes. The screen sets it and plays only with the Sound option on. It runs on
@@ -205,40 +211,17 @@ class GameState(
         if (clockMark == null) clockMark = timeSource.markNow()
     }
 
-    /** The app is in the background or closed: the time so far is added and the clock stops. */
+    /** The app is in the background or closed: the time so far is added, the clock stops and the game is saved. */
     fun stopClock() {
         flushClock()
         clockMark = null
+        onSave()
     }
 
     /** The progress to save (GUIA.md section 8), with the running time added. */
     fun toSaved(): SavedGame {
         flushClock()
         return session.toSaved()
-    }
-
-    /**
-     * There are moves, undos, hints or a "Siguiente" that are not in the store (GUIA.md section 8: leaving offers
-     * to save). The time alone does not count: it changes all the time.
-     */
-    val hasUnsavedChanges: Boolean
-        get() {
-            version
-            val last = lastSaved ?: return true
-            val now = session.toSaved()
-            return now.currentChallenge != last.currentChallenge || now.board != last.board || now.history != last.history
-        }
-
-    /** The store now has [saved]. */
-    fun markSaved(saved: SavedGame) {
-        lastSaved = saved
-        version++
-    }
-
-    /** The store does not have this game (for example, it was never saved). */
-    fun forgetSaved() {
-        lastSaved = null
-        version++
     }
 
     /** Shows a short message under the boards, like the notice of an illegal tap. */
@@ -285,6 +268,7 @@ class GameState(
                 else -> Sound.MOVE
             },
         )
+        if (finished) onFinished()
     }
 
     private fun illegal(text: String) {
@@ -296,6 +280,7 @@ class GameState(
         version++
         notice = null
         clearSelection()
+        onSave()
     }
 
     private fun showNotice(text: String) {

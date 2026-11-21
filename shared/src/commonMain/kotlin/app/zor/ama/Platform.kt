@@ -12,3 +12,9 @@ expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
  * so two players in the same time zone get the same game on the same day.
  */
 expect fun today(): DayDate
+
+/** The current time in milliseconds since 1970 (UTC). It names new games and dates the statistics. */
+expect fun nowMillis(): Long
+
+/** [millis] as the local date and time the players read, `20-11-2026 14:23`. */
+expect fun formatDateTime(millis: Long): String
