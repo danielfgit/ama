@@ -4,6 +4,8 @@ import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.TimeLimit
+import app.zor.ama.core.timeLimitMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -79,5 +81,14 @@ class LibraryIndexTest {
         val row = libraryRows(library).single()
         assertFalse(row.saved!!.history.any { it.isNotEmpty() })
         assertTrue(row.saved!!.status == GameStatus.PLAYING)
+    }
+
+    @Test
+    fun continueSkipsAGameLostByTime() {
+        store("p-1-1111", session(1L))
+        val lost = GameSession.start(GameGenerator.generate(2L), TimeLimit.HARD)
+        lost.addTime(timeLimitMillis(lost.challenge.minMoves, TimeLimit.HARD))
+        store("p-2-2222", lost)
+        assertEquals("p-1-1111", latestUnfinished(library)?.id, "a lost game is over: it is not continued")
     }
 }

@@ -10,6 +10,8 @@ import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
 import app.zor.ama.core.Statistics
+import app.zor.ama.core.TimeLimit
+import app.zor.ama.core.timeLimitMillis
 import app.zor.ama.core.StatsRecord
 import app.zor.ama.core.Square
 import java.io.File
@@ -28,13 +30,14 @@ class DesignShots {
         height: Int,
         settings: Settings = Settings(),
         seed: Long = 1L,
+        session: GameSession = GameSession.start(GameGenerator.generate(seed)),
         setup: (GameState) -> Unit,
     ) {
-        val state = GameState(GameSession.start(GameGenerator.generate(seed)))
+        val state = GameState(session)
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn) }
         try {
             scene.render(0)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -71,9 +74,9 @@ class DesignShots {
 
     /** Draws the main menu, with and without a saved game. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false) {
+    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false, highContrast: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
                 MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
             }
         }
@@ -95,8 +98,8 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun settingsShot(file: String, width: Int, height: Int, settings: Settings) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode)) {
-                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {})
+            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode, settings.highContrast)) {
+                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {}, showVibration = true)
             }
         }
         try {
@@ -174,6 +177,16 @@ class DesignShots {
         LibraryCard("p-1", "Partida dañada", "18-11-2026 10:00", "Solo se puede borrar", finished = false, damaged = true),
     )
 
+    /** Two moves of the first pieces that can move, and an undo: both "Deshacer" and "Rehacer" are on. */
+    private fun twoMovesAndUndo(state: GameState) {
+        val a = Square.ALL.first { state.board.legalMoves(it).isNotEmpty() }
+        val aTo = state.board.legalMoves(a).first()
+        state.onTap(a); state.onTap(aTo)
+        val b = Square.ALL.first { it != aTo && state.board.legalMoves(it).isNotEmpty() }
+        state.onTap(b); state.onTap(state.board.legalMoves(b).first())
+        state.undo()
+    }
+
     /** Plays the first move of the solution, so at least one piece is usually in place. */
     private fun playFirstMove(state: GameState) {
         val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
@@ -191,6 +204,30 @@ class DesignShots {
         shot("pantalla-apaisado-resuelto.png", 2340, 1080) { solve(it) }
         shot("pantalla-resumen.png", 1080, 2340) { finish(it); it.openSummary() }
         shot("pantalla-terminada.png", 1080, 2340) { finish(it) }
+        // Version 1.5: redo (improvement 22), three buttons in one line.
+        shot("rehacer-vertical.png", 1080, 2340) { twoMovesAndUndo(it) }
+        shot("rehacer-apaisado.png", 2340, 1080) { twoMovesAndUndo(it) }
+        shot("claro-rehacer.png", 1080, 2340, Settings(lightMode = true)) { twoMovesAndUndo(it) }
+        // Version 1.5: high contrast (improvement 20), and the queen with its fifth point.
+        val contrast = Settings(highContrast = true, markPlaced = true, showMinimum = true)
+        shot("contraste-pantalla.png", 1080, 2340, contrast) { playFirstMove(it); selectFirstPiece(it) }
+        shot("contraste-resuelto.png", 1080, 2340, contrast) { solveByHand(it) }
+        shot("contraste-tiempo.png", 1080, 2340, contrast, session = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL).also { it.addTime(3_000_000) }) { playFirstMove(it) }
+        menuShot("contraste-menu.png", 1080, 2340, hasSave = true, highContrast = true)
+        settingsShot("contraste-ajustes.png", 1080, 2340, Settings(highContrast = true, timeLimitOn = true))
+        // Version 1.5: the time limit (improvement 2).
+        fun timedSession(addedMillis: Long): GameSession {
+            val timed = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL)
+            timed.addTime(addedMillis)
+            return timed
+        }
+        val normalLimit = timeLimitMillis(GameSession.start(GameGenerator.generate(1L)).challenge.minMoves, TimeLimit.NORMAL)
+        shot("tiempo-vertical.png", 1080, 2340, session = timedSession(30_000)) { playFirstMove(it) }
+        shot("tiempo-apaisado.png", 2340, 1080, session = timedSession(30_000)) { playFirstMove(it) }
+        shot("tiempo-urgente.png", 1080, 2340, session = timedSession(normalLimit - 10_000)) { playFirstMove(it) }
+        shot("tiempo-perdida.png", 1080, 2340, session = timedSession(normalLimit)) { }
+        shot("claro-tiempo-urgente.png", 1080, 2340, Settings(lightMode = true), session = timedSession(normalLimit - 10_000)) { playFirstMove(it) }
+        settingsShot("ajustes-tiempo.png", 1080, 2340, Settings(challengeCount = 9, timeLimitOn = true, timeLimit = TimeLimit.HARD))
         // Version 1.4: Mis partidas.
         libraryShot("mis-partidas.png", 1080, 2340, sampleCards)
         libraryShot("mis-partidas-apaisado.png", 2340, 1080, sampleCards)

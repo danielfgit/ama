@@ -431,4 +431,92 @@ class GameStateTest {
         state.stopClock()
         assertEquals(1, finished, "the clock does not finish a game again")
     }
+
+    // GUIA.md section 10, improvement 20: the phone vibrates with every change of the board.
+
+    @Test
+    fun everyChangeOfTheBoardVibrates() {
+        val state = newState()
+        var buzzes = 0
+        state.onHaptic = { buzzes++ }
+        val first = solution(state).first()
+        state.onTap(first.from)
+        assertEquals(0, buzzes, "selecting a piece does not vibrate")
+        state.onTap(first.to)
+        assertEquals(1, buzzes)
+        state.undo()
+        assertEquals(2, buzzes)
+        state.hint()
+        assertEquals(3, buzzes)
+        state.restart()
+        assertEquals(4, buzzes)
+    }
+
+    @Test
+    fun anIllegalTapAndTheClockDoNotVibrate() {
+        val state = newState()
+        var buzzes = 0
+        state.onHaptic = { buzzes++ }
+        state.onTap(solution(state).first().from)
+        state.onTap(app.zor.ama.core.Square.ALL.first { state.board.pieceAt(it) == null && it !in state.targets })
+        state.tick()
+        state.startClock()
+        state.stopClock()
+        assertEquals(0, buzzes)
+    }
+
+    // GUIA.md section 6 and section 10, improvement 22: redo.
+
+    @Test
+    fun redoPutsBackTheMoveThatWasUndone() {
+        val state = newState()
+        val first = solution(state).first()
+        assertFalse(state.canRedo)
+        state.onTap(first.from); state.onTap(first.to)
+        val after = state.board
+        assertFalse(state.canRedo, "nothing is undone yet")
+        state.undo()
+        assertTrue(state.canRedo)
+        state.redo()
+        assertEquals(after, state.board)
+        assertEquals(1, state.moveCounter)
+        assertFalse(state.canRedo)
+        assertTrue(state.canUndo)
+    }
+
+    @Test
+    fun redoMakesTheMoveSoundVibratesAndSaves() {
+        val state = newState()
+        val sounds = mutableListOf<Sound>()
+        var buzzes = 0
+        var saves = 0
+        solution(state).first().let { state.onTap(it.from); state.onTap(it.to) }
+        state.undo()
+        state.onSound = { sounds += it }
+        state.onHaptic = { buzzes++ }
+        state.onSave = { saves++ }
+        state.redo()
+        assertEquals(listOf(Sound.MOVE), sounds)
+        assertEquals(1, buzzes)
+        assertEquals(1, saves)
+        assertEquals(app.zor.ama.core.HistoryEvent.Redo, state.toSaved().history.last().last())
+    }
+
+    @Test
+    fun redoDoesNothingWithNothingUndone() {
+        val state = newState()
+        var buzzes = 0
+        state.onHaptic = { buzzes++ }
+        state.redo()
+        assertEquals(0, buzzes)
+        assertEquals(0, state.moveCounter)
+    }
+
+    @Test
+    fun redoIsNotPossibleWithTheChallengeSolved() {
+        val state = newState()
+        solution(state).forEach { state.onTap(it.from); state.onTap(it.to) }
+        assertTrue(state.solved)
+        assertFalse(state.canRedo)
+    }
 }

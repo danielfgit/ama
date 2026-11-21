@@ -3,6 +3,8 @@ package app.zor.ama
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
+import app.zor.ama.core.TimeLimit
+import app.zor.ama.core.timeLimitMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -88,5 +90,20 @@ class LibraryCardTest {
         assertEquals("Enviar", libraryActionText(LibraryAction.SEND, finished))
         assertEquals("Borrar", libraryActionText(LibraryAction.DELETE, finished))
         assertEquals("Cancelar", libraryActionText(LibraryAction.CANCEL, finished))
+    }
+
+    @Test
+    fun aGameLostByTimeSaysSoAndOpensAsAFinishedOne() {
+        val s = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL)
+        s.addTime(timeLimitMillis(s.challenge.minMoves, TimeLimit.NORMAL))
+        val card = libraryCard(row(s), date)
+        assertEquals("Perdida por tiempo", card.status)
+        assertTrue(card.lost)
+        assertTrue(card.finished, "it is over, so its button says Abrir, not Continuar")
+        assertEquals("Abrir", libraryActionText(LibraryAction.OPEN, card))
+        assertEquals(
+            listOf(LibraryAction.OPEN, LibraryAction.VIEW, LibraryAction.AGAIN, LibraryAction.SEND, LibraryAction.DELETE, LibraryAction.CANCEL),
+            libraryActions(card),
+        )
     }
 }

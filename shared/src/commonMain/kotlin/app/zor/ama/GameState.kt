@@ -37,6 +37,12 @@ class GameState(
      */
     var onSave: () -> Unit = {}
 
+    /**
+     * Called with every change of the board: a move, a hint, an undo, a redo or a restart (GUIA.md section 10,
+     * improvement 20). The screen vibrates the phone if the option is on. It is not called for an illegal tap.
+     */
+    var onHaptic: () -> Unit = {}
+
     /** Called once when a move solves the last challenge. The screen adds the game to the statistics (improvement 21). */
     var onFinished: () -> Unit = {}
 
@@ -86,6 +92,8 @@ class GameState(
         get() { version; return session.canUndo }
     val canRestart: Boolean
         get() { version; return session.canRestart }
+    val canRedo: Boolean
+        get() { version; return session.canRedo }
     val hintCount: Int
         get() { version; return session.hintCount }
     val challengeNumber: Int
@@ -112,8 +120,38 @@ class GameState(
     var showingSummary by mutableStateOf(false)
         private set
 
-    /** The challenge is solved (waiting for "Siguiente", or the last one). The board is locked. */
-    val solved: Boolean get() = status != GameStatus.PLAYING
+    /** The challenge is solved (waiting for "Siguiente", or the last one). */
+    val solved: Boolean get() = status == GameStatus.CHALLENGE_SOLVED || status == GameStatus.FINISHED
+
+    /** The time of the challenge ran out and the game is lost (GUIA.md section 10, improvement 2). */
+    val lost: Boolean get() = status == GameStatus.LOST
+
+    /** The board is locked: the challenge is solved, the game is finished or it is lost. */
+    val locked: Boolean get() = status != GameStatus.PLAYING
+
+    /** The game has a time limit (improvement 2). It is a rule of the game, so it never changes. */
+    val hasTimeLimit: Boolean get() = session.toSaved().timeLimit != null
+
+    private var tickVersion by mutableIntStateOf(0)
+
+    /** The remaining time at which the next tic of the clock sounds, or null before the first one (improvement 10). */
+    private var nextTickAt: Long? = null
+
+    /** The game was already lost when this state was made, or the loss was announced: it is announced only once. */
+    private var lostAnnounced = session.status == GameStatus.LOST
+
+    /**
+     * Time left for the current challenge, in milliseconds, or null without a time limit. It counts the time that the
+     * clock has not added yet, and it changes with every [tick].
+     */
+    val remainingMillis: Long?
+        get() {
+            version
+            tickVersion
+            val left = session.remainingMillis ?: return null
+            val running = if (session.status == GameStatus.PLAYING) clockMark?.let { (timeSource.markNow() - it).inWholeMilliseconds } ?: 0L else 0L
+            return (left - running).coerceAtLeast(0L)
+        }
 
     /** Stars of the challenge on screen once it is solved (GUIA.md section 10, improvement 14), or null. */
     val challengeStars: Int? get() = if (solved) stars(moveCounter, challenge.minMoves, hintCount) else null
@@ -130,7 +168,7 @@ class GameState(
         when (result) {
             is TapResult.Select -> { selected = result.square; targets = result.targets }
             is TapResult.Move -> {
-                flushClock()
+                flushAndCheck()
                 if (session.play(result.from, result.to)) played() else changed()
             }
             TapResult.Deselect -> {
@@ -167,7 +205,7 @@ class GameState(
             square == from -> Unit
             square == null -> clearSelection()
             square in targets -> {
-                flushClock()
+                flushAndCheck()
                 if (session.play(from, square)) played() else changed()
             }
             else -> {
@@ -178,8 +216,14 @@ class GameState(
     }
 
     fun undo() {
-        flushClock()
+        flushAndCheck()
         if (session.undo()) played()
+    }
+
+    /** Puts back the move that was undone (GUIA.md section 6 and section 10, improvement 22). */
+    fun redo() {
+        flushAndCheck()
+        if (session.redo()) played()
     }
 
     /**
@@ -187,20 +231,23 @@ class GameState(
      * player first, because a restart cannot be undone.
      */
     fun restart() {
-        flushClock()
+        flushAndCheck()
         if (session.restart()) played()
     }
 
     /** The game makes the next move of a shortest solution (GUIA.md section 6). */
     fun hint() {
-        flushClock()
+        flushAndCheck()
         if (session.hint() != null) played()
     }
 
     /** Goes on to the next challenge. Only when the current one is solved. */
     fun next() {
-        flushClock() // The wait with the challenge solved does not count: the session ignores it.
-        if (session.next()) changed()
+        flushAndCheck() // The wait with the challenge solved does not count: the session ignores it.
+        if (session.next()) {
+            nextTickAt = null
+            changed()
+        }
     }
 
     /**
@@ -209,6 +256,33 @@ class GameState(
      */
     fun startClock() {
         if (clockMark == null) clockMark = timeSource.markNow()
+    }
+
+    /**
+     * The screen calls it a few times a second while the game has a time limit (GUIA.md section 10, improvement 2). It
+     * adds the running time, redraws the remaining time and, when the time ran out, announces that the game is lost.
+     */
+    fun tick() {
+        flushAndCheck()
+        if (session.status == GameStatus.PLAYING && hasTimeLimit) {
+            tickVersion++
+            ticTac()
+        }
+    }
+
+    /**
+     * The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10): a tic that comes faster and faster, from
+     * one every second to four every second. It only sounds with the clock running, so not in the background.
+     */
+    private fun ticTac() {
+        if (clockMark == null) return
+        val left = remainingMillis ?: return
+        if (left > URGENT_MILLIS) return
+        val next = nextTickAt
+        if (next == null || left <= next) {
+            onSound(Sound.TICK)
+            nextTickAt = left - tickIntervalMillis(left)
+        }
     }
 
     /** The app is in the background or closed: the time so far is added, the clock stops and the game is saved. */
@@ -242,9 +316,20 @@ class GameState(
         clockMark = now
     }
 
-    /** Shows the final summary. Only when the game is finished. */
+    /** Adds the running time and, if it ran out the time of the challenge, announces the loss once. */
+    private fun flushAndCheck() {
+        flushClock()
+        if (!lostAnnounced && session.status == GameStatus.LOST) {
+            lostAnnounced = true
+            changed()
+            onSound(Sound.TIME_UP)
+            onFinished()
+        }
+    }
+
+    /** Shows the summary. Only when the game is finished or lost. */
     fun openSummary() {
-        if (finished) showingSummary = true
+        if (finished || lost) showingSummary = true
     }
 
     fun closeSummary() {
@@ -268,6 +353,7 @@ class GameState(
                 else -> Sound.MOVE
             },
         )
+        onHaptic()
         if (finished) onFinished()
     }
 

@@ -128,8 +128,39 @@ object AmaPalettes {
         onDanger = Color(0xFFFFFFFF),
     )
 
-    /** The palette of the settings: [Dia] in light mode, [Noche] otherwise. */
-    fun of(lightMode: Boolean): AmaPalette = if (lightMode) Dia else Noche
+    /**
+     * High contrast (GUIA.md section 10, improvement 20): a black background, white text and yellow accents. Every text
+     * has a WCAG contrast of 7:1 or more on its background (PaletteTest). Needs light status bar icons.
+     */
+    val AltoContraste = AmaPalette(
+        name = "Alto contraste",
+        backgroundTop = Color(0xFF000000),
+        backgroundBottom = Color(0xFF000000),
+        onBackground = Color(0xFFFFFFFF),
+        card = Color(0xFFFFFFFF),
+        cardBorder = Color(0xFFFFE600),
+        onCard = Color(0xFF000000),
+        undo = Color(0xFF0000FF),
+        onUndo = Color(0xFFFFFFFF),
+        back = Color(0xFFFFE600),
+        onBack = Color(0xFF000000),
+        disabled = Color(0xFF404040),
+        onDisabled = Color(0xFFFFFFFF),
+        hint = Color(0xFF006400),
+        onHint = Color(0xFFFFFFFF),
+        banner = Color(0xFF000000),
+        progressDone = Color(0xFFFFE600),
+        progressPending = Color(0xFF808080),
+        danger = Color(0xFFA00000),
+        onDanger = Color(0xFFFFFFFF),
+    )
+
+    /** The palette of the settings: [AltoContraste] with high contrast (it wins over the light mode), [Dia] in light mode, [Noche] otherwise. */
+    fun of(lightMode: Boolean, highContrast: Boolean = false): AmaPalette = when {
+        highContrast -> AltoContraste
+        lightMode -> Dia
+        else -> Noche
+    }
 }
 
 val LocalAmaPalette = staticCompositionLocalOf { AmaPalettes.Noche }
@@ -304,3 +335,6 @@ fun AgainButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 4
         }
     }
 }
+
+/** True when the status bar icons must be dark: only with the light palette (high contrast is black). */
+internal fun isLightBackground(lightMode: Boolean, highContrast: Boolean): Boolean = lightMode && !highContrast

@@ -27,10 +27,10 @@ object PieceIcons {
         "M11.5 31 L33.5 31 L33.5 35 L11.5 35 Z",
     )
 
-    /** Queen: five-point crown with a ball on each point. */
+    /** Queen: five-point crown with a ball on each point (the middle point is as high as the middle ball). */
     internal val QUEEN = Shape(
         listOf(
-            "M11.5 31 L7 15 L14 23 L15 11 L22.5 22 L30 11 L31 23 L38 15 L33.5 31 Z",
+            "M11.5 31 L7 15 L14 23 L15 11 L19.5 21 L22.5 10 L25.5 21 L30 11 L31 23 L38 15 L33.5 31 Z",
             circle(7f, 12f, 3f),
             circle(15f, 8f, 3f),
             circle(22.5f, 7f, 3f),

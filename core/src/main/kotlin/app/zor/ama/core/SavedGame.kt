@@ -4,34 +4,63 @@ package app.zor.ama.core
  * One event of the history of a challenge (GUIA.md section 6). The history only grows: undoing is an event too.
  * [Play] is a move of the player, or of a hint when [hint] is true. [Undo] cancels the last move that is still applied.
  * [Restart] cancels every move that is still applied and returns the Juego to the start of the challenge (GUIA.md
- * section 10, improvement 18).
+ * section 10, improvement 18). [Redo] applies again the last move that [Undo] took away (improvement 22).
  */
 sealed interface HistoryEvent {
     data class Play(val move: Move, val hint: Boolean = false) : HistoryEvent
     data object Undo : HistoryEvent
     data object Restart : HistoryEvent
+    data object Redo : HistoryEvent
+}
+
+/**
+ * What a history leaves: the moves still applied, in order, and the moves undone that [HistoryEvent.Redo] can apply again,
+ * the last undone at the end (GUIA.md section 6).
+ */
+internal class HistoryState(val applied: List<HistoryEvent.Play>, val undone: List<HistoryEvent.Play>)
+
+/**
+ * Runs a history and gives what it leaves. The only place of these rules. Throws if an [HistoryEvent.Undo] or a
+ * [HistoryEvent.Restart] has nothing to cancel, if a [HistoryEvent.Redo] has nothing to redo, or if a move of the
+ * player returns the last applied move by hand: that move is an undo (see [isHandReturn]). A move, a hint or a restart
+ * cancels the moves that could be redone.
+ */
+internal fun List<HistoryEvent>.historyState(): HistoryState {
+    val applied = ArrayList<HistoryEvent.Play>()
+    val undone = ArrayList<HistoryEvent.Play>()
+    for (event in this) when (event) {
+        is HistoryEvent.Play -> {
+            require(event.hint || !isHandReturn(applied.lastOrNull(), event.move)) {
+                "Move ${event.move} returns the last move by hand and must be saved as undo"
+            }
+            applied += event
+            undone.clear()
+        }
+        HistoryEvent.Undo -> {
+            require(applied.isNotEmpty()) { "Undo with no move to undo" }
+            undone += applied.removeLast()
+        }
+        HistoryEvent.Restart -> {
+            require(applied.isNotEmpty()) { "Restart with no move to restart" }
+            applied.clear()
+            undone.clear()
+        }
+        HistoryEvent.Redo -> {
+            require(undone.isNotEmpty()) { "Redo with no move to redo" }
+            applied += undone.removeLast()
+        }
+    }
+    return HistoryState(applied, undone)
 }
 
 /**
  * The moves that are still applied after the undo events, in order. Replaying them on the start board gives the
- * current board. The only place of this rule. Throws if an [HistoryEvent.Undo] or a [HistoryEvent.Restart] has nothing
- * to cancel, or if a move of the player returns the last applied move by hand: that move is an undo (GUIA.md section 6,
- * see [isHandReturn]).
+ * current board. Throws if the history breaks a rule (see [historyState]).
  */
-fun List<HistoryEvent>.appliedPlays(): List<HistoryEvent.Play> {
-    val stack = ArrayList<HistoryEvent.Play>()
-    for (event in this) when (event) {
-        is HistoryEvent.Play -> {
-            require(event.hint || !isHandReturn(stack.lastOrNull(), event.move)) {
-                "Move ${event.move} returns the last move by hand and must be saved as undo"
-            }
-            stack += event
-        }
-        HistoryEvent.Undo -> require(stack.isNotEmpty()) { "Undo with no move to undo" }.also { stack.removeLast() }
-        HistoryEvent.Restart -> require(stack.isNotEmpty()) { "Restart with no move to restart" }.also { stack.clear() }
-    }
-    return stack
-}
+fun List<HistoryEvent>.appliedPlays(): List<HistoryEvent.Play> = historyState().applied
+
+/** The moves that [HistoryEvent.Redo] can apply again, the last undone at the end (GUIA.md section 10, improvement 22). */
+fun List<HistoryEvent>.undonePlays(): List<HistoryEvent.Play> = historyState().undone
 
 /**
  * True when [move] takes the piece of [last] (the last applied move) from its destination back to its origin.
@@ -45,22 +74,32 @@ fun List<HistoryEvent>.appliedMoves(): List<Move> = appliedPlays().map { it.move
 /**
  * The move counter of a challenge (GUIA.md section 6). A move or a hint adds 1. Undoing a move of the player takes 1
  * away. Undoing a hint does not change it. A restart takes away every applied move of the player, as if they were
- * undone one by one, and leaves the hints (GUIA.md section 10, improvement 18). Derived from the history, so it can
- * never disagree with it.
+ * undone one by one, and leaves the hints (GUIA.md section 10, improvement 18). Redoing a move of the player adds 1
+ * again; redoing a hint changes nothing (improvement 22). Derived from the history, so it can never disagree with it.
  */
 fun List<HistoryEvent>.moveCounter(): Int {
-    val stack = ArrayList<HistoryEvent.Play>()
+    val applied = ArrayList<HistoryEvent.Play>()
+    val undone = ArrayList<HistoryEvent.Play>()
     var counter = 0
     for (event in this) when (event) {
-        is HistoryEvent.Play -> { stack += event; counter++ }
+        is HistoryEvent.Play -> { applied += event; undone.clear(); counter++ }
         HistoryEvent.Undo -> {
-            require(stack.isNotEmpty()) { "Undo with no move to undo" }
-            if (!stack.removeLast().hint) counter--
+            require(applied.isNotEmpty()) { "Undo with no move to undo" }
+            val play = applied.removeLast()
+            undone += play
+            if (!play.hint) counter--
         }
         HistoryEvent.Restart -> {
-            require(stack.isNotEmpty()) { "Restart with no move to restart" }
-            counter -= stack.count { !it.hint }
-            stack.clear()
+            require(applied.isNotEmpty()) { "Restart with no move to restart" }
+            counter -= applied.count { !it.hint }
+            applied.clear()
+            undone.clear()
+        }
+        HistoryEvent.Redo -> {
+            require(undone.isNotEmpty()) { "Redo with no move to redo" }
+            val play = undone.removeLast()
+            applied += play
+            if (!play.hint) counter++
         }
     }
     return counter
@@ -69,8 +108,11 @@ fun List<HistoryEvent>.moveCounter(): Int {
 /** Hints used in a challenge (GUIA.md section 6). Undoing a hint does not give it back. */
 fun List<HistoryEvent>.hintCount(): Int = count { it is HistoryEvent.Play && it.hint }
 
-/** Where a saved game stands (GUIA.md section 8). Derived from [SavedGame.board], not stored. */
-enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED }
+/**
+ * Where a saved game stands (GUIA.md section 8). Derived from [SavedGame.board], not stored, except [LOST], which comes
+ * from [SavedGame.lostByTime]: the time of a challenge ran out (GUIA.md section 10, improvement 2).
+ */
+enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED, LOST }
 
 /**
  * Progress of a game, the content of a save file (GUIA.md section 8). It checks its own rules when it is built,
@@ -81,6 +123,10 @@ enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED }
  * challenges. [history] and [timesMillis] have one element per challenge up to [currentChallenge] (1 to the number
  * of challenges). A new challenge adds its empty list only when the player goes on ("Siguiente").
  * [board] is the Juego board of the current challenge.
+ *
+ * [timeLimit] is the time limit rule of this game, or null for none (GUIA.md section 10, improvement 2). [lostByTime]
+ * is true when the time of the current challenge ran out: the game is over and [timesMillis] of that challenge is its
+ * limit. Both are optional in the file.
  */
 data class SavedGame(
     val generatorVersion: Int,
@@ -94,6 +140,8 @@ data class SavedGame(
     val board: Board,
     val history: List<List<HistoryEvent>>,
     val timesMillis: List<Long>,
+    val timeLimit: TimeLimit? = null,
+    val lostByTime: Boolean = false,
 ) {
     init {
         val count = ranges.size
@@ -113,6 +161,18 @@ data class SavedGame(
             val allowed = maxOf(range.first, previousMin)..range.last
             require(minMoves[index] in allowed) { "Challenge ${index + 1}: minimum ${minMoves[index]} is outside $allowed" }
             previousMin = minMoves[index]
+        }
+        require(!lostByTime || timeLimit != null) { "A game lost by time needs a time limit" }
+        require(!lostByTime || board != targets[currentChallenge - 1]) { "A challenge that is solved is not lost by time" }
+        if (timeLimit != null) {
+            for ((index, time) in timesMillis.withIndex()) {
+                val limit = timeLimitMillis(minMoves[index], timeLimit)
+                if (lostByTime && index == currentChallenge - 1) {
+                    require(time == limit) { "Challenge ${index + 1} is lost by time, so its time must be $limit, not $time" }
+                } else {
+                    require(time < limit) { "Challenge ${index + 1} took $time ms, but its limit is $limit ms and the game is not lost" }
+                }
+            }
         }
         for ((index, events) in history.withIndex()) {
             try { events.appliedPlays() } catch (e: IllegalArgumentException) {
@@ -144,17 +204,18 @@ data class SavedGame(
     /** Hints used per challenge (GUIA.md section 6). */
     val hintsPerChallenge: List<Int> get() = history.map { it.hintCount() }
 
-    /** Playing, current challenge solved and waiting for "Siguiente", or the whole game finished (GUIA.md section 8). */
+    /** Playing, solved and waiting for "Siguiente", finished, or lost by time (GUIA.md sections 8 and 10, improvement 2). */
     val status: GameStatus
         get() = when {
+            lostByTime -> GameStatus.LOST
             board != targets[currentChallenge - 1] -> GameStatus.PLAYING
             currentChallenge < ranges.size -> GameStatus.CHALLENGE_SOLVED
             else -> GameStatus.FINISHED
         }
 
     companion object {
-        /** A new save at the start of [game], challenge 1, no moves, time 0. */
-        fun start(game: Game): SavedGame = SavedGame(
+        /** A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null. */
+        fun start(game: Game, timeLimit: TimeLimit? = null): SavedGame = SavedGame(
             generatorVersion = GameGenerator.VERSION,
             seed = game.seed,
             ranges = game.ranges,
@@ -166,6 +227,7 @@ data class SavedGame(
             board = game.challenges.first().start,
             history = listOf(emptyList()),
             timesMillis = listOf(0L),
+            timeLimit = timeLimit,
         )
     }
 }

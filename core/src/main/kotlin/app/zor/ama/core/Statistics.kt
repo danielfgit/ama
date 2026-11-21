@@ -19,15 +19,17 @@ data class StatsRecord(
     val stars: Int,
     val threeStarChallenges: Int,
     val finishedAtMillis: Long,
+    /** The game was lost by time (GUIA.md section 10, improvement 2). Optional: a record of version 1.4 is a win. */
+    val lost: Boolean = false,
 ) {
     /** Moves above the sum of the minimums: how good the game was, whatever its difficulty. */
     val extraMoves: Int get() = totalMoves - totalMinMoves
 
     companion object {
-        /** The record of [saved] if it is a finished game, else null. */
+        /** The record of [saved] if the game is over (finished, or lost by time), else null. */
         fun of(gameId: String, saved: SavedGame, finishedAtMillis: Long): StatsRecord? {
             val summary = saved.summary
-            if (!summary.finished) return null
+            if (!summary.finished && !summary.lost) return null
             return StatsRecord(
                 gameId = gameId,
                 seed = saved.seed,
@@ -38,6 +40,7 @@ data class StatsRecord(
                 stars = summary.totalStars,
                 threeStarChallenges = summary.challenges.count { it.stars == MAX_STARS },
                 finishedAtMillis = finishedAtMillis,
+                lost = summary.lost,
             )
         }
     }
@@ -49,14 +52,20 @@ data class StatsRecord(
  */
 @Serializable
 data class Statistics(val records: List<StatsRecord> = emptyList()) {
-    val gamesFinished: Int get() = records.size
+    /** The games that were won. A game lost by time counts apart ([gamesLost]) and is in none of the other numbers. */
+    private val won: List<StatsRecord> get() = records.filter { !it.lost }
 
-    val challengesSolved: Int get() = records.sumOf { it.challenges }
+    val gamesFinished: Int get() = won.size
+
+    /** Games lost by time (GUIA.md section 10, improvement 2). */
+    val gamesLost: Int get() = records.count { it.lost }
+
+    val challengesSolved: Int get() = won.sumOf { it.challenges }
 
     /** Challenges with 3 stars: the minimum of moves and no hint. */
-    val challengesAtMinimum: Int get() = records.sumOf { it.threeStarChallenges }
+    val challengesAtMinimum: Int get() = won.sumOf { it.threeStarChallenges }
 
-    val stars: Int get() = records.sumOf { it.stars }
+    val stars: Int get() = won.sumOf { it.stars }
 
     /** The most stars the solved challenges could give. */
     val maxStars: Int get() = challengesSolved * MAX_STARS
@@ -66,7 +75,7 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
      * total would not be fair, because every game has another minimum.
      */
     val best: List<StatsRecord>
-        get() = records.sortedWith(compareBy<StatsRecord>({ it.extraMoves }, { it.hints }, { it.finishedAtMillis })).take(BEST_COUNT)
+        get() = won.sortedWith(compareBy<StatsRecord>({ it.extraMoves }, { it.hints }, { it.finishedAtMillis })).take(BEST_COUNT)
 
     /** These statistics with [record]. A game that is already counted is not counted again. */
     fun add(record: StatsRecord): Statistics =
