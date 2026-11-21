@@ -46,7 +46,7 @@ internal fun ratio(part: Int, whole: Int): String = "$part de $whole"
  * 3 best games. Opened from Mis partidas.
  */
 @Composable
-fun StatsScreen(statistics: Statistics, onBack: () -> Unit) {
+fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = null) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -60,6 +60,7 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("Estadísticas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
         if (statistics.gamesFinished == 0 && statistics.gamesLost == 0) {
             Text(

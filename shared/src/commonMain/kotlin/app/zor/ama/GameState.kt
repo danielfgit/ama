@@ -16,8 +16,6 @@ import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
 import app.zor.ama.core.stars
-import kotlin.time.ComparableTimeMark
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 /**
@@ -63,8 +61,7 @@ class GameState(
      */
     var onSound: (Sound) -> Unit = {}
 
-    /** Start of the time not yet added to the challenge. Null while the clock is stopped. */
-    private var clockMark: ComparableTimeMark? = null
+    private val clock = GameClock(session, timeSource)
 
     /** Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. */
     var selected by mutableStateOf<Square?>(null)
@@ -151,9 +148,6 @@ class GameState(
 
     private var tickVersion by mutableIntStateOf(0)
 
-    /** The remaining time at which the next tic of the clock sounds, or null before the first one (improvement 10). */
-    private var nextTickAt: Long? = null
-
     /** The game was already lost when this state was made, or the loss was announced: it is announced only once. */
     private var lostAnnounced = session.status == GameStatus.LOST
 
@@ -166,7 +160,7 @@ class GameState(
             version
             tickVersion
             val left = session.remainingMillis ?: return null
-            val running = if (session.status == GameStatus.PLAYING) clockMark?.let { (timeSource.markNow() - it).inWholeMilliseconds } ?: 0L else 0L
+            val running = if (session.status == GameStatus.PLAYING) clock.pendingMillis() else 0L
             return (left - running).coerceAtLeast(0L)
         }
 
@@ -262,7 +256,7 @@ class GameState(
     fun next() {
         flushAndCheck() // The wait with the challenge solved does not count: the session ignores it.
         if (session.next()) {
-            nextTickAt = null
+            clock.resetTicTac()
             changed()
         }
     }
@@ -272,7 +266,7 @@ class GameState(
      * is being played, because the session ignores time with the challenge solved or the game finished.
      */
     fun startClock() {
-        if (clockMark == null) clockMark = timeSource.markNow()
+        clock.start()
     }
 
     /**
@@ -287,19 +281,10 @@ class GameState(
         }
     }
 
-    /**
-     * The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10): a tic that comes faster and faster, from
-     * one every second to four every second. It only sounds with the clock running, so not in the background.
-     */
+    /** The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10). */
     private fun ticTac() {
-        if (clockMark == null) return
         val left = remainingMillis ?: return
-        if (left > URGENT_MILLIS) return
-        val next = nextTickAt
-        if (next == null || left <= next) {
-            onSound(Sound.TICK)
-            nextTickAt = left - tickIntervalMillis(left)
-        }
+        if (clock.ticDue(left)) onSound(Sound.TICK)
     }
 
     /**
@@ -308,7 +293,7 @@ class GameState(
      */
     fun stopClock() {
         flushAndCheck(sound = false)
-        clockMark = null
+        clock.stop()
         onSave()
     }
 
@@ -328,24 +313,7 @@ class GameState(
     val elapsedMillis: List<Long>
         get() { flushClock(); return session.elapsedMillis }
 
-    /**
-     * Adds the time since the last mark to the challenge. Called before every change of the board, so a challenge
-     * gets its time up to the move that solves it. Without [allowLoss] it leaves 1 ms of the limit and keeps the rest
-     * running, so a getter or a save never loses the game without [flushAndCheck] announcing it.
-     */
-    private fun flushClock(allowLoss: Boolean = false) {
-        val mark = clockMark ?: return
-        val now = timeSource.markNow()
-        val elapsed = (now - mark).inWholeMilliseconds
-        val room = session.remainingMillis?.let { (it - 1).coerceAtLeast(0L) }
-        if (allowLoss || room == null || elapsed <= room) {
-            session.addTime(elapsed)
-            clockMark = now
-        } else {
-            session.addTime(room)
-            clockMark = mark + room.milliseconds
-        }
-    }
+    private fun flushClock(allowLoss: Boolean = false) = clock.flush(allowLoss)
 
     /**
      * Adds the running time and, if it ran out the time of the challenge, announces the loss once: the screen redraws,

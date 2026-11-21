@@ -36,7 +36,7 @@ internal fun medalCountText(earned: Int, total: Int = Medal.entries.size): Strin
  * condition. Opened from Mis partidas.
  */
 @Composable
-fun MedalsScreen(earned: Set<Medal>, onBack: () -> Unit) {
+fun MedalsScreen(earned: Set<Medal>, onBack: () -> Unit, message: String? = null) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -50,6 +50,7 @@ fun MedalsScreen(earned: Set<Medal>, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("Medallas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
         Text(medalCountText(earned.size), color = p.onBackground, fontSize = 22.sp)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
         for (group in MedalGroup.entries) {
