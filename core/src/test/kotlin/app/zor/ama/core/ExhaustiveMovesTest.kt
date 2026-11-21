@@ -21,6 +21,8 @@ class ExhaustiveMovesTest {
             PieceType.ROOK -> dc == 0 || dr == 0
             PieceType.BISHOP -> dc == dr
             PieceType.QUEEN -> dc == 0 || dr == 0 || dc == dr
+            // GUIA 10-7: one square in the same column, forwards or backwards.
+            PieceType.PAWN -> dc == 0 && dr == 1
         }
     }
 
@@ -66,7 +68,7 @@ class ExhaustiveMovesTest {
                 cases++
             }
         }
-        // 5 types x 9 squares x (1 + 8 + 28 + 56 + 70) patterns.
-        assertEquals(5 * 9 * 163, cases)
+        // 6 types x 9 squares x (1 + 8 + 28 + 56 + 70) patterns.
+        assertEquals(6 * 9 * 163, cases)
     }
 }

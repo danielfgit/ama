@@ -1,7 +1,7 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
-Estado (20-11-2026, versión 1.6): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 1.6 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
+Estado (20-11-2026, versión 2.0): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 2.0 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -303,6 +303,14 @@ Ejemplos (índices de casilla):
 - Un rango vacío (`5..4`) tiene su propio mensaje.
 - Ningún rango empieza por encima de `MAX_LEVEL` (15, el nivel más profundo). Un rango que termina por encima es válido: el generador lo recorta a 15, así que `2..Int.MAX_VALUE` no recorre dos mil millones de enteros.
 - Como máximo `MAX_RANGES` (20) rangos.
+
+### Dificultad (versión 2.0, `GUIA.md` §5 y mejora 28)
+- `Difficulty` (`EASY`, `NORMAL`, `HARD`, `EXPERT`) tiene el nivel *k*, los retos y el tiempo del paquete y el tope de retos de Personalizado.
+- `GeneratorConfig.forLevel(level, count, pieceTypes)` da los rangos. `forChallenges(count)` es `forLevel(EASY, count)` y `DEFAULT` no cambia, así que las semillas de Fácil dan la misma partida.
+- `GeneratorConfig` tiene un campo para excluir conjuntos de piezas (vacío por defecto). Difícil y Experto excluyen QRRBB y KRRBB.
+- `Difficulty.of(ranges)` deduce el nivel de una partida guardada: el formato de guardado no lleva el nivel.
+- `Settings.difficulty`, `Settings.custom` y `Settings.pawns` dan la configuración de una partida nueva (`newGameConfig()` y `newGameTimeLimit()`). El reto del día no los usa.
+- `PieceType.PAWN` va al final del enum. La versión del generador no cambia: sin peones, la semilla da la misma partida.
 
 ### Color
 El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue sorteando en el mismo punto, justo después de elegir las piezas, para que la partida de cada semilla no cambie. Cuando el color sea configurable por jugador, la interfaz sustituirá el valor del generador. El color se guarda con la partida (campo `color`), así que un guardado no depende del generador.

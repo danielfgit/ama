@@ -74,12 +74,22 @@ object PieceIcons {
         details = listOf(circle(17f, 12f, 1.4f)),
     )
 
+    /** Pawn (GUIA.md section 10, improvement 7): round head, collar and a bell-shaped body. The simplest piece. */
+    internal val PAWN = Shape(
+        listOf(
+            circle(22.5f, 11f, 5.5f),
+            "M18.5 17 L26.5 17 L26.5 20.5 L18.5 20.5 Z",
+            "M19.5 20.5 L25.5 20.5 L29 31 L16 31 Z",
+        ) + FOOT,
+    )
+
     internal val SHAPES: Map<PieceType, Shape> = mapOf(
         PieceType.QUEEN to QUEEN,
         PieceType.KING to KING,
         PieceType.ROOK to ROOK,
         PieceType.BISHOP to BISHOP,
         PieceType.KNIGHT to KNIGHT,
+        PieceType.PAWN to PAWN,
     )
 
     /** The picture of [type], or null while that piece is not drawn yet. */

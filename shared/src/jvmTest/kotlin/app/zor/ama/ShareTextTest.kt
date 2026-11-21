@@ -2,6 +2,7 @@ package app.zor.ama
 
 import app.zor.ama.core.ChallengeResult
 import app.zor.ama.core.DayDate
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,5 +80,11 @@ class ShareTextTest {
         assertNull(shareMessage(ShareResult.SHARED), "the Share menu is its own feedback")
         assertEquals("Copiado. Pégalo en WhatsApp o en el correo", shareMessage(ShareResult.COPIED))
         assertEquals("No se pudo compartir el resultado", shareMessage(ShareResult.FAILED))
+    }
+
+    @Test
+    fun `GUIA 10-28 a normal game tells its level in the first line, a daily challenge does not`() {
+        assertEquals("AMA · Partida de 7 retos · Difícil · Maica", resultText(summary(), null, "Maica", Difficulty.HARD).lines().first())
+        assertEquals("AMA · Reto del día 20-11-2026", resultText(summary(), DayDate(2026, 11, 20), "", Difficulty.HARD).lines().first())
     }
 }

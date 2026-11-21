@@ -29,7 +29,7 @@ class LibraryCardTest {
     fun aGameInProgressShowsTheChallengeItIsOn() {
         val s = session(1L).also { it.hint() }
         val card = libraryCard(row(s), date)
-        assertEquals("Partida", card.title)
+        assertEquals("Partida · Fácil", card.title)
         assertEquals("date(5000)", card.whenText)
         assertEquals("Reto 1 / 7", card.status)
         assertFalse(card.finished)
