@@ -277,7 +277,7 @@ Resultados:
 
 | Parámetro | Para qué sirve | En AMA |
 | --- | --- | --- |
-| Nivel (`low` a `max`, `ultra`), siempre el primero | Esfuerzo y número de agentes. Sin nivel, reutiliza el último escrito. | `high`. `max` y `ultra` solo si los pides tú: son los más caros. `ultra` (antes `/ultrareview`) es una revisión multiagente en la nube sobre la rama actual, de pago, que solo puede lanzar el autor. No necesita remoto. El autor guarda 3 ejecuciones para el final; no se sabe qué cubre cada una. |
+| Nivel (`low` a `max`, `ultra`), siempre el primero | Esfuerzo y número de agentes. Sin nivel, reutiliza el último escrito. | `high`. `max` y `ultra` solo si los pides tú: son los más caros. `ultra` (antes `/ultrareview`) es una revisión multiagente en la nube sobre la rama actual, que solo puede lanzar el autor. No necesita remoto. El diálogo de confirmación (20-11-2026) dice: "3 free left", "~5-15 min, $5-$25 USD", "Runs in a cloud session". Es decir: las 3 primeras ejecuciones son gratuitas; después cuesta entre 5 y 25 dólares por ejecución. No muestra el alcance exacto más allá de "tu rama"; la base de comparación no está indicada.|
 | `<pr#>`, `<rama>` o `<ruta>` | Qué revisar. Sin nada, el diff actual. | Rama o ruta. No `<pr#>`: AMA no tiene remoto. |
 | `--comment` | Publica los hallazgos como comentarios en un PR. | No sirve sin PR. |
 | `--fix` | Aplica los arreglos al árbol de trabajo tras revisar. | No en la revisión intensa: se salta la verificación y mezcla hallazgos. Solo después, para un hallazgo pequeño ya verificado, revisando el diff antes del commit. |
@@ -552,6 +552,7 @@ Formato: **fecha — hecho.** Lección.
 - **20-11-2026 — Versiones 1.1 a 2.1.** Planes aprobados de una vez, ramas apiladas, emulador y móvil. Lección: el ritmo es muy alto y la revisión queda atrás.
 - **20-11-2026 — Este documento.** Escrito a partir del historial de sesiones, git y notas. Próximo: la revisión intensa de 1.1 a 2.1 por tramos.
 - **20-11-2026 — "Versión" es un hito, no una release.** El autor aclaró que las versiones 1.1 a 2.1 organizan el trabajo y que la release será la entrega a los padres. Se actualizaron `PLAN.md`, `AGENTS.md` y el glosario. Lección: definir en el plan qué significa "versión"; el agente debe preguntar cuando una palabra del plan implique usuarios.
+- **20-11-2026 — Diálogo de `ultra`.** Muestra 3 ejecuciones gratuitas, 5–15 min y 5–25 USD por ejecución después. Lección: las ejecuciones gratuitas son una reserva; usarlas en el hito final, no en una rama intermedia.
 - **20-11-2026 — Primer experimento de nivel: `high` frente a `xhigh`.** 5 hallazgos por 1,03 $ frente a 12 por 2,75 $; el coste por hallazgo es casi igual y `xhigh` encontró los dos importantes, midiendo. Lección: el autor prefiere `high` por menos ruido y gravedad más ajustada, aunque `xhigh` encontró más; repetir para medir el ruido.
 
 ---
