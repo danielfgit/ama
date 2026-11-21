@@ -148,4 +148,99 @@ class SettingsTest {
         assertEquals(TimeLimit.NORMAL, settings.timeLimit)
         assertTrue(settings.timeLimitOn && settings.markPlaced)
     }
+
+    // GUIA.md section 10, improvement 28: difficulty.
+
+    @Test
+    fun theDifficultyIsEasyAndNotCustomByDefault() {
+        val settings = Settings()
+        assertEquals(Difficulty.EASY, settings.difficulty)
+        assertFalse(settings.custom)
+        assertEquals(GeneratorConfig.DEFAULT, settings.newGameConfig())
+        assertNull(settings.newGameTimeLimit())
+    }
+
+    @Test
+    fun aLevelIsAPackageOfChallengesAndTime() {
+        for (level in Difficulty.entries) {
+            // The options by hand do not count while Personalizado is off.
+            val settings = Settings(difficulty = level, challengeCount = 3, timeLimitOn = true, timeLimit = TimeLimit.HARD)
+            assertEquals(level.packChallenges, settings.newGameConfig().ranges.size)
+            assertEquals(level, Difficulty.of(settings.newGameConfig().ranges))
+            assertEquals(level.packTime, settings.newGameTimeLimit())
+        }
+    }
+
+    @Test
+    fun personalizadoUsesTheOptionsByHandWithTheRangesOfTheLevel() {
+        val settings = Settings(difficulty = Difficulty.NORMAL, custom = true, challengeCount = 4, timeLimitOn = true, timeLimit = TimeLimit.HARD)
+        assertEquals(GeneratorConfig.forLevel(Difficulty.NORMAL, 4), settings.newGameConfig())
+        assertEquals(TimeLimit.HARD, settings.newGameTimeLimit())
+        assertNull(settings.copy(timeLimitOn = false).newGameTimeLimit())
+    }
+
+    @Test
+    fun personalizadoNeverPassesTheChallengeCapOfTheLevel() {
+        assertEquals(12, Settings(difficulty = Difficulty.HARD, custom = true, challengeCount = 20).newGameConfig().ranges.size)
+        assertEquals(10, Settings(difficulty = Difficulty.EXPERT, custom = true, challengeCount = 15).newGameConfig().ranges.size)
+        assertEquals(20, Settings(difficulty = Difficulty.EASY, custom = true, challengeCount = 20).newGameConfig().ranges.size)
+    }
+
+    @Test
+    fun aFileFrom1_6WithOtherChallengesOrTimeBecomesPersonalizadoInEasy() {
+        val moreChallenges = SettingsFormat.decode("""{"challengeCount": 10}""")
+        assertEquals(Difficulty.EASY, moreChallenges.difficulty)
+        assertTrue(moreChallenges.custom)
+        assertEquals(10, moreChallenges.newGameConfig().ranges.size)
+        val withTime = SettingsFormat.decode("""{"timeLimitOn": true, "timeLimit": "HARD"}""")
+        assertTrue(withTime.custom)
+        assertEquals(TimeLimit.HARD, withTime.newGameTimeLimit())
+        // Nothing changed in the file: the game stays as it was.
+        assertFalse(SettingsFormat.decode("""{"challengeCount": 7}""").custom)
+        assertFalse(SettingsFormat.decode("""{}""").custom)
+    }
+
+    @Test
+    fun aFileWithADifficultyIsNotMigrated() {
+        val settings = SettingsFormat.decode("""{"difficulty": "HARD", "challengeCount": 4, "timeLimitOn": true}""")
+        assertEquals(Difficulty.HARD, settings.difficulty)
+        assertFalse(settings.custom)
+    }
+
+    @Test
+    fun aDifficultyThisVersionDoesNotKnowTakesTheDefault() {
+        assertEquals(Difficulty.EASY, SettingsFormat.decode("""{"difficulty": "IMPOSSIBLE", "custom": true}""").difficulty)
+    }
+
+    @Test
+    fun theDifficultySurvivesWritingAndReading() {
+        val settings = Settings(difficulty = Difficulty.EXPERT, custom = true, challengeCount = 6)
+        assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
+    }
+
+    // GUIA.md section 10, improvement 7: pawns.
+
+    @Test
+    fun pawnsAreOffByDefaultAndNewGamesHaveNone() {
+        assertFalse(Settings().pawns)
+        assertEquals(GeneratorConfig.V1_PIECE_TYPES, Settings().newGameConfig().pieceTypes)
+        assertEquals(22, Settings().newGameConfig().pieceSets.size)
+    }
+
+    @Test
+    fun theOptionPawnsLetsNewGamesDrawThem() {
+        for (level in Difficulty.entries) {
+            val config = Settings(difficulty = level, pawns = true).newGameConfig()
+            assertEquals(GeneratorConfig.WITH_PAWNS, config.pieceTypes)
+            assertEquals(level, Difficulty.of(config.ranges))
+            assertEquals(if (level.excludedSets.isEmpty()) 70 else 68, config.pieceSets.size)
+        }
+    }
+
+    @Test
+    fun aFileFromBeforePawnsKeepsThemOffAndTheOptionSurvives() {
+        assertFalse(SettingsFormat.decode("""{"difficulty": "HARD"}""").pawns)
+        val settings = Settings(pawns = true)
+        assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
+    }
 }

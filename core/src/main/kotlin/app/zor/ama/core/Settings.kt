@@ -2,6 +2,7 @@ package app.zor.ama.core
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The options of the player (GUIA.md section 10, improvement 25). They live in a file apart from the games, so
@@ -33,7 +34,24 @@ data class Settings(
     val vibration: Boolean = true,
     /** Improvement 20: the high contrast palette. Off by default. */
     val highContrast: Boolean = false,
+    /** Improvement 28: the level of new games. Easy is the game of versions 1.x. */
+    val difficulty: Difficulty = Difficulty.EASY,
+    /** Improvement 28: "Personalizado". The challenge count and the time limit by hand replace those of the level. */
+    val custom: Boolean = false,
+    /** Improvement 7: pawns can come out in new games. Off by default. */
+    val pawns: Boolean = false,
 ) {
+    /** The generator config of a new game (improvements 7 and 28): the level, [challengeCount] if [custom], and the pawns if [pawns]. */
+    fun newGameConfig(): GeneratorConfig =
+        GeneratorConfig.forLevel(
+            difficulty,
+            if (custom) challengeCount.coerceIn(1, difficulty.maxChallenges) else difficulty.packChallenges,
+            if (pawns) GeneratorConfig.WITH_PAWNS else GeneratorConfig.V1_PIECE_TYPES,
+        )
+
+    /** The time limit rule of a new game (improvement 28): that of the level, or the one by hand if [custom]. */
+    fun newGameTimeLimit(): TimeLimit? = if (custom) gameTimeLimit else difficulty.packTime
+
     /** The time limit rule of a new game: the chosen level when the option is on, else none. */
     val gameTimeLimit: TimeLimit? get() = if (timeLimitOn) timeLimit else null
 
@@ -63,9 +81,15 @@ object SettingsFormat {
     fun encode(settings: Settings): String = json.encodeToString(Settings.serializer(), settings)
 
     fun decode(text: String): Settings = try {
+        // A file of version 1.6 or older has no difficulty: its own challenge count and time limit become "Personalizado".
+        val hasDifficulty = json.parseToJsonElement(text).jsonObject.containsKey("difficulty")
         // A name in the file is cleaned like one typed in the app.
         json.decodeFromString(Settings.serializer(), text).let {
-            it.copy(playerName = Settings.cleanName(it.playerName), challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES))
+            it.copy(
+                playerName = Settings.cleanName(it.playerName),
+                challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES),
+                custom = if (hasDifficulty) it.custom else it.challengeCount != 7 || it.timeLimitOn,
+            )
         }
     } catch (e: Exception) {
         Settings()

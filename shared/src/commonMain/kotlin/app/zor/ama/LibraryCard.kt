@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.summary
@@ -26,7 +27,8 @@ internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::forma
     val saved = row.saved
     val whenText = formatDate(row.modifiedMillis)
     if (saved == null) return LibraryCard(row.id, "Partida dañada", whenText, "Solo se puede borrar", finished = false, damaged = true)
-    val title = DailyChallenge.dateOf(saved.seed)?.let { "Reto del día $it" } ?: "Partida"
+    val title = DailyChallenge.dateOf(saved.seed)?.let { "Reto del día $it" }
+        ?: ("Partida" + (Difficulty.of(saved.ranges)?.let { " · ${difficultyName(it)}" } ?: ""))
     val lost = saved.status == GameStatus.LOST
     val finished = saved.status == GameStatus.FINISHED || lost
     val status = if (lost) {

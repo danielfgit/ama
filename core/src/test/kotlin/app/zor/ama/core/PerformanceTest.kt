@@ -54,6 +54,36 @@ class PerformanceTest {
         assertTrue(time < LONG_GAME_LIMIT, "Generating 20 games of 20 challenges took $time, limit is $LONG_GAME_LIMIT")
     }
 
+    @Test
+    fun `GUIA 10-28 every level generates games with few discarded attempts`() {
+        // The probe of version 2.0: 300 seeds per level, with the challenges of the package of the level.
+        // The criterion: no seed fails, p99 of attempts at most 5 (10 with pawns) and the most at most 20. With and without pawns.
+        for (level in Difficulty.entries) for (pawns in listOf(false, true)) {
+            val types = if (pawns) GeneratorConfig.WITH_PAWNS else GeneratorConfig.V1_PIECE_TYPES
+            val config = GeneratorConfig.forLevel(level, level.packChallenges, types)
+            val attempts = IntArray(300)
+            val time = measureTime {
+                for (i in attempts.indices) {
+                    val random = SeededRandom(1000L + i)
+                    val pieces = GameGenerator.drawPieces(random, config)
+                    random.nextInt(PieceColor.entries.size)
+                    var n = 1
+                    while (GameGenerator.attempt(random, pieces, config) == null) {
+                        n++
+                        assertTrue(n <= 1000, "$level seed ${1000 + i}: no game after 1000 attempts")
+                    }
+                    attempts[i] = n
+                }
+            }
+            attempts.sort()
+            val line = "$level${if (pawns) " + pawns" else ""}: ${attempts.size} seeds, p50 ${attempts[150]}, p99 ${attempts[296]}, max ${attempts.last()}, total $time"
+            println(line)
+            // Expert with pawns measured p99 7 on 20-11-2026 (about 10 ms per game): the limit is 10 there.
+            assertTrue(attempts[296] <= if (pawns) 10 else 5, line)
+            assertTrue(attempts.last() <= 20, line)
+        }
+    }
+
     private companion object {
         // Measured at about 1 s for 56 games of 1 to 20 challenges; 20 games of 20 challenges get a generous limit.
         val LONG_GAME_LIMIT = 5000.milliseconds

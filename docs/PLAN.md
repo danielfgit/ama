@@ -165,13 +165,30 @@ Rama `version-1.6-medallas-resaltado`, desde el último commit de la 1.5. Un com
 - Paso 5: versión 1.6.0 y pruebas en el emulador.
 - **Listo cuando:** una persona se ve recompensada.
 
-### Versión 2.0 — Peones y multijugador
-Cambian el `core` y son grandes. Se planifican con detalle antes de empezar.
-- Peones (7): generador, guardado y dibujo. Cambia `GeneratorConfig.pieceTypes` y la versión del generador.
-- Multijugador (5), necesita la 3, la 16, la 17 y la 21.
-- **Listo cuando:** se decide al empezar la versión.
+### Versión 2.0 — Peones y dificultad
+**Hecha (20-11-2026, `ama.version` 2.0.0, rama `version-2.0-peones-dificultad`).** Probada en el emulador: ajustes (cuatro niveles, Personalizado, Peones), partida Difícil de 10 retos con peones y tiempo, pistas y reto del día en Difícil. Falta arrancar el escritorio a mano, jugar en un móvil real y que los padres prueben los niveles (fase 8). La sonda de niveles está en `tmp/informes/sonda-niveles-2.0.txt`: Experto con peones da p99 de 7 intentos, y el límite de la prueba se subió de 5 a 10 solo con peones (unos 10 ms por partida). En el paso 2 se partió «Reto 1 / 10» en dos líneas (`ProgressCard`), porque no cabía.
 
-### Versión 2.1 — ayuda y tutorial
+Rama `version-2.0-peones-dificultad`, desde el último commit de la 1.6 (`cecbe05`). Un commit por paso. Plan detallado: `~/.claude/plans/haz-el-plan-para-parsed-kernighan.md`. Decidido el 20-11-2026: dificultad como paquete (Fácil, Normal, Difícil, Experto; mejora 28) con «Personalizado»; peones como opción de ajustes desactivada; el reto del día pasa a Difícil. Los niveles se miden con una sonda antes de darlos por buenos: si sale distinto de la simulación, se pregunta al autor.
+- Paso 0: documentos (`GUIA.md`, `PLAN.md`, `ARQUITECTURA.md`).
+- Paso 1: niveles en `core` (`Difficulty`, `GeneratorConfig.forLevel`, ajustes y migración) y sonda de rendimiento.
+- Paso 2: niveles en la interfaz (ajustes, nivel a la vista).
+- Paso 3: reto del día en Difícil.
+- Paso 4: peón en `core` (movimiento, sorteo, guardado, notación).
+- Paso 5: peón en la interfaz (dibujo y opción «Peones»).
+- Paso 6: versión 2.0.0 y pruebas en el emulador y en escritorio.
+- **Listo cuando:** se juega en cada nivel y con peones, y el reto del día es Difícil.
+- Negras: el sorteo es justo (50/50 en 200 000 semillas). El autor lo prueba mejor antes de decidir si se cambia el granate o se añade una opción de color.
+
+### Versión 2.1 — Desafío (multijugador sin perfiles)
+Rama `version-2.1-desafio`, desde el último commit de la 2.0. Multijugador (5) como desafío entre dos personas, con la opción «Tu nombre». Sin perfiles.
+- Paso 0: documentos (§10.5 y §8 de `GUIA.md`).
+- Paso 1: `core`: campos `player` y `challengeFrom`, `SavedGame.asChallenge`, `Comparison`.
+- Paso 2: «Desafiar» en el resumen y en Mis partidas.
+- Paso 3: «Comparar» y `ComparisonScreen`.
+- Paso 4: versión 2.1.0 y pruebas en el emulador.
+- **Listo cuando:** dos personas se desafían por WhatsApp y comparan reto a reto.
+
+### Versión 2.2 — Ayuda y tutorial
 - Ayuda y acerca de (27), con el botón Ayuda en el menú.
 - Tutorial o modo demo (8). Se hace cuando la interfaz ya no cambia mucho.
 - **Listo cuando:** una persona nueva aprende a jugar sin ayuda.
