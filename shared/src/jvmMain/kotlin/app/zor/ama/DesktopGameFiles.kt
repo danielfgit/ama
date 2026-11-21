@@ -2,6 +2,8 @@ package app.zor.ama
 
 import java.awt.FileDialog
 import java.awt.Frame
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
 import java.io.File
 
 /**
@@ -15,6 +17,13 @@ class DesktopGameFiles(private val events: AppEvents, private val window: () -> 
         dialog.isVisible = true // Modal: returns when the player closes the dialog.
         val name = dialog.file ?: return true // Cancelled: not an error.
         return runCatching { File(dialog.directory, name).writeText(text, Charsets.UTF_8) }.isSuccess
+    }
+
+    override fun shareText(text: String): ShareResult = try {
+        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+        ShareResult.COPIED
+    } catch (e: Exception) { // For example HeadlessException: no screen, no clipboard.
+        ShareResult.FAILED
     }
 
     override fun open() {

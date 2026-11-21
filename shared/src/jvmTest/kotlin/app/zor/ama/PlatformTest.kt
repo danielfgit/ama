@@ -3,6 +3,7 @@ package app.zor.ama
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** GUIA.md section 8: where the saved game lives on desktop. */
 class PlatformTest {
@@ -29,5 +30,17 @@ class PlatformTest {
         // The XDG specification: an empty value is the same as no value. File("", "ama") would be "/ama".
         assertEquals(File("/home/ana/.local/share", "ama"), dir("Linux", xdg = ""))
         assertEquals(File("/home/ana/.local/share", "ama"), dir("Linux", xdg = "  "))
+    }
+
+    // GUIA.md section 10, improvement 16: the daily challenge uses the date of the device.
+
+    @Test
+    fun todayIsTheDateOfTheDevice() {
+        val now = java.time.LocalDate.now()
+        val date = today()
+        // The two calls can straddle midnight: accept the day before and the day after.
+        val seed = app.zor.ama.core.DailyChallenge.seed(date)
+        val expected = (-1L..1L).map { now.plusDays(it) }.map { it.year * 10000L + it.monthValue * 100 + it.dayOfMonth }
+        assertTrue(seed in expected, "today() gave $date")
     }
 }

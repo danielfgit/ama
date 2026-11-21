@@ -12,12 +12,13 @@ class SaveException(message: String, cause: Throwable? = null) : Exception(messa
 /**
  * Small JSON text for a game in progress (GUIA.md section 8).
  * Boards, moves and ranges are plain text ("Ta1 Ca2", "a1-c2", "2-3"), so the file stays short and readable.
- * A hint move has a "*" after it and an undo is "<" (GUIA.md section 6).
+ * A hint move has a "*" after it, an undo is "<" (GUIA.md section 6) and a restart is "!" (section 10, improvement 18).
  */
 object SaveFormat {
     const val VERSION = 1
     private const val HINT = "*"
     private const val UNDO = "<"
+    private const val RESTART = "!"
 
     // Unknown fields are ignored, so a newer optional field never breaks an older reader (GUIA.md section 8).
     private val json = Json { ignoreUnknownKeys = true }
@@ -59,10 +60,12 @@ object SaveFormat {
     private fun eventToText(event: HistoryEvent): String = when (event) {
         is HistoryEvent.Play -> event.move.toString() + if (event.hint) HINT else ""
         HistoryEvent.Undo -> UNDO
+        HistoryEvent.Restart -> RESTART
     }
 
     private fun textToEvent(text: String): HistoryEvent = when {
         text == UNDO -> HistoryEvent.Undo
+        text == RESTART -> HistoryEvent.Restart
         text.endsWith(HINT) -> HistoryEvent.Play(Move.parse(text.removeSuffix(HINT)), hint = true)
         else -> HistoryEvent.Play(Move.parse(text))
     }
@@ -154,6 +157,11 @@ object SaveFormat {
             HistoryEvent.Undo -> {
                 require(board != challenge.target) { "Undo after the target was reached" }
                 board = previous.removeLast()
+            }
+            HistoryEvent.Restart -> {
+                require(board != challenge.target) { "Restart after the target was reached" }
+                board = challenge.start
+                previous.clear()
             }
         }
         return board

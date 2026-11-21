@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +57,11 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
     ) {
         Text("Ajustes", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+        NameRow(
+            name = settings.playerName,
+            onNameChange = { onChange(settings.copy(playerName = it.take(Settings.NAME_MAX))) },
+            modifier = rows,
+        )
         SettingRow(
             text = "Marcar las piezas que ya están en su sitio",
             checked = settings.markPlaced,
@@ -95,6 +103,39 @@ fun SettingsScreen(settings: Settings, message: String?, onChange: (Settings) ->
         }
         Spacer(Modifier.heightIn(min = 8.dp))
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+    }
+}
+
+/**
+ * "Tu nombre" (GUIA.md section 10, improvements 17 and 25): the name that goes in the result the player shares. A card
+ * with the label and a big text field, up to [Settings.NAME_MAX] characters.
+ */
+@Composable
+private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(
+        modifier = modifier
+            .background(p.card, RoundedCornerShape(14.dp))
+            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Tu nombre (sale al compartir el resultado)", color = p.onCard, fontSize = 22.sp)
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            singleLine = true,
+            textStyle = TextStyle(fontSize = 24.sp, color = p.onCard),
+            placeholder = { Text("Escribe tu nombre", color = p.onCard.copy(alpha = 0.6f), fontSize = 22.sp) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = p.onCard,
+                unfocusedTextColor = p.onCard,
+                cursorColor = p.onCard,
+                focusedBorderColor = p.undo,
+                unfocusedBorderColor = p.cardBorder,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

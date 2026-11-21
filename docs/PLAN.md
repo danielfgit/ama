@@ -122,9 +122,13 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** el sonido y las animaciones funcionan en Android y escritorio, y hay opción para desactivarlos.
 
 ### Versión 1.3 — Jugar con otra persona
-- Reto del día (16), entra en el menú.
-- Compartir el resultado como texto (17), con las estrellas.
-- Reiniciar el reto (18).
+**Hecha (20-11-2026, `ama.version` 1.3.0, rama `version-1.3-reto-del-dia`).** Falta comparar el reto del día con otra persona por WhatsApp. Rama desde `main`. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: el reto del día son siempre 7 retos y sin tiempo; reiniciar pide confirmación; el resultado lleva el nombre del jugador (opción nueva de ajustes).
+- Paso 1: reiniciar el reto (18) en `core`: evento `!`, `GameSession.restart()`.
+- Paso 2: reiniciar en la interfaz, con confirmación (`Dialogs.kt`) y botón en la fila pequeña.
+- Paso 3: semilla del día en `core` (16): `DailyChallenge`.
+- Paso 4: botón «Reto del día» en el menú.
+- Paso 5: compartir el resultado como texto (17), con las estrellas y el nombre del jugador. Opción «Tu nombre».
+- Paso 6: versión 1.3.0 y pruebas en el emulador.
 - **Listo cuando:** dos personas juegan el mismo reto del día y comparan el resultado por WhatsApp.
 
 ### Versión 1.4 — Varias partidas

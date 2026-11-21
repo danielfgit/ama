@@ -1,5 +1,7 @@
 package app.zor.ama
 
+import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
@@ -291,5 +293,77 @@ class GameStateTest {
         assertEquals(state.challenge.minMoves - 1, state.movesLeft)
         state.undo()
         assertEquals(state.challenge.minMoves, state.movesLeft)
+    }
+
+    // GUIA.md section 10, improvement 18: restart the challenge.
+
+    @Test
+    fun restartReturnsTheBoardToTheStartAndTakesTheMovesOff() {
+        val state = newState()
+        val start = state.board
+        val hinted = solution(state).first()
+        state.hint()
+        // A move that leaves the solution and does not take the hint back by hand, so the challenge is not solved
+        // whatever its minimum is and the move counts as a move.
+        val best = solution(state).first()
+        val other = Square.ALL.flatMap { from -> state.board.legalMoves(from).map { from to it } }
+            .first { (from, to) -> (from != best.from || to != best.to) && (from != hinted.to || to != hinted.from) }
+        state.onTap(other.first); state.onTap(other.second)
+        assertFalse(state.solved)
+        assertEquals(2, state.moveCounter)
+        assertTrue(state.canRestart)
+        state.restart()
+        assertEquals(start, state.board)
+        assertEquals(1, state.moveCounter, "the hint stays in the counter (GUIA 10-18)")
+        assertEquals(1, state.hintCount)
+        assertFalse(state.canRestart)
+        assertFalse(state.canUndo, "a restart cannot be undone")
+        assertNull(state.selected)
+    }
+
+    @Test
+    fun restartWithNoMovesDoesNothing() {
+        val state = newState()
+        val sounds = mutableListOf<Sound>()
+        state.onSound = { sounds += it }
+        assertFalse(state.canRestart)
+        state.restart()
+        assertEquals(0, state.moveCounter)
+        assertTrue(sounds.isEmpty())
+    }
+
+    @Test
+    fun restartIsNotPossibleWithTheChallengeSolved() {
+        val state = newState()
+        solution(state).forEach { state.onTap(it.from); state.onTap(it.to) }
+        assertTrue(state.solved)
+        assertFalse(state.canRestart)
+        val board = state.board
+        state.restart()
+        assertEquals(board, state.board)
+    }
+
+    @Test
+    fun restartMakesTheMoveSoundAndKeepsTheSavedGameInStep() {
+        val state = newState()
+        val sounds = mutableListOf<Sound>()
+        state.onSound = { sounds += it }
+        solution(state).first().let { state.onTap(it.from); state.onTap(it.to) }
+        sounds.clear()
+        state.restart()
+        assertEquals(listOf(Sound.MOVE), sounds)
+        val saved = state.toSaved()
+        assertEquals(state.board, saved.board)
+        assertEquals(app.zor.ama.core.HistoryEvent.Restart, saved.history.last().last())
+    }
+
+    // GUIA.md section 10, improvement 16: the daily challenge is known by its seed.
+
+    @Test
+    fun aGameWithTheSeedOfADateIsTheDailyChallenge() {
+        val daily = GameState(GameSession.start(DailyChallenge.game(DayDate(2026, 11, 20))))
+        assertEquals(DayDate(2026, 11, 20), daily.dailyDate)
+        assertEquals(7, daily.challengeCount)
+        assertNull(newState(seed = 1L).dailyDate)
     }
 }
