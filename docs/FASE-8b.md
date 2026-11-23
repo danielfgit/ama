@@ -37,6 +37,8 @@ _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de let
 
 ### D2. La pieza con pista y el rehacer se mueven demasiado rápido
 
+**Hecho (23-11-2026).** La pieza de la pista y del rehacer se desliza en 650 ms (`SLIDE_ASSISTED_MILLIS`); la jugada normal sigue en 180 ms. `GameState.slowSlide` lo indica a `BoardView` (`slideMillis`). Test en `GameStateTest`. Probado en el Cubot con las animaciones activadas; la captura de pantalla es lenta y no mide el tiempo, así que el autor debe juzgar si 650 ms es adecuado. Deshacer no cambia.
+
 - **Pantalla:** partida (movimiento de la pieza al usar pista o rehacer).
 - **Móvil:** No indicado por el autor.
 - **Tamaño de letra:** No indicado por el autor.

@@ -64,6 +64,10 @@ class GameState(
 
     private val clock = GameClock(session, timeSource)
 
+    /** The last change of the board was a hint or a redo: its piece slides slowly (defect D2 of FASE-8b.md). */
+    var slowSlide by mutableStateOf(false)
+        private set
+
     /** Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. */
     var selected by mutableStateOf<Square?>(null)
         private set
@@ -235,7 +239,7 @@ class GameState(
     /** Puts back the move that was undone (GUIA.md section 6 and section 10, improvement 22). */
     fun redo() {
         flushAndCheck()
-        if (session.redo()) played()
+        if (session.redo()) played(slow = true)
     }
 
     /**
@@ -250,7 +254,7 @@ class GameState(
     /** The game makes the next move of a shortest solution (GUIA.md section 6). */
     fun hint() {
         flushAndCheck()
-        if (session.hint() != null) played()
+        if (session.hint() != null) played(slow = true)
     }
 
     /** Goes on to the next challenge. Only when the current one is solved. */
@@ -348,7 +352,8 @@ class GameState(
      * The board changed by a move, an undo or a hint: the sound is the move, or the one of the challenge or the game
      * solved by it (GUIA.md section 10, improvement 9).
      */
-    private fun played() {
+    private fun played(slow: Boolean = false) {
+        slowSlide = slow
         changed()
         onSound(
             when {
