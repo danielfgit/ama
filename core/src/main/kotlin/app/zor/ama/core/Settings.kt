@@ -59,11 +59,26 @@ data class Settings(
         /** The most challenges of a game (GUIA.md section 10, improvement 2). */
         const val MAX_CHALLENGES = GeneratorConfig.MAX_RANGES
 
-        /** The most characters of a name (GUIA.md section 10, improvement 17). */
-        const val NAME_MAX = 20
+        /** The most characters of a name (GUIA.md section 10, improvements 17 and 25: defect D6 of phase 8b). */
+        const val NAME_MAX = 10
 
-        /** [raw] without spaces around it and cut to [NAME_MAX] characters, never in the middle of one character. */
-        fun cleanName(raw: String): String = raw.trim().take(NAME_MAX).dropLastWhile { it.isHighSurrogate() }.trimEnd()
+        /** The letters of a name besides A-Z: the accented vowels, ñ and ü (GUIA.md section 10, improvement 25). */
+        private const val SPANISH_LETTERS = "áéíóúÁÉÍÓÚñÑüÜ"
+
+        private fun isNameChar(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in SPANISH_LETTERS
+
+        /**
+         * The characters of [raw] that a name allows, at most [NAME_MAX] (GUIA.md section 10, improvement 25). It is what the
+         * text field keeps while the player types. It does not change the case: changing the text under a keyboard that is
+         * composing a word makes the keyboard lose the next letter.
+         */
+        fun filterName(raw: String): String = raw.filter(::isNameChar).take(NAME_MAX)
+
+        /**
+         * [raw] as a name (GUIA.md section 10, improvement 25): only letters and digits, at most [NAME_MAX] characters, the
+         * first one in capital. Anything else is dropped, so it is safe for a name read from a file too.
+         */
+        fun cleanName(raw: String): String = filterName(raw).replaceFirstChar { it.uppercaseChar() }
     }
 }
 

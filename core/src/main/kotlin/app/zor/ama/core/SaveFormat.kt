@@ -126,8 +126,9 @@ object SaveFormat {
                     LOST_BY_TIME -> true
                     else -> throw SaveException("Unknown outcome '${dto.outcome}'")
                 },
-                player = dto.player,
-                challengeFrom = dto.challengeFrom,
+                // A name from an older file or from outside is cleaned, so the game still opens (GUIA.md section 10, improvement 25).
+                player = dto.player?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
+                challengeFrom = dto.challengeFrom?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
             )
         } catch (e: SaveException) {
             throw e

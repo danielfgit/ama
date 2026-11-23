@@ -38,6 +38,12 @@ data class StatsRecord(
      * Null when it is not known: a record before version 2.1.2 counts. Optional.
      */
     val levelPack: Boolean? = null,
+    /**
+     * The level of the game (Fácil, Normal, Difícil or Experto), found from its ranges; null if they are not those of a
+     * level, or in a record before version 2.1.6. It gives the metal of some medals (GUIA.md section 10, improvement 11).
+     * Optional.
+     */
+    val level: Difficulty? = null,
 ) {
     /** The record counts for the medals and the best games. */
     internal val countsForRanking: Boolean get() = levelPack != false
@@ -72,6 +78,7 @@ data class StatsRecord(
                 forMedals = true,
                 dailyOnDay = finishedOn?.let { day -> DailyChallenge.dateOf(saved.seed)?.let { it == day } },
                 levelPack = isLevelPack(saved),
+                level = Difficulty.of(saved.ranges),
             )
         }
     }
@@ -114,6 +121,9 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
 
     /** The medals earned (GUIA.md section 10, improvement 11). */
     val medals: Set<Medal> get() = medalsOf(records)
+
+    /** The medals earned, each with its metal (the fixed one, or the one of the level of the game). */
+    val medalTiers: Map<Medal, MedalTier> get() = medalTiersOf(records)
 
     /**
      * The medals that the game [gameId] added when it finished: the medals up to that record minus the ones before it.

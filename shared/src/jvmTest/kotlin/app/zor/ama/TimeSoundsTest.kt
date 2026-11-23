@@ -36,17 +36,45 @@ class TimeSoundsTest {
     }
 
     @Test
-    fun `GUIA 10-10 there is no tic-tac before the last 15 seconds`() {
+    fun `GUIA 10-10 the tic-tac starts at a quarter of the time, 15 seconds at least`() {
+        assertEquals(30_000L, ticStartMillis(120_000))
+        assertEquals(90_000L, ticStartMillis(360_000))
+        assertEquals(15_000L, ticStartMillis(40_000), "a short challenge keeps 15 s")
+        assertEquals(15_000L, ticStartMillis(60_000))
+    }
+
+    @Test
+    fun `GUIA 10-10 the interval goes from one second to a quarter of a second between the start and the end`() {
+        assertEquals(1000L, tickIntervalMillis(90_000, 90_000))
+        assertEquals(625L, tickIntervalMillis(45_000, 90_000))
+        assertEquals(250L, tickIntervalMillis(0, 90_000))
+    }
+
+    @Test
+    fun `GUIA 10-10 a long challenge starts the tic-tac before its last 15 seconds`() {
+        val long = timed()
+        val quarter = ticStartMillis(limitOf(long))
+        assertTrue(quarter > 15_000, "the first challenge has 2 minutes at least: $quarter")
+        long.runUntil(quarter + 500)
+        long.tick()
+        assertTrue(heard.none { it == Sound.TICK }, "still before the quarter")
+        time += 700.milliseconds
+        long.tick()
+        assertEquals(listOf(Sound.TICK), heard, "a quarter of the time is left")
+    }
+
+    @Test
+    fun `GUIA 10-10 there is no tic-tac before its start`() {
         val state = timed()
-        state.runUntil(15_500)
+        state.runUntil(ticStartMillis(limitOf(state)) + 500)
         repeat(3) { state.tick(); time += 200.milliseconds }
         assertTrue(heard.none { it == Sound.TICK }, heard.toString())
     }
 
     @Test
-    fun `GUIA 10-10 the tic-tac starts in the last 15 seconds`() {
+    fun `GUIA 10-10 the tic-tac starts when its time comes`() {
         val state = timed()
-        state.runUntil(14_900)
+        state.runUntil(ticStartMillis(limitOf(state)) - 100)
         state.tick()
         assertEquals(listOf(Sound.TICK), heard)
     }
@@ -55,7 +83,7 @@ class TimeSoundsTest {
     fun `GUIA 10-10 the tics come closer until the end`() {
         val state = timed()
         val limit = limitOf(state)
-        state.runUntil(15_400)
+        state.runUntil(ticStartMillis(limit) + 400)
         val tickTimes = mutableListOf<Long>()
         // The screen ticks every 200 ms.
         while (state.status == app.zor.ama.core.GameStatus.PLAYING) {
@@ -64,7 +92,7 @@ class TimeSoundsTest {
             if (heard.count { it == Sound.TICK } > before) tickTimes += limit - (state.remainingMillis ?: 0)
             time += 200.milliseconds
         }
-        assertTrue(tickTimes.size in 20..40, "about 4 s of one per second then faster: ${tickTimes.size} tics")
+        assertTrue(tickTimes.size in 30..80, "about 30 s, from one per second to four: ${tickTimes.size} tics")
         val gaps = tickTimes.zipWithNext { a, b -> b - a }
         assertTrue(gaps.first() >= 800, "the first gap is about one second: ${gaps.first()}")
         assertTrue(gaps.last() <= 400, "the last gap is about a quarter of a second: ${gaps.last()}")

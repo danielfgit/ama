@@ -30,7 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -71,7 +78,7 @@ fun SettingsScreen(
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
         NameRow(
             name = settings.playerName,
-            onNameChange = { onChange(settings.copy(playerName = it.take(Settings.NAME_MAX))) },
+            onNameChange = { onChange(settings.copy(playerName = it)) },
             modifier = rows,
         )
         DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, rows)
@@ -294,8 +301,16 @@ internal fun timeLevelText(level: TimeLimit): String = when (level) {
 }
 
 /**
+ * Shows the first letter of the name in capital without changing the text under the keyboard: changing it while the
+ * keyboard composes a word makes the keyboard lose letters. [Settings.cleanName] sets the capital wherever the name is used.
+ */
+private val CapitalFirst = VisualTransformation { text ->
+    TransformedText(AnnotatedString(text.text.replaceFirstChar { it.uppercaseChar() }), OffsetMapping.Identity)
+}
+
+/**
  * "Tu nombre" (GUIA.md section 10, improvements 17 and 25): the name that goes in the result the player shares. A card
- * with the label and a big text field, up to [Settings.NAME_MAX] characters.
+ * with the label, a big text field and the rule under it (letters and digits, up to [Settings.NAME_MAX]).
  */
 @Composable
 private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -310,10 +325,13 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
         Text("Tu nombre", color = p.onCard, fontSize = 22.sp)
         OutlinedTextField(
             value = name,
-            onValueChange = onNameChange,
+            // While typing only the allowed characters stay; the capital of the first letter is only shown (see CapitalFirst).
+            onValueChange = { onNameChange(Settings.filterName(it)) },
             singleLine = true,
+            // The keyboard puts the first letter in capital; Settings.cleanName does it for every use of the name.
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             textStyle = TextStyle(fontSize = 24.sp, color = p.onCard),
-            placeholder = { Text("Escriba su nombre o nick", color = p.onCard.copy(alpha = 0.6f), fontSize = 20.sp, maxLines = 1) },
+            placeholder = { Text("Escriba su nombre o nick", color = p.onCard.copy(alpha = 0.6f), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 20.sp)) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = p.onCard,
                 unfocusedTextColor = p.onCard,
@@ -321,8 +339,10 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
                 focusedBorderColor = p.undo,
                 unfocusedBorderColor = p.cardBorder,
             ),
+            visualTransformation = CapitalFirst,
             modifier = Modifier.fillMaxWidth(),
         )
+        Text("Solo letras y números, hasta ${Settings.NAME_MAX}", color = p.onCard, fontSize = 16.sp)
     }
 }
 

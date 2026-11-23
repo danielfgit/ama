@@ -32,7 +32,7 @@ import app.zor.ama.core.DayDate
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
-import app.zor.ama.core.Medal
+import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.bestChallenge
 import app.zor.ama.core.worstChallenge
 
@@ -47,7 +47,7 @@ fun SummaryContent(
     dailyDate: DayDate? = null,
     onShare: (() -> ShareResult)? = null,
     onAgain: (() -> Unit)? = null,
-    newMedals: List<Medal> = emptyList(),
+    newMedals: List<EarnedMedal> = emptyList(),
     level: Difficulty? = null,
     onChallenge: (() -> Unit)? = null,
     challengeFrom: String? = null,

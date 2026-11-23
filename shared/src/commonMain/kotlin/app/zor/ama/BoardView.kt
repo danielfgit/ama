@@ -2,6 +2,10 @@ package app.zor.ama
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -107,6 +111,10 @@ const val RETO_DIM_ALPHA = 0.45f
 const val FRAME_PULSE_MILLIS = 1600
 const val FRAME_GLOW_ALPHA = 0.16f
 
+/** Glow of the Juego board before the first move, so a new player sees where to tap (defect D4 of FASE-8b.md). */
+const val INVITE_GLOW_ALPHA = 0.55f
+val INVITE_GLOW_GROW = 7.dp
+
 /** Share of a square that a piece fills. One value to tune the piece size. */
 const val PIECE_SIZE_FRACTION = 0.95f
 
@@ -158,6 +166,7 @@ fun BoardView(
     pieceColor: PieceColor,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
+    inviting: Boolean = false,
     dimmed: Boolean = false,
     selected: Square? = null,
     targets: Set<Square> = emptySet(),
@@ -166,6 +175,8 @@ fun BoardView(
     onDragStart: ((Square) -> Boolean)? = null,
     onDrop: ((Square?) -> Unit)? = null,
     animations: Boolean = true,
+    slideMillis: Int = SLIDE_MILLIS,
+    celebration: Celebration = Celebration.NONE,
 ) {
     var dragFrom by remember { mutableStateOf<Square?>(null) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
@@ -186,11 +197,25 @@ fun BoardView(
         slide = if (animations && !afterDrag) singleMove(lastBoard, board) else null
         lastBoard = board
     }
+    // The celebration of the pieces (defect D3): 0 at its start, 1 when it is over or when there is none. A board that
+    // already shows a solved challenge when it appears (turning the phone) does not celebrate again.
+    val celebrateProgress = remember { Animatable(1f) }
+    val firstCelebration = remember { booleanArrayOf(true) }
+    LaunchedEffect(celebration, animations) {
+        val skip = firstCelebration[0]
+        firstCelebration[0] = false
+        if (celebration != Celebration.NONE && animations && !skip) {
+            celebrateProgress.snapTo(0f)
+            celebrateProgress.animateTo(1f, tween(if (celebration == Celebration.FINISHED) DANCE_MILLIS else HOP_MILLIS, easing = LinearEasing))
+        } else {
+            celebrateProgress.snapTo(1f)
+        }
+    }
     val sliding = slide
     val slideProgress = remember(sliding) { Animatable(0f) }
     LaunchedEffect(sliding) {
         if (sliding != null) {
-            slideProgress.animateTo(1f, tween(SLIDE_MILLIS, easing = FastOutSlowInEasing))
+            slideProgress.animateTo(1f, tween(slideMillis, easing = FastOutSlowInEasing))
             slide = null
         }
     }
@@ -211,9 +236,11 @@ fun BoardView(
             .aspectRatio(1f)
             .drawBehind {
                 if (highlighted) {
-                    val grow = 4.dp.toPx()
+                    // Inviting (defect D4 of FASE-8b.md): a wider, stronger glow that is also on without animations.
+                    val grow = (if (inviting) INVITE_GLOW_GROW else 4.dp).toPx()
+                    val strength = if (inviting) 0.6f + 0.4f * pulse else pulse
                     drawRoundRect(
-                        color = BoardColors.FrameGlow.copy(alpha = FRAME_GLOW_ALPHA * pulse),
+                        color = (if (inviting) BoardColors.FrameActive else BoardColors.FrameGlow).copy(alpha = (if (inviting) INVITE_GLOW_ALPHA else FRAME_GLOW_ALPHA) * strength),
                         topLeft = Offset(-grow, -grow),
                         size = Size(size.width + 2 * grow, size.height + 2 * grow),
                         cornerRadius = CornerRadius(12.dp.toPx()),
@@ -296,10 +323,26 @@ fun BoardView(
                             val type = board.pieceAt(square).takeIf { square != dragFrom && square != sliding?.to }
                             val picture = type?.let { PieceIcons.piece(it, fill, outline) }
                             if (picture != null) {
+                                // The order of the piece on the board, so the dance goes from piece to piece.
+                                val order = (displayRow * Square.SIZE + col) / (Square.SIZE * Square.SIZE - 1f)
                                 Image(
                                     painter = rememberVectorPainter(picture),
                                     contentDescription = "$type en $square" + if (square in placed) ", en su sitio" else "",
-                                    modifier = Modifier.fillMaxSize(PIECE_SIZE_FRACTION),
+                                    modifier = Modifier
+                                        .fillMaxSize(PIECE_SIZE_FRACTION)
+                                        .graphicsLayer {
+                                            val p = celebrateProgress.value
+                                            when (celebration) {
+                                                Celebration.SOLVED -> translationY = -size.height * HOP_HEIGHT * sin(PI.toFloat() * p)
+                                                Celebration.FINISHED -> {
+                                                    val q = ((p - order * 0.45f) / 0.55f).coerceIn(0f, 1f)
+                                                    rotationY = if (q >= 1f) 0f else 360f * q
+                                                    translationY = -size.height * HOP_HEIGHT * sin(PI.toFloat() * q)
+                                                    cameraDistance = 12f * density
+                                                }
+                                                Celebration.NONE -> Unit
+                                            }
+                                        },
                                 )
                             }
                         }
