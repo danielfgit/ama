@@ -118,6 +118,27 @@ actual fun getPlatform(): Platform = JVMPlatform()
   - `compileSdk` 37: API contra la que se compila.
 - `@Preview` permite ver un composable en Android Studio sin ejecutar la app.
 
+### Filtros de intención: AMA aparece en «Abrir con»
+Android no abre una app por su cuenta al recibir un mensaje. Una app aparece como destino cuando declara un `intent-filter` que coincide con lo que el usuario abre o comparte.
+```xml
+<!-- androidApp/src/main/AndroidManifest.xml -->
+<intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="content" />
+    <data android:mimeType="application/json" />
+</intent-filter>
+```
+- `ACTION_VIEW` es «abrir»; `ACTION_SEND` es «compartir». AMA declara los dos.
+- `content` y `application/json` limitan el filtro a ficheros JSON que otra app entrega como `content://`. WhatsApp usa esta vía al abrir un adjunto.
+- Si el usuario elige AMA como predeterminada, Android la abre sin preguntar. Si no, muestra el selector de apps.
+- La `Uri` del fichero llega en `intent.data` (`VIEW`) o en `EXTRA_STREAM` (`SEND`). Ver `receivedFile` en `MainActivity.kt`.
+
+**`launchMode="singleTask"` y `onNewIntent`.** Sin `singleTask`, cada «Abrir con» crearía otra copia de la actividad. Con `singleTask`, si AMA ya está abierta, Android llama a `onNewIntent(intent)` en la actividad existente. Ahí hay que llamar a `setIntent(intent)` y tratar el nuevo fichero. `onCreate` solo recibe el intent de la primera apertura.
+
+**Pendiente:** el emulador no concede permiso sobre la `Uri` de otra app. «Abrir con» desde WhatsApp solo se ha probado en un móvil real (ver `docs/SEGUIMIENTO.md`).
+
 ## 5. Compose (la interfaz)
 - Una pantalla es una función con `@Composable`. Describe **qué** se ve, no **cómo** cambiarlo.
 - Cuando cambia el estado, Compose vuelve a ejecutar la función y actualiza la pantalla.
