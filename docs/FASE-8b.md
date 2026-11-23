@@ -49,6 +49,8 @@ _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de let
 
 ### D3. El salto al terminar el reto y la partida es inapreciable
 
+**Hecho (23-11-2026), pendiente de que el autor lo vea.** Al resolver el reto, todas las piezas del tablero Juego saltan una vez (30 % de la casilla, 700 ms) y el tablero crece un 8 % (antes 5 %). Al terminar la partida, las piezas dan una vuelta completa una tras otra y saltan (1,6 s) y el tablero crece un 12 % (antes 10 %). Solo con las animaciones activadas. Código: `Celebration`, `HOP_*`, `DANCE_MILLIS` en `Animations.kt`; `BoardView` (`celebration`). No se pudo medir el movimiento con capturas; hay que verlo en el móvil. Los valores están juntos para ajustarlos.
+
 - **Pantalla:** partida (fin de reto y fin de partida).
 - **Móvil:** No indicado por el autor.
 - **Tamaño de letra:** No indicado por el autor.
