@@ -4,6 +4,7 @@ import app.zor.ama.core.DayDate
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
+import app.zor.ama.core.Settings
 
 /**
  * The result of a finished game as text for WhatsApp or email (GUIA.md section 10, improvement 17):
@@ -25,7 +26,7 @@ internal fun resultText(summary: GameSummary, dailyDate: DayDate?, playerName: S
         "Partida de ${summary.challengeCount} ${if (summary.challengeCount == 1) "reto" else "retos"}" +
             (level?.let { " · ${difficultyName(it)}" } ?: "")
     }
-    val name = playerName.trim().takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""
+    val name = Settings.cleanName(playerName).takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""
     val hints = summary.totalHints
     val counts = "${movesText(summary.totalMoves)} (mínimo ${summary.totalMinMoves}) · " +
         "$hints ${if (hints == 1) "pista" else "pistas"}"

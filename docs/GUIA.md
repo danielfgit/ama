@@ -125,7 +125,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - El guardado las comprueba: `outcome` solo con `timeLimit`; con `outcome` el tablero no es el objetivo y el tiempo del reto actual es justo el máximo del reto (el tiempo se para ahí); sin `outcome`, el tiempo de todos los retos es menor que su máximo.
   - Estado *perdida por tiempo*: es el estado cuando hay `outcome` (se deduce del campo, no del tablero). El reto actual sigue siendo el reto en que se perdió.
 - **Jugador y desafío (versión 2.1, mejora 5, §10).** Dos campos opcionales, que no cambian la versión del formato y que las versiones anteriores ignoran:
-  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 20 caracteres como máximo. Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre, solo si el desafío está sin jugar (sin ningún evento): una partida jugada que vuelve a su retador conserva el nombre de quien la jugó.
+  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 10 caracteres como máximo, con la regla del nombre (mejora 25). Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre, solo si el desafío está sin jugar (sin ningún evento): una partida jugada que vuelve a su retador conserva el nombre de quien la jugó.
   - `challengeFrom`: el nombre de quien envió la partida como desafío, con el mismo límite. Una partida normal no lo tiene.
   - Un nombre más largo que el límite es un error de guardado.
 - **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
@@ -214,25 +214,34 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 10. **Sonidos del tiempo** (decidido el 20-11-2026). Solo existen con el tiempo máximo activado (mejora 2) y con Sonido activado (mejora 9):
     - Aviso nervioso en los últimos 15 s del reto: un tic-tac que se acelera hasta el final.
     - Sonido de fallo cuando el tiempo se agota y la partida se pierde.
-    - El tic-tac empieza al entrar en los últimos 15 s y va de un tic por segundo a cuatro por segundo al final. Suena con el reloj en marcha (aplicación visible, reto en juego). **Hecho** en la versión 1.5.
+    - El tic-tac empieza cuando queda una cuarta parte del tiempo del reto, con un mínimo de 15 s (decidido el 23-11-2026, defecto D5 de la fase 8b), y va de un tic por segundo al empezar a cuatro por segundo al final, cada vez más seguidos hasta llegar a cero. Suena con el reloj en marcha (aplicación visible, reto en juego). El color rojo del tiempo sigue entrando en los últimos 15 s. **Hecho** en la versión 1.5; el inicio proporcional, en la fase 8b.
 11. **Medallas** (decidido el 20-11-2026, versión 1.6). Cada medalla se gana una sola vez.
-    - **Por partida**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo) y «Perfecta» (0 jugadas de más y 0 pistas).
-    - **Acumuladas:** partidas terminadas 1, 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
+    - **Por partida perfecta**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo y 0 pistas) y «Perfecta» (0 jugadas de más y 0 pistas).
+    - **Acumuladas:** partidas terminadas 1 («Primera partida», con metal según su nivel, ver abajo), 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
     - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado **el mismo día de su fecha**. La fecha del reto sale de la semilla; el día en que se terminó sale de la fecha local del dispositivo al terminar. Jugar otra vez un reto viejo, o un desafío hecho con él, no suma. El registro de estadísticas lleva un campo opcional `dailyOnDay`; un registro sin él (anterior a la versión 2.1) cuenta por la semilla.
-    - **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día. Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta.
+    - **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día. Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta. Lleva también un campo opcional `level` (el nivel de la partida, que sale de sus retos); un registro sin él cuenta como Fácil para el metal.
     - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
     - **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
     - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en color con ✓ y las que faltan apagadas en gris con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
-    - **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: «Sin pistas» una bombilla tachada, «Casi perfecta» una diana con el dardo cerca del centro, «Perfecta» una corona, partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
-    - **Metal según la dificultad.** La pantalla escribe el nombre del metal, no solo el color:
+    - **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida perfecta» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: «Sin pistas» una bombilla tachada, «Casi perfecta» una diana con el dardo cerca del centro, «Perfecta» una corona, partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
+    - **Metal.** La pantalla escribe el nombre del metal, no solo el color. Las medallas tienen un metal fijo, salvo las de «Por partida perfecta» y «Primera partida»:
+        - **Según el nivel** (decidido el 23-11-2026). El metal de «Por partida perfecta» y de «Primera partida» depende del nivel de la partida. Cada medalla se gana una sola vez: si se gana en varios niveles, cuenta el metal del primer nivel ganado. «Primera partida» usa el nivel de la primera partida que cuenta para medallas.
 
-        | Metal | Medallas |
-        |---|---|
-        | Bronce | Sin pistas, Casi perfecta, 1 partida, 50 estrellas |
-        | Plata | 10 partidas, 100 estrellas, racha de 3 días |
-        | Oro | 50 partidas, 1 reto de oro, 10 retos de oro |
-        | Platino | Perfecta, 50 retos de oro, 250 estrellas, racha de 7 días |
-        | Diamante | 100 retos de oro |
+            | Nivel | Metal |
+            |---|---|
+            | Fácil | Bronce |
+            | Normal | Plata |
+            | Difícil | Oro |
+            | Experto | Diamante |
+
+        - **Metal fijo:**
+
+            | Metal | Medallas |
+            |---|---|
+            | Plata | 10 partidas, 50 estrellas, racha de 3 días |
+            | Oro | 50 partidas, 1 reto de oro, 10 retos de oro, 100 estrellas, racha de 7 días |
+            | Platino | 50 retos de oro, 250 estrellas |
+            | Diamante | 100 retos de oro |
 
     - **Insignia** (decidido el 21-11-2026). «Reto del día completado» no es de metal: es una insignia especial, una escarapela roja con dos cintas y el calendario en el centro. La pantalla escribe «Insignia».
     - **Hecho** en la versión 1.6 (`Medals.kt`, `MedalsScreen.kt`).
@@ -264,7 +273,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     ```
 
     - La primera línea de una partida normal es «AMA · Partida de 7 retos» (con su número de retos).
-    - El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 20 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
+    - El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 10 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
     - Las estrellas van como texto Unicode, porque las dibuja la aplicación que recibe el mensaje.
     - Android abre el menú Compartir. Escritorio copia el texto al portapapeles y avisa «Copiado. Pégalo en WhatsApp o en el correo». **Hecho** en la versión 1.3 (`ShareText.kt`).
 18. **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
@@ -293,7 +302,8 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2). **Hecho** en la versión 1.5: número de retos, tiempo máximo con su multiplicador, vibración y alto contraste.
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
     - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
-    - **Tu nombre** (17), texto de 20 caracteres como máximo, vacío por defecto. Sale en el resultado que se comparte. **Hecho** en la versión 1.3. La etiqueta es solo «Tu nombre»; sin nombre, el campo dice «Escriba su nombre o nick» (21-11-2026).
+    - **Tu nombre** (17), texto vacío por defecto. Sale en el resultado que se comparte. **Hecho** en la versión 1.3. La etiqueta es solo «Tu nombre»; sin nombre, el campo dice «Escriba su nombre o nick» (21-11-2026).
+      - **Regla del nombre** (decidida el 23-11-2026, defecto D6 de la fase 8b). Solo letras y números, de 10 caracteres como máximo. Las letras son A-Z (con mayúsculas y minúsculas), las vocales con tilde (á é í ó ú) y la ñ y la ü, en mayúscula y minúscula. No hay espacios ni símbolos. El campo rechaza cualquier otro carácter al escribir, y bajo el campo un texto dice «Solo letras y números, hasta 10». La primera letra se pone siempre en mayúscula; las demás se dejan como se escriben. El mismo trato recibe el nombre que viene dentro de una partida (`player`, `challengeFrom`) y el que ya estaba guardado con la regla antigua (20 caracteres): al leerlo se quitan los caracteres no válidos, se corta a 10 y se pone la primera letra en mayúscula; si no queda nada, no hay nombre. La partida sigue abriéndose.
     - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
     - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).

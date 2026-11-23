@@ -78,7 +78,7 @@ class SettingsTest {
     fun theNameSurvivesWritingAndReading() {
         val settings = Settings(playerName = "Maica", showMinimum = true)
         assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
-        assertEquals("Ángel Ñandú", SettingsFormat.decode(SettingsFormat.encode(Settings(playerName = "Ángel Ñandú"))).playerName)
+        assertEquals("ÁngelÑandú", SettingsFormat.decode(SettingsFormat.encode(Settings(playerName = "ÁngelÑandú"))).playerName)
     }
 
     @Test
@@ -86,20 +86,50 @@ class SettingsTest {
         val long = "A".repeat(Settings.NAME_MAX + 10)
         assertEquals("A".repeat(Settings.NAME_MAX), SettingsFormat.decode("""{"playerName": "$long"}""").playerName)
         assertEquals("Maica", SettingsFormat.decode("""{"playerName": "  Maica  "}""").playerName)
+        // A name saved with the old rule (20 characters, symbols) is cleaned when read (GUIA.md section 10, improvement 25).
+        assertEquals("María2", SettingsFormat.decode("""{"playerName": "maría <2>!"}""").playerName)
         // The other options of the file are kept.
         assertTrue(SettingsFormat.decode("""{"playerName": "$long", "markPlaced": true}""").markPlaced)
     }
 
     @Test
-    fun cleanNameCutsAndTrims() {
+    fun `GUIA 10-25 a name has 10 letters or digits at most`() {
+        assertEquals(10, Settings.NAME_MAX)
         assertEquals("Maica", Settings.cleanName("  Maica "))
-        assertEquals("A".repeat(Settings.NAME_MAX), Settings.cleanName("A".repeat(50)))
+        assertEquals("A".repeat(10), Settings.cleanName("A".repeat(50)))
         assertEquals("", Settings.cleanName("   "))
-        // A name never ends in the middle of a character made of two UTF-16 units.
-        val cut = Settings.cleanName("😀".repeat(Settings.NAME_MAX))
-        assertTrue(cut.length <= Settings.NAME_MAX)
-        assertFalse(cut.last().isHighSurrogate(), "the last character was cut in two")
-        assertEquals("😀".repeat(cut.length / 2), cut)
+        assertEquals("Abc12", Settings.cleanName("Abc12"))
+    }
+
+    @Test
+    fun `GUIA 10-25 a name drops symbols, spaces and other characters`() {
+        assertEquals("Ab1", Settings.cleanName("A b-1!@#<>\"'/\\;\n"))
+        assertEquals("", Settings.cleanName("<script>".filter { it == '<' || it == '>' }))
+        assertEquals("Script", Settings.cleanName("<script>"))
+        assertEquals("", Settings.cleanName("😀😀"), "emoji are not letters")
+        assertEquals("", Settings.cleanName("日本語"), "other alphabets are not allowed")
+    }
+
+    @Test
+    fun `GUIA 10-25 a name keeps the accented vowels, enye and u with diaeresis`() {
+        assertEquals("ÁéÍóÚñÑüÜ", Settings.cleanName("áéÍóÚñÑüÜ"))
+        assertEquals("Ñandú", Settings.cleanName("ñandú"))
+        assertEquals("Pingüino", Settings.cleanName("pingüino"))
+        assertEquals("", Settings.cleanName("àèç"), "only the letters of the rule")
+    }
+
+    @Test
+    fun `GUIA 10-25 the text field keeps the allowed characters and does not change the case`() {
+        assertEquals("maica2", Settings.filterName("ma ica-2"))
+        assertEquals("a".repeat(10), Settings.filterName("a".repeat(30)))
+    }
+
+    @Test
+    fun `GUIA 10-25 the first letter is a capital and the others stay as they are`() {
+        assertEquals("Maica", Settings.cleanName("maica"))
+        assertEquals("MaiCa", Settings.cleanName("maiCa"))
+        assertEquals("Ángel", Settings.cleanName("ángel"))
+        assertEquals("1abc", Settings.cleanName("1abc"), "a digit has no capital")
     }
 
     // GUIA.md section 10, improvements 2 and 20: number of challenges, time limit, vibration and high contrast.

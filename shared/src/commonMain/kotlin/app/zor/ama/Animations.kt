@@ -21,13 +21,28 @@ import kotlin.math.sin
 /** A piece slides to its square. */
 const val SLIDE_MILLIS = 180
 
+/** The piece of a hint or of a redo slides slowly, so the player sees where it goes (defect D2 of FASE-8b.md). */
+const val SLIDE_ASSISTED_MILLIS = 650
+
 /** A board, or the menu, appears. */
 const val APPEAR_MILLIS = 450
 
 /** A solved challenge makes the Juego board pop, and the finished game makes it pop more. */
 const val CELEBRATE_MILLIS = 600
-const val POP_SOLVED = 0.05f
-const val POP_FINISHED = 0.10f
+const val POP_SOLVED = 0.08f
+const val POP_FINISHED = 0.12f
+
+/**
+ * What the pieces of the Juego board do when the challenge is solved or the game is finished (defect D3 of FASE-8b.md):
+ * with [SOLVED] they hop once, with [FINISHED] they turn over one after another, as if they danced.
+ */
+enum class Celebration { NONE, SOLVED, FINISHED }
+
+const val HOP_MILLIS = 700
+const val DANCE_MILLIS = 1600
+
+/** How high a piece hops, as a share of its square. */
+const val HOP_HEIGHT = 0.3f
 
 /** Where a piece slides: from a square to another (GUIA.md section 10, improvement 9). */
 data class Slide(val from: Square, val to: Square)

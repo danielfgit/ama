@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -167,13 +168,31 @@ object AmaPalettes {
 
 val LocalAmaPalette = staticCompositionLocalOf { AmaPalettes.Noche }
 
+/** Size of the small lines of a card: 15 sp, smaller when the line does not fit the width. */
+private val CardTextSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp)
+
 /**
  * A rounded card with a label and a big value, like "Movimientos 3" in the design picture. [detail] is an optional
  * small line under the value, for example "Mínimo: 4".
  */
 @Composable
-fun InfoCard(label: String, value: String, modifier: Modifier = Modifier, detail: String? = null) {
+fun InfoCard(label: String, value: String, modifier: Modifier = Modifier, detail: String? = null, inline: Boolean = false) {
     val p = LocalAmaPalette.current
+    if (inline) {
+        // Label and value on one line: a card that is only half as high, for the panel beside the Reto board.
+        Row(
+            modifier = modifier
+                .background(p.card, RoundedCornerShape(14.dp))
+                .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(label, color = p.onCard, fontSize = 15.sp, maxLines = 1)
+            Text(value, color = p.onCard, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        return
+    }
     Column(
         modifier = modifier
             .background(p.card, RoundedCornerShape(14.dp))
@@ -181,9 +200,10 @@ fun InfoCard(label: String, value: String, modifier: Modifier = Modifier, detail
             .padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, color = p.onCard, fontSize = 15.sp)
-        Text(value, color = p.onCard, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        if (detail != null) Text(detail, color = p.onCard, fontSize = 15.sp)
+        // One line that shrinks to fit: with a big system font "Movimientos" must not break in the middle of the word.
+        Text(label, color = p.onCard, maxLines = 1, autoSize = CardTextSize)
+        Text(value, color = p.onCard, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (detail != null) Text(detail, color = p.onCard, autoSize = CardTextSize)
     }
 }
 
@@ -197,11 +217,13 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
             .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        // Two lines like the other cards: "Reto 10 / 10" in one line did not fit the small card (levels of 10 challenges).
-        Text("Reto", color = p.onCard, fontSize = 15.sp)
-        Text("$number / $count", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, softWrap = false)
+        // Label and number on one line: the panel beside the Reto board is short on a phone of 360 x 820 dp (phase 8b).
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Reto", color = p.onCard, fontSize = 15.sp, maxLines = 1)
+            Text("$number / $count", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, softWrap = false)
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (i in 1..count) {
                 Box(
@@ -248,7 +270,13 @@ fun AmaButton(
             disabledContentColor = p.onDisabled,
         ),
     ) {
-        Text(text, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut (phase 8b).
+        Text(
+            text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = fontSize * 0.5f, maxFontSize = fontSize),
+        )
     }
 }
 

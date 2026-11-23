@@ -149,7 +149,7 @@ enum class GameStatus { PLAYING, CHALLENGE_SOLVED, FINISHED, LOST }
  * limit. Both are optional in the file.
  *
  * [player] is the name of the player of this game and [challengeFrom] the name of who sent it as a challenge (GUIA.md
- * section 8 and section 10, improvement 5). Both are optional in the file, at most [Settings.NAME_MAX] characters.
+ * section 8 and section 10, improvement 5). Both are optional in the file, letters and digits, at most [Settings.NAME_MAX] characters (see [Settings.cleanName]).
  */
 data class SavedGame(
     val generatorVersion: Int,
@@ -170,7 +170,7 @@ data class SavedGame(
 ) {
     init {
         for ((label, name) in listOf("player" to player, "challengeFrom" to challengeFrom)) {
-            require(name == null || (name.isNotBlank() && name.length <= Settings.NAME_MAX)) { "The $label name must have 1 to ${Settings.NAME_MAX} characters" }
+            require(name == null || (name.isNotEmpty() && name == Settings.cleanName(name))) { "The $label name must be 1 to ${Settings.NAME_MAX} letters or digits, the first in capital" }
         }
         val count = ranges.size
         GeneratorConfig(ranges) // Checks the ranges: not empty, at most MAX_RANGES, valid.
