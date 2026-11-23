@@ -15,8 +15,7 @@ Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 1
 ## Estado
 
 - **Hecho (21-11-2026, `version-2.1-desafio`):** los niveles de Ajustes son botones de color con icono de barras y el nombre debajo (2.1.5). Los márgenes de gestos usan `safeDrawingPadding()`. Probado en el WP56 con el menú, una partida con el reto resuelto y Ajustes, con el tamaño de letra normal.
-- **Pendiente:** comprobar que ningún texto se corta con el tamaño de letra grande de Android, en el WP56 y en el Cubot KingKong 9.
-- **Pendiente:** repetir la revisión en el Cubot KingKong 9 con el diseño nuevo.
+- **Hecho (23-11-2026):** en el Cubot KingKong 9 con letra 1.3: menú, partida y Ajustes (parte alta) sin textos cortados. Pendiente: el resto de pantallas del Cubot y el WP56 con letra grande.
 - **Pendiente:** defectos de textos y diseño que el autor ha visto y quiere corregir antes de seguir con la fase 8. Se anotan abajo.
 - **Movido a la fase 8c (D7):** la extensión `.json` y WhatsApp. Ver `PLAN.md`.
 
@@ -25,6 +24,8 @@ Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 1
 _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de letra y captura si la hay._
 
 ### D1. El tablero se encoge cuando las tarjetas crecen
+
+**Hecho (23-11-2026).** Probado en el Cubot KingKong 9 con letra 1.3 y todas las opciones activas: los tableros mantienen su tamaño y las tarjetas caben. Solución: la fila superior (Reto y tarjetas) tiene una altura fija, 1,4 veces el tablero Reto (`TOP_ROW_SCALE`, `GameLayout.kt`), y el tablero Juego se calcula con ella. El panel de tarjetas sigue la letra del sistema hasta 1,0 (`CARDS_MAX_FONT_SCALE`) y, si aun así no cabe, se desplaza. «Pistas» pasa a una línea (etiqueta y valor juntos). Las etiquetas de las tarjetas se reducen para caber en una línea (`TextAutoSize`). Pendiente de ver: vista apaisada.
 
 - **Pantalla:** partida (tablero, tarjetas Reto, Movimientos y Pistas, y botones).
 - **Móvil:** pantalla más pequeña que el WP56, o cualquier móvil con letra grande. No indicado por el autor.
