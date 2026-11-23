@@ -21,6 +21,9 @@ import kotlin.math.sin
 /** A piece slides to its square. */
 const val SLIDE_MILLIS = 180
 
+/** The piece of a hint or of a redo slides slowly, so the player sees where it goes (defect D2 of FASE-8b.md). */
+const val SLIDE_ASSISTED_MILLIS = 650
+
 /** A board, or the menu, appears. */
 const val APPEAR_MILLIS = 450
 

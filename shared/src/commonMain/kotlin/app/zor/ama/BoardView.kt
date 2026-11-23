@@ -171,6 +171,7 @@ fun BoardView(
     onDragStart: ((Square) -> Boolean)? = null,
     onDrop: ((Square?) -> Unit)? = null,
     animations: Boolean = true,
+    slideMillis: Int = SLIDE_MILLIS,
 ) {
     var dragFrom by remember { mutableStateOf<Square?>(null) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
@@ -195,7 +196,7 @@ fun BoardView(
     val slideProgress = remember(sliding) { Animatable(0f) }
     LaunchedEffect(sliding) {
         if (sliding != null) {
-            slideProgress.animateTo(1f, tween(SLIDE_MILLIS, easing = FastOutSlowInEasing))
+            slideProgress.animateTo(1f, tween(slideMillis, easing = FastOutSlowInEasing))
             slide = null
         }
     }

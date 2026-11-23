@@ -202,6 +202,24 @@ class GameStateTest {
     }
 
     @Test
+    fun theHintAndTheRedoSlideSlowlyButAMoveAndAnUndoDoNot() {
+        // Defect D2 of FASE-8b.md: the piece of a hint or a redo moves slowly, so the player sees it.
+        val state = newState()
+        assertFalse(state.slowSlide)
+        state.hint()
+        assertTrue(state.slowSlide, "hint")
+        state.undo()
+        assertFalse(state.slowSlide, "undo")
+        state.redo()
+        assertTrue(state.slowSlide, "redo")
+        state.undo()
+        val move = solution(state).first()
+        state.onTap(move.from)
+        state.onTap(move.to)
+        assertFalse(state.slowSlide, "a move")
+    }
+
+    @Test
     fun undoingAHintKeepsBothCounters() {
         // GUIA.md section 6: asking for a hint and undoing it costs 1.
         val state = newState()
