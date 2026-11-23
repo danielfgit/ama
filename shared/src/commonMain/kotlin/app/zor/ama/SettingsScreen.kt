@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
@@ -330,7 +331,7 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
             // The keyboard puts the first letter in capital; Settings.cleanName does it for every use of the name.
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             textStyle = TextStyle(fontSize = 24.sp, color = p.onCard),
-            placeholder = { Text("Escriba su nombre o nick", color = p.onCard.copy(alpha = 0.6f), fontSize = 20.sp, maxLines = 1) },
+            placeholder = { Text("Escriba su nombre o nick", color = p.onCard.copy(alpha = 0.6f), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 20.sp)) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = p.onCard,
                 unfocusedTextColor = p.onCard,
