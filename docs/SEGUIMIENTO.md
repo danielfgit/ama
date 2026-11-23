@@ -1,6 +1,6 @@
 # AMA — Seguimiento del plan
 
-Última actualización: 20-11-2026 (fase 7)
+Última actualización: 23-11-2026 (fases 1, 6 y 7 cerradas; pruebas de `notas/PRUEBAS.md` marcadas)
 Plan: `docs/PLAN.md`. Reglas: `docs/GUIA.md`. Tecnología: `docs/TECNOLOGIA.md`.
 
 Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
@@ -9,7 +9,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 | Fase | Nombre | Estado | Referencia |
 |---|---|---|---|
-| 1 | Proyecto base | Parcial | — |
+| 1 | Proyecto base | Hecha | APK instalado en el móvil real (20-11-2026). El MSI de Windows pasa a la fase 8 (23-11-2026) |
 | 2 | Reglas en `core` | Hecha | `:core:test`: 54 tests correctos |
 | 3 | Solver | Hecha | `:core:test`: 65 tests correctos |
 | 4 | Generador de partidas | Hecha | `:core:test`: 81 tests correctos |
@@ -17,7 +17,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 5b | Rendimiento de los tests y tecnología de test | Hecha | `:core:test`: 116 tests correctos (comprobado 19-11-2026, tras el bloque 6 del plan previo a la fase 6; eran 103), suma de tests 1,5 s (antes 47 s) |
 | 5c | Preparación de la fase 6 | Hecha | Cerrada el 20-11-2026: hallazgos 12, 46 y 47 resueltos (`revisiones/backend_01/PLAN-PREVIA-FASE-6.md`). `./gradlew test` el 20-11-2026: 159 tests en `core` y 33 en `shared`, 0 fallos |
 | 6 | Pantalla de juego | Hecha | Tableros, piezas, partida real con `GameSession`, pista, "Siguiente", devolver la pieza a mano y arrastrar. `./gradlew test` el 20-11-2026: 163 tests en `core` y 41 en `shared`, 0 fallos. La prueba con los padres pasa a la fase 8 |
-| 7 | Partida completa | Parcial | Hecha en código el 20-11-2026 (rama `fase-7-partida-completa`). `./gradlew test`: 169 tests en `core` y 58 en `shared`, 0 fallos. Falta probar en escritorio y cargar en otro dispositivo real |
+| 7 | Partida completa | Hecha | Código el 20-11-2026 (rama `fase-7-partida-completa`). Pruebas en escritorio (`notas/PRUEBAS.md`, 2.1.3) y en varios móviles (23-11-2026) |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
 | 9 | Instrucciones para el usuario | Sin empezar | — |
 
@@ -27,7 +27,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Listo cuando:** `./gradlew :desktopApp:run` abre una ventana y el APK se instala en el móvil.
 
-**Estado:** Parcial
+**Estado:** Hecha (cerrada el 23-11-2026). El MSI de Windows se prueba en la fase 8.
 
 **Hecho**
 - [x] Proyecto KMP creado desde la plantilla de JetBrains (`93df91b`).
@@ -40,7 +40,7 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 
 **Pendiente**
 - [x] Instalar el APK en el móvil real de los padres (comprobado 20-11-2026).
-- [ ] Confirmar la combinación de versiones con un build real en Windows (MSI).
+- [ ] Confirmar la combinación de versiones con un build real en Windows (MSI). Pasa a la fase 8 (23-11-2026): ahí está el MSI.
 
 **Decisiones**
 - El módulo `shared` hace el papel de `composeApp`. Se mantiene el nombre de la plantilla.
@@ -284,7 +284,7 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 
 **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
-**Estado:** Parcial (20-11-2026, rama `fase-7-partida-completa`). El código está hecho; faltan pruebas a mano.
+**Estado:** Hecha (23-11-2026). El código se hizo el 20-11-2026 (rama `fase-7-partida-completa`). Las pruebas a mano están hechas; quedan dos puntos de la revisión de código (abajo).
 
 **Hecho**
 - [x] Paso 1: resumen de cada reto y resumen final, con total y pistas aparte (`GameSummary` en `core`, `SummaryScreen.kt`; 6 tests en `core` y 3 en `shared`).
@@ -295,9 +295,9 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 - Deshacer, pista y "Siguiente" ya estaban hechos en la fase 6.
 
 **Pendiente**
-- [ ] Probar en escritorio a mano (`./gradlew :desktopApp:run`): cerrar la ventana con cambios, "Enviar" y "Abrir partida" con los diálogos, reloj con la ventana minimizada.
-- [ ] Enviar una partida por WhatsApp o correo y cargarla en otro dispositivo real (criterio "Listo cuando").
-- [ ] Probar en el Cubot KingKong 9 y en el móvil de los padres.
+- [x] Probar en escritorio a mano (`./gradlew :desktopApp:run`): cerrar la ventana con cambios, "Enviar" y "Abrir partida" con los diálogos, reloj con la ventana minimizada. Hecho (`notas/PRUEBAS.md`, 2.1.3: recorrido completo, fichero recibido, reloj en segundo plano).
+- [x] Enviar una partida y cargarla en otro dispositivo real (criterio "Listo cuando"). Hecho en varios móviles (autor, 23-11-2026). No se ha anotado si el envío fue por WhatsApp o por correo.
+- [x] Probar en el Cubot KingKong 9 y en el móvil de los padres. Hecho en varios móviles (autor, 23-11-2026).
 
 **Revisión de código de la fase 7 (20-11-2026, `/code-review high`, informe en `tmp/code-review-high.md`)**
 - [x] Defecto 5: `DesignShots` pasa a `desktopApp`; `shared` ya no depende de Skia nativo.
@@ -343,6 +343,10 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 
 ---
 
+## Fase 8b — Textos cortados en móviles grandes
+
+Detalle, tareas y estado en `FASE-8b.md`. Hecho: arreglo de los niveles y de los márgenes (21-11-2026), probado en el WP56 con el tamaño de letra normal. Pendiente: tamaño de letra grande en los dos móviles, revisión en el Cubot KingKong 9 y los defectos nuevos.
+
 ## Fase 9 — Instrucciones para el usuario
 
 **Estado:** Sin empezar
@@ -372,7 +376,8 @@ Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Un comm
 - [x] Paso 6: tres filas nuevas en Ajustes. «Faltan: N» es una segunda línea de la tarjeta Movimientos (2 tests en `StatCardsTest`, 1 en `GameStateTest`). El BFS corre solo con la opción activada y una vez por cambio.
 - [x] Paso 7: `ama.version` 1.2.0.
 - [x] Probado en el emulador (Android 15, sin audio, 20-11-2026): el menú aparece, `dumpsys media.player` muestra la canción en bucle (`looping(true)`) y para al entrar en la partida; con cuatro pistas el reto se resuelve («2 de 3 estrellas») sin errores en `logcat`. Capturas `tmp/emu-1.2-*.png`.
-- [ ] Sin oír en un dispositivo real: el emulador va sin audio. El escritorio arrancó 60 s sin errores, pero tampoco se probó a mano. Falta probar el volumen, el bucle de la canción y el fin de cada sonido en el móvil de los padres y en Windows.
+- [x] Oído en un móvil real (autor, 23-11-2026: «audio ok»).
+- [ ] Falta probar a mano en Windows (escritorio): el volumen, el bucle de la canción y el fin de cada sonido. El escritorio arrancó 60 s sin errores.
 - [ ] Pendiente del autor: la canción de su padre. Se sustituye `shared/src/commonMain/composeResources/files/presentacion.wav` (WAV mono, unos 2,6 MB por minuto).
 
 **Comentarios, decisiones y divergencias**
@@ -489,6 +494,53 @@ Plan: `tmp/plan-version-1.6.md`. Rama `version-1.6-medallas-resaltado`.
 - `newMedals(record)` del plan se sustituyó por `Statistics.medalsEarnedBy(gameId)`: se deriva de los registros, así el resumen muestra lo mismo al girar el móvil o reabrirlo.
 - Las marcas del resumen usan los colores `hint` y `danger` de cada paleta, sin colores nuevos.
 
+### Versión 2.1 — Desafío: pruebas a mano
+
+Pruebas de `notas/PRUEBAS.md` (21-11-2026, ramas `version-2.1-desafio` y `version-2.1-correcciones-revision`). Estado de cada prueba según el autor (23-11-2026).
+
+- 2.1.1 (escritorio):
+  - [x] Desafío recibido y salir sin jugar.
+  - [x] Partida vieja y salir sin cambios.
+- 2.1.3 (refactor de `AppState`):
+  - [x] Recorrido completo tras el refactor.
+  - [x] Ver jugadas y Jugar otra vez.
+  - [x] Jugar otra vez con un fallo.
+  - [x] Atrás durante la carga.
+  - [x] Diálogo de reinicio en partida con tiempo.
+  - [x] Reloj en segundo plano (escritorio).
+  - [x] Continuar al arrancar.
+  - [x] Partida sin terminar abierta y cerrada.
+  - [x] Fichero recibido.
+  - [x] Migración con `partida.json` de solo lectura (Windows).
+  - [x] Giro del teléfono (Android).
+  - [x] Diálogos al girar y al cerrar.
+- 2.1.4 (segunda revisión de `shared`):
+  - [x] Desafiar sin nombre.
+  - [ ] Jugar otra vez en el resumen (con un fallo, si se puede provocar).
+  - [x] Aviso al cambiar de pantalla.
+  - [x] Visor y Jugar otra vez.
+  - [x] Diálogo «¿Empezar esta partida otra vez?» con fichero recibido.
+  - [x] Comparación y fichero recibido.
+  - [ ] Fichero que no se lee (si se puede provocar).
+  - [x] Estadísticas y Medallas con aviso.
+  - [ ] Girar con guardado fallido (Android; si se puede provocar).
+  - [x] Recorrido completo tras la 2.1.4.
+  - [x] Estructura de pantallas.
+- 2.1.5 (márgenes, iconos y niveles):
+  - [x] Pista en el móvil.
+  - [x] Iconos apagados.
+  - [ ] TalkBack: los iconos y los niveles se leen con su nombre.
+  - [x] Apaisado.
+  - [x] Resto de pantallas con el margen nuevo.
+  - [x] Partida con todas las líneas de las tarjetas.
+  - [x] Colores de los niveles.
+- 2.1.6 (tercera revisión), todas pendientes:
+  - [ ] Abrir con y girar (Android).
+  - [ ] Fichero mientras se crea una partida Experto.
+  - [ ] Doble toque en «Jugar otra vez» del visor.
+  - [ ] Fichero y salida rápida del visor.
+  - [ ] Error inesperado al abrir un fichero (si se puede provocar).
+
 ## Versiones después de la 1.0
 
 Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión tendrá aquí su sección cuando empiece.
@@ -496,13 +548,14 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 | Versión | Contenido | Estado |
 |---|---|---|
 | 1.1 | Menú, dedicatoria, ajustes, piezas en su sitio, mínimo, estrellas, modo claro y oscuro | Hecha (20-11-2026, 1.1.0, rama `version-1.1-menu-ajustes`); falta el texto definitivo de la dedicatoria |
-| 1.2 | Sonido y animaciones, jugadas que faltan | Hecha en código (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); falta oír y ver los resultados y la canción del padre |
+| 1.2 | Sonido y animaciones, jugadas que faltan | Hecha (20-11-2026, 1.2.0, rama `version-1.2-sonido-animaciones`); audio probado en móvil (23-11-2026). Falta la canción del padre y el audio en Windows |
 | 1.3 | Reto del día, compartir resultado, reiniciar reto | Hecha (20-11-2026, 1.3.0, rama `version-1.3-reto-del-dia`); falta compararlo con otra persona por WhatsApp |
 | 1.4 | Guardado automático, varias partidas, estadísticas, ver partidas | Hecha (20-11-2026, 1.4.0, rama `version-1.4-varias-partidas`); falta probarla en escritorio a mano y en un móvil real |
 | 1.5 | Tiempo y número de retos, aviso de tiempo, accesibilidad, rehacer | Hecha (20-11-2026, 1.5.0, rama `version-1.5-tiempo-accesibilidad`); falta oír el tic-tac y la vibración en un móvil real y la prueba con los padres |
 | 1.6 | Medallas y resaltado del mejor y peor reto | Hecha (20-11-2026, 1.6.0, rama `version-1.6-medallas-resaltado`); falta ganar medallas jugando en un móvil real |
-| 2.1 | Ayuda y tutorial | Sin empezar |
-| 2.0 | Peones, multijugador | Sin empezar |
+| 2.0 | Peones y dificultad (cuatro niveles, Personalizado, peones) | Hecha (20-11-2026, 2.0.0, rama `version-2.0-peones-dificultad`); falta que los padres prueben los niveles (fase 8) |
+| 2.1 | Desafío (multijugador sin perfiles) | Hecha (20-11-2026, 2.1.0, rama `version-2.1-desafio`); pruebas a mano en la sección de la 2.1 (abajo) |
+| 2.2 | Ayuda y tutorial | Sin empezar |
 
 **Pendientes del autor**
 

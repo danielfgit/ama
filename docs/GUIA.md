@@ -216,23 +216,32 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Sonido de fallo cuando el tiempo se agota y la partida se pierde.
     - El tic-tac empieza al entrar en los últimos 15 s y va de un tic por segundo a cuatro por segundo al final. Suena con el reloj en marcha (aplicación visible, reto en juego). **Hecho** en la versión 1.5.
 11. **Medallas** (decidido el 20-11-2026, versión 1.6). Cada medalla se gana una sola vez.
-    - **Por partida**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo) y «Perfecta» (0 jugadas de más y 0 pistas).
-    - **Acumuladas:** partidas terminadas 1, 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
+    - **Por partida perfecta**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo y 0 pistas) y «Perfecta» (0 jugadas de más y 0 pistas).
+    - **Acumuladas:** partidas terminadas 1 («Primera partida», con metal según su nivel, ver abajo), 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
     - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado **el mismo día de su fecha**. La fecha del reto sale de la semilla; el día en que se terminó sale de la fecha local del dispositivo al terminar. Jugar otra vez un reto viejo, o un desafío hecho con él, no suma. El registro de estadísticas lleva un campo opcional `dailyOnDay`; un registro sin él (anterior a la versión 2.1) cuenta por la semilla.
     - **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día. Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta.
     - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
     - **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
     - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en color con ✓ y las que faltan apagadas en gris con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
-    - **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: «Sin pistas» una bombilla tachada, «Casi perfecta» una diana con el dardo cerca del centro, «Perfecta» una corona, partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
-    - **Metal según la dificultad.** La pantalla escribe el nombre del metal, no solo el color:
+    - **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida perfecta» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: «Sin pistas» una bombilla tachada, «Casi perfecta» una diana con el dardo cerca del centro, «Perfecta» una corona, partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
+    - **Metal.** La pantalla escribe el nombre del metal, no solo el color. Las medallas tienen un metal fijo, salvo las de «Por partida perfecta» y «Primera partida»:
+        - **Según el nivel** (decidido el 23-11-2026). El metal de «Por partida perfecta» y de «Primera partida» depende del nivel de la partida. Cada medalla se gana una sola vez: si se gana en varios niveles, cuenta el metal del primer nivel ganado. «Primera partida» usa el nivel de la primera partida que cuenta para medallas.
 
-        | Metal | Medallas |
-        |---|---|
-        | Bronce | Sin pistas, Casi perfecta, 1 partida, 50 estrellas |
-        | Plata | 10 partidas, 100 estrellas, racha de 3 días |
-        | Oro | 50 partidas, 1 reto de oro, 10 retos de oro |
-        | Platino | Perfecta, 50 retos de oro, 250 estrellas, racha de 7 días |
-        | Diamante | 100 retos de oro |
+            | Nivel | Metal |
+            |---|---|
+            | Fácil | Bronce |
+            | Normal | Plata |
+            | Difícil | Oro |
+            | Experto | Diamante |
+
+        - **Metal fijo:**
+
+            | Metal | Medallas |
+            |---|---|
+            | Plata | 10 partidas, 50 estrellas, racha de 3 días |
+            | Oro | 50 partidas, 1 reto de oro, 10 retos de oro, 100 estrellas, racha de 7 días |
+            | Platino | 50 retos de oro, 250 estrellas |
+            | Diamante | 100 retos de oro |
 
     - **Insignia** (decidido el 21-11-2026). «Reto del día completado» no es de metal: es una insignia especial, una escarapela roja con dos cintas y el calendario en el centro. La pantalla escribe «Insignia».
     - **Hecho** en la versión 1.6 (`Medals.kt`, `MedalsScreen.kt`).

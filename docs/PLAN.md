@@ -48,6 +48,8 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
 
 ## Fase 6 — Pantalla de juego
+**Hecha (23-11-2026).** Prueba a mano en varios móviles: el diseño, el tacto y el arrastre funcionan. Lo que queda (tamaños, contraste y marco con los padres) está en la fase 8.
+
 - Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino. Las piezas oscuras (`PieceColor.BLACK`) son granate con contorno crema (19-11-2026): el negro se perdía sobre las casillas azul marino.
   - Propuesta (19-11-2026, rama `board-queen-piece`): empezar por la dama con formas simples (corona de cinco puntas, bolas, banda y base). Revisar el resultado en pantalla antes de dibujar las demás.
   - Hecho 19-11-2026: pantalla provisional de tableros (`BoardsScreen` y `BoardView` en `shared`), con la dama en cada tablero. Probada en el emulador, en vertical y apaisado. `GameScreen` la sustituyó en el paso 2 y el botón "Ver tableros" ya no existe: la pantalla de inicio solo tiene "Jugar". `shared` ya depende de `core` en `commonMain`. El tamaño de la pieza es `PIECE_SIZE_FRACTION`.
@@ -76,6 +78,8 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
+**Hecha (23-11-2026).** Prueba a mano en varios móviles: la configuración, el envío y la apertura de partidas funcionan bien. Los padres harán la prueba final en la fase 8.
+
 Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`, 20-11-2026):
 1. **Resumen.** `GameSummary` en `core` (tests primero): movimientos, mínimo, pistas y tiempo de cada reto, totales y retos sin pistas (`GUIA.md` §7). El mensaje del reto resuelto muestra el mínimo y las pistas. Con la partida terminada, "Resumen" sustituye a "Siguiente" y abre la tabla final. Hecho.
 2. **Reloj por reto** (`GUIA.md` §7). Decidido el 20-11-2026: el ciclo de vida de Compose (`ON_START` arranca, `ON_STOP` para), igual en Android y escritorio. `GameState` suma el tiempo antes de cada jugada, así que el reto recibe el tiempo hasta la jugada que lo resuelve. Hecho.
@@ -91,11 +95,18 @@ Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`,
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
 ## Fase 8b — Textos cortados en móviles grandes
-Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 15, pantalla grande): en Ajustes, los botones de dificultad salen cortados («Nor», «Dific», «Expe»). En el emulador y en el Cubot KingKong 9 los botones salen bien. Sin medir todavía la causa: puede ser el tamaño de letra del sistema, la anchura de la pantalla o las densidades de píxeles.
-- Revisar todos los textos de botones y tarjetas en los dos móviles, con el tamaño de letra normal y el grande de Android.
-- Corregir los botones de dificultad (`DifficultyRow`) con un diseño que no corte el texto. Opciones: dos filas, texto que se ajusta, o iconos representativos con el nombre debajo (por ejemplo, un peón para Fácil, una torre para Normal, un caballo para Difícil y una dama para Experto).
-- Comprobar que los demás textos de `Theme.kt` y de las pantallas no cortan en ninguno de los dos móviles.
-- **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande.
+Textos cortados en el WP56 (pantalla grande) y revisión de textos en los dos móviles. Detalle, tareas y estado en `FASE-8b.md`.
+- **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande, y los defectos nuevos de `FASE-8b.md` están corregidos o aceptados por el autor.
+
+## Fase 8c — Revisión de seguridad
+Revisión de seguridad antes de entregar la app a los padres. Hay que revisar todo lo que entra desde fuera de la app: el nombre del jugador, los ficheros de partida que se abren (guardado, desafío, compartir) y los textos que se muestran en pantalla. Empieza por el límite y el contenido del nombre (`FASE-8b.md`, D6), que es una entrada que viaja en las partidas compartidas.
+
+Defecto D7 (movido desde la fase 8b el 23-11-2026): la extensión `.json` abre AMA desde WhatsApp.
+- Causa probable: `AndroidManifest.xml` registra AMA para `application/json` (filtros `VIEW` y `SEND`, líneas 24-39). `AndroidGameFiles.kt` envía `ama-partida.json` como `application/json`. `GUIA.md` §8 fija la extensión `.json`.
+- Comprobado con adb en el WP56 (Android 15, 23-11-2026): AMA no es la app predeterminada de `.json`. AMA aparece junto a WhatsApp como destino de `SEND` con `application/json`. No se reprodujo el toque en WhatsApp.
+- Propuesta: otra extensión poco común (`.ama`, `.dfd` o `.ddf`; el autor recomendó `.dfd`). Pendiente de decidir y de refinar. Cambiar primero `GUIA.md` §8, quitar el filtro `application/json`, y seguir abriendo los `.json` antiguos. Los ficheros de «Mis partidas» (`<id>.json`) son internos.
+
+- **Listo cuando:** la revisión no deja ningún hallazgo abierto, o el autor acepta cada uno por escrito.
 
 ## Fase 9 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas, en un lenguaje sencillo y letra grande.
@@ -124,7 +135,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** el menú y los ajustes funcionan y las opciones se guardan en un fichero aparte de las partidas.
 
 ### Versión 1.2 — Sonido, animaciones y ayuda de juego
-**Hecha en código (20-11-2026, `ama.version` 1.2.0, rama `version-1.2-sonido-animaciones`).** Falta oír el resultado en dispositivos reales y la canción del padre. Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Los sonidos se generan en código; la canción de la presentación es provisional hasta que el autor dé la definitiva.
+**Hecha (20-11-2026, `ama.version` 1.2.0, rama `version-1.2-sonido-animaciones`).** El audio está probado en dispositivos reales (23-11-2026, el autor: «audio ok»). Falta la canción definitiva del padre. Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Los sonidos se generan en código; la canción de la presentación es provisional hasta que el autor dé la definitiva.
 - Sonido y animaciones (9): sonidos de jugada, casilla ilegal, reto resuelto, reto con 3 estrellas y partida terminada; canción en bucle en la presentación; pieza que se desliza y animaciones de arranque, reto y final. El sonido necesita código por plataforma: una interfaz `SoundPlayer` en `commonMain` con una implementación por plataforma, pasada a `App` (como `GameFiles` y `TextStore`).
 - Ajustes: Sonido y Animaciones (activadas) y Jugadas que faltan (desactivada).
 - Jugadas que faltan (19), opción de ajustes.

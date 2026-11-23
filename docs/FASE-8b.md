@@ -1,0 +1,123 @@
+# Fase 8b — Textos cortados en móviles grandes
+
+Plan general: `PLAN.md`. Estado de todas las fases: `SEGUIMIENTO.md`. Reglas del juego: `GUIA.md`.
+
+## Origen
+
+Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 15, pantalla grande): en Ajustes, los botones de dificultad salen cortados («Nor», «Dific», «Expe»). En el emulador y en el Cubot KingKong 9 los botones salen bien. Sin medir todavía la causa: puede ser el tamaño de letra del sistema, la anchura de la pantalla o las densidades de píxeles.
+
+## Tareas
+
+- Revisar todos los textos de botones y tarjetas en los dos móviles, con el tamaño de letra normal y el grande de Android.
+- Corregir los botones de dificultad (`DifficultyRow`) con un diseño que no corte el texto. Opciones: dos filas, texto que se ajusta, o iconos representativos con el nombre debajo (por ejemplo, un peón para Fácil, una torre para Normal, un caballo para Difícil y una dama para Experto).
+- Comprobar que los demás textos de `Theme.kt` y de las pantallas no cortan en ninguno de los dos móviles.
+
+## Estado
+
+- **Hecho (21-11-2026, `version-2.1-desafio`):** los niveles de Ajustes son botones de color con icono de barras y el nombre debajo (2.1.5). Los márgenes de gestos usan `safeDrawingPadding()`. Probado en el WP56 con el menú, una partida con el reto resuelto y Ajustes, con el tamaño de letra normal.
+- **Pendiente:** comprobar que ningún texto se corta con el tamaño de letra grande de Android, en el WP56 y en el Cubot KingKong 9.
+- **Pendiente:** repetir la revisión en el Cubot KingKong 9 con el diseño nuevo.
+- **Pendiente:** defectos de textos y diseño que el autor ha visto y quiere corregir antes de seguir con la fase 8. Se anotan abajo.
+- **Movido a la fase 8c (D7):** la extensión `.json` y WhatsApp. Ver `PLAN.md`.
+
+## Defectos nuevos
+
+_Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de letra y captura si la hay._
+
+### D1. El tablero se encoge cuando las tarjetas crecen
+
+- **Pantalla:** partida (tablero, tarjetas Reto, Movimientos y Pistas, y botones).
+- **Móvil:** pantalla más pequeña que el WP56, o cualquier móvil con letra grande. No indicado por el autor.
+- **Tamaño de letra:** grande. Con todas las opciones de número de movimientos activas.
+- **Qué pasa:** el texto de las tarjetas salta de línea, las tarjetas crecen y empujan el tablero, que se hace muy pequeño.
+- **Captura:** no hay captura del fallo. `tmp/fase-8b-defecto-wp56.png` muestra el WP56 con tamaño de letra normal (1.0) y no reproduce el fallo.
+- **Causa probable:** el diseño reparte la altura sobrante entre el tablero y el panel de tarjetas, así que el panel crece y el tablero se queda con lo que sobra.
+- **Propuesta del autor:** calcular el tablero a partir de la pantalla, no de lo que sobra. Reservar una altura fija para el panel de tarjetas. Si la letra es muy grande, el panel se recorta o tiene desplazamiento, pero el tablero no se encoge.
+
+### D2. La pieza con pista y el rehacer se mueven demasiado rápido
+
+- **Pantalla:** partida (movimiento de la pieza al usar pista o rehacer).
+- **Móvil:** No indicado por el autor.
+- **Tamaño de letra:** No indicado por el autor.
+- **Qué pasa:** la animación dura tan poco que apenas se ve. La pieza parece que se teletransporta.
+- **Captura:** no aplica (animación).
+- **Causa probable:** No medida. Probablemente la duración de la animación es demasiado corta.
+- **Propuesta del autor:** No indicada. Ajustar la duración para que el movimiento se vea con claridad.
+
+### D3. El salto al terminar el reto y la partida es inapreciable
+
+- **Pantalla:** partida (fin de reto y fin de partida).
+- **Móvil:** No indicado por el autor.
+- **Tamaño de letra:** No indicado por el autor.
+- **Qué pasa:** al terminar el reto, el salto de la pieza casi no se nota. Al terminar la partida, pasa lo mismo.
+- **Captura:** no aplica (animación).
+- **Causa probable:** No medida.
+- **Propuesta del autor:** al terminar la partida, las piezas se dan la vuelta, como si bailaran. Es una idea, no una decisión.
+
+### D4. El brillo es demasiado sutil antes de empezar a jugar
+
+- **Pantalla:** partida, antes de la primera jugada.
+- **Móvil:** No indicado por el autor.
+- **Tamaño de letra:** No indicado por el autor.
+- **Qué pasa:** el brillo que indica dónde pulsar es muy sutil. Los usuarios no sabían dónde pulsar. Después, al jugar, el brillo se entiende bien.
+- **Captura:** no aplica.
+- **Causa probable:** No medida.
+- **Propuesta del autor:** que el brillo sea un poco más visible antes de empezar a jugar. Durante la partida, dejarlo como está.
+
+### D5. El aviso sonoro del tiempo empieza siempre a los 30 s
+
+- **Pantalla:** partida (cuenta atrás con sonido).
+- **Móvil:** No indicado por el autor.
+- **Tamaño de letra:** No indicado por el autor.
+- **Qué pasa:** el sonido empieza cuando quedan 30 s, con independencia del tiempo total disponible.
+- **Captura:** no aplica (sonido).
+- **Causa probable:** No medida. El umbral de 30 s está fijo en el código.
+- **Propuesta del autor:** que el inicio del sonido sea proporcional al tiempo disponible, por ejemplo, un cuarto del tiempo total. Además, la frecuencia debe subir hasta llegar a cero, al final de la cuenta.
+
+### D6. El nombre admite cualquier texto y se escribe tal cual
+
+- **Pantalla:** Ajustes («Tu nombre»). El nombre sale en el resultado que se comparte, en la línea de la partida y en los desafíos (`challengeFrom`).
+- **Móvil:** No aplica (afecta a todos).
+- **Tamaño de letra:** No aplica.
+- **Qué pasa:** el campo acepta cualquier carácter hasta 20. El nombre viaja dentro de las partidas compartidas, así que es un vector de ataque. Además, un nombre en minúsculas sale en minúsculas.
+- **Captura:** no aplica.
+- **Causa probable:** la regla actual (`GUIA.md` §10, mejoras 17 y 25) solo fija el máximo de 20 caracteres. No restringe el contenido ni la capitalización. `SettingsScreen.kt` solo corta a `Settings.NAME_MAX`.
+- **Propuesta del autor:**
+  - Solo letras y números, con un máximo de 10 caracteres. Se rechaza cualquier otro carácter en la entrada, no solo al guardar.
+  - La primera letra se pone en mayúscula por defecto.
+  - Antes de programarlo, cambiar `GUIA.md` §10 (el documento de reglas manda sobre el código). Los textos de ayuda y «Escriba su nombre o nick» deben decir el nuevo límite.
+  - Un nombre guardado con el límite antiguo (20 caracteres o símbolos) debe seguir leyéndose. Decidir si se recorta o se conserva tal cual.
+- **Pendiente de decidir por el autor:** si se admiten tildes y la «ñ» (son letras en español, pero «solo letras» no lo dice). Sin esa decisión no se puede escribir la regla exacta.
+
+### D7. La extensión `.json` abre AMA desde WhatsApp
+
+**Movido a la fase 8c (23-11-2026, decisión del autor):** hay que refinarla junto con la revisión de seguridad. El detalle está en `PLAN.md`, fase 8c.
+
+## Ajuste de medallas
+
+Pedido por el autor (sin fecha). Cambia el metal de varias medallas y una condición. Las reglas están en `GUIA.md` §10, mejora 11; el documento se cambia antes que el código.
+
+- **Grupo «Por partida perfecta»** (antes «Por partida»; Sin pistas, Casi perfecta, Perfecta): el metal depende del nivel de la partida, no de la medalla. Fácil, bronce; Normal, plata; Difícil, oro; Experto, diamante. Si el jugador gana la misma medalla en varios niveles, cuenta el metal del **primer** nivel ganado (la medalla se gana una sola vez).
+- **Primera partida:** no tiene metal fijo. El metal depende del nivel en que se jugó la primera partida que cuenta para medallas (§5, paquete de nivel). Fácil, bronce; Experto, diamante, con los mismos escalones de arriba.
+- **Casi perfecta:** además, para ganarla no se puede haber usado ninguna pista (confirmado por el autor). Condición: 3 jugadas de más como máximo y 0 pistas.
+- **Perfecta:** 0 jugadas de más y 0 pistas (sin cambio).
+- **50 estrellas:** pasa de bronce a plata.
+- **100 estrellas:** pasa de plata a oro.
+- **Racha de 7 días:** pasa de platino a oro.
+
+Tabla de metales resultante (las medallas por partida van aparte, según el nivel):
+
+| Metal | Medallas |
+|---|---|
+| Según nivel (Por partida perfecta) | Sin pistas, Casi perfecta, Perfecta |
+| Según nivel de la primera partida | Primera partida |
+| Plata | 10 partidas, 50 estrellas, racha de 3 días |
+| Oro | 50 partidas, 1 reto de oro, 10 retos de oro, 100 estrellas, racha de 7 días |
+| Platino | 50 retos de oro, 250 estrellas |
+| Diamante | 100 retos de oro |
+
+Código afectado: `core/.../Medals.kt`. Hay que cambiar el nombre del grupo a «Por partida perfecta» (en `Medals.kt` y en la pantalla de medallas) y el metal de sus medallas, que pasa de ser fijo a depender del nivel de la partida ganada, y el de «Primera partida», que depende del nivel de la primera partida (`StatsRecord.levelPack`, con el primer nivel ganado para cada medalla), la condición de «Casi perfecta», y los metales de 50 estrellas, 100 estrellas y racha de 7 días. Hay que cambiar también `MedalsTest`. Las descripciones de la pantalla salen de `Medals.kt`. `GUIA.md` §10, mejora 11, ya está cambiada (23-11-2026). Pendiente: el código.
+
+## Listo cuando
+
+Ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande, y los defectos nuevos están corregidos o aceptados por el autor.
