@@ -219,9 +219,11 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        // Two lines like the other cards: "Reto 10 / 10" in one line did not fit the small card (levels of 10 challenges).
-        Text("Reto", color = p.onCard, fontSize = 15.sp)
-        Text("$number / $count", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, softWrap = false)
+        // Label and number on one line: the panel beside the Reto board is short on a phone of 360 x 820 dp (phase 8b).
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Reto", color = p.onCard, fontSize = 15.sp, maxLines = 1)
+            Text("$number / $count", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, softWrap = false)
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (i in 1..count) {
                 Box(
@@ -268,7 +270,13 @@ fun AmaButton(
             disabledContentColor = p.onDisabled,
         ),
     ) {
-        Text(text, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut (phase 8b).
+        Text(
+            text,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = fontSize * 0.5f, maxFontSize = fontSize),
+        )
     }
 }
 

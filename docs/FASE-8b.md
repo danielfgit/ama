@@ -16,6 +16,7 @@ Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 1
 
 - **Hecho (21-11-2026, `version-2.1-desafio`):** los niveles de Ajustes son botones de color con icono de barras y el nombre debajo (2.1.5). Los márgenes de gestos usan `safeDrawingPadding()`. Probado en el WP56 con el menú, una partida con el reto resuelto y Ajustes, con el tamaño de letra normal.
 - **Hecho (23-11-2026):** en el Cubot KingKong 9 con letra 1.3: menú, partida y Ajustes (parte alta) sin textos cortados. Pendiente: el resto de pantallas del Cubot y el WP56 con letra grande.
+- **Hecho (23-11-2026), WP56 con letra 1.0, 1.3 y 2.0:** menú, partida, Ajustes, Mis partidas, Medallas y Estadísticas sin textos cortados. Se corrigieron dos fallos que salieron en el WP56 (360x820 dp): la tarjeta «Pistas» salía cortada (ahora «Reto» y su número van en una línea) y «Reiniciar» se cortaba a 2.0 (los botones reducen el texto para caber, `AmaButton`). Pendiente: repetir la partida en el Cubot con estos dos cambios, y la vista apaisada.
 - **Pendiente:** defectos de textos y diseño que el autor ha visto y quiere corregir antes de seguir con la fase 8. Se anotan abajo.
 - **Movido a la fase 8c (D7):** la extensión `.json` y WhatsApp. Ver `PLAN.md`.
 
