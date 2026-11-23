@@ -63,30 +63,33 @@ internal val Medal.emblem: MedalEmblem
     }
 
 /** "Medalla de platino", "Insignia" or "Medalla de bronce, sin ganar", for the screen reader. */
-internal fun medalIconDescription(medal: Medal, earned: Boolean): String =
-    (if (medal.tier == MedalTier.BADGE) "Insignia" else "Medalla de ${medal.tier.title.lowercase()}") +
-        if (earned) "" else ", sin ganar"
+internal fun medalIconDescription(tier: MedalTier?, earned: Boolean): String =
+    when (tier) {
+        MedalTier.BADGE -> "Insignia"
+        null -> "Medalla según el nivel"
+        else -> "Medalla de ${tier.title.lowercase()}"
+    } + if (earned) "" else ", sin ganar"
 
 /** The medal [medal] in a square of [size]: in colour if [earned], in grey and dim if not. */
 @Composable
-internal fun MedalIcon(medal: Medal, earned: Boolean, size: Dp, modifier: Modifier = Modifier) {
-    val description = medalIconDescription(medal, earned)
+internal fun MedalIcon(medal: Medal, tier: MedalTier?, earned: Boolean, size: Dp, modifier: Modifier = Modifier) {
+    val description = medalIconDescription(tier, earned)
     Canvas(
         modifier = modifier
             .size(size)
             .alpha(if (earned) 1f else 0.6f)
             .semantics { contentDescription = description },
     ) {
-        drawMedal(medal, earned)
+        drawMedal(medal, tier ?: MedalTier.BRONZE, earned)
     }
 }
 
-internal fun DrawScope.drawMedal(medal: Medal, earned: Boolean) {
-    val c = if (earned) medalColors(medal.tier) else LockedColors
+internal fun DrawScope.drawMedal(medal: Medal, tier: MedalTier, earned: Boolean) {
+    val c = if (earned) medalColors(tier) else LockedColors
     val s = size.minDimension
     // The centre and the size of the square where the emblem goes, by shape.
     val (center, emblemSize) = when {
-        medal.tier == MedalTier.BADGE -> drawRosette(c, earned).let { Offset(s * 0.5f, s * 0.40f) to s * 0.30f }
+        tier == MedalTier.BADGE -> drawRosette(c, earned).let { Offset(s * 0.5f, s * 0.40f) to s * 0.30f }
         else -> when (medal.group) {
             MedalGroup.GAME -> drawRibbonDisc(c, earned).let { Offset(s * 0.5f, s * 0.63f) to s * 0.40f }
             MedalGroup.TOTAL -> drawShield(c).let { Offset(s * 0.5f, s * 0.44f) to s * 0.42f }
@@ -94,10 +97,10 @@ internal fun DrawScope.drawMedal(medal: Medal, earned: Boolean) {
         }
     }
     // The badge has a cream centre, so its emblem uses white paper instead of the light red.
-    val emblemColors = if (medal.tier == MedalTier.BADGE && earned) c.copy(light = Color(0xFFFFFDF5)) else c
+    val emblemColors = if (tier == MedalTier.BADGE && earned) c.copy(light = Color(0xFFFFFDF5)) else c
     drawEmblem(medal.emblem, emblemColors, center, emblemSize)
     if (earned) {
-        when (medal.tier) {
+        when (tier) {
             MedalTier.PLATINUM -> drawSparkle(Offset(s * 0.84f, s * 0.20f), s * 0.11f, c)
             MedalTier.DIAMOND -> {
                 drawSparkle(Offset(s * 0.86f, s * 0.18f), s * 0.12f, c)

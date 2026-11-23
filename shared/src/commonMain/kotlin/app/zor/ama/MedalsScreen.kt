@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import app.zor.ama.core.Medal
+import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.MedalGroup
+import app.zor.ama.core.MedalTier
 
 /** "3 de 16 medallas" (GUIA.md section 10, improvement 11). */
 internal fun medalCountText(earned: Int, total: Int = Medal.entries.size): String =
@@ -34,7 +36,7 @@ internal fun medalCountText(earned: Int, total: Int = Medal.entries.size): Strin
  * condition. Opened from Mis partidas.
  */
 @Composable
-fun MedalsScreen(earned: Set<Medal>, onBack: () -> Unit, message: String? = null) {
+fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: String? = null) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -60,18 +62,19 @@ fun MedalsScreen(earned: Set<Medal>, onBack: () -> Unit, message: String? = null
                 textAlign = TextAlign.Start,
                 modifier = rows.padding(top = 8.dp),
             )
-            for (medal in Medal.entries.filter { it.group == group }) MedalCard(medal, medal in earned, rows)
+            for (medal in Medal.entries.filter { it.group == group }) MedalCard(medal, earned[medal] ?: medal.tier, medal in earned, rows)
         }
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
 }
 
 /**
- * One medal: its drawing in colour if earned, in grey if not, with its name, its metal and its condition. A ✓ or a –
+ * One medal: its drawing in colour if earned, in grey if not, with its name, its metal and its condition. [tier] is
+ * the metal earned, or the fixed one; null for a medal "by level" that is not earned yet (it says "Según el nivel"). A ✓ or a –
  * says it in text too, not only with colour.
  */
 @Composable
-internal fun MedalCard(medal: Medal, earned: Boolean, modifier: Modifier = Modifier) {
+internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     val container = if (earned) p.card else p.disabled
     val content = if (earned) p.onCard else p.onDisabled
@@ -83,10 +86,10 @@ internal fun MedalCard(medal: Medal, earned: Boolean, modifier: Modifier = Modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        MedalIcon(medal, earned, 64.dp)
+        MedalIcon(medal, tier, earned, 64.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(medal.title, color = content, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(medal.tier.title, color = content, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(tier?.title ?: "Según el nivel", color = content, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(medal.description, color = content, fontSize = 17.sp)
         }
         Text(if (earned) "✓" else "–", color = content, fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -95,7 +98,7 @@ internal fun MedalCard(medal: Medal, earned: Boolean, modifier: Modifier = Modif
 
 /** The new medals of a game, for the summary (GUIA.md section 10, improvement 11). */
 @Composable
-internal fun NewMedals(medals: List<Medal>, modifier: Modifier = Modifier) {
+internal fun NewMedals(medals: List<EarnedMedal>, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -104,6 +107,6 @@ internal fun NewMedals(medals: List<Medal>, modifier: Modifier = Modifier) {
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
         )
-        for (medal in medals) MedalCard(medal, earned = true, Modifier.fillMaxWidth())
+        for (earned in medals) MedalCard(earned.medal, earned.tier, earned = true, Modifier.fillMaxWidth())
     }
 }

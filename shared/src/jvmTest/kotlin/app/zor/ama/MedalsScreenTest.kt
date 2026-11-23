@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import app.zor.ama.core.Medal
+import app.zor.ama.core.MedalTier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -21,8 +22,9 @@ class MedalsScreenTest {
 
     @Test
     fun theScreenReaderSaysTheMetalAndIfTheMedalIsNotEarned() {
-        assertEquals("Medalla de platino", medalIconDescription(Medal.PERFECT, earned = true))
-        assertEquals("Medalla de diamante, sin ganar", medalIconDescription(Medal.GOLD_100, earned = false))
-        assertEquals("Insignia", medalIconDescription(Medal.DAILY_DONE, earned = true))
+        assertEquals("Medalla de platino", medalIconDescription(MedalTier.PLATINUM, earned = true))
+        assertEquals("Medalla de diamante, sin ganar", medalIconDescription(MedalTier.DIAMOND, earned = false))
+        assertEquals("Insignia", medalIconDescription(MedalTier.BADGE, earned = true))
+        assertEquals("Medalla según el nivel, sin ganar", medalIconDescription(null, earned = false))
     }
 }
