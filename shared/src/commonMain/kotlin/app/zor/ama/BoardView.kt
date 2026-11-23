@@ -107,6 +107,10 @@ const val RETO_DIM_ALPHA = 0.45f
 const val FRAME_PULSE_MILLIS = 1600
 const val FRAME_GLOW_ALPHA = 0.16f
 
+/** Glow of the Juego board before the first move, so a new player sees where to tap (defect D4 of FASE-8b.md). */
+const val INVITE_GLOW_ALPHA = 0.55f
+val INVITE_GLOW_GROW = 7.dp
+
 /** Share of a square that a piece fills. One value to tune the piece size. */
 const val PIECE_SIZE_FRACTION = 0.95f
 
@@ -158,6 +162,7 @@ fun BoardView(
     pieceColor: PieceColor,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
+    inviting: Boolean = false,
     dimmed: Boolean = false,
     selected: Square? = null,
     targets: Set<Square> = emptySet(),
@@ -211,9 +216,11 @@ fun BoardView(
             .aspectRatio(1f)
             .drawBehind {
                 if (highlighted) {
-                    val grow = 4.dp.toPx()
+                    // Inviting (defect D4 of FASE-8b.md): a wider, stronger glow that is also on without animations.
+                    val grow = (if (inviting) INVITE_GLOW_GROW else 4.dp).toPx()
+                    val strength = if (inviting) 0.6f + 0.4f * pulse else pulse
                     drawRoundRect(
-                        color = BoardColors.FrameGlow.copy(alpha = FRAME_GLOW_ALPHA * pulse),
+                        color = (if (inviting) BoardColors.FrameActive else BoardColors.FrameGlow).copy(alpha = (if (inviting) INVITE_GLOW_ALPHA else FRAME_GLOW_ALPHA) * strength),
                         topLeft = Offset(-grow, -grow),
                         size = Size(size.width + 2 * grow, size.height + 2 * grow),
                         cornerRadius = CornerRadius(12.dp.toPx()),
