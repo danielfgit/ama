@@ -125,7 +125,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
   - El guardado las comprueba: `outcome` solo con `timeLimit`; con `outcome` el tablero no es el objetivo y el tiempo del reto actual es justo el máximo del reto (el tiempo se para ahí); sin `outcome`, el tiempo de todos los retos es menor que su máximo.
   - Estado *perdida por tiempo*: es el estado cuando hay `outcome` (se deduce del campo, no del tablero). El reto actual sigue siendo el reto en que se perdió.
 - **Jugador y desafío (versión 2.1, mejora 5, §10).** Dos campos opcionales, que no cambian la versión del formato y que las versiones anteriores ignoran:
-  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 20 caracteres como máximo. Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre, solo si el desafío está sin jugar (sin ningún evento): una partida jugada que vuelve a su retador conserva el nombre de quien la jugó.
+  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 10 caracteres como máximo, con la regla del nombre (mejora 25). Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre, solo si el desafío está sin jugar (sin ningún evento): una partida jugada que vuelve a su retador conserva el nombre de quien la jugó.
   - `challengeFrom`: el nombre de quien envió la partida como desafío, con el mismo límite. Una partida normal no lo tiene.
   - Un nombre más largo que el límite es un error de guardado.
 - **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
@@ -273,7 +273,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     ```
 
     - La primera línea de una partida normal es «AMA · Partida de 7 retos» (con su número de retos).
-    - El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 20 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
+    - El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 10 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
     - Las estrellas van como texto Unicode, porque las dibuja la aplicación que recibe el mensaje.
     - Android abre el menú Compartir. Escritorio copia el texto al portapapeles y avisa «Copiado. Pégalo en WhatsApp o en el correo». **Hecho** en la versión 1.3 (`ShareText.kt`).
 18. **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
@@ -302,7 +302,8 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2). **Hecho** en la versión 1.5: número de retos, tiempo máximo con su multiplicador, vibración y alto contraste.
     - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
     - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
-    - **Tu nombre** (17), texto de 20 caracteres como máximo, vacío por defecto. Sale en el resultado que se comparte. **Hecho** en la versión 1.3. La etiqueta es solo «Tu nombre»; sin nombre, el campo dice «Escriba su nombre o nick» (21-11-2026).
+    - **Tu nombre** (17), texto vacío por defecto. Sale en el resultado que se comparte. **Hecho** en la versión 1.3. La etiqueta es solo «Tu nombre»; sin nombre, el campo dice «Escriba su nombre o nick» (21-11-2026).
+      - **Regla del nombre** (decidida el 23-11-2026, defecto D6 de la fase 8b). Solo letras y números, de 10 caracteres como máximo. Las letras son A-Z (con mayúsculas y minúsculas), las vocales con tilde (á é í ó ú) y la ñ y la ü, en mayúscula y minúscula. No hay espacios ni símbolos. El campo rechaza cualquier otro carácter al escribir, y bajo el campo un texto dice «Solo letras y números, hasta 10». La primera letra se pone siempre en mayúscula; las demás se dejan como se escriben. El mismo trato recibe el nombre que viene dentro de una partida (`player`, `challengeFrom`) y el que ya estaba guardado con la regla antigua (20 caracteres): al leerlo se quitan los caracteres no válidos, se corta a 10 y se pone la primera letra en mayúscula; si no queda nada, no hay nombre. La partida sigue abriéndose.
     - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
     - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
     - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).

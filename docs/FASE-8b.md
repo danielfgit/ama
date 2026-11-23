@@ -79,6 +79,8 @@ _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de let
 
 ### D6. El nombre admite cualquier texto y se escribe tal cual
 
+**Hecho (23-11-2026).** Regla en `GUIA.md` §10, mejora 25. El autor decidió: letras con tildes, ñ y ü; máximo 10; el nombre antiguo se limpia al leerlo. Código: `Settings.filterName` (al escribir) y `Settings.cleanName` (al usar y al leer ficheros, incluidos `player` y `challengeFrom`). El campo muestra la primera letra en mayúscula con una transformación visual, porque cambiar el texto mientras el teclado compone una palabra hace perder letras (visto en el Cubot). Texto de ayuda bajo el campo. Probado en el Cubot.
+
 - **Pantalla:** Ajustes («Tu nombre»). El nombre sale en el resultado que se comparte, en la línea de la partida y en los desafíos (`challengeFrom`).
 - **Móvil:** No aplica (afecta a todos).
 - **Tamaño de letra:** No aplica.
