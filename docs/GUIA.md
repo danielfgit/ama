@@ -214,7 +214,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
 10. **Sonidos del tiempo** (decidido el 20-11-2026). Solo existen con el tiempo máximo activado (mejora 2) y con Sonido activado (mejora 9):
     - Aviso nervioso en los últimos 15 s del reto: un tic-tac que se acelera hasta el final.
     - Sonido de fallo cuando el tiempo se agota y la partida se pierde.
-    - El tic-tac empieza al entrar en los últimos 15 s y va de un tic por segundo a cuatro por segundo al final. Suena con el reloj en marcha (aplicación visible, reto en juego). **Hecho** en la versión 1.5.
+    - El tic-tac empieza cuando queda una cuarta parte del tiempo del reto, con un mínimo de 15 s (decidido el 23-11-2026, defecto D5 de la fase 8b), y va de un tic por segundo al empezar a cuatro por segundo al final, cada vez más seguidos hasta llegar a cero. Suena con el reloj en marcha (aplicación visible, reto en juego). El color rojo del tiempo sigue entrando en los últimos 15 s. **Hecho** en la versión 1.5; el inicio proporcional, en la fase 8b.
 11. **Medallas** (decidido el 20-11-2026, versión 1.6). Cada medalla se gana una sola vez.
     - **Por partida perfecta**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo y 0 pistas) y «Perfecta» (0 jugadas de más y 0 pistas).
     - **Acumuladas:** partidas terminadas 1 («Primera partida», con metal según su nivel, ver abajo), 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.

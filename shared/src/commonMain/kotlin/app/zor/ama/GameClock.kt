@@ -12,12 +12,19 @@ internal const val URGENT_MILLIS = 15_000L
 internal fun formatRemaining(millis: Long): String = formatTime((millis.coerceAtLeast(0) + 999) / 1000 * 1000)
 
 /**
- * Milliseconds between two tics of the tic-tac when [remainingMillis] are left (GUIA.md section 10, improvement 10):
- * 1000 at 15 s, 250 at the end, in a straight line between them.
+ * The remaining time at which the tic-tac starts (GUIA.md section 10, improvement 10; defect D5 of FASE-8b.md): a quarter
+ * of the time of the challenge, and never less than [URGENT_MILLIS].
  */
-internal fun tickIntervalMillis(remainingMillis: Long): Long {
-    val left = remainingMillis.coerceIn(0L, URGENT_MILLIS)
-    return 250L + 750L * left / URGENT_MILLIS
+internal fun ticStartMillis(totalMillis: Long): Long = maxOf(URGENT_MILLIS, totalMillis / 4)
+
+/**
+ * Milliseconds between two tics of the tic-tac when [remainingMillis] are left (GUIA.md section 10, improvement 10):
+ * 1000 when the tic-tac starts ([startMillis]), 250 at the end, in a straight line between them. The tics come closer
+ * until the time is zero.
+ */
+internal fun tickIntervalMillis(remainingMillis: Long, startMillis: Long = URGENT_MILLIS): Long {
+    val left = remainingMillis.coerceIn(0L, startMillis)
+    return 250L + 750L * left / startMillis
 }
 
 /** The time is in its last 15 seconds (GUIA.md section 10, improvements 2 and 10). False without a time limit. */
@@ -73,14 +80,16 @@ internal class GameClock(private val session: GameSession, private val timeSourc
     }
 
     /**
-     * True if a tic sounds now, with [left] milliseconds left (GUIA.md section 10, improvement 10): one every second at
-     * 15 s, four every second at the end. Never with the clock stopped (the app is in the background).
+     * True if a tic sounds now, with [left] milliseconds left of [total] (GUIA.md section 10, improvement 10): one every
+     * second when the tic-tac starts (a quarter of [total], at least 15 s), four every second at the end. Never with the
+     * clock stopped (the app is in the background).
      */
-    fun ticDue(left: Long): Boolean {
-        if (mark == null || left > URGENT_MILLIS) return false
+    fun ticDue(left: Long, total: Long): Boolean {
+        val start = ticStartMillis(total)
+        if (mark == null || left > start) return false
         val next = nextTickAt
         if (next != null && left > next) return false
-        nextTickAt = left - tickIntervalMillis(left)
+        nextTickAt = left - tickIntervalMillis(left, start)
         return true
     }
 }

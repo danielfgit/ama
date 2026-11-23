@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.zor.ama.core.timeLimitMillis
 import app.zor.ama.core.Board
 import app.zor.ama.core.Challenge
 import app.zor.ama.core.DailyChallenge
@@ -281,10 +282,11 @@ class GameState(
         }
     }
 
-    /** The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10). */
+    /** The tic-tac of the last quarter of the time, at least 15 seconds (GUIA.md section 10, improvement 10). */
     private fun ticTac() {
         val left = remainingMillis ?: return
-        if (clock.ticDue(left)) onSound(Sound.TICK)
+        val limit = session.toSaved().timeLimit ?: return
+        if (clock.ticDue(left, timeLimitMillis(challenge.minMoves, limit))) onSound(Sound.TICK)
     }
 
     /**

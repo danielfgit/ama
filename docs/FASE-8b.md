@@ -69,6 +69,8 @@ _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de let
 
 ### D5. El aviso sonoro del tiempo empieza siempre a los 30 s
 
+**Hecho (23-11-2026).** Hoy empezaba a los 15 s (no a los 30 s). Ahora empieza a 1/4 del tiempo del reto, con mínimo de 15 s (`ticStartMillis`, `GameClock.kt`); va de un tic por segundo a cuatro por segundo al llegar a cero. El rojo del tiempo sigue en los últimos 15 s. Regla en `GUIA.md` §10, mejora 10. Probado con tests (`TimeSoundsTest`); el sonido real queda por oír en el móvil.
+
 - **Pantalla:** partida (cuenta atrás con sonido).
 - **Móvil:** No indicado por el autor.
 - **Tamaño de letra:** No indicado por el autor.
