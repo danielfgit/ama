@@ -186,6 +186,8 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         board = game.board,
         pieceColor = game.pieceColor,
         highlighted = !game.locked,
+        // Before the first move of the game the frame glows more, so a new player sees where to tap (defect D4).
+        inviting = !game.locked && game.challengeNumber == 1 && game.moveCounter == 0,
         selected = game.selected,
         targets = game.targets,
         // Improvement 15 (GUIA.md section 10): only while playing; a solved board has every piece in place.

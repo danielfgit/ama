@@ -57,6 +57,8 @@ _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de let
 
 ### D4. El brillo es demasiado sutil antes de empezar a jugar
 
+**Hecho (23-11-2026).** Probado en el Cubot. Mientras el reto 1 no tiene jugadas, el tablero Juego tiene un halo dorado ancho y más fuerte (`inviting` en `BoardView`, `INVITE_GLOW_*`). También se ve con las animaciones desactivadas. Después de la primera jugada vuelve al brillo de siempre.
+
 - **Pantalla:** partida, antes de la primera jugada.
 - **Móvil:** No indicado por el autor.
 - **Tamaño de letra:** No indicado por el autor.
