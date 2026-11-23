@@ -197,6 +197,11 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         onDrop = if (game.locked) null else game::onDrop,
         animations = animations,
         slideMillis = if (game.slowSlide) SLIDE_ASSISTED_MILLIS else SLIDE_MILLIS,
+        celebration = when {
+            game.finished -> Celebration.FINISHED
+            game.solved -> Celebration.SOLVED
+            else -> Celebration.NONE
+        },
         // The Juego board pops when the challenge is solved, and more when the game is finished.
         modifier = Modifier
             .appear(game.challengeNumber, animations)

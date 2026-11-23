@@ -2,6 +2,10 @@ package app.zor.ama
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -172,6 +176,7 @@ fun BoardView(
     onDrop: ((Square?) -> Unit)? = null,
     animations: Boolean = true,
     slideMillis: Int = SLIDE_MILLIS,
+    celebration: Celebration = Celebration.NONE,
 ) {
     var dragFrom by remember { mutableStateOf<Square?>(null) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
@@ -191,6 +196,20 @@ fun BoardView(
         val afterDrag = dragEnded?.let { it.elapsedNow() < AFTER_DRAG } == true
         slide = if (animations && !afterDrag) singleMove(lastBoard, board) else null
         lastBoard = board
+    }
+    // The celebration of the pieces (defect D3): 0 at its start, 1 when it is over or when there is none. A board that
+    // already shows a solved challenge when it appears (turning the phone) does not celebrate again.
+    val celebrateProgress = remember { Animatable(1f) }
+    val firstCelebration = remember { booleanArrayOf(true) }
+    LaunchedEffect(celebration, animations) {
+        val skip = firstCelebration[0]
+        firstCelebration[0] = false
+        if (celebration != Celebration.NONE && animations && !skip) {
+            celebrateProgress.snapTo(0f)
+            celebrateProgress.animateTo(1f, tween(if (celebration == Celebration.FINISHED) DANCE_MILLIS else HOP_MILLIS, easing = LinearEasing))
+        } else {
+            celebrateProgress.snapTo(1f)
+        }
     }
     val sliding = slide
     val slideProgress = remember(sliding) { Animatable(0f) }
@@ -304,10 +323,26 @@ fun BoardView(
                             val type = board.pieceAt(square).takeIf { square != dragFrom && square != sliding?.to }
                             val picture = type?.let { PieceIcons.piece(it, fill, outline) }
                             if (picture != null) {
+                                // The order of the piece on the board, so the dance goes from piece to piece.
+                                val order = (displayRow * Square.SIZE + col) / (Square.SIZE * Square.SIZE - 1f)
                                 Image(
                                     painter = rememberVectorPainter(picture),
                                     contentDescription = "$type en $square" + if (square in placed) ", en su sitio" else "",
-                                    modifier = Modifier.fillMaxSize(PIECE_SIZE_FRACTION),
+                                    modifier = Modifier
+                                        .fillMaxSize(PIECE_SIZE_FRACTION)
+                                        .graphicsLayer {
+                                            val p = celebrateProgress.value
+                                            when (celebration) {
+                                                Celebration.SOLVED -> translationY = -size.height * HOP_HEIGHT * sin(PI.toFloat() * p)
+                                                Celebration.FINISHED -> {
+                                                    val q = ((p - order * 0.45f) / 0.55f).coerceIn(0f, 1f)
+                                                    rotationY = if (q >= 1f) 0f else 360f * q
+                                                    translationY = -size.height * HOP_HEIGHT * sin(PI.toFloat() * q)
+                                                    cameraDistance = 12f * density
+                                                }
+                                                Celebration.NONE -> Unit
+                                            }
+                                        },
                                 )
                             }
                         }
