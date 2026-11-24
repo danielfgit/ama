@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS, MEDALS, REPLAY }
+internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -117,6 +117,10 @@ internal class AppState(
 
     /** The game the open summary can be compared with, or null. */
     var opponentId by mutableStateOf<String?>(null)
+        private set
+
+    /** The last lines of the error log, while the advanced screen shows them (GUIA.md section 10, improvement 25), or null. */
+    var logView by mutableStateOf<List<String>?>(null)
         private set
 
     /** The operation that is running (see [launchWork]), or null. */
@@ -350,6 +354,41 @@ internal class AppState(
 
     fun leaveSettings() = go(Screen.MENU)
 
+    /** The advanced screen (GUIA.md section 10, improvement 25): a double tap on the title of the settings. */
+    fun openAdvanced() = go(Screen.ADVANCED)
+
+    fun leaveAdvanced() {
+        logView = null
+        go(Screen.SETTINGS)
+    }
+
+    /** "Enviar registro" (improvement 25): the error log as a file, through the Share menu or a save dialog. */
+    fun sendLog() {
+        message = null
+        launchWork {
+            val text = withContext(background) { log.read() }
+            if (!files.sendLog(text)) message = "No se pudo enviar el registro"
+        }
+    }
+
+    /** "Ver registro": shows the last [LOG_VIEW_LINES] lines of the log. It is read away from the main thread. */
+    fun viewLog() {
+        launchWork { logView = withContext(background) { log.tail(LOG_VIEW_LINES) } }
+    }
+
+    fun hideLog() {
+        logView = null
+    }
+
+    /** "Borrar registro" (the screen asks first). An open view of the log shows it empty. */
+    fun clearLog() {
+        log.clear()
+        if (logView != null) logView = emptyList()
+    }
+
+    /** "Restablecer ajustes" (the screen asks first): the defaults, with the name. Games, statistics and log stay. */
+    fun resetSettings() = changeSettings(settings.resetKeepingName())
+
     fun openSettings() = go(Screen.SETTINGS)
 
     fun openLibrary() { libraryState.clearCards(); go(Screen.LIBRARY) }
@@ -492,6 +531,9 @@ internal fun openSave(text: String, id: String, onDisk: Boolean = false, log: Ap
     log.error(event, e)
     null
 }
+
+/** How many lines of the log "Ver registro" shows. */
+internal const val LOG_VIEW_LINES = 100
 
 private const val SUMMARY_OPEN = "summary"
 private const val ON_DISK = "disk"

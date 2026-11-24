@@ -3,6 +3,7 @@ package app.zor.ama
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
@@ -67,6 +69,8 @@ fun SettingsScreen(
     onChange: (Settings) -> Unit,
     onBack: () -> Unit,
     showVibration: Boolean = false,
+    onSendLog: () -> Unit = {},
+    onAdvanced: () -> Unit = {},
 ) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
@@ -80,7 +84,14 @@ fun SettingsScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Ajustes", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        // A double tap opens the advanced screen (GUIA.md section 10, improvement 25). It has no button: it is for the author.
+        Text(
+            "Ajustes",
+            color = p.onBackground,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.pointerInput(onAdvanced) { detectTapGestures(onDoubleTap = { onAdvanced() }) },
+        )
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
         NameRow(
             name = settings.playerName,
@@ -170,6 +181,11 @@ fun SettingsScreen(
             onCheckedChange = { onChange(settings.copy(highContrast = it)) },
             modifier = rows,
         )
+        // "Enviar registro" (improvement 25): to ask for help if something fails.
+        Column(modifier = rows, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AmaButton("Enviar registro", onSendLog, p.undo, p.onUndo, Modifier.fillMaxWidth())
+            Text("Para pedir ayuda si algo falla. No lleva su nombre ni sus partidas.", color = p.onBackground, fontSize = 16.sp)
+        }
         if (message != null) {
             Text(message, color = p.onBackground, fontSize = 20.sp, modifier = Modifier.padding(8.dp))
         }

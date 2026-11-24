@@ -12,7 +12,8 @@ fun main() = application {
     val settingsStore = remember { FileTextStore(desktopSettingsFile()) }
     val statsStore = remember { FileTextStore(desktopStatsFile()) }
     // The error log (GUIA.md section 10, improvement 25): written once at the start, and every unhandled exception.
-    val log = remember { FileAppLog(desktopLogDir()).also { installCrashLogging(it); it.logStart(desktopDeviceInfo()) } }
+    val deviceInfo = remember { desktopDeviceInfo() }
+    val log = remember { FileAppLog(desktopLogDir()).also { installCrashLogging(it); it.logStart(deviceInfo) } }
     Window(
         // Closing the window first asks to save the open game (GUIA.md section 8).
         onCloseRequest = { events.exitRequested = true },
@@ -20,6 +21,6 @@ fun main() = application {
         icon = appPicture(),
     ) {
         val files = remember { DesktopGameFiles(events, log) { window } }
-        App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, onExit = ::exitApplication)
+        App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, deviceInfo = deviceInfo, onExit = ::exitApplication)
     }
 }
