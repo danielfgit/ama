@@ -228,7 +228,7 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
     - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en color con ✓ y las que faltan apagadas en gris con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
     - **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida perfecta» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: las cuatro medallas por nivel una corona (las distingue el metal y el título), partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
     - **Metal.** La pantalla escribe el nombre del metal, no solo el color. Las medallas tienen un metal fijo, salvo «Primera partida»:
-        - **Según el nivel** (decidido el 23-11-2026). El metal de «Primera partida» depende del nivel de la primera partida que cuenta para medallas. Las medallas de «Por partida perfecta» tienen el metal fijo de su nivel (24-11-2026).
+        - **Según el nivel** (decidido el 23-11-2026). El metal de «Primera partida» depende del nivel de la primera partida que cuenta para medallas. Las cuatro de «Por partida perfecta» tienen un metal fijo (24-11-2026): Fácil bronce, Normal plata, Difícil oro, Experto platino.
 
             | Nivel | Metal |
             |---|---|
@@ -244,8 +244,8 @@ La tecnología está en `TECNOLOGIA.md` y el plan de construcción en `PLAN.md`.
             | Bronce | Por partida perfecta: Fácil |
             | Plata | Por partida perfecta: Normal, 10 partidas, 50 estrellas, racha de 3 días |
             | Oro | Por partida perfecta: Difícil, 50 partidas, 1 reto de oro, 10 retos de oro, 100 estrellas, racha de 7 días |
-            | Platino | 50 retos de oro, 250 estrellas |
-            | Diamante | Por partida perfecta: Experto, 100 retos de oro |
+            | Platino | Por partida perfecta: Experto, 50 retos de oro, 250 estrellas |
+            | Diamante | 100 retos de oro |
 
     - **Insignia** (decidido el 21-11-2026). «Reto del día completado» no es de metal: es una insignia especial, una escarapela roja con dos cintas y el calendario en el centro. La pantalla escribe «Insignia».
     - **Hecho** en la versión 1.6 (`Medals.kt`, `MedalsScreen.kt`).

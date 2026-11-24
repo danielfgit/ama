@@ -73,7 +73,7 @@ class MedalsTest {
         assertEquals(MedalTier.BRONZE, tiers[Medal.PERFECT_EASY])
         assertEquals(MedalTier.SILVER, tiers[Medal.PERFECT_NORMAL])
         assertEquals(MedalTier.GOLD, tiers[Medal.PERFECT_HARD])
-        assertEquals(MedalTier.DIAMOND, tiers[Medal.PERFECT_EXPERT])
+        assertEquals(MedalTier.PLATINUM, tiers[Medal.PERFECT_EXPERT])
     }
 
     @Test
@@ -242,8 +242,8 @@ class MedalsTest {
             MedalTier.BRONZE to setOf(Medal.PERFECT_EASY),
             MedalTier.SILVER to setOf(Medal.PERFECT_NORMAL, Medal.GAMES_10, Medal.STARS_50, Medal.DAILY_STREAK_3),
             MedalTier.GOLD to setOf(Medal.PERFECT_HARD, Medal.GAMES_50, Medal.GOLD_1, Medal.GOLD_10, Medal.STARS_100, Medal.DAILY_STREAK_7),
-            MedalTier.PLATINUM to setOf(Medal.GOLD_50, Medal.STARS_250),
-            MedalTier.DIAMOND to setOf(Medal.PERFECT_EXPERT, Medal.GOLD_100),
+            MedalTier.PLATINUM to setOf(Medal.PERFECT_EXPERT, Medal.GOLD_50, Medal.STARS_250),
+            MedalTier.DIAMOND to setOf(Medal.GOLD_100),
             MedalTier.BADGE to setOf(Medal.DAILY_DONE),
         )
         assertEquals(expected, Medal.entries.filter { !it.byLevel }.groupBy { it.tier!! }.mapValues { it.value.toSet() })

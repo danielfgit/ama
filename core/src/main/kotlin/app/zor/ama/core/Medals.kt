@@ -29,7 +29,7 @@ enum class Medal(val id: String, val group: MedalGroup, val tier: MedalTier?, va
     PERFECT_EASY("perfect-easy", MedalGroup.GAME, MedalTier.BRONZE, "Fácil", "Termina una partida de nivel Fácil con el mínimo de jugadas y sin pistas"),
     PERFECT_NORMAL("perfect-normal", MedalGroup.GAME, MedalTier.SILVER, "Normal", "Termina una partida de nivel Normal con el mínimo de jugadas y sin pistas"),
     PERFECT_HARD("perfect-hard", MedalGroup.GAME, MedalTier.GOLD, "Difícil", "Termina una partida de nivel Difícil con el mínimo de jugadas y sin pistas"),
-    PERFECT_EXPERT("perfect-expert", MedalGroup.GAME, MedalTier.DIAMOND, "Experto", "Termina una partida de nivel Experto con el mínimo de jugadas y sin pistas"),
+    PERFECT_EXPERT("perfect-expert", MedalGroup.GAME, MedalTier.PLATINUM, "Experto", "Termina una partida de nivel Experto con el mínimo de jugadas y sin pistas"),
 
     GAMES_1("games-1", MedalGroup.TOTAL, null, "Primera partida", "Termina 1 partida"),
     GAMES_10("games-10", MedalGroup.TOTAL, MedalTier.SILVER, "10 partidas", "Termina 10 partidas"),
