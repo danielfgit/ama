@@ -41,8 +41,14 @@ object NoGameFiles : GameFiles {
     override fun sendLog(text: String) = true
 }
 
-/** Name of the file that is sent. */
-const val SEND_FILE_NAME = "ama-partida.json"
+/** Name of the file that is sent: a game as JSON text, with the extension of the game (GUIA.md section 8). */
+const val SEND_FILE_NAME = "ama-partida.ama"
+
+/**
+ * MIME type of a game file. Android does not know the extension `.ama`, so the app names the type itself: in the
+ * Share intent, in the FileProvider (`GameFileProvider`) and in the filters of the manifest.
+ */
+const val GAME_MIME = "application/vnd.zor.ama+json"
 
 /** Name of the file of the error log that is sent. */
 const val LOG_FILE_NAME = "ama.log"

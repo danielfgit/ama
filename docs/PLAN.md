@@ -112,15 +112,14 @@ Además, registro de errores para dar soporte a distancia (**aprobado por el aut
 - Sin servicios externos (no Crashlytics ni Sentry): «no servers» (`AGENTS.md`).
 - Pasos: 0 documentos, 1 `core` (`LogLevel`, ajustes), 2 `AppLog` y `FileAppLog`, 3 conectar el registro, 4 pantallas, 5 pruebas y cierre (`ama.version` 2.1.7).
 
-Defecto D7 (movido desde la fase 8b el 23-11-2026): la extensión `.json` abre AMA desde WhatsApp.
-- Causa probable: `AndroidManifest.xml` registra AMA para `application/json` (filtros `VIEW` y `SEND`, líneas 24-39). `AndroidGameFiles.kt` envía `ama-partida.json` como `application/json`. `GUIA.md` §8 fija la extensión `.json`.
-- Comprobado con adb en el WP56 (Android 15, 23-11-2026): AMA no es la app predeterminada de `.json`. AMA aparece junto a WhatsApp como destino de `SEND` con `application/json`. No se reprodujo el toque en WhatsApp.
-- Propuesta: otra extensión poco común (`.ama`, `.dfd` o `.ddf`; el autor recomendó `.dfd`). Pendiente de decidir y de refinar. Cambiar primero `GUIA.md` §8, quitar el filtro `application/json`, y seguir abriendo los `.json` antiguos. Los ficheros de «Mis partidas» (`<id>.json`) son internos.
+Defecto D7 (movido desde la fase 8b el 23-11-2026): la extensión `.json` abre AMA desde WhatsApp. **Cerrado el 24-11-2026** (`ama.version` 2.1.8).
+- Causa (comprobada en el WP56 con `adb`): al tocar el adjunto, WhatsApp lanza `VIEW` con un URI `content://com.whatsapp.provider.media/...` y `typ=application/json`. AMA era la única app que aceptaba ese tipo, así que Android la abría sin preguntar, aunque no fuera la predeterminada.
+- Solución: la partida enviada se llama `ama-partida.ama` y sigue siendo JSON (`GUIA.md` §8). AMA usa un tipo propio, `application/vnd.zor.ama+json` (`GAME_MIME`): en el intent de Compartir, en `GameFileProvider` (que sobrescribe `getType`, porque la clase base daría `application/octet-stream`) y en los filtros `VIEW` y `SEND`. Un filtro por nombre (`pathPattern`) no sirve: el URI de WhatsApp no lleva el nombre. `checkFile` acepta solo `.ama`. No hace falta compatibilidad con `.json` (sin producción).
+- Probado en el WP56: WhatsApp muestra `ama-partida.ama`, entrega `typ=application/vnd.zor.ama+json` y abre AMA; un `ama-partida.json` antiguo ya no lanza ningún intent. Sin permisos nuevos (solo `VIBRATE`).
 
-Hallazgo S1 (revisión de seguridad, 23-11-2026; el autor lo traslada a esta fase para tratarlo junto con D7 y las extensiones): la ruta `ACTION_SEND` de `MainActivity.kt` (línea 103) lee cualquier `EXTRA_STREAM` con los permisos de AMA.
-- Causa: la actividad está exportada y `receivedFile` no comprueba el esquema ni la autoridad del URI. El filtro `VIEW` limita el esquema a `content`; la ruta `SEND` no.
-- Riesgo: otra app puede enviar `file:///data/data/app.zor.ama/files/<id>.json` o `content://app.zor.ama.files/enviar/ama-partida.json`. AMA lo lee como suyo y lo importa en Mis partidas.
-- Propuesta: aceptar solo URI `content://`, y rechazar los de la autoridad propia (`<applicationId>.files`). Decidirlo junto con el cambio de extensión y de filtros de D7, porque ambos tocan el mismo manifiesto y la misma ruta de entrada.
+Hallazgo S1 (revisión de seguridad, 23-11-2026): la ruta `ACTION_SEND` de `MainActivity` leía cualquier `EXTRA_STREAM` con los permisos de AMA. **Cerrado el 24-11-2026.**
+- Causa: la actividad está exportada y `receivedFile` no comprobaba el esquema ni la autoridad del URI.
+- Solución: `isReadableSource` (`IncomingFile.kt`) acepta solo `content://` que no sea de la autoridad propia (`<applicationId>.files`). `MainActivity.receivedFile` lo aplica a `VIEW` y `SEND`. Prueba: `IncomingFileTest`.
 
 - **Listo cuando:** la revisión no deja ningún hallazgo abierto, o el autor acepta cada uno por escrito.
 
