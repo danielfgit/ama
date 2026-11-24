@@ -277,7 +277,7 @@ class DesignShots {
         statsShot("claro-estadisticas.png", 1080, 2340, sampleStats, lightMode = true)
         statsShot("estadisticas-apaisado.png", 2340, 1080, sampleStats)
         // Version 1.6: the Medallas screen and the summary with new medals.
-        val someMedals = mapOf(Medal.NO_HINTS to MedalTier.SILVER, Medal.GAMES_1 to MedalTier.BRONZE, Medal.GOLD_1 to MedalTier.GOLD, Medal.DAILY_DONE to MedalTier.BADGE)
+        val someMedals = mapOf(Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.GAMES_1 to MedalTier.BRONZE, Medal.GOLD_1 to MedalTier.GOLD, Medal.DAILY_DONE to MedalTier.BADGE)
         val allMedals = Medal.entries.associateWith { it.tier ?: MedalTier.DIAMOND }
         medalsShot("medallas.png", 1080, 2340, someMedals)
         medalsShot("medallas-vacio.png", 1080, 2340, emptyMap())
@@ -287,7 +287,7 @@ class DesignShots {
         medalsShot("medallas-apaisado.png", 2340, 1080, someMedals)
         medalsShot("claro-medallas.png", 1080, 2340, someMedals, lightMode = true)
         medalsShot("contraste-medallas.png", 1080, 2340, someMedals, highContrast = true)
-        shot("resumen-medallas.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.NO_HINTS, MedalTier.SILVER), EarnedMedal(Medal.GAMES_1, MedalTier.BRONZE))) { finish(it); it.openSummary() }
+        shot("resumen-medallas.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER), EarnedMedal(Medal.GAMES_1, MedalTier.BRONZE))) { finish(it); it.openSummary() }
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".

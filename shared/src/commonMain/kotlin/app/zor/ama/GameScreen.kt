@@ -37,6 +37,7 @@ fun GameContent(
     onAgain: (() -> Unit)? = null,
     settings: Settings = Settings(),
     newMedals: List<EarnedMedal> = emptyList(),
+    countsForMedals: Boolean = true,
     onChallenge: (() -> Unit)? = null,
     onCompare: (() -> Unit)? = null,
 ) {
@@ -81,6 +82,7 @@ fun GameContent(
                             },
                             onAgain = onAgain,
                             newMedals = newMedals,
+                            countsForMedals = countsForMedals,
                             onChallenge = onChallenge,
                             challengeFrom = game.challengeFrom,
                             onCompare = onCompare,

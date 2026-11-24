@@ -44,24 +44,43 @@ data class StatsRecord(
      * Optional.
      */
     val level: Difficulty? = null,
+    /**
+     * The game was played again (its seed was already in the statistics) or it is a challenge received from someone
+     * else. Such a game does not count for the medals nor for the best games (GUIA.md section 10, improvement 11). Null
+     * when it is not known: a record before version 2.1.7 counts. Optional.
+     */
+    val repeated: Boolean? = null,
 ) {
     /** The record counts for the medals and the best games. */
-    internal val countsForRanking: Boolean get() = levelPack != false
+    val countsForRanking: Boolean get() = levelPack != false && repeated != true
 
-    /** Moves above the sum of the minimums: how good the game was, whatever its difficulty. */
+    /** Moves above the sum of the minimums: how good the game was within its level. */
     val extraMoves: Int get() = totalMoves - totalMinMoves
 
     companion object {
-        /** True for a daily challenge, or a game with the challenges and the time of one level (a level package). */
+        /**
+         * True for a daily challenge (a date seed with the daily setup), or a game with the challenges and the time of one
+         * level (a level package). A date seed with another setup is not a daily challenge.
+         */
         private fun isLevelPack(saved: SavedGame): Boolean =
-            DailyChallenge.dateOf(saved.seed) != null ||
+            if (DailyChallenge.dateOf(saved.seed) != null) {
+                DailyChallenge.isDailySetup(saved.ranges, saved.timeLimit)
+            } else {
                 Difficulty.of(saved.ranges)?.let { saved.ranges.size == it.packChallenges && saved.timeLimit == it.packTime } == true
+            }
 
         /**
          * The record of [saved] if the game is over (finished, or lost by time), else null. [finishedOn] is the local day
-         * when it ended, or null if unknown; it only matters for a daily challenge ([dailyOnDay]).
+         * when it ended, or null if unknown; it only matters for a daily challenge ([dailyOnDay]). [seenSeeds] are the seeds
+         * of the games already in the statistics: a game with one of them, or a received challenge, is [repeated].
          */
-        fun of(gameId: String, saved: SavedGame, finishedAtMillis: Long, finishedOn: DayDate? = null): StatsRecord? {
+        fun of(
+            gameId: String,
+            saved: SavedGame,
+            finishedAtMillis: Long,
+            finishedOn: DayDate? = null,
+            seenSeeds: Set<Long> = emptySet(),
+        ): StatsRecord? {
             val summary = saved.summary
             if (!summary.finished && !summary.lost) return null
             return StatsRecord(
@@ -79,6 +98,7 @@ data class StatsRecord(
                 dailyOnDay = finishedOn?.let { day -> DailyChallenge.dateOf(saved.seed)?.let { it == day } },
                 levelPack = isLevelPack(saved),
                 level = Difficulty.of(saved.ranges),
+                repeated = saved.challengeFrom != null || saved.seed in seenSeeds,
             )
         }
     }
@@ -109,11 +129,14 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
     val maxStars: Int get() = challengesSolved * MAX_STARS
 
     /**
-     * The 3 best games: the fewest extra moves. A tie goes to the fewest hints and then to the oldest game. The lowest
-     * total would not be fair, because every game has another minimum.
+     * The 3 best games: the hardest level first (a level that is not known counts as Fácil), then the fewest extra moves.
+     * A tie goes to the fewest hints and then to the oldest game. The lowest total would not be fair, because every game
+     * has another minimum.
      */
     val best: List<StatsRecord>
-        get() = won.filter { it.countsForRanking }.sortedWith(compareBy<StatsRecord>({ it.extraMoves }, { it.hints }, { it.finishedAtMillis })).take(BEST_COUNT)
+        get() = won.filter { it.countsForRanking }
+            .sortedWith(compareBy<StatsRecord>({ -(it.level ?: Difficulty.EASY).ordinal }, { it.extraMoves }, { it.hints }, { it.finishedAtMillis }))
+            .take(BEST_COUNT)
 
     /** These statistics with [record]. A game that is already counted is not counted again. */
     fun add(record: StatsRecord): Statistics =
