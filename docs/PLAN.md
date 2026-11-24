@@ -101,6 +101,17 @@ Textos cortados en el WP56 (pantalla grande) y revisión de textos en los dos m�
 ## Fase 8c — Revisión de seguridad
 Revisión de seguridad antes de entregar la app a los padres. Hay que revisar todo lo que entra desde fuera de la app: el nombre del jugador, los ficheros de partida que se abren (guardado, desafío, compartir) y los textos que se muestran en pantalla. Empieza por el límite y el contenido del nombre (`FASE-8b.md`, D6), que es una entrada que viaja en las partidas compartidas.
 
+Además, registro de errores para dar soporte a distancia (**aprobado por el autor el 24-11-2026**; reglas en `GUIA.md` §10.25; rama `fase-8c-registro`, desde `coherencia-medallas`; un commit por paso):
+- Interfaz `AppLog` en `commonMain`, con una implementación por plataforma (`FileAppLog`, como `FileTextStore`). Escribe `ama.log` con rotación a `ama.1.log` (dos ficheros de 100, 200, 500 o 1000 KB como máximo, 200 por defecto): en la carpeta privada de la app en Android, y en la carpeta de datos en escritorio.
+- Formato compacto: un registro por línea, campos fijos y sin nombres (fecha y hora ISO 8601, nivel, evento, datos). Niveles ERROR (por defecto), INFO (medalla, desafío enviado y recibido) y DEBUG (partida ganada o perdida).
+- Registra: el arranque (versión de la app, sistema, dispositivo), los errores de guardado y de lectura de ficheros, y las excepciones no controladas con su traza.
+- No registra: el nombre del jugador, el contenido de las partidas ni las jugadas. Tampoco el mensaje de una excepción (solo su clase y su traza), ni nombres de ficheros ni rutas.
+- No añade permisos ni cambia el manifiesto.
+- Botón «Enviar registro» en Ajustes. Se envía como fichero `ama.log` (`GameFiles.sendLog`), no como texto: 400 KB no caben en WhatsApp.
+- Pantalla avanzada, con doble toque en el título «Ajustes»: nivel y tamaño del registro, ver y borrar el registro, datos técnicos y restablecer ajustes.
+- Sin servicios externos (no Crashlytics ni Sentry): «no servers» (`AGENTS.md`).
+- Pasos: 0 documentos, 1 `core` (`LogLevel`, ajustes), 2 `AppLog` y `FileAppLog`, 3 conectar el registro, 4 pantallas, 5 pruebas y cierre (`ama.version` 2.1.7).
+
 Defecto D7 (movido desde la fase 8b el 23-11-2026): la extensión `.json` abre AMA desde WhatsApp.
 - Causa probable: `AndroidManifest.xml` registra AMA para `application/json` (filtros `VIEW` y `SEND`, líneas 24-39). `AndroidGameFiles.kt` envía `ama-partida.json` como `application/json`. `GUIA.md` §8 fija la extensión `.json`.
 - Comprobado con adb en el WP56 (Android 15, 23-11-2026): AMA no es la app predeterminada de `.json`. AMA aparece junto a WhatsApp como destino de `SEND` con `application/json`. No se reprodujo el toque en WhatsApp.
