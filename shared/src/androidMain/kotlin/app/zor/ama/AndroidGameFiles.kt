@@ -84,11 +84,12 @@ class AndroidGameFiles(private val activity: ComponentActivity, private val even
                 }
             }
         val rejected = checkFile(name, size)
-        val input = activity.contentResolver.openInputStream(uri)
-        when {
-            rejected != null -> OpenedFile.Error(rejected)
-            input == null -> OpenedFile.Error(FILE_UNREADABLE)
-            else -> input.use { readBounded(it::read) }
+        if (rejected != null) {
+            // Rejected before the stream is opened, so a big or wrong file never holds a stream (security review 8c).
+            OpenedFile.Error(rejected)
+        } else {
+            val input = activity.contentResolver.openInputStream(uri)
+            if (input == null) OpenedFile.Error(FILE_UNREADABLE) else input.use { readBounded(it::read) }
         }
     } catch (e: Exception) {
         Log.w("AMA", "Cannot read the file", e)

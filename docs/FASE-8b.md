@@ -88,6 +88,8 @@ _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de let
 
 **Hecho (23-11-2026).** Regla en `GUIA.md` §10, mejora 25. El autor decidió: letras con tildes, ñ y ü; máximo 10; el nombre antiguo se limpia al leerlo. Código: `Settings.filterName` (al escribir) y `Settings.cleanName` (al usar y al leer ficheros, incluidos `player` y `challengeFrom`). El campo muestra la primera letra en mayúscula con una transformación visual, porque cambiar el texto mientras el teclado compone una palabra hace perder letras (visto en el Cubot). Texto de ayuda bajo el campo. Probado en el Cubot.
 
+**Revisión de seguridad (23-11-2026), corregido:** una letra que haría el nombre más largo que 10 ya no se admite (antes borraba la última); el cursor no salta al rechazar un carácter (`nameEdit`, `SettingsScreen.kt`); el nombre descompuesto (A + tilde suelta) se junta (`Settings.nameChars`); `GUIA.md` §8 y §10 dicen lo mismo que el código. **Límite aceptado:** dos nombres que empiezan igual en 10 caracteres quedan iguales (ver `GUIA.md` §10, mejora 25).
+
 - **Pantalla:** Ajustes («Tu nombre»). El nombre sale en el resultado que se comparte, en la línea de la partida y en los desafíos (`challengeFrom`).
 - **Móvil:** No aplica (afecta a todos).
 - **Tamaño de letra:** No aplica.
