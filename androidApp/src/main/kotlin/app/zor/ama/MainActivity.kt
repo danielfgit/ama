@@ -105,8 +105,15 @@ class MainActivity : ComponentActivity() {
         receivedFile(intent)?.let(files::received)
     }
 
-    /** The file of a "VIEW" (Abrir con) or "SEND" (Compartir) intent, or null. */
-    private fun receivedFile(intent: Intent?): Uri? = when (intent?.action) {
+    /**
+     * The file of a "VIEW" (Abrir con) or "SEND" (Compartir) intent, or null. Only `content://` addresses of other
+     * apps pass: see [isReadableSource].
+     */
+    private fun receivedFile(intent: Intent?): Uri? = intentFile(intent)?.takeIf {
+        isReadableSource(it.scheme, it.authority, "$packageName.files")
+    }
+
+    private fun intentFile(intent: Intent?): Uri? = when (intent?.action) {
         Intent.ACTION_VIEW -> intent.data
         Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
