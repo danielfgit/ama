@@ -349,6 +349,27 @@ Detalle, tareas y estado en `FASE-8b.md`. Hecho: arreglo de los niveles y de los
 
 - **Coherencia de medallas y estadísticas (24-11-2026, rama `coherencia-medallas`).** Hallazgos de `/code-review medium`. Cambian `GUIA.md` §10 (mejoras 11 y 21): «Por partida perfecta» pasa a una medalla por nivel (se quitan «Sin pistas» y «Casi perfecta»); las partidas repetidas y los desafíos recibidos no dan medallas (`StatsRecord.repeated`); un reto del día solo cuenta con la configuración diaria; las mejores partidas van primero por nivel; y la nota de Estadísticas y Medallas explica qué no cuenta. Pruebas: `./gradlew test` y `:core:performanceTest` sin fallos. Probado en el Cubot (KingKong 9): Medallas y Estadísticas. Falta probar a mano «Jugar otra vez» y el aviso del resumen. Pendiente: el nivel no sale en la línea de cada mejor partida, así que el nuevo orden no se ve en pantalla.
 
+## Fase 8c — Revisión de seguridad y registro de errores
+
+Detalle y decisiones en `PLAN.md` (fase 8c) y `GUIA.md` §10.25. Rama `fase-8c-registro`, desde `coherencia-medallas`, un commit por paso (24-11-2026). `ama.version` 2.1.7.
+
+- [x] Paso 0: documentos (`GUIA.md` §10.25, `PLAN.md`).
+- [x] Paso 1: `core`: `LogLevel`, `Settings.logLevel` y `logSizeKb`, `resetKeepingName` (7 tests en `LogSettingsTest`).
+- [x] Paso 2: `AppLog`, `FileAppLog` (`ama.log` y `ama.1.log`, 100 a 1000 KB), `installCrashLogging` (25 tests nuevos en `shared`).
+- [x] Paso 3: el registro conectado: errores de guardado, lectura y ficheros (ERROR); medalla, desafío enviado y recibido (INFO); partida ganada o perdida (DEBUG). 20 tests en `AppStateLogTest`, que comprueban que el nombre «Maica» nunca sale en el registro.
+- [x] Paso 4: botón «Enviar registro» en Ajustes y pantalla avanzada con doble toque en el título (13 tests en `AdvancedStateTest`).
+- [x] Paso 5 (24-11-2026): `ama.version` 2.1.7, documentos y pruebas. `./gradlew test` y `:core:performanceTest`: 418 tests en `core` (más 5 de rendimiento) y 345 en `shared`, 0 fallos. APK: solo el permiso `VIBRATE`, igual que antes; el manifiesto no cambió.
+- [x] Probado en el emulador (Android 15): doble toque en «Ajustes» abre la pantalla avanzada (con `adb` hay que lanzar los dos toques casi a la vez); nivel DEBUG guardado en `ajustes.json`; «Ver registro» muestra la línea `start` (versión 2.1.7, Android 15, dispositivo); «Enviar registro» abre Compartir con `ama.log` y AMA no sale como destino; una partida de 1 reto con 2 pistas deja `DEBUG won seed=… level=EASY challenges=1 moves=2 min=2 hints=2 time=10` y ninguna línea con el nombre; «Borrar registro» pide confirmación, el diálogo sobrevive al giro y deja la carpeta vacía.
+- [x] Probado en escritorio (Linux): `:desktopApp:run` escribe `registro/ama.log` con `app=desarrollo`. El lanzador del distribuible (`createDistributable`) pasa `-Djpackage.app-version=2.1.7`, así que el MSI mostrará la versión.
+- [ ] Falta probar a mano: el WP56 y el Cubot con letra grande (la fila «Enviar registro» y la pantalla avanzada), una medalla en INFO en una partida de paquete de nivel, y el MSI en Windows.
+- [ ] Pendiente de la fase: D7 (extensión `.json`) y S1 (`ACTION_SEND` sin comprobar el URI). Siguen abiertos.
+
+**Comentarios, decisiones y divergencias**
+
+- Divergencia con el plan: `sendGame`, `sendChallenge` y `sendFromLibrary` no registran `send-file` cuando `send` da falso. Los `GameFiles` de cada plataforma ya registran el fallo con su excepción y su traza; una segunda línea sin datos sería ruido.
+- Los `runCatching` de `refreshOpponent`, `StatsRecord.of(… today())`, `claimPlayer`, `ReplayState` y `ComparisonState` no se tocaron: no acaban en un fallo que el jugador vea como error de guardado o de lectura.
+- `start` se escribe una vez por arranque de la app, no al girar el móvil.
+
 ## Fase 9 — Instrucciones para el usuario
 
 **Estado:** Sin empezar
