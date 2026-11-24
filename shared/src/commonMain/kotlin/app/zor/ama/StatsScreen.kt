@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.Statistics
 import app.zor.ama.core.StatsRecord
 
@@ -33,10 +34,13 @@ internal fun extraMovesText(extra: Int): String = when {
 /** The date of [millis] without the time: `20-11-2026`. */
 internal fun dateOnly(millis: Long): String = formatDateTime(millis).substringBefore(' ')
 
-/** One line of the best games: position, date, total, minimum and extra moves. [formatDate] writes the date. */
+/**
+ * One line of the best games: position, level, date, total, minimum and extra moves. [formatDate] writes the date. A
+ * game without a level counts as Fácil, as in the order of the games (GUIA.md section 10, improvement 21).
+ */
 internal fun bestGameText(position: Int, record: StatsRecord, formatDate: (Long) -> String = ::dateOnly): String =
-    "$position. ${formatDate(record.finishedAtMillis)} · ${movesText(record.totalMoves)} (mínimo ${record.totalMinMoves}) · " +
-        extraMovesText(record.extraMoves)
+    "$position. ${difficultyName(record.level ?: Difficulty.EASY)} · ${formatDate(record.finishedAtMillis)} · " +
+        "${movesText(record.totalMoves)} (mínimo ${record.totalMinMoves}) · ${extraMovesText(record.extraMoves)}"
 
 /** The note of the statistics and of the medals about the games that do not count (GUIA.md section 10, improvement 11). */
 internal const val MEDALS_NOTE = "Las partidas Personalizado y las repetidas no cuentan para las medallas ni para las mejores partidas."
