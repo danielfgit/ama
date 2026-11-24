@@ -127,17 +127,30 @@ Android no abre una app por su cuenta al recibir un mensaje. Una app aparece com
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
     <data android:scheme="content" />
-    <data android:mimeType="application/json" />
+    <data android:mimeType="application/vnd.zor.ama+json" />
 </intent-filter>
 ```
 - `ACTION_VIEW` es «abrir»; `ACTION_SEND` es «compartir». AMA declara los dos.
-- `content` y `application/json` limitan el filtro a ficheros JSON que otra app entrega como `content://`. WhatsApp usa esta vía al abrir un adjunto.
-- Si el usuario elige AMA como predeterminada, Android la abre sin preguntar. Si no, muestra el selector de apps.
+- `content` y `application/vnd.zor.ama+json` limitan el filtro a partidas de AMA que otra app entrega como `content://`. WhatsApp usa esta vía al abrir un adjunto.
+- Si el usuario elige AMA como predeterminada, Android la abre sin preguntar. Si AMA es la única app que coincide, también la abre sin preguntar, aunque no sea la predeterminada. Con varias apps que coinciden, muestra el selector. Así pasaba con `application/json` (defecto D7): AMA era la única que lo aceptaba.
 - La `Uri` del fichero llega en `intent.data` (`VIEW`) o en `EXTRA_STREAM` (`SEND`). Ver `receivedFile` en `MainActivity.kt`.
 
 **`launchMode="singleTask"` y `onNewIntent`.** Sin `singleTask`, cada «Abrir con» crearía otra copia de la actividad. Con `singleTask`, si AMA ya está abierta, Android llama a `onNewIntent(intent)` en la actividad existente. Ahí hay que llamar a `setIntent(intent)` y tratar el nuevo fichero. `onCreate` solo recibe el intent de la primera apertura.
 
-**Pendiente:** el emulador no concede permiso sobre la `Uri` de otra app. «Abrir con» desde WhatsApp solo se ha probado en un móvil real (ver `docs/SEGUIMIENTO.md`).
+**Probado:** el emulador no concede permiso sobre la `Uri` de otra app, así que «Abrir con» desde WhatsApp se prueba en un móvil real (el WP56, ver `docs/SEGUIMIENTO.md`).
+
+### Extensión propia: por qué se filtra por tipo MIME
+La partida se envía como `ama-partida.ama`. El contenido sigue siendo JSON.
+- Un filtro de intención compara el tipo MIME y el URI. Nunca compara el nombre que ve el usuario.
+- WhatsApp entrega URI como `content://com.whatsapp.provider.media/item/<id>`. El URI no lleva el nombre del fichero. Un `pathPattern=".*\.ama"` no coincide nunca.
+- Por eso el filtro usa el tipo MIME. AMA recibe el tipo que WhatsApp guardó al enviar el fichero.
+- `FileProvider.getType()` deduce el tipo de la extensión con `MimeTypeMap`. Android no conoce `.ama`, así que devuelve `application/octet-stream`. WhatsApp puede leer ese tipo y no el del intent.
+- AMA declara su tipo propio (`application/vnd.zor.ama+json`, constante `GAME_MIME`) en dos sitios: en el intent `SEND` y en `GameFileProvider.getType()`.
+- `FLAG_GRANT_READ_URI_PERMISSION` da una lectura temporal del fichero. No hace falta ningún permiso en el manifiesto.
+- Comprobación: `adb logcat -s ActivityTaskManager` muestra el intent con `typ=`, y `adb shell cmd package query-activities --brief -a android.intent.action.VIEW -t <tipo> -d content://x/y` dice qué apps coinciden.
+- Límite: si otra app entrega el `.ama` como `application/octet-stream`, AMA no sale como destino. Con WhatsApp no pasa (probado).
+
+**Comprobar el origen del fichero (S1).** Una actividad exportada recibe URI de cualquier app. `isReadableSource` acepta solo `content://` de otra aplicación. Rechaza `file://` y la autoridad propia (`<applicationId>.files`). Sin esa comprobación, otra app podría mandar la ruta de un fichero privado de AMA y AMA lo leería con sus propios permisos.
 
 ## 5. Compose (la interfaz)
 - Una pantalla es una función con `@Composable`. Describe **qué** se ve, no **cómo** cambiarlo.

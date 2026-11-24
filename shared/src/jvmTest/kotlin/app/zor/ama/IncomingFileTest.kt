@@ -2,28 +2,32 @@ package app.zor.ama
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** GUIA.md section 8, "Abrir un fichero": size and extension are checked before the save check. */
 class IncomingFileTest {
     @Test
     fun aFileOverOneMegabyteIsRejected() {
-        assertEquals(FILE_TOO_BIG, checkFile("ama-partida.json", MAX_FILE_BYTES + 1L))
-        assertNull(checkFile("ama-partida.json", MAX_FILE_BYTES.toLong()))
+        assertEquals(FILE_TOO_BIG, checkFile("ama-partida.ama", MAX_FILE_BYTES + 1L))
+        assertNull(checkFile("ama-partida.ama", MAX_FILE_BYTES.toLong()))
     }
 
     @Test
     fun aNameWithAnotherExtensionIsRejected() {
         assertEquals(NOT_A_GAME, checkFile("foto.jpg", 2_000))
-        assertEquals(NOT_A_GAME, checkFile("partida.json.txt", 2_000))
+        assertEquals(NOT_A_GAME, checkFile("partida.ama.txt", 2_000))
+        // A plain .json is not a game file (D7): WhatsApp would offer AMA for any JSON.
+        assertEquals(NOT_A_GAME, checkFile("ama-partida.json", 2_000))
     }
 
     @Test
-    fun jsonPassesWhateverTheCaseOrTheRestOfTheName() {
-        assertNull(checkFile("ama-partida.json", 2_000))
-        assertNull(checkFile("ama-partida (1).json", 2_000))
-        assertNull(checkFile("AMA.JSON", 2_000))
+    fun amaPassesWhateverTheCaseOrTheRestOfTheName() {
+        assertNull(checkFile("ama-partida.ama", 2_000))
+        assertNull(checkFile("ama-partida (1).ama", 2_000))
+        assertNull(checkFile("AMA.AMA", 2_000))
     }
 
     @Test
@@ -36,7 +40,16 @@ class IncomingFileTest {
 
     @Test
     fun anUnknownSizePassesToTheBoundedRead() {
-        assertNull(checkFile("ama-partida.json", null))
+        assertNull(checkFile("ama-partida.ama", null))
+    }
+
+    @Test
+    fun onlyContentAddressesOfOtherAppsAreReadable() {
+        val own = "app.zor.ama.files"
+        assertTrue(isReadableSource("content", "com.whatsapp.provider.media", own))
+        assertFalse(isReadableSource("file", null, own), "file:// reads the private files of AMA")
+        assertFalse(isReadableSource("content", own, own), "the provider of AMA is not another app")
+        assertFalse(isReadableSource(null, null, own))
     }
 
     @Test

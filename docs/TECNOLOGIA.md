@@ -130,7 +130,7 @@ Requisitos para `Board`:
 
 ## Específico por plataforma
 - **Guardar y cargar (fase 7):** una partida guardada en un fichero. Android: almacenamiento privado de la app (`filesDir`). Escritorio: `%APPDATA%\AMA` en Windows y `$XDG_DATA_HOME/ama` (o `~/.local/share/ama`) en Linux.
-- **Enviar partida (fase 7):** Android usa el menú Compartir con un `FileProvider` y abre un fichero recibido con el selector de ficheros o con "Abrir con" (filtros `VIEW` y `SEND` para `application/json`). Escritorio guarda y abre un fichero con los diálogos de AWT (`FileDialog`).
+- **Enviar partida (fase 7):** Android usa el menú Compartir con `GameFileProvider` (un `FileProvider`) y abre un fichero recibido con el selector de ficheros o con "Abrir con" (filtros `VIEW` y `SEND` para `application/vnd.zor.ama+json`; el fichero es `.ama` con JSON dentro). Escritorio guarda y abre un fichero con los diálogos de AWT (`FileDialog`).
 - **Botón Atrás de Android:** `BackHandler` de `androidx.activity:activity-compose` (1.13.0, ya en el catálogo), en `androidMain` de `shared`.
 - **Reloj:** el ciclo de vida de `lifecycle-runtime-compose` (`LocalLifecycleOwner`) en las dos plataformas.
 

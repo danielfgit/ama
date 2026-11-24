@@ -351,7 +351,7 @@ Detalle, tareas y estado en `FASE-8b.md`. Hecho: arreglo de los niveles y de los
 
 ## Fase 8c — Revisión de seguridad y registro de errores
 
-Detalle y decisiones en `PLAN.md` (fase 8c) y `GUIA.md` §10.25. Rama `fase-8c-registro`, desde `coherencia-medallas`, un commit por paso (24-11-2026). `ama.version` 2.1.7.
+Detalle y decisiones en `PLAN.md` (fase 8c) y `GUIA.md` §10.25. Rama `fase-8c-registro`, desde `coherencia-medallas`, un commit por paso (24-11-2026). `ama.version` 2.1.8.
 
 - [x] Paso 0: documentos (`GUIA.md` §10.25, `PLAN.md`).
 - [x] Paso 1: `core`: `LogLevel`, `Settings.logLevel` y `logSizeKb`, `resetKeepingName` (7 tests en `LogSettingsTest`).
@@ -362,7 +362,8 @@ Detalle y decisiones en `PLAN.md` (fase 8c) y `GUIA.md` §10.25. Rama `fase-8c-r
 - [x] Probado en el emulador (Android 15): doble toque en «Ajustes» abre la pantalla avanzada (con `adb` hay que lanzar los dos toques casi a la vez); nivel DEBUG guardado en `ajustes.json`; «Ver registro» muestra la línea `start` (versión 2.1.7, Android 15, dispositivo); «Enviar registro» abre Compartir con `ama.log` y AMA no sale como destino; una partida de 1 reto con 2 pistas deja `DEBUG won seed=… level=EASY challenges=1 moves=2 min=2 hints=2 time=10` y ninguna línea con el nombre; «Borrar registro» pide confirmación, el diálogo sobrevive al giro y deja la carpeta vacía.
 - [x] Probado en escritorio (Linux): `:desktopApp:run` escribe `registro/ama.log` con `app=desarrollo`. El lanzador del distribuible (`createDistributable`) pasa `-Djpackage.app-version=2.1.7`, así que el MSI mostrará la versión.
 - [ ] Falta probar a mano: el WP56 y el Cubot con letra grande (la fila «Enviar registro» y la pantalla avanzada), una medalla en INFO en una partida de paquete de nivel, y el MSI en Windows.
-- [ ] Pendiente de la fase: D7 (extensión `.json`) y S1 (`ACTION_SEND` sin comprobar el URI). Siguen abiertos.
+- [x] Paso 6 (24-11-2026): D7 y S1 cerrados, `ama.version` 2.1.8. La partida enviada es `ama-partida.ama` (JSON) con el tipo `application/vnd.zor.ama+json` (`GAME_MIME`, `GameFileProvider`); `checkFile` acepta solo `.ama`; `isReadableSource` rechaza `file://` y las direcciones del proveedor propio. `./gradlew test`: 770 tests, 0 fallos (incluye `IncomingFileTest`). Probado en el WP56: Compartir ofrece `ama-partida.ama`; en WhatsApp, tocar el `.ama` lanza `VIEW typ=application/vnd.zor.ama+json` y abre AMA; tocar un `.json` antiguo no lanza nada. Sin permisos nuevos.
+- [ ] Falta probar a mano: abrir un `.ama` por correo o desde un gestor de ficheros, y el menú Compartir de un `.ama` en otra app. Si otra app entrega el `.ama` como `application/octet-stream`, AMA no sale como destino (límite del filtro por tipo).
 
 **Comentarios, decisiones y divergencias**
 

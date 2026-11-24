@@ -26,7 +26,7 @@ class AndroidGameFiles(
         if (uri != null) received(uri)
     }
 
-    override fun send(text: String): Boolean = shareFile(SEND_FILE_NAME, "application/json", text, "Enviar la partida", LogEvent.SEND_FILE)
+    override fun send(text: String): Boolean = shareFile(SEND_FILE_NAME, GAME_MIME, text, "Enviar la partida", LogEvent.SEND_FILE)
 
     override fun sendLog(text: String): Boolean = shareFile(LOG_FILE_NAME, "text/plain", text, "Enviar el registro", LogEvent.SEND_LOG)
 
