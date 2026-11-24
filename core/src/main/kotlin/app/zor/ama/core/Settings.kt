@@ -40,7 +40,17 @@ data class Settings(
     val custom: Boolean = false,
     /** Improvement 7: pawns can come out in new games. Off by default. */
     val pawns: Boolean = false,
+    /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
+    val logLevel: LogLevel = LogLevel.ERROR,
+    /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
+    val logSizeKb: Int = 200,
 ) {
+    /**
+     * "Restablecer ajustes" (improvement 25): every option takes its default. The name stays: it identifies the player in
+     * the challenges and in the daily challenge.
+     */
+    fun resetKeepingName(): Settings = Settings(playerName = playerName)
+
     /** The generator config of a new game (improvements 7 and 28): the level, [challengeCount] if [custom], and the pawns if [pawns]. */
     fun newGameConfig(): GeneratorConfig =
         GeneratorConfig.forLevel(
@@ -58,6 +68,9 @@ data class Settings(
     companion object {
         /** The most challenges of a game (GUIA.md section 10, improvement 2). */
         const val MAX_CHALLENGES = GeneratorConfig.MAX_RANGES
+
+        /** The sizes the player can choose for each log file, in KB (improvement 25). The second one is the default. */
+        val LOG_SIZES = listOf(100, 200, 500, 1000)
 
         /** The most characters of a name (GUIA.md section 10, improvements 17 and 25: defect D6 of phase 8b). */
         const val NAME_MAX = 10
@@ -125,6 +138,7 @@ object SettingsFormat {
             it.copy(
                 playerName = Settings.cleanName(it.playerName),
                 challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES),
+                logSizeKb = if (it.logSizeKb in Settings.LOG_SIZES) it.logSizeKb else Settings().logSizeKb,
                 custom = if (hasDifficulty) it.custom else it.challengeCount != 7 || it.timeLimitOn,
             )
         }
