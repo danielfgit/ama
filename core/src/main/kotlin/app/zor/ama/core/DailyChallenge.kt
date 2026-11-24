@@ -59,6 +59,10 @@ object DailyChallenge {
 
     private val DAILY_CONFIG = GeneratorConfig.forLevel(Difficulty.HARD, 7)
 
+    /** True if [ranges] and [timeLimit] are the setup of a daily challenge: 7 hard challenges and no time limit. */
+    internal fun isDailySetup(ranges: List<IntRange>, timeLimit: TimeLimit?): Boolean =
+        ranges == DAILY_CONFIG.ranges && timeLimit == null
+
     /**
      * A seed for a normal game. A seed that looks like a date is drawn again, so a daily challenge is known by its
      * seed alone (GUIA.md section 10, improvement 16). [next] gives the random numbers.

@@ -48,13 +48,12 @@ internal fun medalColors(tier: MedalTier): MedalColors = when (tier) {
 private val LockedColors = MedalColors(Color(0xFFE4E6EB), Color(0xFFA9AEB8), Color(0xFF6E7380), Color(0xFF50555F))
 
 /** The kinds of emblem. Each medal has one; the medals of one series share it and differ by metal. */
-internal enum class MedalEmblem { NO_HINT, TARGET, CROWN, BOARD, STAR, THREE_STARS, CALENDAR, FLAME }
+internal enum class MedalEmblem { CROWN, BOARD, STAR, THREE_STARS, CALENDAR, FLAME }
 
 internal val Medal.emblem: MedalEmblem
     get() = when (this) {
-        Medal.NO_HINTS -> MedalEmblem.NO_HINT
-        Medal.ALMOST_PERFECT -> MedalEmblem.TARGET
-        Medal.PERFECT -> MedalEmblem.CROWN
+        // The four perfect medals share the crown: the title and the metal tell the level.
+        Medal.PERFECT_EASY, Medal.PERFECT_NORMAL, Medal.PERFECT_HARD, Medal.PERFECT_EXPERT -> MedalEmblem.CROWN
         Medal.GAMES_1, Medal.GAMES_10, Medal.GAMES_50 -> MedalEmblem.BOARD
         Medal.GOLD_1, Medal.GOLD_10, Medal.GOLD_50, Medal.GOLD_100 -> MedalEmblem.STAR
         Medal.STARS_50, Medal.STARS_100, Medal.STARS_250 -> MedalEmblem.THREE_STARS
@@ -242,31 +241,6 @@ private fun DrawScope.drawEmblem(emblem: MedalEmblem, c: MedalColors, center: Of
     val ink = c.ink
     val line = Stroke(width = e * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     when (emblem) {
-        MedalEmblem.NO_HINT -> {
-            // A light bulb with a line across it.
-            drawCircle(ink, e * 0.27f, Offset(cx, cy - e * 0.10f))
-            drawRoundRect(ink, Offset(cx - e * 0.13f, cy + e * 0.14f), Size(e * 0.26f, e * 0.22f), CornerRadius(e * 0.05f))
-            drawLine(c.light, Offset(cx - e * 0.12f, cy + e * 0.25f), Offset(cx + e * 0.12f, cy + e * 0.25f), e * 0.04f)
-            val a = Offset(cx - e * 0.42f, cy + e * 0.40f)
-            val b = Offset(cx + e * 0.42f, cy - e * 0.42f)
-            drawLine(c.light, a, b, e * 0.22f, StrokeCap.Round)
-            drawLine(ink, a, b, e * 0.11f, StrokeCap.Round)
-        }
-        MedalEmblem.TARGET -> {
-            // A target with the dart near the centre, but not in it.
-            drawCircle(ink, e * 0.40f, center, style = Stroke(width = e * 0.08f))
-            drawCircle(ink, e * 0.24f, center, style = Stroke(width = e * 0.08f))
-            drawCircle(ink, e * 0.09f, center)
-            val tip = Offset(cx + e * 0.13f, cy - e * 0.11f)
-            val tail = Offset(cx + e * 0.48f, cy - e * 0.46f)
-            drawLine(c.light, tip, tail, e * 0.15f, StrokeCap.Round)
-            drawLine(ink, tip, tail, e * 0.07f, StrokeCap.Round)
-            val fletch = Path().apply {
-                moveTo(tail.x, tail.y); lineTo(tail.x - e * 0.20f, tail.y - e * 0.02f); lineTo(tail.x - e * 0.08f, tail.y + e * 0.10f); close()
-                moveTo(tail.x, tail.y); lineTo(tail.x + e * 0.02f, tail.y + e * 0.20f); lineTo(tail.x - e * 0.10f, tail.y + e * 0.08f); close()
-            }
-            drawPath(fletch, ink)
-        }
         MedalEmblem.CROWN -> {
             val crown = Path().apply {
                 moveTo(cx - e * 0.42f, cy + e * 0.26f)

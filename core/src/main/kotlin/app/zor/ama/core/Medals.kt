@@ -26,9 +26,10 @@ enum class MedalTier(val title: String) {
  * level of the game that earned them ([byLevel]): see [medalTiersOf].
  */
 enum class Medal(val id: String, val group: MedalGroup, val tier: MedalTier?, val title: String, val description: String) {
-    NO_HINTS("no-hints", MedalGroup.GAME, null, "Sin pistas", "Termina una partida sin usar ninguna pista"),
-    ALMOST_PERFECT("almost-perfect", MedalGroup.GAME, null, "Casi perfecta", "Termina una partida con 3 jugadas de más como máximo y sin pistas"),
-    PERFECT("perfect", MedalGroup.GAME, null, "Perfecta", "Termina una partida con el mínimo de jugadas y sin pistas"),
+    PERFECT_EASY("perfect-easy", MedalGroup.GAME, MedalTier.BRONZE, "Fácil", "Termina una partida de nivel Fácil con el mínimo de jugadas y sin pistas"),
+    PERFECT_NORMAL("perfect-normal", MedalGroup.GAME, MedalTier.SILVER, "Normal", "Termina una partida de nivel Normal con el mínimo de jugadas y sin pistas"),
+    PERFECT_HARD("perfect-hard", MedalGroup.GAME, MedalTier.GOLD, "Difícil", "Termina una partida de nivel Difícil con el mínimo de jugadas y sin pistas"),
+    PERFECT_EXPERT("perfect-expert", MedalGroup.GAME, MedalTier.PLATINUM, "Experto", "Termina una partida de nivel Experto con el mínimo de jugadas y sin pistas"),
 
     GAMES_1("games-1", MedalGroup.TOTAL, null, "Primera partida", "Termina 1 partida"),
     GAMES_10("games-10", MedalGroup.TOTAL, MedalTier.SILVER, "10 partidas", "Termina 10 partidas"),
@@ -61,9 +62,6 @@ internal fun tierOfLevel(level: Difficulty?): MedalTier = when (level ?: Difficu
     Difficulty.EXPERT -> MedalTier.DIAMOND
 }
 
-/** Most extra moves of [Medal.ALMOST_PERFECT]. */
-internal const val ALMOST_PERFECT_EXTRA_MOVES = 3
-
 /**
  * The medals of [records] with their metal (GUIA.md section 10, improvement 11). Only the games that were won and
  * finished from version 1.6 count ([StatsRecord.forMedals]): older records and games lost by time give no medal and add
@@ -73,13 +71,17 @@ internal const val ALMOST_PERFECT_EXTRA_MOVES = 3
 internal fun medalTiersOf(records: List<StatsRecord>): Map<Medal, MedalTier> {
     val counted = records.filter { it.forMedals && !it.lost && it.countsForRanking }
     val tiers = linkedMapOf<Medal, MedalTier>()
-    // A medal of the group "Por partida perfecta": the first game that meets [condition] gives the metal.
-    fun byGame(medal: Medal, condition: (StatsRecord) -> Boolean) {
-        counted.firstOrNull(condition)?.let { tiers[medal] = tierOfLevel(it.level) }
+    // The group "Por partida perfecta": one medal per level, for a game of that level with the minimum of moves and no
+    // hint. A game whose level is not known counts as Fácil. The metal is the fixed one of the medal.
+    val perfect = mapOf(
+        Difficulty.EASY to Medal.PERFECT_EASY, Difficulty.NORMAL to Medal.PERFECT_NORMAL,
+        Difficulty.HARD to Medal.PERFECT_HARD, Difficulty.EXPERT to Medal.PERFECT_EXPERT,
+    )
+    for (r in counted) {
+        if (r.extraMoves != 0 || r.hints != 0) continue
+        val medal = perfect.getValue(r.level ?: Difficulty.EASY)
+        tiers[medal] = medal.tier!!
     }
-    byGame(Medal.NO_HINTS) { it.hints == 0 }
-    byGame(Medal.ALMOST_PERFECT) { it.extraMoves <= ALMOST_PERFECT_EXTRA_MOVES && it.hints == 0 }
-    byGame(Medal.PERFECT) { it.extraMoves == 0 && it.hints == 0 }
 
     fun reached(value: Int, vararg steps: Pair<Int, Medal>) = steps.filter { value >= it.first }.forEach { tiers[it.second] = it.second.tier!! }
     // "Primera partida": the metal is the level of the first counted game.

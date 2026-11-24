@@ -83,7 +83,7 @@ fun SettingsScreen(
         )
         DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, rows)
         SettingRow(
-            text = "Personalizado: elegir los retos y el tiempo",
+            text = "Personalizado: elegir los retos y el tiempo (no da medallas)",
             checked = settings.custom,
             onCheckedChange = { onChange(withCustom(settings, it)) },
             modifier = rows,

@@ -10,13 +10,14 @@ class MedalsScreenTest {
     @Test
     fun theCountSaysHowManyMedalsAreEarnedOfAll() {
         assertEquals("0 de ${Medal.entries.size} medallas", medalCountText(0))
-        assertEquals("4 de 16 medallas", medalCountText(4))
+        assertEquals("4 de 17 medallas", medalCountText(4, total = 17))
     }
 
     @Test
     fun theMedalsOfOneSeriesShareTheEmblemAndDifferByMetal() {
         assertEquals(setOf(MedalEmblem.BOARD), setOf(Medal.GAMES_1, Medal.GAMES_10, Medal.GAMES_50).map { it.emblem }.toSet())
         assertEquals(setOf(MedalEmblem.FLAME), setOf(Medal.DAILY_STREAK_3, Medal.DAILY_STREAK_7).map { it.emblem }.toSet())
+        assertEquals(setOf(MedalEmblem.CROWN), setOf(Medal.PERFECT_EASY, Medal.PERFECT_NORMAL, Medal.PERFECT_HARD, Medal.PERFECT_EXPERT).map { it.emblem }.toSet())
         assertEquals(MedalEmblem.entries.toSet(), Medal.entries.map { it.emblem }.toSet())
     }
 

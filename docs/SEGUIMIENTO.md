@@ -347,6 +347,8 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 
 Detalle, tareas y estado en `FASE-8b.md`. Hecho: arreglo de los niveles y de los márgenes (21-11-2026), probado en el WP56 con el tamaño de letra normal. Pendiente: tamaño de letra grande en los dos móviles, revisión en el Cubot KingKong 9 y los defectos nuevos.
 
+- **Coherencia de medallas y estadísticas (24-11-2026, rama `coherencia-medallas`).** Hallazgos de `/code-review medium`. Cambian `GUIA.md` §10 (mejoras 11 y 21): «Por partida perfecta» pasa a una medalla por nivel (se quitan «Sin pistas» y «Casi perfecta»); las partidas repetidas y los desafíos recibidos no dan medallas (`StatsRecord.repeated`); un reto del día solo cuenta con la configuración diaria; las mejores partidas van primero por nivel; y la nota de Estadísticas y Medallas explica qué no cuenta. Pruebas: `./gradlew test` y `:core:performanceTest` sin fallos. Probado en el Cubot (KingKong 9): Medallas y Estadísticas. Falta probar a mano «Jugar otra vez» y el aviso del resumen. Pendiente: el nivel no sale en la línea de cada mejor partida, así que el nuevo orden no se ve en pantalla.
+
 ## Fase 9 — Instrucciones para el usuario
 
 **Estado:** Sin empezar
