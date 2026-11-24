@@ -37,7 +37,8 @@ class MainActivity : ComponentActivity() {
         val log = FileAppLog(File(filesDir, "registro"))
         installCrashLogging(log)
         // Turning the phone builds the activity again: the start is written once.
-        if (savedInstanceState == null) log.logStart(androidDeviceInfo(this))
+        val deviceInfo = androidDeviceInfo(this)
+        if (savedInstanceState == null) log.logStart(deviceInfo)
         // Registers the file picker, so it must be built here, before the activity starts.
         files = AndroidGameFiles(this, events, log)
         sounds = AndroidSoundPlayer(this)
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
                 sounds = sounds,
                 haptics = haptics,
                 log = log,
+                deviceInfo = deviceInfo,
                 onLightModeChange = { setSystemBars(it) },
             )
         }

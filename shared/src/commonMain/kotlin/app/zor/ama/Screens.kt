@@ -132,6 +132,24 @@ internal fun SettingsRoute(state: AppState, haptics: Haptics) {
         onChange = state::changeSettings,
         onBack = state::leaveSettings,
         showVibration = haptics.available,
+        onSendLog = state::sendLog,
+        onAdvanced = state::openAdvanced,
+    )
+}
+
+@Composable
+internal fun AdvancedRoute(state: AppState, info: DeviceInfo) {
+    AdvancedScreen(
+        settings = state.settings,
+        info = info,
+        logLines = state.logView,
+        message = state.message,
+        onChange = state::changeSettings,
+        onViewLog = state::viewLog,
+        onHideLog = state::hideLog,
+        onClearLog = state::clearLog,
+        onReset = state::resetSettings,
+        onBack = state::leaveAdvanced,
     )
 }
 

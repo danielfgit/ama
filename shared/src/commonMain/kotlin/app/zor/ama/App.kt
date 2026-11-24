@@ -36,7 +36,7 @@ class AppEvents {
  * a third one; [files] sends and opens games as files.
  * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
  * changes the status bar icons). [sounds] plays the sounds and the song (improvement 9). [haptics] vibrates the phone
- * (improvement 20). [log] is the error log (improvement 25).
+ * (improvement 20). [log] is the error log and [deviceInfo] the data of the device for the advanced screen (improvement 25).
  *
  * A game is saved after every change (improvement 24), so leaving never asks. The open game survives turning the
  * phone: it is kept as save text, so the moves are not lost.
@@ -56,6 +56,7 @@ fun App(
     sounds: SoundPlayer = SilentSoundPlayer,
     haptics: Haptics = NoHaptics,
     log: AppLog = NoAppLog,
+    deviceInfo: DeviceInfo = DeviceInfo("-", "-", "-", "-"),
 ) {
     MaterialTheme {
         val scope = rememberCoroutineScope()
@@ -93,6 +94,7 @@ fun App(
                     Screen.LIBRARY -> LibraryRoute(state)
                     Screen.REPLAY -> ReplayRoute(state, palette, settings)
                     Screen.SETTINGS -> SettingsRoute(state, haptics)
+                    Screen.ADVANCED -> AdvancedRoute(state, deviceInfo)
                     Screen.STATS -> StatsRoute(state)
                     Screen.MEDALS -> MedalsRoute(state)
                 }
