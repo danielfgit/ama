@@ -139,6 +139,16 @@ class StatisticsTest {
     }
 
     @Test
+    fun `a level this version does not know does not erase the statistics`() {
+        val text = StatsFormat.encode(Statistics(listOf(record("a", 0), record("b", 1))))
+        assertTrue("\"level\": null" in text, "the file writes the level of a record")
+        val unknown = text.replaceFirst("\"level\": null", "\"level\": \"MASTER\"")
+        val stats = StatsFormat.decode(unknown)
+        assertEquals(2, stats.records.size)
+        assertNull(stats.records.first { it.gameId == "a" }.level)
+    }
+
+    @Test
     fun `GUIA 10-21 a file with the same game twice keeps the first`() {
         val dup = Statistics(listOf(record("a", 0, at = 1), record("a", 5, at = 2)))
         val read = StatsFormat.decode(StatsFormat.encode(dup))

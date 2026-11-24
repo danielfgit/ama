@@ -106,6 +106,11 @@ Defecto D7 (movido desde la fase 8b el 23-11-2026): la extensión `.json` abre A
 - Comprobado con adb en el WP56 (Android 15, 23-11-2026): AMA no es la app predeterminada de `.json`. AMA aparece junto a WhatsApp como destino de `SEND` con `application/json`. No se reprodujo el toque en WhatsApp.
 - Propuesta: otra extensión poco común (`.ama`, `.dfd` o `.ddf`; el autor recomendó `.dfd`). Pendiente de decidir y de refinar. Cambiar primero `GUIA.md` §8, quitar el filtro `application/json`, y seguir abriendo los `.json` antiguos. Los ficheros de «Mis partidas» (`<id>.json`) son internos.
 
+Hallazgo S1 (revisión de seguridad, 23-11-2026; el autor lo traslada a esta fase para tratarlo junto con D7 y las extensiones): la ruta `ACTION_SEND` de `MainActivity.kt` (línea 103) lee cualquier `EXTRA_STREAM` con los permisos de AMA.
+- Causa: la actividad está exportada y `receivedFile` no comprueba el esquema ni la autoridad del URI. El filtro `VIEW` limita el esquema a `content`; la ruta `SEND` no.
+- Riesgo: otra app puede enviar `file:///data/data/app.zor.ama/files/<id>.json` o `content://app.zor.ama.files/enviar/ama-partida.json`. AMA lo lee como suyo y lo importa en Mis partidas.
+- Propuesta: aceptar solo URI `content://`, y rechazar los de la autoridad propia (`<applicationId>.files`). Decidirlo junto con el cambio de extensión y de filtros de D7, porque ambos tocan el mismo manifiesto y la misma ruta de entrada.
+
 - **Listo cuando:** la revisión no deja ningún hallazgo abierto, o el autor acepta cada uno por escrito.
 
 ## Fase 9 — Instrucciones para el usuario
