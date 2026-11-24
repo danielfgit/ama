@@ -37,6 +37,8 @@ class AppStateTest {
         override fun open() { opened++ }
 
         override fun shareText(text: String) = ShareResult.SHARED
+
+        override fun sendLog(text: String) = true
     }
 
     private class FailingTextStore : TextStore {

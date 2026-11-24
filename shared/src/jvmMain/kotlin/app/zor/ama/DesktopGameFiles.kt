@@ -12,12 +12,27 @@ import java.io.File
  * "Abrir partida" gives a file chosen by the player to [events]; [App] reads it away from the main thread.
  * [window] is the owner of the dialogs.
  */
-class DesktopGameFiles(private val events: AppEvents, private val window: () -> Frame?) : GameFiles {
-    override fun send(text: String): Boolean {
-        val dialog = FileDialog(window(), "Enviar la partida", FileDialog.SAVE).apply { file = SEND_FILE_NAME }
+class DesktopGameFiles(
+    private val events: AppEvents,
+    private val log: AppLog = NoAppLog,
+    private val window: () -> Frame?,
+) : GameFiles {
+    override fun send(text: String): Boolean = saveAs("Enviar la partida", SEND_FILE_NAME, text, LogEvent.SEND_FILE)
+
+    override fun sendLog(text: String): Boolean = saveAs("Enviar el registro", LOG_FILE_NAME, text, LogEvent.SEND_LOG)
+
+    /** Asks where to save [text] as a file, proposing [proposed]. A failure goes to the log as [event] and gives false. */
+    private fun saveAs(title: String, proposed: String, text: String, event: String): Boolean {
+        val dialog = FileDialog(window(), title, FileDialog.SAVE).apply { file = proposed }
         dialog.isVisible = true // Modal: returns when the player closes the dialog.
         val name = dialog.file ?: return true // Cancelled: not an error.
-        return runCatching { File(dialog.directory, name).writeText(text, Charsets.UTF_8) }.isSuccess
+        return try {
+            File(dialog.directory, name).writeText(text, Charsets.UTF_8)
+            true
+        } catch (e: Exception) {
+            log.error(event, e)
+            false
+        }
     }
 
     override fun shareText(text: String): ShareResult = try {
@@ -43,6 +58,7 @@ class DesktopGameFiles(private val events: AppEvents, private val window: () -> 
         return try {
             file.inputStream().use { readBounded(it::read) }
         } catch (e: Exception) {
+            log.error(LogEvent.READ_FILE, e)
             OpenedFile.Error(FILE_UNREADABLE)
         }
     }

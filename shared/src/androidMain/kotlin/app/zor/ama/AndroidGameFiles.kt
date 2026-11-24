@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
@@ -18,24 +17,37 @@ import java.io.File
  * The picker result goes to [events], not to a field of a request: if Android recreates the activity while the
  * picker is open, the new activity registers the picker again and still receives the file.
  */
-class AndroidGameFiles(private val activity: ComponentActivity, private val events: AppEvents) : GameFiles {
+class AndroidGameFiles(
+    private val activity: ComponentActivity,
+    private val events: AppEvents,
+    private val log: AppLog = NoAppLog,
+) : GameFiles {
     private val picker = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) received(uri)
     }
 
-    override fun send(text: String): Boolean = try {
+    override fun send(text: String): Boolean = shareFile(SEND_FILE_NAME, "application/json", text, "Enviar la partida", LogEvent.SEND_FILE)
+
+    override fun sendLog(text: String): Boolean = shareFile(LOG_FILE_NAME, "text/plain", text, "Enviar el registro", LogEvent.SEND_LOG)
+
+    /**
+     * Opens the Share menu with [text] as the file [name], from the folder `enviar` of the cache (the only one the
+     * FileProvider gives). A failure goes to the log as [event] and gives false.
+     */
+    private fun shareFile(name: String, mime: String, text: String, title: String, event: String): Boolean = try {
         val dir = File(activity.cacheDir, "enviar").apply { mkdirs() }
-        val file = File(dir, SEND_FILE_NAME).apply { writeText(text, Charsets.UTF_8) }
+        val file = File(dir, name).apply { writeText(text, Charsets.UTF_8) }
         val uri = FileProvider.getUriForFile(activity, activity.packageName + ".files", file)
         val share = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
+            type = mime
             putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newRawUri(SEND_FILE_NAME, uri) // Lets the Share menu read the file for its preview.
+            clipData = ClipData.newRawUri(name, uri) // Lets the Share menu read the file for its preview.
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        activity.startActivity(Intent.createChooser(share, "Enviar la partida"))
+        activity.startActivity(Intent.createChooser(share, title))
         true
     } catch (e: Exception) {
+        log.error(event, e)
         false
     }
 
@@ -92,7 +104,7 @@ class AndroidGameFiles(private val activity: ComponentActivity, private val even
             if (input == null) OpenedFile.Error(FILE_UNREADABLE) else input.use { readBounded(it::read) }
         }
     } catch (e: Exception) {
-        Log.w("AMA", "Cannot read the file", e)
+        log.error(LogEvent.READ_FILE, e)
         OpenedFile.Error(FILE_UNREADABLE)
     }
 }

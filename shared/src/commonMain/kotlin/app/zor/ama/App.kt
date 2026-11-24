@@ -36,7 +36,7 @@ class AppEvents {
  * a third one; [files] sends and opens games as files.
  * [onExit] closes the app (desktop only). [onLightModeChange] tells the platform the mode of the settings (Android
  * changes the status bar icons). [sounds] plays the sounds and the song (improvement 9). [haptics] vibrates the phone
- * (improvement 20).
+ * (improvement 20). [log] is the error log (improvement 25).
  *
  * A game is saved after every change (improvement 24), so leaving never asks. The open game survives turning the
  * phone: it is kept as save text, so the moves are not lost.
@@ -55,12 +55,13 @@ fun App(
     onLightModeChange: (Boolean) -> Unit = {},
     sounds: SoundPlayer = SilentSoundPlayer,
     haptics: Haptics = NoHaptics,
+    log: AppLog = NoAppLog,
 ) {
     MaterialTheme {
         val scope = rememberCoroutineScope()
         val state = rememberSaveable(
-            saver = appStateSaver { AppState(library, legacyStore, settingsStore, statsStore, files, scope, initial = it) },
-        ) { AppState(library, legacyStore, settingsStore, statsStore, files, scope) }
+            saver = appStateSaver { AppState(library, legacyStore, settingsStore, statsStore, files, scope, initial = it, log = log) },
+        ) { AppState(library, legacyStore, settingsStore, statsStore, files, scope, log = log) }
         val settings = state.settings
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode, settings.highContrast)
