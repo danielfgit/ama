@@ -33,8 +33,14 @@ class MainActivity : ComponentActivity() {
         val settingsStore = FileTextStore(File(filesDir, "ajustes.json"))
         // The statistics live in a third file, apart from the games and the settings (improvement 21).
         val statsStore = FileTextStore(File(filesDir, "estadisticas.json"))
+        // The error log is in the private files of the app: it adds no permission (GUIA.md section 10, improvement 25).
+        val log = FileAppLog(File(filesDir, "registro"))
+        installCrashLogging(log)
+        // Turning the phone builds the activity again: the start is written once.
+        val deviceInfo = androidDeviceInfo(this)
+        if (savedInstanceState == null) log.logStart(deviceInfo)
         // Registers the file picker, so it must be built here, before the activity starts.
-        files = AndroidGameFiles(this, events)
+        files = AndroidGameFiles(this, events, log)
         sounds = AndroidSoundPlayer(this)
         val haptics = AndroidHaptics(this)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
@@ -50,6 +56,8 @@ class MainActivity : ComponentActivity() {
                 events = events,
                 sounds = sounds,
                 haptics = haptics,
+                log = log,
+                deviceInfo = deviceInfo,
                 onLightModeChange = { setSystemBars(it) },
             )
         }

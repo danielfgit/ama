@@ -15,6 +15,7 @@ import kotlin.coroutines.CoroutineContext
 internal class LibraryState(
     private val library: GameLibrary,
     private val background: CoroutineContext,
+    private val log: AppLog = NoAppLog,
 ) {
     /** Grows with every save or delete of a game, so what depends on the library is read again. */
     var version by mutableIntStateOf(0)
@@ -43,16 +44,16 @@ internal class LibraryState(
 
     suspend fun refreshCards() {
         cards = withContext(background) {
-            runCatching { libraryCards(libraryRows(library)) }.getOrDefault(emptyList())
+            log.attempt(LogEvent.LIST_LIBRARY) { libraryCards(libraryRows(library)) } ?: emptyList()
         }
     }
 
     suspend fun refreshContinue() {
-        continueId = withContext(background) { runCatching { latestUnfinished(library)?.id }.getOrNull() }
+        continueId = withContext(background) { log.attempt(LogEvent.LIST_LIBRARY) { latestUnfinished(library)?.id } }
     }
 
     /** The game of version 1.3 or older moves to the library the first time (GUIA.md section 8). */
     suspend fun migrate(legacyStore: TextStore) {
-        if (withContext(background) { migrateLegacy(legacyStore, library) }) changed()
+        if (withContext(background) { migrateLegacy(legacyStore, library, log) }) changed()
     }
 }
