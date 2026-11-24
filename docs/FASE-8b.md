@@ -109,10 +109,9 @@ _Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de let
 
 Pedido por el autor (sin fecha). Cambia el metal de varias medallas y una condición. Las reglas están en `GUIA.md` §10, mejora 11; el documento se cambia antes que el código.
 
-- **Grupo «Por partida perfecta»** (antes «Por partida»; Sin pistas, Casi perfecta, Perfecta): el metal depende del nivel de la partida, no de la medalla. Fácil, bronce; Normal, plata; Difícil, oro; Experto, diamante. Si el jugador gana la misma medalla en varios niveles, cuenta el metal del **primer** nivel ganado (la medalla se gana una sola vez).
+- **Grupo «Por partida perfecta»** (antes «Por partida»; cambiado el 24-11-2026, ver abajo): una medalla por nivel, con el metal fijo de ese nivel. Fácil, bronce; Normal, plata; Difícil, oro; Experto, diamante.
 - **Primera partida:** no tiene metal fijo. El metal depende del nivel en que se jugó la primera partida que cuenta para medallas (§5, paquete de nivel). Fácil, bronce; Experto, diamante, con los mismos escalones de arriba.
-- **Casi perfecta:** además, para ganarla no se puede haber usado ninguna pista (confirmado por el autor). Condición: 3 jugadas de más como máximo y 0 pistas.
-- **Perfecta:** 0 jugadas de más y 0 pistas (sin cambio).
+- **Casi perfecta y Sin pistas:** quitadas el 24-11-2026 (ver abajo). Ya no existen.
 - **50 estrellas:** pasa de bronce a plata.
 - **100 estrellas:** pasa de plata a oro.
 - **Racha de 7 días:** pasa de platino a oro.
@@ -121,14 +120,17 @@ Tabla de metales resultante (las medallas por partida van aparte, según el nive
 
 | Metal | Medallas |
 |---|---|
-| Según nivel (Por partida perfecta) | Sin pistas, Casi perfecta, Perfecta |
-| Según nivel de la primera partida | Primera partida |
-| Plata | 10 partidas, 50 estrellas, racha de 3 días |
-| Oro | 50 partidas, 1 reto de oro, 10 retos de oro, 100 estrellas, racha de 7 días |
+| Bronce | Por partida perfecta: Fácil |
+| Plata | Por partida perfecta: Normal, 10 partidas, 50 estrellas, racha de 3 días |
+| Oro | Por partida perfecta: Difícil, 50 partidas, 1 reto de oro, 10 retos de oro, 100 estrellas, racha de 7 días |
 | Platino | 50 retos de oro, 250 estrellas |
-| Diamante | 100 retos de oro |
+| Diamante | Por partida perfecta: Experto, 100 retos de oro |
+
+Según nivel de la primera partida: Primera partida (sin metal fijo).
 
 Código afectado: `core/.../Medals.kt`. Hay que cambiar el nombre del grupo a «Por partida perfecta» (en `Medals.kt` y en la pantalla de medallas) y el metal de sus medallas, que pasa de ser fijo a depender del nivel de la partida ganada, y el de «Primera partida», que depende del nivel de la primera partida (`StatsRecord.levelPack`, con el primer nivel ganado para cada medalla), la condición de «Casi perfecta», y los metales de 50 estrellas, 100 estrellas y racha de 7 días. Hay que cambiar también `MedalsTest`. Las descripciones de la pantalla salen de `Medals.kt`. `GUIA.md` §10, mejora 11, ya está cambiada (23-11-2026). **Hecho el código (23-11-2026):** `Medal.tier` es nulo en las medallas que dependen del nivel; `medalTiersOf` calcula el metal (primer nivel ganado); `StatsRecord.level` guarda el nivel (sin él cuenta como Fácil); las pantallas usan `Statistics.medalTiers` y `EarnedMedal`. Probado en el Cubot: la pantalla de medallas. Tests en `MedalsTest` y `MedalsScreenTest`.
+
+**Cambio del 24-11-2026 (decidido por el autor):** «Sin pistas» y «Casi perfecta» se quitan. El grupo «Por partida perfecta» pasa a cuatro medallas, una por nivel (Fácil, Normal, Difícil, Experto), cada una con el metal fijo de su nivel. Una partida cuenta si es de ese nivel, con el mínimo de jugadas en todos los retos y 0 pistas. Quedan 17 medallas. Código: `Medal.PERFECT_EASY` a `PERFECT_EXPERT`, `Medals.kt`, icono de corona en las cuatro (`MedalIcons.kt`). Además en el mismo cambio: las partidas repetidas («Jugar otra vez» con una semilla ya ganada, o un desafío recibido) no dan medallas (`StatsRecord.repeated`); un reto del día solo cuenta con la configuración diaria; las mejores partidas van primero por nivel; y las pantallas Estadísticas y Medallas dicen qué partidas no cuentan. Probado en el Cubot (KingKong 9, 24-11-2026): la pantalla Medallas (17 medallas, las 4 por nivel) y Estadísticas. Sin probar en el móvil: el aviso «Esta partida no cuenta para las medallas» en el resumen, y «Jugar otra vez».
 
 ## Listo cuando
 

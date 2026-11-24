@@ -259,4 +259,50 @@ class StatisticsTest {
         assertEquals(listOf("pack", "old"), best.map { it.gameId })
         assertEquals(3, Statistics(listOf(custom, old, pack)).gamesFinished)
     }
+
+    @Test
+    fun `GUIA 10-11 a seed that looks like a date with another setup is not a daily challenge`() {
+        val seed = DailyChallenge.seed(DayDate(2026, 11, 24))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 1), null, seed))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 7), TimeLimit.NORMAL, seed))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 7), null, seed))
+    }
+
+    @Test
+    fun `GUIA 10-11 a game with a seed already in the statistics, or a received challenge, is repeated`() {
+        val first = session(1L).also { it.solveByHand() }.toSaved()
+        assertEquals(false, StatsRecord.of("a", first, 1L)?.repeated)
+        assertEquals(true, StatsRecord.of("b", first, 1L, seenSeeds = setOf(1L))?.repeated)
+        assertEquals(false, StatsRecord.of("b", first, 1L, seenSeeds = setOf(2L))?.repeated)
+        assertEquals(true, StatsRecord.of("c", first.copy(challengeFrom = "Maica"), 1L)?.repeated)
+    }
+
+    @Test
+    fun `GUIA 10-21 a repeated game is in the totals but not in the best games`() {
+        val again = record("again", extra = 0).copy(repeated = true)
+        val s = Statistics(listOf(again, record("first", extra = 4)))
+        assertEquals(2, s.gamesFinished)
+        assertEquals(listOf("first"), s.best.map { it.gameId })
+    }
+
+    @Test
+    fun `GUIA 10-21 the best games go by level first, then by extra moves`() {
+        val easy = record("easy", extra = 0).copy(level = Difficulty.EASY)
+        val expert = record("expert", extra = 2).copy(level = Difficulty.EXPERT)
+        val hard = record("hard", extra = 1).copy(level = Difficulty.HARD)
+        val unknown = record("unknown", extra = 0)
+        assertEquals(listOf("expert", "hard", "easy"), Statistics(listOf(easy, expert, hard, unknown)).best.map { it.gameId })
+        // A level that is not known counts as Fácil: it is below Normal.
+        assertEquals(listOf("hard", "unknown"), Statistics(listOf(unknown, hard)).best.map { it.gameId })
+    }
+
+    @Test
+    fun `GUIA 10-11 an old record without repeated counts and the field survives the file`() {
+        val old = """{"records":[{"gameId":"x","seed":1,"challenges":7,"totalMoves":36,"totalMinMoves":36,"hints":0,"stars":21,"threeStarChallenges":7,"finishedAtMillis":1}]}"""
+        val r = StatsFormat.decode(old).records.single()
+        assertNull(r.repeated)
+        assertTrue(r.countsForRanking)
+        val again = record("a", 0).copy(repeated = true)
+        assertEquals(true, StatsFormat.decode(StatsFormat.encode(Statistics(listOf(again)))).records.single().repeated)
+    }
 }

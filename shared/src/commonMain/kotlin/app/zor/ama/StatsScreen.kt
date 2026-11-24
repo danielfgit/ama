@@ -38,6 +38,9 @@ internal fun bestGameText(position: Int, record: StatsRecord, formatDate: (Long)
     "$position. ${formatDate(record.finishedAtMillis)} · ${movesText(record.totalMoves)} (mínimo ${record.totalMinMoves}) · " +
         extraMovesText(record.extraMoves)
 
+/** The note of the statistics and of the medals about the games that do not count (GUIA.md section 10, improvement 11). */
+internal const val MEDALS_NOTE = "Las partidas Personalizado y las repetidas no cuentan para las medallas ni para las mejores partidas."
+
 /** "14 de 21". */
 internal fun ratio(part: Int, whole: Int): String = "$part de $whole"
 
@@ -84,12 +87,13 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("Mejores partidas", color = p.onCard, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Las que tienen menos jugadas de más", color = p.onCard, fontSize = 18.sp)
+                Text("Primero el nivel más difícil, y después las que tienen menos jugadas de más", color = p.onCard, fontSize = 18.sp)
                 for ((i, record) in statistics.best.withIndex()) {
                     Text(bestGameText(i + 1, record), color = p.onCard, fontSize = 20.sp)
                 }
             }
         }
+        if (statistics.gamesFinished > 0) Text(MEDALS_NOTE, color = p.onBackground, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = rows)
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
 }
