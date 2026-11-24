@@ -25,6 +25,10 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -38,6 +42,8 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -301,6 +307,19 @@ internal fun timeLevelText(level: TimeLimit): String = when (level) {
 }
 
 /**
+ * The field after [edit] (GUIA.md section 10, improvement 25): the characters the rule refuses are dropped and the cursor
+ * stays after the letter the player typed. An edit that makes the name longer than [Settings.NAME_MAX] is refused: [old]
+ * stays, so a letter typed in the middle never deletes the last one.
+ */
+internal fun nameEdit(old: TextFieldValue, edit: TextFieldValue): TextFieldValue {
+    val kept = Settings.nameChars(edit.text)
+    if (kept.length > Settings.NAME_MAX) return old
+    if (kept == edit.text) return edit
+    fun cursor(at: Int) = Settings.nameChars(edit.text.take(at)).length.coerceAtMost(kept.length)
+    return TextFieldValue(kept, TextRange(cursor(edit.selection.start), cursor(edit.selection.end)))
+}
+
+/**
  * Shows the first letter of the name in capital without changing the text under the keyboard: changing it while the
  * keyboard composes a word makes the keyboard lose letters. [Settings.cleanName] sets the capital wherever the name is used.
  */
@@ -315,6 +334,8 @@ private val CapitalFirst = VisualTransformation { text ->
 @Composable
 private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
+    // The field keeps its own text and cursor: with a plain String the cursor moves a place too far when a character is refused.
+    var field by remember { mutableStateOf(TextFieldValue(name)) }
     Column(
         modifier = modifier
             .background(p.card, RoundedCornerShape(14.dp))
@@ -324,9 +345,14 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
     ) {
         Text("Tu nombre", color = p.onCard, fontSize = 22.sp)
         OutlinedTextField(
-            value = name,
+            value = field,
             // While typing only the allowed characters stay; the capital of the first letter is only shown (see CapitalFirst).
-            onValueChange = { onNameChange(Settings.filterName(it)) },
+            onValueChange = { edit ->
+                val next = nameEdit(field, edit)
+                // Only a change of the text is saved; a move of the cursor is not.
+                if (next.text != field.text) onNameChange(next.text)
+                field = next
+            },
             singleLine = true,
             // The keyboard puts the first letter in capital; Settings.cleanName does it for every use of the name.
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),

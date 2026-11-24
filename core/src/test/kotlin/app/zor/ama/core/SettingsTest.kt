@@ -125,6 +125,22 @@ class SettingsTest {
     }
 
     @Test
+    fun `GUIA 10-25 a name in decomposed Unicode keeps its accents`() {
+        assertEquals("Ángel", Settings.cleanName("A\u0301ngel"))
+        assertEquals("Ñandú", Settings.cleanName("n\u0303andu\u0301"))
+        assertEquals("Pingüino", Settings.cleanName("pingu\u0308ino"))
+        assertEquals("Ángel", Settings.filterName("Á".replace("Á", "A\u0301") + "ngel"))
+        assertEquals("", Settings.cleanName("\u0301"), "a lone mark is not a letter")
+        assertEquals("A", Settings.cleanName("A\u0300"), "a mark outside the rule is dropped")
+    }
+
+    @Test
+    fun `GUIA 10-25 nameChars keeps every allowed character without cutting`() {
+        assertEquals("a".repeat(30), Settings.nameChars("a".repeat(30)))
+        assertEquals("maica2", Settings.nameChars("ma ica-2"))
+    }
+
+    @Test
     fun `GUIA 10-25 the first letter is a capital and the others stay as they are`() {
         assertEquals("Maica", Settings.cleanName("maica"))
         assertEquals("MaiCa", Settings.cleanName("maiCa"))

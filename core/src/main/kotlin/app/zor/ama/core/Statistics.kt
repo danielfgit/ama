@@ -167,6 +167,8 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
 object StatsFormat {
     private val json = Json {
         ignoreUnknownKeys = true
+        // A level this version does not know (a newer app wrote it) takes the default; the file is not lost.
+        coerceInputValues = true
         encodeDefaults = true
         prettyPrint = true
     }
