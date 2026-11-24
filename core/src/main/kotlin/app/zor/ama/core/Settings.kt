@@ -67,16 +67,38 @@ data class Settings(
 
         private fun isNameChar(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in SPANISH_LETTERS
 
+        /** Letter + combining mark (decomposed Unicode) and the letter they make: á é í ó ú ñ ü, with their capitals. */
+        private val COMPOSITIONS = listOf(
+            Triple('\u0301', "AEIOUaeiou", "ÁÉÍÓÚáéíóú"),
+            Triple('\u0303', "Nn", "Ññ"),
+            Triple('\u0308', "Uu", "Üü"),
+        )
+
+        /** [raw] with the letters of the rule that came decomposed (A + U+0301) in one character (Á). Kotlin only, no Normalizer. */
+        private fun composeLetters(raw: String): String {
+            var text = raw
+            for ((mark, bases, composed) in COMPOSITIONS) {
+                if (mark !in text) continue
+                for (i in bases.indices) text = text.replace("${bases[i]}$mark", composed[i].toString())
+            }
+            return text
+        }
+
         /**
-         * The characters of [raw] that a name allows, at most [NAME_MAX] (GUIA.md section 10, improvement 25). It is what the
-         * text field keeps while the player types. It does not change the case: changing the text under a keyboard that is
-         * composing a word makes the keyboard lose the next letter.
+         * The characters of [raw] that a name allows, with no limit of length (GUIA.md section 10, improvement 25). The text
+         * field uses it to know if an edit goes over [NAME_MAX]: such an edit is refused, not cut at the end.
          */
-        fun filterName(raw: String): String = raw.filter(::isNameChar).take(NAME_MAX)
+        fun nameChars(raw: String): String = composeLetters(raw).filter(::isNameChar)
+
+        /**
+         * The characters of [raw] that a name allows, at most [NAME_MAX] (GUIA.md section 10, improvement 25). It does not
+         * change the case: changing the text under a keyboard that is composing a word makes the keyboard lose the next letter.
+         */
+        fun filterName(raw: String): String = nameChars(raw).take(NAME_MAX)
 
         /**
          * [raw] as a name (GUIA.md section 10, improvement 25): only letters and digits, at most [NAME_MAX] characters, the
-         * first one in capital. Anything else is dropped, so it is safe for a name read from a file too.
+         * first character in capital (a digit has none). Anything else is dropped, so it is safe for a name read from a file too.
          */
         fun cleanName(raw: String): String = filterName(raw).replaceFirstChar { it.uppercaseChar() }
     }

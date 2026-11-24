@@ -170,7 +170,7 @@ data class SavedGame(
 ) {
     init {
         for ((label, name) in listOf("player" to player, "challengeFrom" to challengeFrom)) {
-            require(name == null || (name.isNotEmpty() && name == Settings.cleanName(name))) { "The $label name must be 1 to ${Settings.NAME_MAX} letters or digits, the first in capital" }
+            require(name == null || (name.isNotEmpty() && name == Settings.cleanName(name))) { "The $label name must be 1 to ${Settings.NAME_MAX} letters or digits, the first character in capital" }
         }
         val count = ranges.size
         GeneratorConfig(ranges) // Checks the ranges: not empty, at most MAX_RANGES, valid.
