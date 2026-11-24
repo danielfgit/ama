@@ -11,13 +11,16 @@ fun main() = application {
     val sounds = remember { DesktopSoundPlayer() }
     val settingsStore = remember { FileTextStore(desktopSettingsFile()) }
     val statsStore = remember { FileTextStore(desktopStatsFile()) }
+    // The error log (GUIA.md section 10, improvement 25): written once at the start, and every unhandled exception.
+    val deviceInfo = remember { desktopDeviceInfo() }
+    val log = remember { FileAppLog(desktopLogDir()).also { installCrashLogging(it); it.logStart(deviceInfo) } }
     Window(
         // Closing the window first asks to save the open game (GUIA.md section 8).
         onCloseRequest = { events.exitRequested = true },
         title = "AMA",
         icon = appPicture(),
     ) {
-        val files = remember { DesktopGameFiles(events) { window } }
-        App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, onExit = ::exitApplication)
+        val files = remember { DesktopGameFiles(events, log) { window } }
+        App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, deviceInfo = deviceInfo, onExit = ::exitApplication)
     }
 }

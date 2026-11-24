@@ -11,6 +11,7 @@ import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.SettingsFormat
+import app.zor.ama.core.summary
 import app.zor.ama.core.StatsFormat
 import app.zor.ama.core.StatsRecord
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, LIBRARY, STATS, MEDALS, REPLAY }
+internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -36,14 +37,17 @@ internal sealed interface Received {
 /** Reads a received file and checks it as a save. The game gets an id of its own: it is a new game of the library. */
 internal fun readReceived(
     read: () -> OpenedFile,
-    open: (String, String) -> GameState? = { text, id -> openSave(text, id) },
-): Received =
-    when (val file = runCatching(read).getOrElse { OpenedFile.Error(FILE_UNREADABLE) }) {
+    open: ((String, String) -> GameState?)? = null,
+    log: AppLog = NoAppLog,
+): Received {
+    val opener = open ?: { text, id -> openSave(text, id, log = log, event = LogEvent.RECEIVE_FILE) }
+    return when (val file = log.attempt(LogEvent.READ_FILE, read) ?: OpenedFile.Error(FILE_UNREADABLE)) {
         is OpenedFile.Error -> Received.Failed(file.message)
         // Whatever goes wrong with the text, the file is not a game: nothing escapes to the coroutine.
         is OpenedFile.Text ->
-            runCatching { open(file.text, newGameId()) }.getOrNull()?.let(Received::Opened) ?: Received.Failed(NOT_A_GAME)
+            log.attempt(LogEvent.RECEIVE_FILE) { opener(file.text, newGameId()) }?.let(Received::Opened) ?: Received.Failed(NOT_A_GAME)
     }
+}
 
 /**
  * The part of [AppState] that survives turning the phone: the open game, the screen, the game being viewed and the
@@ -76,6 +80,7 @@ internal class AppState(
     private val scope: CoroutineScope,
     private val background: CoroutineContext = Dispatchers.Default,
     initial: Restored = Restored(),
+    private val log: AppLog = NoAppLog,
 ) {
     var game by mutableStateOf(initial.game)
         private set
@@ -89,7 +94,7 @@ internal class AppState(
         private set
 
     /** The cards of Mis partidas, the game of "Continuar" and the version of the library. */
-    val libraryState = LibraryState(library, background)
+    val libraryState = LibraryState(library, background, log)
 
     /** The game being viewed (improvement 4). */
     val replay = ReplayState(library, background, initial.replayId)
@@ -98,15 +103,24 @@ internal class AppState(
     val compare = ComparisonState(library, background, initial.compareKey)
 
     /** A missing or broken settings file gives the defaults (SettingsFormat never fails). */
-    var settings by mutableStateOf(SettingsFormat.decode(runCatching { settingsStore.load() }.getOrNull() ?: ""))
+    var settings by mutableStateOf(SettingsFormat.decode(log.attempt(LogEvent.READ_SETTINGS) { settingsStore.load() } ?: ""))
         private set
 
     /** The statistics of the finished games (improvement 21). A missing or broken file gives none. */
-    var stats by mutableStateOf(StatsFormat.decode(runCatching { statsStore.load() }.getOrNull() ?: ""))
+    var stats by mutableStateOf(StatsFormat.decode(log.attempt(LogEvent.READ_STATS) { statsStore.load() } ?: ""))
         private set
+
+    init {
+        // The level and the size of the error log are options (GUIA.md section 10, improvement 25).
+        log.configure(settings.logLevel, settings.logSizeKb)
+    }
 
     /** The game the open summary can be compared with, or null. */
     var opponentId by mutableStateOf<String?>(null)
+        private set
+
+    /** The last lines of the error log, while the advanced screen shows them (GUIA.md section 10, improvement 25), or null. */
+    var logView by mutableStateOf<List<String>?>(null)
         private set
 
     /** The operation that is running (see [launchWork]), or null. */
@@ -189,7 +203,7 @@ internal class AppState(
     /** The work of [startAgain], to run inside an operation. */
     private suspend fun makeAgain(saved: SavedGame, from: Screen?, tell: (String) -> Unit, player: String?) {
         // The restore runs the BFS, so it is away from the main thread.
-        val again = withContext(background) { runCatching { playAgain(saved, newGameId(), player) }.getOrNull() }
+        val again = withContext(background) { log.attempt(LogEvent.NEW_GAME) { playAgain(saved, newGameId(), player) } }
         if (again == null) tell("No se puede empezar otra vez esa partida") else {
             message = null
             if (from != null) {
@@ -207,7 +221,13 @@ internal class AppState(
      */
     fun sendChallenge(saved: SavedGame, tell: (String) -> Unit) {
         val text = challengeText(saved, settings.playerName)
-        if (text == null) tell(NEED_NAME_TO_CHALLENGE) else if (!files.send(text)) tell("No se pudo enviar el desafío")
+        if (text == null) {
+            tell(NEED_NAME_TO_CHALLENGE)
+        } else if (!files.send(text)) {
+            tell("No se pudo enviar el desafío")
+        } else {
+            log.info(LogEvent.CHALLENGE_SENT, null, "seed" to saved.seed)
+        }
     }
 
     /**
@@ -224,6 +244,7 @@ internal class AppState(
             g.lastSavedText = text
             libraryState.changed()
         } catch (e: Exception) {
+            log.error(LogEvent.SAVE_GAME, e)
             g.showError("No se pudo guardar la partida")
         }
     }
@@ -239,11 +260,31 @@ internal class AppState(
         val updated = stats.add(record)
         if (updated === stats) return
         stats = updated
+        logFinished(g, updated)
         try {
             statsStore.save(StatsFormat.encode(updated))
         } catch (e: Exception) {
+            log.error(LogEvent.SAVE_STATS, e)
             g.showError("No se pudieron guardar las estadísticas")
         }
+    }
+
+    /** The medals that the game won (INFO) and how it ended (DEBUG). Only codes and numbers: never a name (GUIA.md section 10, improvement 25). */
+    private fun logFinished(g: GameState, updated: app.zor.ama.core.Statistics) {
+        updated.medalsEarnedBy(g.id).forEach { log.info(LogEvent.MEDAL, it.id) }
+        val saved = g.toSaved()
+        val summary = saved.summary
+        log.debug(
+            if (g.lost) LogEvent.LOST else LogEvent.WON,
+            null,
+            "seed" to saved.seed,
+            "level" to updated.records.firstOrNull { it.gameId == g.id }?.level?.name,
+            "challenges" to summary.challengeCount,
+            "moves" to summary.totalMoves,
+            "min" to summary.totalMinMoves,
+            "hints" to summary.totalHints,
+            "time" to summary.totalTimeMillis / 1000,
+        )
     }
 
     /** The desktop window asks to close: the running time is added and the game is saved. */
@@ -261,9 +302,10 @@ internal class AppState(
         val player = playerNameOf(settings)
         launchWork {
             // Reading and the BFS of the save check block the thread, so they run in the background.
-            when (val result = withContext(background) { readReceived(read) }) {
+            when (val result = withContext(background) { readReceived(read, log = log) }) {
                 // Who opens a challenge puts their name on it (GUIA.md section 10, improvement 5).
                 is Received.Opened -> {
+                    result.game.toSaved().takeIf { it.challengeFrom != null }?.let { log.info(LogEvent.CHALLENGE_RECEIVED, null, "seed" to it.seed) }
                     player?.let { runCatching { result.game.claimPlayer(it) } }
                     saveGame(result.game, force = true)
                     // The new game replaces whatever the player was looking at.
@@ -293,11 +335,13 @@ internal class AppState(
 
     fun changeSettings(changed: app.zor.ama.core.Settings) {
         settings = changed
+        log.configure(changed.logLevel, changed.logSizeKb)
         // Saved at once (no "Guardar" button). If the file cannot be written, the option still works until the app closes.
         message = try {
             settingsStore.save(SettingsFormat.encode(changed))
             null
         } catch (e: Exception) {
+            log.error(LogEvent.SAVE_SETTINGS, e)
             "No se pudieron guardar los ajustes"
         }
     }
@@ -309,6 +353,41 @@ internal class AppState(
     }
 
     fun leaveSettings() = go(Screen.MENU)
+
+    /** The advanced screen (GUIA.md section 10, improvement 25): a double tap on the title of the settings. */
+    fun openAdvanced() = go(Screen.ADVANCED)
+
+    fun leaveAdvanced() {
+        logView = null
+        go(Screen.SETTINGS)
+    }
+
+    /** "Enviar registro" (improvement 25): the error log as a file, through the Share menu or a save dialog. */
+    fun sendLog() {
+        message = null
+        launchWork {
+            val text = withContext(background) { log.read() }
+            if (!files.sendLog(text)) message = "No se pudo enviar el registro"
+        }
+    }
+
+    /** "Ver registro": shows the last [LOG_VIEW_LINES] lines of the log. It is read away from the main thread. */
+    fun viewLog() {
+        launchWork { logView = withContext(background) { log.tail(LOG_VIEW_LINES) } }
+    }
+
+    fun hideLog() {
+        logView = null
+    }
+
+    /** "Borrar registro" (the screen asks first). An open view of the log shows it empty. */
+    fun clearLog() {
+        log.clear()
+        if (logView != null) logView = emptyList()
+    }
+
+    /** "Restablecer ajustes" (the screen asks first): the defaults, with the name. Games, statistics and log stay. */
+    fun resetSettings() = changeSettings(settings.resetKeepingName())
 
     fun openSettings() = go(Screen.SETTINGS)
 
@@ -327,7 +406,7 @@ internal class AppState(
     fun openFromLibrary(id: String) {
         message = null
         launchWork {
-            val loaded = withContext(background) { runCatching { library.load(id)?.let { openSave(it, id, onDisk = true) } }.getOrNull() }
+            val loaded = withContext(background) { log.attempt(LogEvent.OPEN_SAVED) { library.load(id)?.let { openSave(it, id, onDisk = true, log = log) } } }
             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
         }
     }
@@ -342,7 +421,7 @@ internal class AppState(
         val player = playerNameOf(settings)
         launchWork {
             val saved = withContext(background) {
-                runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull()
+                log.attempt(LogEvent.OPEN_SAVED) { library.load(id)?.let(SaveFormat::decode) }
             }
             if (saved == null) message = "La partida guardada no se puede abrir" else makeAgain(saved, null, { message = it }, player)
         }
@@ -356,7 +435,7 @@ internal class AppState(
     fun challengeFromLibrary(id: String) {
         message = null
         launchWork {
-            val saved = withContext(background) { runCatching { library.load(id)?.let(SaveFormat::decode) }.getOrNull() }
+            val saved = withContext(background) { log.attempt(LogEvent.OPEN_SAVED) { library.load(id)?.let(SaveFormat::decode) } }
             if (saved == null) message = "La partida guardada no se puede abrir" else sendChallenge(saved) { message = it }
         }
     }
@@ -364,7 +443,7 @@ internal class AppState(
     fun sendFromLibrary(id: String) {
         message = null
         launchWork {
-            val text = withContext(background) { runCatching { library.load(id) }.getOrNull() }
+            val text = withContext(background) { log.attempt(LogEvent.OPEN_SAVED) { library.load(id) } }
             if (text == null || !files.send(text)) message = "No se pudo enviar la partida"
         }
     }
@@ -402,10 +481,10 @@ internal class AppState(
         launchWork {
             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
             val created = withContext(background) {
-                runCatching {
+                log.attempt(LogEvent.NEW_GAME) {
                     val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
                     GameState(GameSession.start(generated, timeLimit, player), id = newGameId())
-                }.getOrNull()
+                }
             }
             if (created != null) game = created else message = "No se pudo crear la partida"
         }
@@ -419,12 +498,12 @@ internal class AppState(
             // generator can fail (a clock far from today), so nothing escapes.
             val player = playerNameOf(settings)
             val daily = withContext(background) {
-                runCatching {
+                log.attempt(LogEvent.NEW_GAME) {
                     val date = today()
                     findBySeed(library, DailyChallenge.seed(date), player)
-                        ?.let { row -> library.load(row.id)?.let { openSave(it, row.id, onDisk = true) } }
+                        ?.let { row -> library.load(row.id)?.let { openSave(it, row.id, onDisk = true, log = log) } }
                         ?: GameState(GameSession.start(DailyChallenge.game(date), player = player), id = newGameId())
-                }.getOrNull()
+                }
             }
             if (daily != null) game = daily else message = "No se pudo crear la partida"
         }
@@ -434,7 +513,7 @@ internal class AppState(
         message = null
         val id = libraryState.continueId
         launchWork {
-            val loaded = withContext(background) { runCatching { id?.let { library.load(it) }?.let { openSave(it, id, onDisk = true) } }.getOrNull() }
+            val loaded = withContext(background) { log.attempt(LogEvent.OPEN_SAVED) { id?.let { library.load(it) }?.let { openSave(it, id, onDisk = true, log = log) } } }
             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
         }
     }
@@ -445,11 +524,16 @@ internal class AppState(
  * [onDisk] is true when [text] is the file of the game [id] in the library: the game is then not written again until it
  * changes. A received game has a new id and is not on disk yet.
  */
-internal fun openSave(text: String, id: String, onDisk: Boolean = false): GameState? = try {
+internal fun openSave(text: String, id: String, onDisk: Boolean = false, log: AppLog = NoAppLog, event: String = LogEvent.OPEN_SAVED): GameState? = try {
     GameState(GameSession.resume(SaveFormat.decode(text)), id = id).also { if (onDisk) it.lastSavedText = SaveFormat.encode(it.toSaved()) }
 } catch (e: SaveException) {
+    // The class and the trace tell which check of the save failed; the message (it quotes the text) is never written.
+    log.error(event, e)
     null
 }
+
+/** How many lines of the log "Ver registro" shows. */
+internal const val LOG_VIEW_LINES = 100
 
 private const val SUMMARY_OPEN = "summary"
 private const val ON_DISK = "disk"

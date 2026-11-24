@@ -16,3 +16,29 @@ actual fun formatDateTime(millis: Long): String =
     java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(millis), java.time.ZoneId.systemDefault()).let {
         dateTimeText(it.dayOfMonth, it.monthValue, it.year, it.hour, it.minute)
     }
+
+actual fun isoTime(millis: Long): String =
+    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
+        .format(java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(millis), java.time.ZoneId.systemDefault()))
+
+internal actual fun errorClassName(error: Throwable): String = error.javaClass.name
+
+internal actual fun stackFrames(error: Throwable): List<String> = error.stackTrace.map { it.toString() }
+
+/** Writes the crash to the log and calls the handler that was there before (on Android, the one that closes the app). */
+private class CrashLogger(val log: AppLog, val previous: Thread.UncaughtExceptionHandler?) : Thread.UncaughtExceptionHandler {
+    override fun uncaughtException(thread: Thread, error: Throwable) {
+        try {
+            log.error(LogEvent.CRASH, error)
+        } catch (e: Throwable) {
+            // The log must never hide the crash.
+        }
+        previous?.uncaughtException(thread, error)
+    }
+}
+
+actual fun installCrashLogging(log: AppLog) {
+    val current = Thread.getDefaultUncaughtExceptionHandler()
+    val previous = if (current is CrashLogger) current.previous else current
+    Thread.setDefaultUncaughtExceptionHandler(CrashLogger(log, previous))
+}
