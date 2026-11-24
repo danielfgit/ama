@@ -233,7 +233,9 @@ internal class AppState(
         // A game lost before the first event is not saved (GUIA.md section 8), so it is not counted either.
         if (g.lost && !g.hasEvents) return
         // The day it ended decides if a daily challenge counts for the streaks (improvement 11).
-        val record = StatsRecord.of(g.id, g.toSaved(), nowMillis(), runCatching { today() }.getOrNull()) ?: return
+        // A game with a seed already won, or a received challenge, is repeated: no medals (improvement 11).
+        val seen = stats.records.filter { !it.lost }.map { it.seed }.toSet()
+        val record = StatsRecord.of(g.id, g.toSaved(), nowMillis(), runCatching { today() }.getOrNull(), seen) ?: return
         val updated = stats.add(record)
         if (updated === stats) return
         stats = updated

@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.StatsRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,8 +22,14 @@ class StatsTextTest {
     @Test
     fun aBestGameShowsDateTotalMinimumAndExtraMoves() {
         val text = bestGameText(1, record(extra = 1), formatDate = { "20-11-2026 ($it)" })
-        assertEquals("1. 20-11-2026 (7000) · 37 jugadas (mínimo 36) · 1 jugada de más", text)
-        assertEquals("3. x · 36 jugadas (mínimo 36) · en el mínimo", bestGameText(3, record(extra = 0), formatDate = { "x" }))
+        assertEquals("1. Fácil · 20-11-2026 (7000) · 37 jugadas (mínimo 36) · 1 jugada de más", text)
+        assertEquals("3. Fácil · x · 36 jugadas (mínimo 36) · en el mínimo", bestGameText(3, record(extra = 0), formatDate = { "x" }))
+    }
+
+    @Test
+    fun aBestGameSaysItsLevel() {
+        val expert = record(extra = 2).copy(level = Difficulty.EXPERT)
+        assertEquals("1. Experto · x · 38 jugadas (mínimo 36) · 2 jugadas de más", bestGameText(1, expert, formatDate = { "x" }))
     }
 
     @Test

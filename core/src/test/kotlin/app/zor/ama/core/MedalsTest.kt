@@ -36,30 +36,44 @@ class MedalsTest {
         assertEquals(emptySet(), Statistics().medals)
     }
 
+    private val perfectMedals = mapOf(
+        Difficulty.EASY to Medal.PERFECT_EASY, Difficulty.NORMAL to Medal.PERFECT_NORMAL,
+        Difficulty.HARD to Medal.PERFECT_HARD, Difficulty.EXPERT to Medal.PERFECT_EXPERT,
+    )
+    private val perfectMedalSet = perfectMedals.values.toSet()
+
     @Test
-    fun `GUIA 10-11 a game with no hints earns Sin pistas`() {
-        assertTrue(Medal.NO_HINTS in stats(record(extra = 4)).medals)
-        assertFalse(Medal.NO_HINTS in stats(record(extra = 0, hints = 1)).medals)
+    fun `GUIA 10-11 a perfect game of a level earns the medal of that level only`() {
+        for ((level, medal) in perfectMedals) {
+            assertEquals(setOf(medal), stats(record(extra = 0, hints = 0, level = level)).medals.intersect(perfectMedalSet), "$level")
+        }
     }
 
     @Test
-    fun `GUIA 10-11 Casi perfecta needs 3 extra moves at most`() {
-        assertTrue(Medal.ALMOST_PERFECT in stats(record(extra = 3, hints = 0)).medals)
-        assertFalse(Medal.ALMOST_PERFECT in stats(record(extra = 4)).medals)
+    fun `GUIA 10-11 a game with a hint or an extra move gives no perfect medal`() {
+        assertEquals(emptySet(), stats(record(extra = 0, hints = 1, level = Difficulty.HARD)).medals.intersect(perfectMedalSet))
+        assertEquals(emptySet(), stats(record(extra = 1, hints = 0, level = Difficulty.HARD)).medals.intersect(perfectMedalSet))
+        assertEquals(emptySet(), stats(record(extra = 3, hints = 0)).medals.intersect(perfectMedalSet), "no Casi perfecta any more")
     }
 
     @Test
-    fun `GUIA 10-11 Casi perfecta needs no hints`() {
-        assertFalse(Medal.ALMOST_PERFECT in stats(record(extra = 0, hints = 1)).medals)
-        assertFalse(Medal.ALMOST_PERFECT in stats(record(extra = 3, hints = 2)).medals)
+    fun `GUIA 10-11 a perfect game of an easier level does not give the medal of a harder one`() {
+        val s = stats(record(extra = 0, level = Difficulty.EASY), record(extra = 0, level = Difficulty.NORMAL))
+        assertEquals(setOf(Medal.PERFECT_EASY, Medal.PERFECT_NORMAL), s.medals.intersect(perfectMedalSet))
     }
 
     @Test
-    fun `GUIA 10-11 Perfecta needs no extra moves and no hints`() {
-        val perfect = stats(record(extra = 0, hints = 0)).medals
-        assertTrue(Medal.PERFECT in perfect && Medal.ALMOST_PERFECT in perfect && Medal.NO_HINTS in perfect)
-        assertFalse(Medal.PERFECT in stats(record(extra = 0, hints = 1)).medals)
-        assertFalse(Medal.PERFECT in stats(record(extra = 1)).medals)
+    fun `GUIA 10-11 a game of unknown level counts as Facil for the perfect medal`() {
+        assertEquals(setOf(Medal.PERFECT_EASY), stats(record(extra = 0, level = null)).medals.intersect(perfectMedalSet))
+    }
+
+    @Test
+    fun `GUIA 10-11 the perfect medals have the fixed metal of their level`() {
+        val tiers = stats(*Difficulty.entries.map { record(extra = 0, level = it) }.toTypedArray()).medalTiers
+        assertEquals(MedalTier.BRONZE, tiers[Medal.PERFECT_EASY])
+        assertEquals(MedalTier.SILVER, tiers[Medal.PERFECT_NORMAL])
+        assertEquals(MedalTier.GOLD, tiers[Medal.PERFECT_HARD])
+        assertEquals(MedalTier.PLATINUM, tiers[Medal.PERFECT_EXPERT])
     }
 
     @Test
@@ -181,7 +195,7 @@ class MedalsTest {
         val s = stats(first, perfect)
         assertEquals(setOf(Medal.GAMES_1), s.medalsEarnedBy(first.gameId))
         assertEquals(
-            setOf(Medal.NO_HINTS, Medal.ALMOST_PERFECT, Medal.PERFECT, Medal.GOLD_1),
+            setOf(Medal.PERFECT_EASY, Medal.GOLD_1),
             s.medalsEarnedBy(perfect.gameId),
         )
         assertEquals(emptySet(), s.medalsEarnedBy("not-there"))
@@ -225,17 +239,15 @@ class MedalsTest {
     @Test
     fun `GUIA 10-11 every medal with a fixed metal has the metal of the table`() {
         val expected = mapOf(
-            MedalTier.SILVER to setOf(Medal.GAMES_10, Medal.STARS_50, Medal.DAILY_STREAK_3),
-            MedalTier.GOLD to setOf(Medal.GAMES_50, Medal.GOLD_1, Medal.GOLD_10, Medal.STARS_100, Medal.DAILY_STREAK_7),
-            MedalTier.PLATINUM to setOf(Medal.GOLD_50, Medal.STARS_250),
+            MedalTier.BRONZE to setOf(Medal.PERFECT_EASY),
+            MedalTier.SILVER to setOf(Medal.PERFECT_NORMAL, Medal.GAMES_10, Medal.STARS_50, Medal.DAILY_STREAK_3),
+            MedalTier.GOLD to setOf(Medal.PERFECT_HARD, Medal.GAMES_50, Medal.GOLD_1, Medal.GOLD_10, Medal.STARS_100, Medal.DAILY_STREAK_7),
+            MedalTier.PLATINUM to setOf(Medal.PERFECT_EXPERT, Medal.GOLD_50, Medal.STARS_250),
             MedalTier.DIAMOND to setOf(Medal.GOLD_100),
             MedalTier.BADGE to setOf(Medal.DAILY_DONE),
         )
         assertEquals(expected, Medal.entries.filter { !it.byLevel }.groupBy { it.tier!! }.mapValues { it.value.toSet() })
-        assertEquals(
-            setOf(Medal.NO_HINTS, Medal.ALMOST_PERFECT, Medal.PERFECT, Medal.GAMES_1),
-            Medal.entries.filter { it.byLevel }.toSet(),
-        )
+        assertEquals(setOf(Medal.GAMES_1), Medal.entries.filter { it.byLevel }.toSet())
     }
 
     @Test
@@ -244,32 +256,12 @@ class MedalsTest {
     }
 
     @Test
-    fun `GUIA 10-11 the metal of a perfect game is the metal of its level`() {
-        val bronze = MedalTier.BRONZE to Difficulty.EASY
-        val levels = listOf(bronze, MedalTier.SILVER to Difficulty.NORMAL, MedalTier.GOLD to Difficulty.HARD, MedalTier.DIAMOND to Difficulty.EXPERT)
-        for ((tier, level) in levels) {
-            val tiers = stats(record(extra = 0, level = level)).medalTiers
-            assertEquals(tier, tiers[Medal.NO_HINTS], "Sin pistas, $level")
-            assertEquals(tier, tiers[Medal.ALMOST_PERFECT], "Casi perfecta, $level")
-            assertEquals(tier, tiers[Medal.PERFECT], "Perfecta, $level")
-            assertEquals(tier, tiers[Medal.GAMES_1], "Primera partida, $level")
-        }
-    }
-
-    @Test
-    fun `GUIA 10-11 a medal won at several levels keeps the metal of the first level won`() {
-        val s = stats(record(extra = 0, level = Difficulty.NORMAL), record(extra = 0, level = Difficulty.EXPERT))
-        assertEquals(MedalTier.SILVER, s.medalTiers[Medal.PERFECT])
-        assertEquals(MedalTier.SILVER, s.medalTiers[Medal.GAMES_1])
-        // A medal first won later takes the level of that game.
-        val later = stats(record(extra = 9, hints = 1, level = Difficulty.EASY), record(extra = 0, level = Difficulty.HARD))
-        assertEquals(MedalTier.BRONZE, later.medalTiers[Medal.GAMES_1], "the first game was Fácil")
-        assertEquals(MedalTier.GOLD, later.medalTiers[Medal.PERFECT], "the first perfect game was Difícil")
-    }
-
-    @Test
-    fun `GUIA 10-11 a game of unknown level gives the metal of Facil`() {
-        assertEquals(MedalTier.BRONZE, stats(record(extra = 0, level = null)).medalTiers[Medal.PERFECT])
+    fun `GUIA 10-11 Primera partida has the metal of the level of the first game`() {
+        val levels = listOf(MedalTier.BRONZE to Difficulty.EASY, MedalTier.SILVER to Difficulty.NORMAL, MedalTier.GOLD to Difficulty.HARD, MedalTier.DIAMOND to Difficulty.EXPERT)
+        for ((tier, level) in levels) assertEquals(tier, stats(record(extra = 0, level = level)).medalTiers[Medal.GAMES_1], "$level")
+        val s = stats(record(extra = 9, hints = 1, level = Difficulty.NORMAL), record(extra = 0, level = Difficulty.EXPERT))
+        assertEquals(MedalTier.SILVER, s.medalTiers[Medal.GAMES_1], "the first game was Normal")
+        assertEquals(MedalTier.BRONZE, stats(record(level = null)).medalTiers[Medal.GAMES_1], "unknown level is Facil")
     }
 
     @Test
@@ -285,5 +277,13 @@ class MedalsTest {
     @Test
     fun `GUIA 10-11 the metals have their Spanish names in order of difficulty, then the badge`() {
         assertEquals(listOf("Bronce", "Plata", "Oro", "Platino", "Diamante", "Insignia"), MedalTier.entries.map { it.title })
+    }
+
+    @Test
+    fun `GUIA 10-11 a repeated game or a received challenge gives no medal`() {
+        val again = record(extra = 0).copy(repeated = true)
+        assertEquals(emptySet(), stats(again).medals)
+        assertTrue(Medal.GAMES_1 in stats(again.copy(repeated = false)).medals)
+        assertTrue(Medal.GAMES_1 in stats(again.copy(repeated = null)).medals, "a record without repeated counts")
     }
 }

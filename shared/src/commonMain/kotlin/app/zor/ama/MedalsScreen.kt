@@ -53,6 +53,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
         if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
         Text(medalCountText(earned.size), color = p.onBackground, fontSize = 22.sp)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+        Text(MEDALS_NOTE, color = p.onBackground, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = rows)
         for (group in MedalGroup.entries) {
             Text(
                 group.title,

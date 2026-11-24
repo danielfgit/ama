@@ -61,6 +61,8 @@ internal fun GameRoute(
         onChallenge = { state.sendChallenge(game.toSaved(), game::showError) },
         onCompare = state.opponentId?.let { other -> { state.compareGame(game.id, other) } },
         settings = settings,
+        // A game that is not in the statistics yet counts; one that is there counts if its record counts.
+        countsForMedals = state.stats.records.firstOrNull { it.gameId == game.id }?.countsForRanking != false,
         newMedals = state.stats.medalTiers.let { tiers -> state.stats.medalsEarnedBy(game.id).sortedBy { it.ordinal }.map { EarnedMedal(it, tiers.getValue(it)) } },
     )
 }
