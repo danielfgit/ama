@@ -25,9 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Dedication of the main menu (GUIA.md section 10, improvement 23). Provisional text: the author writes the final one. */
-const val DEDICATION = ""
-
 /**
  * The main menu (GUIA.md section 10, improvement 26): the app picture, the dedication (23) and the buttons.
  * "Continuar" only with a saved game (section 8). "Reto del día" (16) starts the game of the day. "Mis partidas" (3) opens the saved games. "Ajustes" opens the settings (25). Portrait: everything in one column. Landscape: the picture on the
@@ -98,14 +95,17 @@ private fun ColumnScope.MenuOptions(
     onSettings: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
-    Text(
-        DEDICATION,
-        color = palette.onBackground,
-        fontSize = 26.sp,
-        fontStyle = FontStyle.Italic,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp),
-    )
+    // DEDICATION is generated from local.properties (shared/build.gradle.kts). Empty: no dedication line.
+    if (DEDICATION.isNotBlank()) {
+        Text(
+            DEDICATION,
+            color = palette.onBackground,
+            fontSize = 26.sp,
+            fontStyle = FontStyle.Italic,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp),
+        )
+    }
     if (message != null) {
         Text(message, color = palette.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
     }

@@ -65,6 +65,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
   - Build-tools 36.0.0: `d8` (convierte a formato dex), `aapt2` (recursos) y `apksigner` (firma).
   - `adb` (platform-tools) para instalar en el móvil.
   - La ruta del SDK está en `local.properties`, que Git ignora. No hace falta Android Studio.
+  - `local.properties` puede llevar también `ama.dedication=<texto>`: la dedicatoria del menú (`GUIA.md` §10, mejora 23). Así el APK de los padres lleva su dedicatoria y el código público no lleva nombres. Mismo `applicationId` y misma firma: el móvil actualiza sin perder partidas.
   - Sin el SDK solo se puede construir la versión de escritorio. Las fases de `core` tampoco lo necesitan.
 
 ## Gradle Wrapper

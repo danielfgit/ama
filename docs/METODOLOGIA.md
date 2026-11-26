@@ -401,7 +401,7 @@ ficheros que has revisado y los que no.
 - **Desacuerdo de gravedad:** `high` marca como importante la partida perdida por tiempo sin avisar (`GameState.kt:299`); `xhigh` la marca como menor y la reprodujo con una fuente de tiempo de prueba.
 - **Lectura:** el coste por hallazgo es casi igual, y lo que cambia es lo que encuentra. `xhigh` ejecutó código, midió y encontró fallos que cruzan varios ficheros, incluidos los dos que marcó como importantes. **Valoración del autor:** prefiere `high`: tiene menos ruido, encontró casi los mismos hallazgos que `xhigh` y con la gravedad más ajustada. Considera poco probable el hallazgo de rendimiento (`Replay.kt`), que `xhigh` midió con 20 001 eventos. **Matiz:** "casi los mismos" vale para la lista de `high`; `xhigh` encontró además 8 que `high` no, entre ellos `claimPlayer` (`GameSession.kt:138`), que el autor aún no ha valorado.
 - **Cautelas:** una ejecución de cada nivel. El área exacta y el prompt no se anotaron aquí. `xhigh` ejecutó pruebas; no se sabe si `high` podía. Los tiempos de reloj no son comparables (hubo esperas). La gravedad la pone el modelo. Los hallazgos no están verificados: siguen sin ser "confirmados".
-- **Guardado:** los dos `findings.json` están en `docs/revisiones/versiones_1.1-2.1/` (`seg-high-findings.json` y `seg-xhigh-findings.json`). `notas/` está en `.gitignore`, así que no están en git. **Pendiente:** repetir una ejecución para medir el ruido.
+- **Guardado:** los dos `findings.json` están en `docs/revisiones/versiones_1.1-2.1/` (`seg-high-findings.json` y `seg-xhigh-findings.json`). Están en git desde que el repositorio es público. **Pendiente:** repetir una ejecución para medir el ruido.
 
 ---
 

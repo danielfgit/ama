@@ -73,7 +73,7 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
   - al resolver un reto con pistas sale «2 de 3 estrellas».
 - [ ] Sin probar a mano en escritorio (`./gradlew :desktopApp:run`). Las capturas de `DesignShots` sí dibujan todas las pantallas en el escritorio.
 - [ ] Sin probar en el Cubot KingKong 9 ni con los padres (fase 8).
-- [ ] Pendiente del autor: el texto definitivo de la dedicatoria.
+- [x] Texto de la dedicatoria: sale de `ama.dedication` en `local.properties` (2.1.9, 26-11-2026).
 
 **Comentarios, decisiones y divergencias**
 
@@ -585,7 +585,7 @@ Mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`. Cada versión te
 
 **Pendientes del autor**
 
-- [ ] Dedicatoria definitiva (`DEDICATION` en `MenuScreen.kt`). Versión 1.1.
+- [x] Dedicatoria configurable (`ama.dedication` en `local.properties`, 2.1.9). Versión 1.1.
 - [ ] Canción de la presentación (`shared/src/commonMain/composeResources/files/presentacion.wav`, provisional). Versión 1.2. Se convierte con `ffmpeg` a WAV mono.
 
 **Comentarios, decisiones y divergencias**

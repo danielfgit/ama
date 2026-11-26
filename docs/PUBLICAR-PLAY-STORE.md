@@ -135,7 +135,8 @@ Cada punto es una decisión del autor. Después se hace en un paso de versión.
 Regla del repositorio: si un cambio toca las reglas del juego, se cambia **primero** `docs/GUIA.md`.
 
 1. **Quitar los nombres propios.**
-   - *Dónde está hoy:* `DEDICATION` (la dedicatoria) (`shared/.../MenuScreen.kt:29`), la descripción «Ajedrez Maestro y Aprendiz» (`MenuScreen.kt:57`), la imagen de la app (`App.kt:18`) y, probablemente, `app_name` y el icono.
+   - *Hecho en parte (2.1.9):* la dedicatoria sale de `ama.dedication` en `local.properties` y está vacía por defecto; la imagen de la app ya no lleva nombres.
+   - *Dónde estaba:* `DEDICATION` (la dedicatoria) (`shared/.../MenuScreen.kt:29`), la descripción «Ajedrez Maestro y Aprendiz» (`MenuScreen.kt:57`), la imagen de la app (`App.kt:18`) y, probablemente, `app_name` y el icono.
    - *Por qué:* privacidad de los padres y un nombre neutro en la tienda.
    - *Cómo:* una **variante de tienda** (*flavor* `play` o bandera de build). Conserva la dedicatoria solo en el APK de los padres. Otra opción: quitarla en todas las versiones.
    - Los nombres de los comentarios del código («Desafío de Maica») no salen al usuario, pero conviene revisarlos.
