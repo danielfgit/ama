@@ -29,3 +29,6 @@ ama.dedication=Para ...
 ```
 
 Sin ese valor, el menú no muestra la dedicatoria.
+
+## Licencia
+GNU Affero General Public License v3.0 o posterior (`AGPL-3.0-or-later`). El texto completo está en [LICENSE](LICENSE).
