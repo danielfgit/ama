@@ -353,7 +353,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja. Regla en §6. **Hecho** en la versión 1.5: botón «Rehacer» entre «Deshacer» y «Pista». **Iconos** (21-11-2026): en la pantalla de juego «Deshacer» y «Rehacer» son iconos dibujados en código (flecha que gira a la izquierda y la misma a la derecha), porque el texto se cortaba en un móvil de 360 dp. Un icono apagado se ve gris, como un botón de texto apagado. El lector de pantalla dice «Deshacer» y «Rehacer». «Pista» y «Siguiente» siguen con texto y ocupan el doble de ancho que un icono, en el sitio de «Pista». En apaisado, los dos iconos van en una fila y «Pista» o «Siguiente» debajo.
 
 ### 10.23 Dedicatoria (mejora 23)
-**Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`, constante `DEDICATION`), con un texto provisional. El autor escribe el texto definitivo.
+**Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`). Desde la 2.1.9 el texto sale de `ama.dedication` en `local.properties`, que Git no guarda: el código público no lleva nombres. Sin ese valor, o vacío, el menú no muestra la línea de la dedicatoria.
 
 ### 10.24 Guardado automático (mejora 24)
 **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera de la v1 (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
