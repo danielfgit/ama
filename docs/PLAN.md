@@ -99,7 +99,7 @@ Textos cortados en el WP56 (pantalla grande) y revisión de textos en los dos m�
 - **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande, y los defectos nuevos de `FASE-8b.md` están corregidos o aceptados por el autor.
 
 ## Fase 8c — Revisión de seguridad
-Revisión de seguridad antes de entregar la app a los padres. Hay que revisar todo lo que entra desde fuera de la app: el nombre del jugador, los ficheros de partida que se abren (guardado, desafío, compartir) y los textos que se muestran en pantalla. Empieza por el límite y el contenido del nombre (`FASE-8b.md`, D6), que es una entrada que viaja en las partidas compartidas.
+Revisión de seguridad antes de entregar la app a los padres. Hay que revisar todo lo que entra desde fuera de la app: el nombre del jugador, los ficheros de partida que se abren (guardado, desafío, compartir) y los textos que se muestran en pantalla. El nombre del jugador (`FASE-8b.md`, D6) ya está cerrado (23-11-2026); queda revisar el resto de entradas. Estado y pendientes: `SEGUIMIENTO.md`.
 
 Además, registro de errores para dar soporte a distancia (**aprobado por el autor el 24-11-2026**; reglas en `GUIA.md` §10.25; rama `fase-8c-registro`, desde `coherencia-medallas`; un commit por paso):
 - Interfaz `AppLog` en `commonMain`, con una implementación por plataforma (`FileAppLog`, como `FileTextStore`). Escribe `ama.log` con rotación a `ama.1.log` (dos ficheros de 100, 200, 500 o 1000 KB como máximo, 200 por defecto): en la carpeta privada de la app en Android, y en la carpeta de datos en escritorio.

@@ -1,6 +1,6 @@
 # AMA — Seguimiento del plan
 
-Última actualización: 23-11-2026 (fases 1, 6 y 7 cerradas; pruebas de `notas/PRUEBAS.md` marcadas)
+Última actualización: 24-11-2026 (fases 1, 6 y 7 cerradas; fases 8b y 8c en curso; pruebas de `notas/PRUEBAS.md` marcadas)
 Plan: `docs/PLAN.md`. Reglas: `docs/GUIA.md`. Tecnología: `docs/TECNOLOGIA.md`.
 
 Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
@@ -18,6 +18,8 @@ Estados: **Sin empezar**, **En curso**, **Parcial**, **Hecha**.
 | 5c | Preparación de la fase 6 | Hecha | Cerrada el 20-11-2026: hallazgos 12, 46 y 47 resueltos (`revisiones/backend_01/PLAN-PREVIA-FASE-6.md`). `./gradlew test` el 20-11-2026: 159 tests en `core` y 33 en `shared`, 0 fallos |
 | 6 | Pantalla de juego | Hecha | Tableros, piezas, partida real con `GameSession`, pista, "Siguiente", devolver la pieza a mano y arrastrar. `./gradlew test` el 20-11-2026: 163 tests en `core` y 41 en `shared`, 0 fallos. La prueba con los padres pasa a la fase 8 |
 | 7 | Partida completa | Hecha | Código el 20-11-2026 (rama `fase-7-partida-completa`). Pruebas en escritorio (`notas/PRUEBAS.md`, 2.1.3) y en varios móviles (23-11-2026) |
+| 8b | Textos cortados en móviles grandes | En curso | Textos revisados en el WP56 y el Cubot con letra normal, 1.3 y 2.0; defectos D1 a D6 con código hecho. Falta lo que indica `FASE-8b.md` (vista apaisada, visto bueno del autor) |
+| 8c | Revisión de seguridad y registro de errores | En curso | Paso 6 hecho (2.1.8): D6, D7 y S1 cerrados. Falta probar a mano lo que indica la sección |
 | 8 | Empaquetado y prueba con los padres | Sin empezar | — |
 | 9 | Instrucciones para el usuario | Sin empezar | — |
 
@@ -345,7 +347,7 @@ Plan: `tmp/plan-version-1.1.md` (seis pasos, un commit por paso).
 
 ## Fase 8b — Textos cortados en móviles grandes
 
-Detalle, tareas y estado en `FASE-8b.md`. Hecho: arreglo de los niveles y de los márgenes (21-11-2026), probado en el WP56 con el tamaño de letra normal. Pendiente: tamaño de letra grande en los dos móviles, revisión en el Cubot KingKong 9 y los defectos nuevos.
+Detalle, tareas y estado en `FASE-8b.md`. Hecho: arreglo de los niveles y de los márgenes (21-11-2026); textos probados con letra normal, 1.3 y 2.0 en el WP56 y en el Cubot (23-11-2026); defectos D1 a D6 con código hecho (23-11-2026). Pendiente: vista apaisada, el visto bueno del autor a D2, D3, D4 y D5, y las pruebas de medallas del 24-11-2026 (`FASE-8b.md`, «Pendiente de esta fase»).
 
 - **Coherencia de medallas y estadísticas (24-11-2026, rama `coherencia-medallas`).** Hallazgos de `/code-review medium`. Cambian `GUIA.md` §10 (mejoras 11 y 21): «Por partida perfecta» pasa a una medalla por nivel (se quitan «Sin pistas» y «Casi perfecta»); las partidas repetidas y los desafíos recibidos no dan medallas (`StatsRecord.repeated`); un reto del día solo cuenta con la configuración diaria; las mejores partidas van primero por nivel; y la nota de Estadísticas y Medallas explica qué no cuenta. Pruebas: `./gradlew test` y `:core:performanceTest` sin fallos. Probado en el Cubot (KingKong 9): Medallas y Estadísticas. Falta probar a mano «Jugar otra vez» y el aviso del resumen. Pendiente: el nivel no sale en la línea de cada mejor partida, así que el nuevo orden no se ve en pantalla.
 

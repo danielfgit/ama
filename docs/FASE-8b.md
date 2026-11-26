@@ -17,12 +17,17 @@ Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 1
 - **Hecho (21-11-2026, `version-2.1-desafio`):** los niveles de Ajustes son botones de color con icono de barras y el nombre debajo (2.1.5). Los márgenes de gestos usan `safeDrawingPadding()`. Probado en el WP56 con el menú, una partida con el reto resuelto y Ajustes, con el tamaño de letra normal.
 - **Hecho (23-11-2026):** en el Cubot KingKong 9 con letra 1.3: menú, partida y Ajustes (parte alta) sin textos cortados. Pendiente: el resto de pantallas del Cubot y el WP56 con letra grande.
 - **Hecho (23-11-2026), WP56 con letra 1.0, 1.3 y 2.0:** menú, partida, Ajustes, Mis partidas, Medallas y Estadísticas sin textos cortados. Se corrigieron dos fallos que salieron en el WP56 (360x820 dp): la tarjeta «Pistas» salía cortada (ahora «Reto» y su número van en una línea) y «Reiniciar» se cortaba a 2.0 (los botones reducen el texto para caber, `AmaButton`). **Cubot con letra 1.05, 1.3 y 2.0 (23-11-2026):** partida, Ajustes y Mis partidas bien; a 2.0 el texto de ejemplo del nombre se cortaba y ahora encoge para caber. Pendiente: Medallas y Estadísticas en el Cubot y la vista apaisada.
-- **Pendiente:** defectos de textos y diseño que el autor ha visto y quiere corregir antes de seguir con la fase 8. Se anotan abajo.
+- **Defectos D1 a D6 (23-11-2026):** todos tienen el código hecho. Falta que el autor los vea y los acepte (ver cada uno abajo).
+- **Pendiente de esta fase (actualizado 24-11-2026):**
+  1. Vista apaisada (D1): no probada.
+  2. Medallas y Estadísticas en el Cubot con letra grande: no consta en el registro. El 24-11-2026 se probaron a letra normal (no anotada).
+  3. Aviso «Esta partida no cuenta para las medallas» y «Jugar otra vez»: sin probar en el móvil.
+  4. Visto bueno del autor a D2 (650 ms), D3 (salto y baile), D4 (brillo) y D5 (sonido real en el móvil).
 - **Movido a la fase 8c (D7), cerrado el 24-11-2026:** la extensión `.json` y WhatsApp. Ver `PLAN.md`.
 
 ## Defectos nuevos
 
-_Pendiente: el autor los describe; cada uno con pantalla, móvil, tamaño de letra y captura si la hay._
+_Descritos por el autor; cada uno con pantalla, móvil, tamaño de letra y captura si la hay._
 
 ### D1. El tablero se encoge cuando las tarjetas crecen
 
