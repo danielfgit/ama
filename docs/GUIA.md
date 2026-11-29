@@ -497,6 +497,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Pista suave** (decidido el 29-11-2026, versión 3.1).
 - Opción de ajustes (25), «Pista suave», **desactivada** por defecto. Cambia lo que hace el botón «Pista»; no es una regla de la partida.
 - Con la opción, «Pista» **señala** la pieza que la pista movería (§6) y no mueve nada. Con la pieza ya señalada, «Pista» hace la jugada como una pista normal. Así el jugador nunca se queda atascado.
+- Con la pieza señalada, el botón «Pista» dice **«Mover»** y lleva un marco naranja, como la pieza. Así el jugador sabe que puede pulsar otra vez. Cuando el tablero cambia, vuelve a decir «Pista» (decidido el 29-11-2026).
 - La pista suave **suma 1 al contador de pistas** y 0 a las jugadas (evento `~`). Por eso el reto tiene 2 estrellas como máximo (14) y la partida no es perfecta (11).
 - La señal dura hasta que el tablero cambia. Se conserva al cerrar y abrir la partida: sale del historial.
 - No se puede deshacer ni rehacer, y no anula un rehacer pendiente, porque no cambia el tablero.

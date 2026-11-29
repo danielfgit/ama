@@ -331,6 +331,9 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
     val softHint = LocalSettings.current.softHint
+    // A soft hint mark is on (improvement 31): "Pista" will move the marked piece. It comes from the history, no search.
+    val search = game.search
+    val marking = softHint && search.playing && search.marking
     val undo: @Composable (Modifier) -> Unit = {
         AmaIconButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height, icon = { drawUndoIcon(it) })
     }
@@ -341,7 +344,10 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
         if (game.canNext) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
         } else {
-            AmaButton("Pista", { game.hint(softHint) }, p.hint, p.onHint, it, enabled = !game.locked, height = height)
+            AmaButton(
+                hintButtonText(marking), { game.hint(softHint) }, p.hint, p.onHint, it, enabled = !game.locked, height = height,
+                frame = if (marking) BoardColors.Marked else null,
+            )
         }
     }
     if (vertical) {
@@ -360,6 +366,9 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
         }
     }
 }
+
+/** Text of the hint button: "Mover" while a soft hint mark is on, so the player knows a second tap moves the piece. */
+internal fun hintButtonText(marking: Boolean): String = if (marking) "Mover" else "Pista"
 
 /**
  * Under the boards: the congratulation when the challenge is solved (GUIA.md section 4), or a short notice for an

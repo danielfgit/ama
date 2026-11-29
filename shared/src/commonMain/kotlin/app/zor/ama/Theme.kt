@@ -266,6 +266,9 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** Width of the coloured frame an [AmaButton] can get (the soft hint "Mover", improvement 31). */
+val FRAME_BORDER = 4.dp
+
 /**
  * Big button for elderly players: at least [height] high (64 dp by default), text of 22 sp. A disabled button is plain
  * grey. [fontSize] and [horizontalPadding] let three buttons share a row of a narrow phone.
@@ -281,6 +284,7 @@ fun AmaButton(
     height: Dp = 64.dp,
     fontSize: TextUnit = 22.sp,
     horizontalPadding: Dp = 12.dp,
+    frame: Color? = null,
 ) {
     val p = LocalAmaPalette.current
     val interaction = remember { MutableInteractionSource() }
@@ -293,7 +297,8 @@ fun AmaButton(
         contentPadding = PaddingValues(horizontal = horizontalPadding),
         // A button with the card colour gets the gold border of the cards: in light mode a white button on cream
         // would hardly show its edge.
-        border = if (enabled && container == p.card) BorderStroke(2.dp, if (p.polished) goldBorderBrush(p) else SolidColor(p.cardBorder)) else null,
+        // [frame] replaces it: the soft hint ties "Mover" to the orange mark of the piece (improvement 31).
+        border = if (enabled && frame != null) BorderStroke(FRAME_BORDER, frame) else if (enabled && container == p.card) BorderStroke(2.dp, if (p.polished) goldBorderBrush(p) else SolidColor(p.cardBorder)) else null,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (polish) Color.Transparent else container,
             contentColor = content,

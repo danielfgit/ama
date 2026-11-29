@@ -118,6 +118,25 @@ class BlindStateTest {
     }
 
     @Test
+    fun withTheMarkOnTheHintButtonSaysMover() {
+        // GUIA 10-31: with the piece marked, "Pista" says "Mover"; when the board changes it says "Pista" again.
+        assertEquals("Pista", hintButtonText(false))
+        assertEquals("Mover", hintButtonText(true))
+        val game = state(blind = false)
+        assertFalse(game.search.marking)
+        game.hint(soft = true)
+        assertTrue(game.search.marking)
+        game.hint(soft = true)
+        assertFalse(game.search.marking)
+        game.hint(soft = true)
+        assertTrue(game.search.marking)
+        val move = Solver.solve(game.board, game.challenge.target)!!.moves.first()
+        game.onTap(move.from)
+        game.onTap(move.to)
+        assertFalse(game.search.marking)
+    }
+
+    @Test
     fun withoutTheOptionPistaMovesAtOnce() {
         val game = state(blind = false)
         game.hint()
