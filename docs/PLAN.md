@@ -237,3 +237,7 @@ Rama `version-2.1-desafio`, desde el último commit de la 2.0. Multijugador (5) 
 - Ayuda y acerca de (27), con el botón Ayuda en el menú.
 - Tutorial o modo demo (8). Se hace cuando la interfaz ya no cambia mucho.
 - **Listo cuando:** una persona nueva aprende a jugar sin ayuda.
+
+### Versiones 3.x — Tableros grandes, jugabilidad y sorpresas
+Propuesta (21-11-2026), sin decidir del todo. El detalle, los pasos y las preguntas abiertas están en `PLAN-VERSIONES-3.md`. Rama `version-3.0-tableros`.
+- 3.0 tableros grandes (29), 3.1 jugabilidad (30, 31), 3.2 viaje con premios (32), 3.3 sorpresas (33, 34, 35), 3.4 ayuda y tutorial (antes 2.2).
