@@ -20,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -118,7 +119,8 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     CompositionLocalProvider(LocalBoardTheme provides if (p.polished) theme else BoardTheme.BLUE) {
-                        BoardView(SAMPLE, PieceColor.WHITE, modifier = Modifier.size(110.dp), animations = false)
+                        // Only a picture: TalkBack reads the name of the theme beside it, not the pieces of the sample.
+                        BoardView(SAMPLE, PieceColor.WHITE, modifier = Modifier.size(110.dp).clearAndSetSemantics {}, animations = false)
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(theme.title, color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
