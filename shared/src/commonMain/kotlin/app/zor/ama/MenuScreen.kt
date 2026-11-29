@@ -23,6 +23,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,7 +111,10 @@ fun MenuScreen(
         }
         // Making a 4x4 game can take up to about 1.6 s on the test phone. The buttons are off meanwhile (busy); this
         // says why. It sits over the menu, so nothing moves and it shows on a phone turned sideways too.
-        if (rememberDelayed(creating, CREATING_WAIT_MILLIS)) HourglassCard(Modifier.align(Alignment.Center))
+        // A polite live region that is always there: the card appears inside it, and TalkBack reads "Creando la partida".
+        Box(Modifier.align(Alignment.Center).semantics { liveRegion = LiveRegionMode.Polite }) {
+            if (rememberDelayed(creating, CREATING_WAIT_MILLIS)) HourglassCard()
+        }
     }
 }
 

@@ -14,9 +14,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
@@ -29,11 +27,9 @@ internal fun HourglassCard(modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Box(
         modifier = modifier
-            // Polite live region: TalkBack says the words when the card appears, without the focus on it.
-            .semantics(mergeDescendants = true) {
-                contentDescription = "Creando la partida"
-                liveRegion = LiveRegionMode.Polite
-            }
+            // The words are read by the live region around the card (MenuScreen): TalkBack announces a change inside a
+            // region that already exists, not a region that appears with its text.
+            .semantics(mergeDescendants = true) { contentDescription = "Creando la partida" }
             .amaCard(p, RoundedCornerShape(14.dp))
             .padding(28.dp),
     ) {
