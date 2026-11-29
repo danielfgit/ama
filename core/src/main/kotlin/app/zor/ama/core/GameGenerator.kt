@@ -42,26 +42,30 @@ object GameGenerator {
         // A knight on the centre never moves (GUIA.md section 4): discard this attempt, the caller draws another.
         if (current.pieceAt(CENTRE) == PieceType.KNIGHT) return null
         // The first board counts as used: no target repeats it (GUIA.md section 4).
-        val used = hashSetOf(current)
+        val used = hashSetOf(current.code)
         val challenges = ArrayList<Challenge>()
         var previousMin = 0
         for ((index, table) in config.ranges.withIndex()) {
             val allowed = maxOf(table.first, previousMin)..table.last
             // Only levels up to the end of the range are used, so the BFS stops there. No level goes beyond MAX_LEVEL.
             val deepest = minOf(table.last, GeneratorConfig.MAX_LEVEL)
-            val levels = Solver.levels(current, deepest)
+            val levels = Solver.levelCodes(current, deepest)
             // (minimum, free boards at that minimum), in increasing minimum order. Minimums without a free board are out.
             val candidates = (allowed.first..minOf(allowed.last, deepest)).filter { it < levels.size }
-                .map { d -> d to levels[d].filter { it !in used } }
-                .filter { it.second.isNotEmpty() }
+                .map { d -> d to free(levels[d], used) }
+                .filter { it.second.size > 0 }
             if (candidates.isEmpty()) return null
             val (min, boards) = candidates[random.nextInt(candidates.size)]
-            val target = boards[random.nextInt(boards.size)]
+            val target = Board.fromCode(boards[random.nextInt(boards.size)])
             challenges += Challenge(index + 1, current, target, allowed, min)
-            used += target
+            used += target.code
             previousMin = min
             current = target
         }
         return challenges
     }
+
+    /** The boards of [level] that are not used yet, in the same order. */
+    private fun free(level: LongList, used: Set<Long>): LongList =
+        LongList().also { result -> for (i in 0 until level.size) if (level[i] !in used) result.add(level[i]) }
 }

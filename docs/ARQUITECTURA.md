@@ -122,7 +122,7 @@ Operaciones:
 | `Board.parse(texto)` | Lee un tablero como `Ta1 Ca2 Ab2`. Lanza `IllegalArgumentException` si el texto no es válido. |
 
 ### Codificación compacta del tablero
-Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo `Int`, llamado `code`. Los dos describen el mismo tablero.
+Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo número, llamado `code`. Los dos describen el mismo tablero. Desde la 3.0 el número es un `Long` (antes `Int`): 16 casillas de 3 bits son 48 bits.
 
 **Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es `Square.index`: el orden y los índices los fija `Square`, no el orden de `Square.ALL`.
 
@@ -379,9 +379,10 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - `Solver.solve(inicio, reto)` devuelve una `Solution` más corta, o `null` si el reto no se alcanza.
 - Lanza `IllegalArgumentException` si los dos tableros no tienen las mismas piezas.
 - Si inicio y reto son iguales, devuelve 0 movimientos.
-- BFS con una cola y un mapa `tablero → (tablero anterior, Move)`. Se para al encontrar el reto.
-- Reconstruye la solución recorriendo el mapa hacia atrás desde el reto. El `Move` se guarda al crear cada sucesor (`successorsWithMoves()`), así que no hay que deducirlo.
-- Es determinista: `successorsWithMoves()` tiene orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
+- Desde la 3.0, la búsqueda sale de los dos extremos y crece por el lado más pequeño. Todas las jugadas se pueden deshacer, así que es válido.
+- Da la misma solución que el BFS desde el inicio (`GUIA.md` §6): de los tableros de encuentro elige el primero en orden de descubrimiento y, desde él, la primera jugada que acerca. `SearchTest` lo compara con el BFS sencillo.
+- Trabaja con códigos de tablero (`Long`) y los guarda en `LongSet` y `LongList` (`LongCollections.kt`). No crea objetos `Board` durante la búsqueda.
+- Es determinista: los sucesores tienen orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
 - `Solver.levels(inicio, maxDepth)` devuelve los tableros agrupados por número mínimo de jugadas, nivel a nivel. Sin `maxDepth` recorre todo. El generador lo usa para elegir el mínimo de cada reto.
 - Hay retos sin solución: un alfil no cambia de color y un caballo en `b2` no se mueve.
 
