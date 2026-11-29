@@ -11,7 +11,7 @@ class ReplayTest {
     private fun session(seed: Long = 1L) = GameSession.start(GameGenerator.generate(seed))
 
     private fun GameSession.anyMove(): Move {
-        val from = Square.ALL.first { board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { board.legalMoves(it).isNotEmpty() }
         return Move(from, board.legalMoves(from).first())
     }
 

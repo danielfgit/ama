@@ -27,7 +27,7 @@ class SearchTest {
         val random = SeededRandom(6L)
         var cases = 0
         for (set in GeneratorConfig.DEFAULT.copy(pieceTypes = GeneratorConfig.WITH_PAWNS).pieceSets) {
-            val squares = Square.ALL.toMutableList()
+            val squares = BoardShape.SMALL.squares.toMutableList()
             for (i in squares.lastIndex downTo 1) {
                 val j = random.nextInt(i + 1)
                 squares[i] = squares[j].also { squares[j] = squares[i] }

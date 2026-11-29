@@ -55,7 +55,8 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 
 | Clase o función | Fichero | Responsabilidad |
 |---|---|---|
-| `Square` | `Square.kt` | Una casilla del tablero 3x3. `Square.ALL`, `Square.parse`, `index` y `Square.at`. |
+| `Square` | `Square.kt` | Una casilla, de a1 a d4. `Square.parse`, `index` (`fila * 4 + columna`) y `Square.at`. |
+| `BoardShape` | `BoardShape.kt` | El tamaño del tablero (`SMALL` 3x3, `LARGE` 4x4): sus casillas, el máximo de piezas y la tabla de rayos. |
 | `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. `fromLetter`. |
 | `PieceColor` | `PieceColor.kt` | Color de las piezas: `WHITE` o `BLACK`. |
 | `Board` | `Board.kt` | Posición de las piezas y movimientos legales. Ver "`Board`: el tablero". |
@@ -416,7 +417,15 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 ## 9b. Versión 3.0: tableros grandes (en curso)
 
-Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. Esta sección se completa con cada paso.
+Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. Si esta sección y las anteriores chocan (hablan de 9 casillas e índices 0-8), manda esta.
+
+- **Forma.** Cada `Board` tiene una `BoardShape`. Dos tableros con las mismas piezas y distinto tamaño no son iguales.
+- **Índices.** `Square.index` es `fila * 4 + columna` en los dos tamaños. El orden de las jugadas en 3x3 no cambia.
+- **Código.** 16 casillas de 3 bits en un `Long`.
+- **Rayos.** `BoardShape.rays`. `BoardShape.forEachSuccessor` es el bucle más usado: no hace llamadas.
+- **Configuración.** `GeneratorConfig` lleva `side` y `pieceCount`. `Settings` lleva `boardSize` y `pieceCount`.
+- **Guardado.** Campo `size` (`"4x4"`), solo en 4x4.
+- **Estadísticas.** `StatsRecord` lleva `boardSize`, `pieceCount` y `pawns`. `Statistics.bestBySize` y `Statistics.medalMarks`.
 
 ## 10. Lo que falta (según `PLAN.md`)
 - Fase 7 hecha en código el 20-11-2026. Falta probar en escritorio a mano y cargar una partida en otro dispositivo real.

@@ -28,6 +28,22 @@ class SaveFormatTest {
         assertEquals(6, SaveFormat.restore(SaveFormat.decode(text)).pieces.size)
     }
 
+    @Test
+    fun `GUIA 8 a 4x4 game saves its board and rejects squares outside it`() {
+        val saved = SavedGame.start(GameGenerator.generate(1L, GeneratorConfig.forLevel(Difficulty.EASY, 7, side = 4)))
+        val text = SaveFormat.encode(saved)
+        assertTrue("\"size\":\"4x4\"" in text, text)
+        assertTrue("\"formatVersion\":1" in text, text)
+        assertEquals(saved, SaveFormat.decode(text))
+        SaveFormat.restore(SaveFormat.decode(text))
+        // Without the field the save is 3x3, so its boards do not fit; an unknown size is an error.
+        assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"size\":\"4x4\"", "\"size\":\"5x5\"")) }
+        // A 3x3 save has no size field, and a square outside 3x3 is an error.
+        val small = SaveFormat.encode(SavedGame.start(game))
+        assertTrue("\"size\"" !in small, small)
+        assertFailsWith<SaveException> { SaveFormat.decode(small.replace("\"moves\":[[]]", "\"moves\":[[\"a1-d4\"]]")) }
+    }
+
     private fun plays(moves: List<Move>) = moves.map { HistoryEvent.Play(it) }
 
     private fun solution(index: Int) = Solver.solve(game.challenges[index].start, game.challenges[index].target)!!.moves
@@ -247,7 +263,7 @@ class SaveFormatTest {
     fun `an illegal move in the history is rejected on restore (GUIA 3, 8)`() {
         val ok = progress(solved = 2, extra = 1)
         // A move from a square with no piece, or a move the piece cannot make.
-        val empty = Square.ALL.first { ok.board.pieceAt(it) == null }
+        val empty = BoardShape.SMALL.squares.first { ok.board.pieceAt(it) == null }
         val illegal = HistoryEvent.Play(Move(empty, empty))
         val broken = ok.history.toMutableList().also { it[0] = listOf(illegal) + it[0] }
         val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = broken)) }
@@ -258,7 +274,7 @@ class SaveFormatTest {
     fun `an undone move must have been legal too (GUIA 8, finding 30)`() {
         val ok = progress(solved = 2, extra = 1)
         val start = game.challenges[0].start
-        val empty = Square.ALL.first { start.pieceAt(it) == null }
+        val empty = BoardShape.SMALL.squares.first { start.pieceAt(it) == null }
         val neverLegal = listOf(HistoryEvent.Play(Move(empty, empty)), HistoryEvent.Undo)
         val broken = ok.history.toMutableList().also { it[0] = neverLegal + it[0] }
         val error = assertFailsWith<SaveException> { SaveFormat.restore(ok.copy(history = broken)) }
@@ -269,7 +285,7 @@ class SaveFormatTest {
     fun `no move is allowed once the target is reached (GUIA 8, finding 30)`() {
         val ok = progress(solved = 2, extra = 1)
         val target = game.challenges[0].target
-        val from = Square.ALL.first { target.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { target.legalMoves(it).isNotEmpty() }
         val extra = Move(from, target.legalMoves(from).first())
         // Back and forth after the target: the board ends on the target again, but the challenge was already solved.
         val back = Move(extra.to, extra.from)
@@ -298,7 +314,7 @@ class SaveFormatTest {
     fun `GUIA 6 and 8 a move of the player that returns the last applied move is saved as undo, never as a move`() {
         val ok = progress(solved = 1)
         fun withCurrent(events: List<HistoryEvent>) = ok.copy(history = ok.history.toMutableList().also { it[1] = events })
-        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { ok.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, ok.board.legalMoves(from).first())
         val back = Move(move.to, move.from)
         // The move and its way back by hand, in challenge 2.
@@ -396,7 +412,7 @@ class SaveFormatTest {
     @Test
     fun `GUIA 9 and 10-18 a restart is saved as the text bang and loads back`() {
         val ok = progress(solved = 1)
-        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { ok.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, ok.board.legalMoves(from).first())
         val events = listOf(HistoryEvent.Play(move), HistoryEvent.Restart, HistoryEvent.Play(move, hint = true))
         val saved = ok.copy(
@@ -413,7 +429,7 @@ class SaveFormatTest {
     fun `GUIA 8 and 10-18 a restart with no move to restart cannot be built`() {
         val ok = progress(solved = 1)
         fun withCurrent(events: List<HistoryEvent>) = ok.copy(history = ok.history.toMutableList().also { it[1] = events })
-        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { ok.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, ok.board.legalMoves(from).first())
         val error = assertFailsWith<IllegalArgumentException> { withCurrent(listOf(HistoryEvent.Restart)) }
         assertTrue("Challenge 2" in error.message.orEmpty() && "Restart" in error.message.orEmpty(), error.message)
@@ -441,7 +457,7 @@ class SaveFormatTest {
     @Test
     fun `GUIA 8 and 10-18 the moves after a restart must lead to the saved board`() {
         val ok = progress(solved = 1)
-        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { ok.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, ok.board.legalMoves(from).first())
         // The saved board is the one after the move, but a restart came after it: the board is the start again.
         val saved = ok.copy(
@@ -456,7 +472,7 @@ class SaveFormatTest {
     @Test
     fun `GUIA 9 and 10-22 a redo is saved as the text greater-than and loads back`() {
         val ok = progress(solved = 1)
-        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { ok.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, ok.board.legalMoves(from).first())
         val events = listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Redo)
         val saved = ok.copy(history = ok.history.toMutableList().also { it[1] = events }, board = game.challenges[1].start.move(move))
@@ -470,7 +486,7 @@ class SaveFormatTest {
     fun `GUIA 8 and 10-22 a redo with no undone move cannot be built`() {
         val ok = progress(solved = 1)
         fun withCurrent(events: List<HistoryEvent>) = ok.copy(history = ok.history.toMutableList().also { it[1] = events })
-        val moves = ok.board.let { b -> Square.ALL.flatMap { f -> b.legalMoves(f).map { Move(f, it) } } }
+        val moves = ok.board.let { b -> BoardShape.SMALL.squares.flatMap { f -> b.legalMoves(f).map { Move(f, it) } } }
         val move = moves[0]
         val other = moves.first { it != move }
         assertFailsWith<IllegalArgumentException> { withCurrent(listOf(HistoryEvent.Redo)) }
@@ -494,7 +510,7 @@ class SaveFormatTest {
     @Test
     fun `GUIA 8 and 10-22 the board after redo is the board of the move, and restore checks it`() {
         val ok = progress(solved = 1)
-        val from = Square.ALL.first { ok.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { ok.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, ok.board.legalMoves(from).first())
         val events = listOf(HistoryEvent.Play(move), HistoryEvent.Undo, HistoryEvent.Redo)
         // The saved board is the start: the redo would have moved the piece, so the save does not fit.

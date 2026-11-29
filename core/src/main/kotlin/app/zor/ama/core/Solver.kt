@@ -23,16 +23,18 @@ object Solver {
      * order of discovery from [start], and from there the first move, in order, that gets one step closer.
      */
     fun solve(start: Board, target: Board): Solution? {
+        require(start.shape === target.shape) { "Different boards: ${start.shape} / ${target.shape}" }
         require(start.pieceCounts() == target.pieceCounts()) { "Different pieces: $start / $target" }
         if (start == target) return Solution(emptyList())
 
-        val forward = Side(start.code)
-        val backward = Side(target.code)
+        val shape = start.shape
+        val forward = Side(shape, start.code)
+        val backward = Side(shape, target.code)
         while (forward.front.size > 0 && backward.front.size > 0) {
             if (forward.front.size <= backward.front.size) forward.expand() else backward.expand()
             val front = forward.front
             for (i in 0 until front.size) {
-                if (front[i] in backward.seen) return Solution(path(forward, i, backward))
+                if (front[i] in backward.seen) return Solution(path(shape, forward, i, backward))
             }
         }
         return null
@@ -46,26 +48,27 @@ object Solver {
      * and costs less because the deeper (usually largest) levels are never expanded.
      */
     fun levels(start: Board, maxDepth: Int = Int.MAX_VALUE): List<List<Board>> =
-        levelCodes(start, maxDepth).map { level -> List(level.size) { Board.fromCode(level[it]) } }
+        levelCodes(start, maxDepth).map { level -> List(level.size) { Board.fromCode(level[it], start.shape) } }
 
     /** [levels] as board codes, for the generator: it needs a [Board] only for the target it draws. */
     internal fun levelCodes(start: Board, maxDepth: Int = Int.MAX_VALUE): List<LongList> {
         require(maxDepth >= 0) { "maxDepth must be 0 or more: $maxDepth" }
-        val seen = LongSet().apply { add(start.code) }
+        // A 4x4 search reaches tens of thousands of boards: a large start saves most of the copies of a growing table.
+        val seen = LongSet(if (start.shape.side == BoardShape.LARGE_SIDE) 1 shl 16 else 1 shl 10).apply { add(start.code) }
         val levels = ArrayList<LongList>()
         var current = LongList().apply { add(start.code) }
         while (current.size > 0) {
             levels += current
             if (levels.size > maxDepth) break
             val next = LongList()
-            for (i in 0 until current.size) Board.forEachSuccessorCode(current[i]) { if (seen.add(it)) next.add(it) }
+            for (i in 0 until current.size) start.shape.forEachSuccessor(current[i]) { if (seen.add(it)) next.add(it) }
             current = next
         }
         return levels
     }
 
     /** One end of the search of [solve]: the levels reached, and for each board the index of its parent. */
-    private class Side(root: Long) {
+    private class Side(private val shape: BoardShape, root: Long) {
         val seen = LongSet().apply { add(root) }
         val levels = arrayListOf(LongList().apply { add(root) })
         private val parents = arrayListOf(IntList().apply { add(-1) })
@@ -78,7 +81,7 @@ object Solver {
             val next = LongList()
             val parent = IntList()
             for (i in 0 until current.size) {
-                Board.forEachSuccessorCode(current[i]) {
+                shape.forEachSuccessor(current[i]) {
                     if (seen.add(it)) {
                         next.add(it)
                         parent.add(i)
@@ -103,7 +106,7 @@ object Solver {
     }
 
     /** The moves of the solution through the meeting board [index] of the last level of [forward]. */
-    private fun path(forward: Side, index: Int, backward: Side): List<Move> {
+    private fun path(shape: BoardShape, forward: Side, index: Int, backward: Side): List<Move> {
         val boards = ArrayList(forward.chain(index))
         // From the meeting board towards the target: each step goes one level of [backward] down.
         for (depth in backward.levels.lastIndex - 1 downTo 0) {
@@ -112,7 +115,7 @@ object Solver {
             for (i in 0 until level.size) closer.add(level[i])
             var found = false
             val from = boards.last()
-            Board.forEachSuccessorCode(from) {
+            shape.forEachSuccessor(from) {
                 if (!found && it in closer) {
                     found = true
                     boards += it

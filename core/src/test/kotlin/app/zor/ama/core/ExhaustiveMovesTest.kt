@@ -34,7 +34,7 @@ class ExhaustiveMovesTest {
     }
 
     private fun expected(type: PieceType, from: Square, occupied: Set<Square>): Set<Square> =
-        Square.ALL.filter { to ->
+        BoardShape.SMALL.squares.filter { to ->
             to != from && to !in occupied && geometry(type, from, to) &&
                 (type == PieceType.KING || type == PieceType.KNIGHT || squaresBetween(from, to).none { it in occupied })
         }.toSet()
@@ -52,8 +52,8 @@ class ExhaustiveMovesTest {
     @Test
     fun `GUIA 3 legal moves match the reference for every piece, square and blocker pattern`() {
         var cases = 0
-        for (type in PieceType.entries) for (from in Square.ALL) {
-            val others = Square.ALL.filter { it != from }
+        for (type in PieceType.entries) for (from in BoardShape.SMALL.squares) {
+            val others = BoardShape.SMALL.squares.filter { it != from }
             // At most 4 other pieces: the usual game has 5 pieces (GUIA 2).
             for (mask in 0 until (1 shl others.size)) {
                 if (Integer.bitCount(mask) > Board.DEFAULT_PIECES - 1) continue

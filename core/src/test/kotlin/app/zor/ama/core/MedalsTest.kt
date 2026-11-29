@@ -32,6 +32,54 @@ class MedalsTest {
         record(extra = extra, hints = 1, seed = DailyChallenge.seed(DayDate(year, month, day)))
 
     @Test
+    fun `GUIA 10-11 a perfect 4x4 game with pawns adds its two marks`() {
+        val plain = record(level = Difficulty.HARD)
+        val large = record(level = Difficulty.HARD).copy(boardSize = 4, pawns = true)
+        val s = stats(plain, large)
+        assertEquals(mapOf(Medal.PERFECT_HARD to listOf(MedalMark.LARGE, MedalMark.PAWN)), s.medalMarks)
+        // The marks came after the medal was earned: they are new marks, not a new medal.
+        assertTrue(Medal.PERFECT_HARD !in s.medalsEarnedBy(large.gameId))
+        assertEquals(mapOf(Medal.PERFECT_HARD to listOf(MedalMark.LARGE, MedalMark.PAWN)), s.medalMarksEarnedBy(large.gameId))
+        assertEquals(emptyMap(), s.medalMarksEarnedBy(plain.gameId))
+        assertEquals(listOf("4x4", "Peón"), MedalMark.entries.map { it.title })
+    }
+
+    @Test
+    fun `GUIA 10-11 marks only come from games that earn the medal`() {
+        val large = record(level = Difficulty.EASY).copy(boardSize = 4)
+        // Not perfect, with a hint, lost, repeated or from before version 3.0: no mark.
+        for (r in listOf(large.copy(totalMoves = 37), large.copy(hints = 1), large.copy(lost = true), large.copy(repeated = true), record(level = Difficulty.EASY))) {
+            assertEquals(emptyMap(), stats(r).medalMarks, "$r")
+        }
+        // A new medal has its marks at once, only on its own level.
+        assertEquals(mapOf(Medal.PERFECT_EASY to listOf(MedalMark.LARGE)), stats(large).medalMarks)
+        // 6 pieces have no mark, and count for the medals.
+        val six = record(level = Difficulty.NORMAL).copy(pieceCount = 6)
+        assertTrue(Medal.PERFECT_NORMAL in stats(six).medals)
+        assertEquals(emptyMap(), stats(six).medalMarks)
+    }
+
+    @Test
+    fun `GUIA 10-11 a finished game records its size, pieces and pawns`() {
+        val config = Settings(boardSize = 4, pawns = true).newGameConfig()
+        var seed = 1L
+        while (PieceType.PAWN !in GameGenerator.generate(seed, config).pieces) seed++
+        val session = GameSession.start(GameGenerator.generate(seed, config))
+        while (session.status != GameStatus.FINISHED) {
+            while (session.status == GameStatus.PLAYING) {
+                val move = Solver.solve(session.board, session.challenge.target)!!.moves.first()
+                session.play(move.from, move.to)
+            }
+            session.next()
+        }
+        val record = StatsRecord.of("x", session.toSaved(), 1L)!!
+        assertEquals(Triple(4, 5, true), Triple(record.boardSize, record.pieceCount, record.pawns))
+        assertEquals(true, record.levelPack)
+        val read = StatsFormat.decode(StatsFormat.encode(Statistics(listOf(record))))
+        assertEquals(mapOf(Medal.PERFECT_EASY to listOf(MedalMark.LARGE, MedalMark.PAWN)), read.medalMarks)
+    }
+
+    @Test
     fun `GUIA 10-11 no records, no medals`() {
         assertEquals(emptySet(), Statistics().medals)
     }

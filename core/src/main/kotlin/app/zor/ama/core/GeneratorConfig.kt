@@ -13,6 +13,8 @@ data class GeneratorConfig(
     val excludedSets: Set<List<PieceType>> = emptySet(),
     /** The pieces of the game: 5, or 6 (GUIA.md section 10, improvement 29). */
     val pieceCount: Int = Board.DEFAULT_PIECES,
+    /** The side of the board: 3, or 4 (GUIA.md section 10, improvement 29). */
+    val side: Int = BoardShape.SMALL_SIDE,
 ) {
     init {
         require(ranges.isNotEmpty()) { "At least one challenge is needed" }
@@ -23,7 +25,7 @@ data class GeneratorConfig(
         // The minimum never goes down, so a range must not end below the previous one.
         require(ranges.zipWithNext().all { (a, b) -> b.last >= a.last }) { "Range maxima must not go down: $ranges" }
         require(pieceTypes.distinct().size == pieceTypes.size) { "Piece types must not repeat: $pieceTypes" }
-        require(pieceCount in Board.DEFAULT_PIECES..Board.MAX_PIECES) { "A game has 5 or 6 pieces, not $pieceCount" }
+        require(pieceCount in Board.DEFAULT_PIECES..BoardShape.of(side).maxPieces) { "A ${side}x$side game cannot have $pieceCount pieces" }
         require(pieceTypes.sumOf { it.maxPerGame } >= pieceCount) { "Piece types cannot fill $pieceCount pieces: $pieceTypes" }
     }
 
@@ -78,9 +80,10 @@ data class GeneratorConfig(
             count: Int,
             pieceTypes: List<PieceType> = V1_PIECE_TYPES,
             pieceCount: Int = Board.DEFAULT_PIECES,
+            side: Int = BoardShape.SMALL_SIDE,
         ): GeneratorConfig {
             require(count in 1..MAX_RANGES) { "A game has 1 to $MAX_RANGES challenges, not $count" }
-            return GeneratorConfig(rangesFor(level, count), pieceTypes, level.excludedSets, pieceCount)
+            return GeneratorConfig(rangesFor(level, count), pieceTypes, level.excludedSetsOn(side), pieceCount, side)
         }
 
         /**

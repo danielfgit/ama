@@ -4,6 +4,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.Difficulty
@@ -74,7 +75,7 @@ class DesignShots {
 
     private fun illegalTap(state: GameState) {
         selectFirstPiece(state)
-        state.onTap(Square.ALL.first { state.board.pieceAt(it) == null && it !in state.targets })
+        state.onTap(BoardShape.SMALL.squares.first { state.board.pieceAt(it) == null && it !in state.targets })
     }
 
     private fun solve(state: GameState) = repeat(state.challenge.minMoves) { state.hint() }
@@ -234,10 +235,10 @@ class DesignShots {
 
     /** Two moves of the first pieces that can move, and an undo: both "Deshacer" and "Rehacer" are on. */
     private fun twoMovesAndUndo(state: GameState) {
-        val a = Square.ALL.first { state.board.legalMoves(it).isNotEmpty() }
+        val a = BoardShape.SMALL.squares.first { state.board.legalMoves(it).isNotEmpty() }
         val aTo = state.board.legalMoves(a).first()
         state.onTap(a); state.onTap(aTo)
-        val b = Square.ALL.first { it != aTo && state.board.legalMoves(it).isNotEmpty() }
+        val b = BoardShape.SMALL.squares.first { it != aTo && state.board.legalMoves(it).isNotEmpty() }
         state.onTap(b); state.onTap(state.board.legalMoves(b).first())
         state.undo()
     }
@@ -468,7 +469,7 @@ class DesignShots {
         ))
         // The viewer: a game with a move, a hint, an undo and a restart in the first challenge.
         val viewed = GameSession.start(GameGenerator.generate(1L)).also {
-            val first = it.board.let { b -> Square.ALL.first { s -> b.legalMoves(s).isNotEmpty() } }
+            val first = it.board.let { b -> BoardShape.SMALL.squares.first { s -> b.legalMoves(s).isNotEmpty() } }
             it.play(first, it.board.legalMoves(first).first())
             it.hint(); it.undo(); it.restart()
             repeat(it.challenge.minMoves) { _ -> it.hint() }

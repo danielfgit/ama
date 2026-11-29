@@ -64,6 +64,7 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import app.zor.ama.core.Board
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.PieceColor
 import app.zor.ama.core.Square
 
@@ -143,25 +144,25 @@ val PLACED_BORDER = 5.dp
  * The square shown at [displayRow] (0 = top of the screen) and [col]. Row 3 is at the top and a1 at the bottom left
  * (GUIA.md section 1), so the screen row counts the other way round than [Square.row].
  */
-fun squareAt(displayRow: Int, col: Int): Square = Square(col, Square.SIZE - 1 - displayRow)
+fun squareAt(displayRow: Int, col: Int, n: Int = BoardShape.SMALL_SIDE): Square = Square(col, n - 1 - displayRow)
 
 /**
  * The square under [position], a point inside the squares area of [size] (the board without its frame). Null when
  * the point is outside the board.
  */
-fun squareAtPosition(position: Offset, size: IntSize): Square? {
+fun squareAtPosition(position: Offset, size: IntSize, n: Int = BoardShape.SMALL_SIDE): Square? {
     if (size.width <= 0 || size.height <= 0) return null
     if (position.x < 0 || position.y < 0 || position.x >= size.width || position.y >= size.height) return null
-    val col = (position.x * Square.SIZE / size.width).toInt()
-    val displayRow = (position.y * Square.SIZE / size.height).toInt()
-    return squareAt(displayRow, col)
+    val col = (position.x * n / size.width).toInt()
+    val displayRow = (position.y * n / size.height).toInt()
+    return squareAt(displayRow, col, n)
 }
 
 /** A square is dark when column + row is even (a1 is dark, as on a real board). */
 fun isDarkSquare(square: Square): Boolean = (square.col + square.row) % 2 == 0
 
 /**
- * The 3x3 board. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
+ * The board, 3x3 or 4x4 like [board]. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
  * does not distract. [dimmed] puts a navy veil over the board (the Reto). The squares in [placed] get a green border:
  * their piece is already in place (GUIA.md section 10, improvement 15).
  *
@@ -187,6 +188,8 @@ fun BoardView(
     slideMillis: Int = SLIDE_MILLIS,
     celebration: Celebration = Celebration.NONE,
 ) {
+    // Squares on each side of this board.
+    val n = board.shape.side
     var dragFrom by remember { mutableStateOf<Square?>(null) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
     var gridSize by remember { mutableStateOf(IntSize.Zero) }
@@ -329,15 +332,15 @@ fun BoardView(
                 }
             }
             .padding(frameWidth)
-            .let { if (flat) it else it.drawWithCache { val squares = polishedSquares(selected); onDrawBehind { squares(this) } } }
+            .let { if (flat) it else it.drawWithCache { val squares = polishedSquares(n, selected); onDrawBehind { squares(this) } } }
             .onSizeChanged { gridSize = it }
             .let { inner ->
                 if (!draggable) return@let inner
-                inner.pointerInput(Unit) {
+                inner.pointerInput(n) {
                     detectDragGestures(
                         onDragStart = { start ->
                             gridSize = size
-                            val square = squareAtPosition(start, size)
+                            val square = squareAtPosition(start, size, n)
                             if (square != null && startDrag?.invoke(square) == true) {
                                 dragFrom = square
                                 dragPosition = start
@@ -352,7 +355,7 @@ fun BoardView(
                         onDragEnd = {
                             if (dragFrom != null) {
                                 dragEnded = TimeSource.Monotonic.markNow()
-                                drop?.invoke(squareAtPosition(dragPosition, size))
+                                drop?.invoke(squareAtPosition(dragPosition, size, n))
                             }
                             dragFrom = null
                         },
@@ -365,10 +368,10 @@ fun BoardView(
             },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            for (displayRow in 0 until Square.SIZE) {
+            for (displayRow in 0 until n) {
                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    for (col in 0 until Square.SIZE) {
-                        val square = squareAt(displayRow, col)
+                    for (col in 0 until n) {
+                        val square = squareAt(displayRow, col, n)
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -416,7 +419,7 @@ fun BoardView(
                             val picture = type?.let { PieceIcons.piece(it, fill, outline, shading) }
                             if (picture != null) {
                                 // The order of the piece on the board, so the dance goes from piece to piece.
-                                val order = (displayRow * Square.SIZE + col) / (Square.SIZE * Square.SIZE - 1f)
+                                val order = (displayRow * n + col) / (n * n - 1f)
                                 Image(
                                     painter = rememberVectorPainter(picture),
                                     contentDescription = "$type en $square" + if (square in placed) ", en su sitio" else "",
@@ -443,13 +446,13 @@ fun BoardView(
             }
         }
         if (sliding != null && gridSize.width > 0) {
-            val cell = gridSize.width / Square.SIZE.toFloat()
+            val cell = gridSize.width / n.toFloat()
             val side = cell * PIECE_SIZE_FRACTION
             val type = board.pieceAt(sliding.to)
             val picture = type?.let { PieceIcons.piece(it, fill, outline, shading) }
             if (picture != null) {
                 fun centre(square: Square, row: Boolean): Float =
-                    ((if (row) Square.SIZE - 1 - square.row else square.col) + 0.5f) * cell
+                    ((if (row) n - 1 - square.row else square.col) + 0.5f) * cell
                 val t = slideProgress.value
                 val x = centre(sliding.from, false) + (centre(sliding.to, false) - centre(sliding.from, false)) * t
                 val y = centre(sliding.from, true) + (centre(sliding.to, true) - centre(sliding.from, true)) * t
@@ -464,7 +467,7 @@ fun BoardView(
         }
         val dragged = dragFrom?.let { board.pieceAt(it) }?.let { PieceIcons.piece(it, fill, outline, shading) }
         if (dragged != null && gridSize.width > 0) {
-            val pieceSide = gridSize.width / Square.SIZE.toFloat() * PIECE_SIZE_FRACTION * DRAG_SCALE
+            val pieceSide = gridSize.width / n.toFloat() * PIECE_SIZE_FRACTION * DRAG_SCALE
             val pieceDp = with(LocalDensity.current) { pieceSide.toDp() }
             Image(
                 painter = rememberVectorPainter(dragged),
@@ -556,8 +559,8 @@ fun androidx.compose.ui.draw.CacheDrawScope.goldFrame(active: Boolean, width: Fl
  * top left; the frame casts a shadow on the top and left edges, so the squares sit lower than the gold. [selected] is
  * the gold square of the chosen piece.
  */
-fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(selected: Square?): DrawScope.() -> Unit =
-    polishedSquares(Square.SIZE) { displayRow, col -> squareAt(displayRow, col) == selected }
+fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, selected: Square?): DrawScope.() -> Unit =
+    polishedSquares(n) { displayRow, col -> squareAt(displayRow, col, n) == selected }
 
 /**
  * The squares of a polished board of [n] x [n] (DISENO.md section 9). [isSelected] gets the screen row (0 = top) and

@@ -91,7 +91,7 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
             ) {
                 Text("Mejores partidas", color = p.onCard, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Primero el nivel más difícil, y después las que tienen menos jugadas de más", color = p.onCard, fontSize = 18.sp)
-                for ((i, record) in statistics.best.withIndex()) {
+                for ((i, record) in statistics.best(3).withIndex()) {
                     Text(bestGameText(i + 1, record), color = p.onCard, fontSize = 20.sp)
                 }
             }

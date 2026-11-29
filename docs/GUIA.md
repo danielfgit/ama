@@ -124,7 +124,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
   - la **semilla** y la **versión del generador** con que se creó,
   - los **rangos** de mínimo de jugadas de cada reto (su número es el número de retos),
   - el **color** de las piezas,
-  - el **tamaño del tablero** (campo `board`, con el valor `"4x4"`; sin él, 3x3) y los **agujeros** (campo `holes`, por ejemplo `"b2 c3"`; sin él, ninguno). El número de piezas no tiene campo: sale de los tableros,
+  - el **tamaño del tablero** (campo `size`, con el valor `"4x4"`; sin él, 3x3. El campo `board` ya es el tablero de Juego) y los **agujeros** (campo `holes`, por ejemplo `"b2 c3"`; sin él, ninguno). El número de piezas no tiene campo: sale de los tableros,
   - el **primer Juego** y el **objetivo y el mínimo de cada Reto**, escritos como texto (por ejemplo `Ta1 Ca2 Ab2 Db3 Rc1`),
   - el reto actual (de 1 al número de retos) y el tablero de Juego,
   - los eventos de cada reto (jugadas, jugadas de pista y deshacer) y el tiempo de cada reto.

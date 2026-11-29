@@ -47,6 +47,17 @@ class SettingsTest {
     }
 
     @Test
+    fun `GUIA 10-29 on 4x4 the level fixes the challenges even when custom`() {
+        assertEquals(3, Settings().boardSize)
+        assertEquals(3, SettingsFormat.decode("""{"markPlaced": true}""").boardSize)
+        assertEquals(3, SettingsFormat.decode("""{"boardSize": 9}""").boardSize)
+        assertEquals(4, SettingsFormat.decode(SettingsFormat.encode(Settings(boardSize = 4))).boardSize)
+        val custom = Settings(boardSize = 4, custom = true, challengeCount = 2, timeLimitOn = true, timeLimit = TimeLimit.HARD)
+        assertEquals(7, custom.newGameConfig().ranges.size)
+        assertEquals(TimeLimit.HARD, custom.newGameTimeLimit())
+    }
+
+    @Test
     fun theOptionsSurviveWritingAndReading() {
         val settings = Settings(markPlaced = true, showMinimum = false, lightMode = true, sound = false, animations = false, showMovesLeft = true)
         assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))

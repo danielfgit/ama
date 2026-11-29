@@ -290,7 +290,7 @@ class GameState(
     private fun ticTac() {
         val left = remainingMillis ?: return
         val limit = session.toSaved().timeLimit ?: return
-        if (clock.ticDue(left, timeLimitMillis(challenge.minMoves, limit))) onSound(Sound.TICK)
+        if (clock.ticDue(left, timeLimitMillis(challenge.minMoves, limit, session.toSaved().shape.side))) onSound(Sound.TICK)
     }
 
     /**

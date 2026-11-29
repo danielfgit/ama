@@ -2,9 +2,11 @@ package app.zor.ama
 
 import android.os.Build
 import android.util.Log
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -59,7 +61,34 @@ class CoreTimingTest {
         log(summary("solve (hint from the challenge start)", solveTimes))
     }
 
+    /**
+     * GUIA.md section 10, improvement 29: making a game takes less than 2 s on the phone. 4x4 is the slow case, and
+     * Difícil and Experto the slowest levels. It also measures the hint and "Continuar" on those games.
+     */
+    @Test
+    fun measureLargeBoardTimes() {
+        for (level in Difficulty.entries) for (pawns in listOf(false, true)) {
+            val config = Settings(boardSize = 4, difficulty = level, pawns = pawns).newGameConfig()
+            val games = ArrayList<app.zor.ama.core.Game>()
+            val generate = (1L..LARGE_SEEDS).map { seed ->
+                val (game, time) = measureTimedValue { GameGenerator.generate(seed, config) }
+                games += game
+                time
+            }
+            val name = "4x4 $level" + if (pawns) " pawns" else ""
+            log(summary("$name generate", generate))
+            val restore = games.take(5).map { game ->
+                val text = SaveFormat.encode(GameSession.start(game).toSaved())
+                measureTime { GameSession.resume(SaveFormat.decode(text)) }
+            }
+            log(summary("$name decode + restore", restore))
+            val solve = games.take(5).flatMap { g -> g.challenges.map { c -> measureTime { Solver.solve(c.start, c.target) } } }
+            log(summary("$name solve", solve))
+        }
+    }
+
     private companion object {
+        const val LARGE_SEEDS = 25L
         const val TAG = "AmaTiming"
         const val SEEDS = 20L
     }

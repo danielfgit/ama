@@ -38,7 +38,7 @@ class GameSession private constructor(private var saved: SavedGame) {
 
     /** Time left to solve the current challenge, in milliseconds, or null when the game has no time limit. */
     val remainingMillis: Long?
-        get() = saved.timeLimit?.let { (timeLimitMillis(challenge.minMoves, it) - saved.timesMillis.last()).coerceAtLeast(0) }
+        get() = saved.timeLimit?.let { (timeLimitMillis(challenge.minMoves, it, saved.shape.side) - saved.timesMillis.last()).coerceAtLeast(0) }
 
     /** Result of each challenge started and totals, for the summaries (GUIA.md section 7). */
     val summary: GameSummary get() = saved.summary
@@ -125,7 +125,7 @@ class GameSession private constructor(private var saved: SavedGame) {
      */
     fun addTime(millis: Long) {
         if (status != GameStatus.PLAYING || millis <= 0) return
-        val limit = saved.timeLimit?.let { timeLimitMillis(challenge.minMoves, it) }
+        val limit = saved.timeLimit?.let { timeLimitMillis(challenge.minMoves, it, saved.shape.side) }
         val total = saved.timesMillis.last() + millis
         val time = if (limit != null) minOf(total, limit) else total
         saved = saved.copy(timesMillis = saved.timesMillis.dropLast(1) + time, lostByTime = limit != null && total >= limit)
