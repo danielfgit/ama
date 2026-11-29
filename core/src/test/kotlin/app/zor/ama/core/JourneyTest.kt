@@ -54,6 +54,12 @@ class JourneyTest {
     }
 
     @Test
+    fun `GUIA 10-32 with high contrast the board is always the flat blue one`() {
+        for (theme in BoardTheme.entries) assertEquals(BoardTheme.BLUE, journey(150).themeFor(theme, highContrast = true))
+        assertEquals(BoardTheme.TILE, journey(150).themeFor(BoardTheme.TILE, highContrast = false))
+    }
+
+    @Test
     fun `GUIA 10-32 the chosen theme is kept in the settings`() {
         assertEquals(BoardTheme.BLUE, Settings().boardTheme)
         assertEquals(BoardTheme.MARBLE, SettingsFormat.decode(SettingsFormat.encode(Settings(boardTheme = BoardTheme.MARBLE))).boardTheme)

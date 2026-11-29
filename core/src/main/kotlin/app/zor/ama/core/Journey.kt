@@ -27,6 +27,10 @@ data class Journey(val stars: Int) {
     /** Stars still needed to open [stage]; 0 when it is open. */
     fun missing(stage: JourneyStage): Int = (stage.stars - stars).coerceAtLeast(0)
 
-    /** The theme to draw when the player chose [chosen]: that one if earned, else the usual one. */
-    fun themeFor(chosen: BoardTheme): BoardTheme = if (isOpen(chosen)) chosen else BoardTheme.BLUE
+    /**
+     * The theme to draw when the player chose [chosen]: that one if earned, else the usual one. With [highContrast] the
+     * board is always the flat blue one (GUIA.md section 10, improvement 32).
+     */
+    fun themeFor(chosen: BoardTheme, highContrast: Boolean = false): BoardTheme =
+        if (!highContrast && isOpen(chosen)) chosen else BoardTheme.BLUE
 }

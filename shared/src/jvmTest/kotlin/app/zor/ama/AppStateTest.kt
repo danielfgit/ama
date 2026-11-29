@@ -326,6 +326,18 @@ class AppStateTest {
     }
 
     @Test
+    fun theDailyGameIsNeverBlind() {
+        // GUIA.md section 10, improvement 30: "El reto del día nunca es a ciegas", even with the option on.
+        val s = state()
+        s.changeSettings(s.settings.copy(blind = true))
+        s.daily()
+        assertFalse(assertNotNull(s.game).blind)
+        s.closeGame()
+        s.newGame()
+        assertTrue(assertNotNull(s.game).blind)
+    }
+
+    @Test
     fun theDailyGameIsTheSameAsTheOneInTheLibrary() {
         val s = state()
         s.daily()
