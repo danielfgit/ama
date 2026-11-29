@@ -52,6 +52,9 @@ internal fun themeText(journey: Journey, theme: BoardTheme, chosen: BoardTheme):
     else -> "Sin elegir"
 }
 
+/** The title of a theme in the journey: a locked theme is a surprise and does not say its name. */
+internal fun themeTitle(journey: Journey, theme: BoardTheme): String = if (journey.isOpen(theme)) "Tema ${theme.title}" else "Nuevo tema"
+
 private val SAMPLE = Board.parse("Ta1 Cb2 Rc3")
 
 /** A small board with the squares of [theme]; with high contrast, the usual flat one. */
@@ -140,19 +143,34 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
         if (!p.polished) Text("Con «Alto contraste» el tablero es siempre el azul.", color = p.onBackground, fontSize = 18.sp, modifier = rows)
         for (prize in Prize.LADDER) {
             when (prize) {
-                is BoardTheme -> Column(
-                    modifier = rows.amaCard(p, shape).padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        ThemeSample(prize)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Tema ${prize.title}", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text(themeText(journey, prize, used), color = p.onCard, fontSize = 18.sp)
+                is BoardTheme -> if (journey.isOpen(prize)) {
+                    Column(
+                        modifier = rows.amaCard(p, shape).padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            ThemeSample(prize)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(themeTitle(journey, prize), color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text(themeText(journey, prize, used), color = p.onCard, fontSize = 18.sp)
+                            }
+                        }
+                        if (prize != used) {
+                            AmaButton("Elegir", { onChoose(prize) }, p.hint, p.onHint, Modifier.fillMaxWidth(), height = 52.dp)
                         }
                     }
-                    if (journey.isOpen(prize) && prize != used) {
-                        AmaButton("Elegir", { onChoose(prize) }, p.hint, p.onHint, Modifier.fillMaxWidth(), height = 52.dp)
+                } else {
+                    // A locked theme is a surprise: no name and no sample, and it looks off like a locked variant.
+                    Row(
+                        modifier = rows.border(2.dp, p.onDisabled, shape).padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(themeTitle(journey, prize), color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(themeText(journey, prize, used), color = p.onBackground, fontSize = 18.sp)
+                        }
+                        Text("–", color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 is Variant -> {
