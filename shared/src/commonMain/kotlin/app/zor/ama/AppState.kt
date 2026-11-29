@@ -514,12 +514,13 @@ internal class AppState(
         val config = settings.newGameConfig()
         val timeLimit = settings.newGameTimeLimit()
         val player = playerNameOf(settings)
+        val blind = settings.blind
         launchWork(creating = true) {
             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
             val created = withContext(background) {
                 log.attempt(LogEvent.NEW_GAME) {
                     val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
-                    GameState(GameSession.start(generated, timeLimit, player), id = newGameId())
+                    GameState(GameSession.start(generated, timeLimit, player, blind), id = newGameId())
                 }
             }
             if (created != null) game = created else message = "No se pudo crear la partida"

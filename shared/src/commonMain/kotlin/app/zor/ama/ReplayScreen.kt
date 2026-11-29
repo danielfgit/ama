@@ -34,6 +34,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.GameStatus
+import app.zor.ama.core.Square
+import app.zor.ama.core.Solver
 import app.zor.ama.core.Board
 import app.zor.ama.core.HistoryEvent
 import app.zor.ama.core.PieceColor
@@ -55,7 +58,16 @@ internal fun replayEventText(event: HistoryEvent?, before: Board?): String = whe
     HistoryEvent.Undo -> "Deshacer"
     HistoryEvent.Restart -> "Reiniciar"
     HistoryEvent.Redo -> "Rehacer"
+    HistoryEvent.Look -> "Mirar"
+    HistoryEvent.SoftHint -> "Pista suave"
 }
+
+/**
+ * The viewer does not show the Reto of the challenge being played in a blind game: that would be a free look
+ * (GUIA.md section 10, improvement 30).
+ */
+internal fun viewerCoversReto(saved: SavedGame, challenge: Int): Boolean =
+    saved.blind && saved.status == GameStatus.PLAYING && challenge == saved.currentChallenge - 1
 
 /** "2 / 7" for the challenge with 0-based [index]. */
 internal fun replayChallengeValue(index: Int, count: Int): String = "${index + 1} / $count"
@@ -96,7 +108,7 @@ fun ReplayScreen(
     val shown = stepIndex.coerceIn(0, lastStep)
     val step = steps[shown]
     val view = ReplayView(
-        reto = saved.challenges[challenge].target,
+        reto = saved.challenges[challenge].target.let { if (viewerCoversReto(saved, challenge)) Board.of(emptyMap(), it.shape) else it },
         juego = step.board,
         color = saved.color,
         animations = animations,
@@ -105,6 +117,12 @@ fun ReplayScreen(
         eventText = replayEventText(step.event, steps.getOrNull(shown - 1)?.board),
         message = message,
         sizeLabel = boardLabel(saved.shape.side),
+        // A soft hint changes nothing on the board: the step shows the piece it marked (improvement 31).
+        marked = if (step.event == HistoryEvent.SoftHint) {
+            remember(saved, challenge, shown) { Solver.solve(step.board, saved.challenges[challenge].target)?.moves?.firstOrNull()?.from }
+        } else {
+            null
+        },
     )
 
     LaunchedEffect(playing, challenge) {
@@ -162,6 +180,8 @@ private class ReplayView(
     val message: String? = null,
     /** "4x4" on the large board, else null. */
     val sizeLabel: String? = null,
+    /** The piece a soft hint marked at this step, else null. */
+    val marked: Square? = null,
 )
 
 /** What the buttons of the viewer can do and do. */
@@ -300,7 +320,7 @@ private fun ReplayPortrait(view: ReplayView, a: ReplayActions) {
                     BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(reto))
                     ReplayInfo(view, Modifier.weight(1f))
                 }
-                BoardView(board = view.juego, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(juego))
+                BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(juego))
             }
         }
         ReplayEvent(view)
@@ -318,7 +338,7 @@ private fun ReplayLandscape(view: ReplayView, a: ReplayActions) {
                 val side = minOf((maxWidth - gap) / 2, maxHeight)
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                     BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
-                    BoardView(board = view.juego, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
+                    BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
                 }
             }
             ReplayEvent(view)

@@ -180,6 +180,8 @@ private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Set
         SettingsRow.TIME -> switch(settings.timeLimitOn) { settings.copy(timeLimitOn = it) }
         SettingsRow.PACE -> TimeLevelRow(settings.timeLimit, { onChange(settings.copy(timeLimit = it)) }, modifier)
         SettingsRow.PAWNS -> switch(settings.pawns) { settings.copy(pawns = it) }
+        SettingsRow.BLIND -> switch(settings.blind) { settings.copy(blind = it) }
+        SettingsRow.SOFT_HINT -> switch(settings.softHint) { settings.copy(softHint = it) }
         SettingsRow.NAME -> NameRow(settings.playerName, { onChange(settings.copy(playerName = it)) }, modifier)
         SettingsRow.MARK_PLACED -> switch(settings.markPlaced) { settings.copy(markPlaced = it) }
         SettingsRow.MINIMUM -> switch(settings.showMinimum) { settings.copy(showMinimum = it) }

@@ -34,6 +34,8 @@ internal fun replayChallenge(challenge: Challenge, events: List<HistoryEvent>): 
     steps += ReplayStep(null, board, counter = 0, hints = 0)
     for (event in events) {
         when (event) {
+            HistoryEvent.Look -> require(board != challenge.target) { "A look after the target was reached" }
+            HistoryEvent.SoftHint -> require(board != challenge.target) { "A soft hint after the target was reached" }
             is HistoryEvent.Play -> {
                 require(board != challenge.target) { "Move ${event.move} after the target was reached" }
                 undoneBoards.clear()

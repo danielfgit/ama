@@ -64,6 +64,14 @@ fun GameContent(
                 GameTicker(game)
                 // The restart dialog closes when the game cannot restart any more (the time ran out while it was open).
                 LaunchedEffect(game.canRestart) { if (!game.canRestart) askingRestart = false }
+                // The time of a look at the Reto (improvement 30). Here, above the choice of layout, so that resizing
+                // the window does not start it again.
+                LaunchedEffect(game, game.lookId) {
+                    if (game.blind) {
+                        delay(game.lookMillis)
+                        game.hideReto()
+                    }
+                }
                 // The notice goes away by itself.
                 LaunchedEffect(game.noticeId) {
                     if (game.notice != null) {

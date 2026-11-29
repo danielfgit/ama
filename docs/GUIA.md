@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -108,6 +108,8 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - **Pista** (v1): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
 - **La pista es determinista:** si hay varias jugadas óptimas, se elige siempre la misma. Es la primera que encuentra el BFS, que recorre las jugadas en un orden fijo. Desde el mismo tablero y con el mismo Reto, la pista es siempre la misma, en cualquier dispositivo.
 - **Contador de pistas** (v1): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
+- **Pista suave** (mejora 31, §10): con esa opción, «Pista» primero señala la pieza y no mueve nada. Es un evento propio del historial (`~`).
+- **Mirar** (mejora 30, §10): solo en una partida a ciegas. Enseña el Reto y suma 1 jugada. Es un evento propio del historial (`?`).
 - **Contador e historial:** el contador de jugadas ya no coincide con el número de jugadas que siguen aplicadas. Cada jugada del historial indica si vino de una pista, y el contador y el de pistas se calculan a partir del historial, así que nunca lo contradicen.
 
 ## 7. Puntuación
@@ -129,6 +131,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
   - el reto actual (de 1 al número de retos) y el tablero de Juego,
   - los eventos de cada reto (jugadas, jugadas de pista y deshacer) y el tiempo de cada reto.
 - El total de movimientos y los contadores no se guardan: se calculan a partir de los eventos, para que nunca los contradigan.
+- **Reto a ciegas y pista suave** (versión 3.1, mejoras 30 y 31). Un campo opcional `blind` (`true`) dice que la partida es a ciegas; solo una partida con él puede tener eventos `?`. Los eventos `?` y `~` no cambian el tablero, y no puede haber ninguno con el tablero ya en el objetivo. Hasta la primera entrega, `formatVersion` sigue en 1.
 - **Tableros grandes y formato** (mejora 29, decidido el 29-11-2026). `formatVersion` y la versión del generador siguen en 1 hasta la primera entrega a los padres. Hasta entonces, las partidas de prueba no se conservan. Una partida 3x3 de 5 piezas se guarda como antes.
 - **El guardado comprueba sus propias reglas** al crearse y al leerse: tamaño 3x3 o 4x4; casillas dentro del tablero; 5 o 6 piezas (6 solo en 3x3); agujeros solo en 4x4, 2 como máximo, y ninguna pieza en un agujero; reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer (y, con la mejora 18, ningún reinicio sin jugada que reiniciar; con la mejora 22, ningún rehacer sin una jugada deshecha que rehacer); ninguna jugada que devuelve a mano la última jugada aplicada (se guarda como deshacer, §6). Al leerlo se repite el historial: cada jugada, también la que luego se deshace, es legal en su momento, y no hay ninguna jugada con el tablero ya en el objetivo del reto. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
 - **Estado de la partida.** No se guarda: se deduce del tablero.
@@ -169,7 +172,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## 9. Notación
 - Letras en español: R, D, T, A, C (y P, mejora 7). Columnas a–c y filas 1–3 en 3x3; columnas a–d y filas 1–4 en 4x4.
-- Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. En el historial guardado, una jugada de pista lleva `*` (`a1-c2*`) y deshacer es `<`. Con la mejora 18, reiniciar el reto es `!`. Con la mejora 22, rehacer es `>`. Devolver la pieza a mano también se guarda como `<` (§6). Se podrá mostrar también la algebraica estándar (`Dc2`).
+- Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. En el historial guardado, una jugada de pista lleva `*` (`a1-c2*`) y deshacer es `<`. Con la mejora 18, reiniciar el reto es `!`. Con la mejora 22, rehacer es `>`. Con la mejora 30, mirar el Reto es `?`. Con la mejora 31, la pista suave es `~`. Devolver la pieza a mano también se guarda como `<` (§6). Se podrá mostrar también la algebraica estándar (`Dc2`).
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
@@ -414,10 +417,12 @@ AMA · Reto del día 20-11-2026 · Maica
     | Partida (con Personalizado) | Tiempo | Límite en cada reto. |
     | Partida (con Tiempo) | Ritmo | 60 s + 30 s por jugada. Relajado: doble. Difícil: mitad. |
     | Partida | Peones | Salen en partidas nuevas. |
+    | Partida | A ciegas | El Reto se tapa a los 5 s. |
     | Partida | Tu nombre | Solo letras y números, hasta 10 (bajo el campo) |
     | Ayudas | En su sitio | Marca las piezas colocadas. |
     | Ayudas | Mínimo | Jugadas mínimas del reto. |
     | Ayudas | Faltan | Jugadas para resolver. |
+    | Ayudas | Pista suave | Primero señala la pieza. |
     | Aspecto | Sonido | Efectos y canción. |
     | Aspecto | Animaciones | Piezas y celebraciones. |
     | Aspecto (solo si el dispositivo vibra) | Vibración | Vibra al mover. |
@@ -473,6 +478,27 @@ AMA · Reto del día 20-11-2026 · Maica
 - Abrir o continuar una partida y «Reto del día» no muestran el reloj.
 - El reloj de arena sustituye al texto «Creando la partida…» que proponían las notas del rediseño (decidido el 29-11-2026).
 - **Hecho** (`Hourglass.kt`, `MenuScreen.kt`). Visto en capturas de escritorio. Falta probarlo en el móvil.
+
+### 10.30 Reto a ciegas (mejora 30)
+**Reto a ciegas** (decidido el 29-11-2026, versión 3.1).
+- Opción de ajustes (25), «A ciegas», **desactivada** por defecto. Es una regla de la partida: se copia al guardado al empezar (campo `blind`, §8). «Jugar otra vez» y los desafíos la conservan. El reto del día nunca es a ciegas.
+- Al empezar cada reto, el Reto se ve **5 s** y después se tapa. El tablero tapado se ve vacío (con sus agujeros) y lleva el botón **«Mirar»**.
+- «Mirar» enseña el Reto **3 s** y **suma 1 jugada** (evento `?`). Mientras el Reto se ve, el botón no está.
+- Una mirada no se puede deshacer ni rehacer, y reiniciar el reto no la quita del contador, como una pista. No es una pista: no cambia el contador de pistas.
+- Los 5 s gratis se repiten si el jugador vuelve a un reto sin ningún evento (al abrir la partida, al girar el móvil o al volver a la aplicación). Con algún evento, el Reto aparece tapado.
+- Con el reto resuelto, la partida terminada o perdida, el Reto se ve siempre.
+- Los segundos no se guardan. El reloj del tiempo máximo corre igual.
+- Las ayudas (15, 1, 19) siguen funcionando. Medallas y estadísticas cuentan igual.
+- El visor de jugadas dice «Mirar» en ese paso. En una partida a ciegas sin terminar, el visor **no enseña el Reto del reto en curso** (sale tapado): si no, se podría mirar gratis. Los retos ya resueltos y las partidas terminadas o perdidas se ven enteros. Mis partidas dice «A ciegas».
+
+### 10.31 Pista suave (mejora 31)
+**Pista suave** (decidido el 29-11-2026, versión 3.1).
+- Opción de ajustes (25), «Pista suave», **desactivada** por defecto. Cambia lo que hace el botón «Pista»; no es una regla de la partida.
+- Con la opción, «Pista» **señala** la pieza que la pista movería (§6) y no mueve nada. Con la pieza ya señalada, «Pista» hace la jugada como una pista normal. Así el jugador nunca se queda atascado.
+- La pista suave **suma 1 al contador de pistas** y 0 a las jugadas (evento `~`). Por eso el reto tiene 2 estrellas como máximo (14) y la partida no es perfecta (11).
+- La señal dura hasta que el tablero cambia. Se conserva al cerrar y abrir la partida: sale del historial.
+- No se puede deshacer ni rehacer, y no anula un rehacer pendiente, porque no cambia el tablero.
+- El visor de jugadas dice «Pista suave» y señala la pieza.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

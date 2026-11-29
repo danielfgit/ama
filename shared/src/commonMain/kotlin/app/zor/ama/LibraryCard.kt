@@ -30,7 +30,8 @@ internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::forma
     val whenText = formatDate(row.modifiedMillis)
     if (saved == null) return LibraryCard(row.id, "Partida dañada", whenText, "Solo se puede borrar", finished = false, damaged = true)
     val size = boardLabel(saved.shape.side)
-    val level = (size?.let { " · $it" } ?: "") + (Difficulty.of(saved.ranges)?.let { " · ${difficultyName(it)}" } ?: "")
+    val level = (size?.let { " · $it" } ?: "") + (Difficulty.of(saved.ranges)?.let { " · ${difficultyName(it)}" } ?: "") +
+        (if (saved.blind) " · A ciegas" else "")
     // A daily challenge has its date; a game sent by someone says who (GUIA.md section 10, improvement 5).
     val title = DailyChallenge.dateOf(saved.seed)?.let { "Reto del día $it" }
         ?: (challengeLine(saved.challengeFrom)?.let { it + level } ?: ("Partida" + level))
