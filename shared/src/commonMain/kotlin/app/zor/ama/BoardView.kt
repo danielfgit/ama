@@ -196,7 +196,7 @@ fun BoardView(
     val fill = BoardColors.piecesOf(pieceColor)
     val outline = BoardColors.outlineOf(pieceColor)
     // High contrast keeps the flat board (GUIA.md section 10, improvement 20; DISENO.md section 8).
-    val flat = LocalAmaPalette.current === AmaPalettes.AltoContraste
+    val flat = !LocalAmaPalette.current.polished
     val shading = if (flat) null else BoardColors.shadingOf(pieceColor)
     val frameWidth = when {
         flat -> if (highlighted) 6.dp else 3.dp

@@ -65,6 +65,24 @@ class PaletteTest {
         }
     }
 
+    /** docs/DISENO.md section 4: the lit tones of the polished cards and banner keep the contrast of their texts. */
+    @Test
+    fun thePolishedTonesAreReadable() {
+        for (palette in listOf(AmaPalettes.Noche, AmaPalettes.Dia)) {
+            val pairs = mapOf(
+                "card top" to (palette.onCard to cardTop(palette)),
+                "banner top" to (palette.onBackground to bannerTop(palette)),
+                "banner title" to (palette.bannerTitle to palette.banner),
+                "banner title on top" to (palette.bannerTitle to bannerTop(palette)),
+            )
+            for ((name, colors) in pairs) {
+                val ratio = contrast(colors.first, colors.second)
+                assertTrue(ratio >= 4.5, "${palette.name}, $name: contrast ${"%.2f".format(ratio)} is under 4.5")
+            }
+        }
+        assertTrue(!AmaPalettes.AltoContraste.polished, "high contrast stays flat (GUIA.md section 10, improvement 20)")
+    }
+
     @Test
     fun theSettingsChooseThePalette() {
         assertTrue(AmaPalettes.of(lightMode = false) === AmaPalettes.Noche)

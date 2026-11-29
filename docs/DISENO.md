@@ -77,6 +77,15 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Con Alto contraste, las piezas son planas, como antes.
 - Las imágenes se guardan en memoria por tipo y color (`PieceIcons`): no se construyen en cada fotograma.
 
+## 5 ter. Fondo, tarjetas, botones y banner
+- Fondo de la pantalla de juego (`amaBackground`): degradado de la paleta, una luz suave detrás de los tableros y una viñeta en los bordes. Noche: luz azul y viñeta `NavyDeep`. Día: luz blanca y viñeta de oro muy tenue.
+- Tarjetas (`amaCard`): pergamino con la parte alta más clara, borde de oro con degradado y sombra de 3 dp. También el botón redondo «otra vez».
+- Botones (`AmaButton`, `AmaIconButton`): degradado del color del botón, filo claro arriba y sombra de 4 dp; al pulsar bajan 2 dp y pierden la sombra. Con texto claro el degradado solo oscurece; con texto oscuro solo aclara. Así nunca baja el contraste.
+- Progreso: los segmentos hechos son gemas de oro.
+- Banner («¡Reto completado!», «¡Partida terminada!»): cinta con borde de oro y sombra; título en Playfair Display negrita cursiva, dorado en Noche; un brillo lo cruza una vez al aparecer (900 ms, solo con Animaciones).
+- Pastilla del tiempo: borde de oro con degradado.
+- Con Alto contraste todo esto es plano, como antes (`AmaPalette.polished` = falso).
+
 ## 6. Tipografía
 - **Títulos y mensajes** («¡Reto completado!», nombre de la pantalla): *Playfair Display* negrita y negrita cursiva (decidido el 29-11-2026). Licencia OFL.
 - **Números y textos**: *Nunito* normal, seminegrita y negrita (decidido el 29-11-2026). Redondeada, amable y con el cero sin barra. Licencia OFL.
@@ -107,7 +116,7 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 | 1 | Tokens (`DesignTokens.kt`) y tipografía (`Typography.kt`) | Hecho |
 | 2 | Tablero como objeto físico (`BoardView.kt`) | Hecho |
 | 3 | Piezas con volumen (`PieceIcons.kt`) | Hecho |
-| 4 | Panel, botones y fondo | Pendiente |
+| 4 | Panel, botones y fondo (`Theme.kt`, `GameLayout.kt`) | Hecho |
 | 5 | Celebraciones | Pendiente |
 | 6 | Resto de pantallas | Siguiente iteración |
 

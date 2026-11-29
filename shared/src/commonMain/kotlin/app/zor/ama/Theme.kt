@@ -1,6 +1,17 @@
 package app.zor.ama
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +86,16 @@ class AmaPalette(
     /** The button that deletes something (Mis partidas, "Borrar"). */
     val danger: Color,
     val onDanger: Color,
+    /**
+     * The polished look of docs/DISENO.md: light and shadow on the background, cards, buttons, boards and pieces. False
+     * only for high contrast, which stays flat (GUIA.md section 10, improvement 20).
+     */
+    val polished: Boolean = true,
+    /** The soft light behind the boards and the vignette at the edges of the screen (DISENO.md, step 4). */
+    val backgroundLight: Color = Color.Transparent,
+    val vignette: Color = Color.Transparent,
+    /** The colour of a title on the banner: gold on navy, the normal text on a light banner. */
+    val bannerTitle: Color = onBackground,
 ) {
     val background: Brush get() = Brush.verticalGradient(listOf(backgroundTop, backgroundBottom))
 }
@@ -102,6 +123,9 @@ object AmaPalettes {
         progressPending = Color(0xFF3A4678),
         danger = Color(0xFFB3261E),
         onDanger = Color(0xFFFFFFFF),
+        backgroundLight = Color(0xFF3A55C8).copy(alpha = 0.45f),
+        vignette = AmaTokens.NavyDeep.copy(alpha = 0.70f),
+        bannerTitle = AmaTokens.GoldBright,
     )
 
     /**
@@ -129,6 +153,8 @@ object AmaPalettes {
         progressPending = Color(0xFFD6D9E6),
         danger = Color(0xFFB3261E),
         onDanger = Color(0xFFFFFFFF),
+        backgroundLight = Color.White.copy(alpha = 0.70f),
+        vignette = AmaTokens.GoldBase.copy(alpha = 0.18f),
     )
 
     /**
@@ -156,6 +182,7 @@ object AmaPalettes {
         progressPending = Color(0xFF808080),
         danger = Color(0xFFA00000),
         onDanger = Color(0xFFFFFFFF),
+        polished = false,
     )
 
     /** The palette of the settings: [AltoContraste] with high contrast (it wins over the light mode), [Dia] in light mode, [Noche] otherwise. */
@@ -182,8 +209,7 @@ fun InfoCard(label: String, value: String, modifier: Modifier = Modifier, detail
         // Label and value on one line: a card that is only half as high, for the panel beside the Reto board.
         Row(
             modifier = modifier
-                .background(p.card, RoundedCornerShape(14.dp))
-                .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+                .amaCard(p, RoundedCornerShape(14.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -195,8 +221,7 @@ fun InfoCard(label: String, value: String, modifier: Modifier = Modifier, detail
     }
     Column(
         modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .amaCard(p, RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -213,8 +238,7 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(
         modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .amaCard(p, RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -230,7 +254,11 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .weight(1f)
                         .height(10.dp)
-                        .background(if (i <= number) p.progressDone else p.progressPending, RoundedCornerShape(5.dp))
+                        .let {
+                            // A done segment is a small gold gem, lit from the top left.
+                            if (i <= number && p.polished) it.background(Brush.verticalGradient(listOf(AmaTokens.GoldGlint, p.progressDone, AmaTokens.GoldBase)), RoundedCornerShape(5.dp))
+                            else it.background(if (i <= number) p.progressDone else p.progressPending, RoundedCornerShape(5.dp))
+                        }
                         .border(1.dp, p.onCard.copy(alpha = 0.5f), RoundedCornerShape(5.dp)),
                 )
             }
@@ -255,16 +283,19 @@ fun AmaButton(
     horizontalPadding: Dp = 12.dp,
 ) {
     val p = LocalAmaPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val polish = enabled && p.polished
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height),
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction),
+        interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = horizontalPadding),
         // A button with the card colour gets the gold border of the cards: in light mode a white button on cream
         // would hardly show its edge.
-        border = if (enabled && container == p.card) BorderStroke(2.dp, p.cardBorder) else null,
+        border = if (enabled && container == p.card) BorderStroke(2.dp, if (p.polished) goldBorderBrush(p) else SolidColor(p.cardBorder)) else null,
         colors = ButtonDefaults.buttonColors(
-            containerColor = container,
+            containerColor = if (polish) Color.Transparent else container,
             contentColor = content,
             disabledContainerColor = p.disabled,
             disabledContentColor = p.onDisabled,
@@ -299,15 +330,18 @@ fun AmaIconButton(
     icon: DrawScope.(Color) -> Unit,
 ) {
     val p = LocalAmaPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val polish = enabled && p.polished
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height).semantics { contentDescription = description },
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).semantics { contentDescription = description },
+        interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = 4.dp),
         // [outline] (for example the chosen level) wins over the gold border of the cards.
-        border = outline ?: if (enabled && container == p.card) BorderStroke(2.dp, p.cardBorder) else null,
+        border = outline ?: if (enabled && container == p.card) BorderStroke(2.dp, if (p.polished) goldBorderBrush(p) else SolidColor(p.cardBorder)) else null,
         colors = ButtonDefaults.buttonColors(
-            containerColor = container,
+            containerColor = if (polish) Color.Transparent else container,
             contentColor = content,
             disabledContainerColor = p.disabled,
             disabledContentColor = p.onDisabled,
@@ -367,8 +401,8 @@ fun AgainButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 4
     Box(
         modifier = modifier
             .size(size)
-            .background(p.card, CircleShape)
-            .border(2.dp, p.cardBorder, CircleShape)
+            // Polished: the round button is a small card, like the panel (DISENO.md, step 4).
+            .amaCard(p, CircleShape)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "Empezar esta partida otra vez" },
@@ -408,3 +442,58 @@ fun AgainButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 4
 
 /** True when the status bar icons must be dark: only with the light palette (high contrast is black). */
 internal fun isLightBackground(lightMode: Boolean, highContrast: Boolean): Boolean = lightMode && !highContrast
+
+/** Elevation of the shadow of polished cards and buttons (DISENO.md section 5). */
+val CARD_ELEVATION = 3.dp
+val BUTTON_ELEVATION = 4.dp
+
+/**
+ * The background of a screen (DISENO.md, step 4): the gradient of [p], a soft light behind the boards (upper middle)
+ * and a vignette at the edges. With high contrast only the plain background.
+ */
+fun Modifier.amaBackground(p: AmaPalette): Modifier = background(p.background).let {
+    if (!p.polished) it else it.drawBehind {
+        drawRect(Brush.radialGradient(listOf(p.backgroundLight, Color.Transparent), center = Offset(size.width / 2, size.height * 0.4f), radius = size.maxDimension * 0.55f))
+        drawRect(Brush.radialGradient(0.6f to Color.Transparent, 1f to p.vignette, center = center, radius = size.maxDimension * 0.75f))
+    }
+}
+
+/** The gold of a polished border: lit at the top, in shadow at the bottom (DISENO.md section 5). */
+fun goldBorderBrush(p: AmaPalette): Brush =
+    if (p === AmaPalettes.Dia) Brush.verticalGradient(listOf(AmaTokens.GoldMid, p.cardBorder, AmaTokens.GoldShadow))
+    else Brush.verticalGradient(listOf(AmaTokens.GoldGlint, p.cardBorder, AmaTokens.GoldBase))
+
+/** The lit top and the bottom of a polished card. The text is on the card colour or a lighter one (PaletteTest). */
+fun cardTop(p: AmaPalette): Color = lerp(p.card, Color.White, 0.45f)
+
+/**
+ * A card (DISENO.md, step 4): parchment lit from the top, a bevelled gold border and a small shadow. With high contrast
+ * the flat card and border of before.
+ */
+fun Modifier.amaCard(p: AmaPalette, shape: Shape): Modifier =
+    if (!p.polished) background(p.card, shape).border(2.dp, p.cardBorder, shape)
+    else shadow(CARD_ELEVATION, shape, clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)
+        .background(Brush.verticalGradient(listOf(cardTop(p), p.card)), shape)
+        .border(2.dp, goldBorderBrush(p), shape)
+
+/**
+ * A raised button (DISENO.md, step 4): a gradient of [container], a light edge at the top and a shadow. It sinks
+ * [AmaTokens.ButtonPressDepth] and loses the shadow while pressed. The gradient never lowers the contrast of the text
+ * ([content]): with light text it only gets darker, with dark text only lighter.
+ */
+@Composable
+private fun Modifier.amaRaised(p: AmaPalette, container: Color, content: Color, polish: Boolean, interaction: MutableInteractionSource): Modifier {
+    if (!polish) return this
+    val pressed by interaction.collectIsPressedAsState()
+    val shape = RoundedCornerShape(percent = 50)
+    val lightText = content.luminance() > 0.5f
+    val top = if (lightText) container else lerp(container, Color.White, 0.30f)
+    val bottom = if (lightText) lerp(container, Color.Black, 0.22f) else container
+    return graphicsLayer { translationY = if (pressed) AmaTokens.ButtonPressDepth.toPx() else 0f }
+        .shadow(if (pressed) 0.dp else BUTTON_ELEVATION, shape, clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)
+        .background(Brush.verticalGradient(listOf(top, bottom)), shape)
+        .border(1.dp, Brush.verticalGradient(0f to Color.White.copy(alpha = 0.55f), 0.5f to Color.Transparent), shape)
+}
+
+/** The lit top of a polished banner (DISENO.md, step 4). Its texts keep their contrast on it (PaletteTest). */
+fun bannerTop(p: AmaPalette): Color = lerp(p.banner, Color.White, 0.08f)
