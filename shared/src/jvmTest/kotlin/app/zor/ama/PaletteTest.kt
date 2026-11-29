@@ -42,6 +42,20 @@ class PaletteTest {
     @Test
     fun theHighContrastPaletteHasAContrastOfSevenOrMore() = assertReadable(AmaPalettes.AltoContraste, minimum = 7.0)
 
+    /**
+     * docs/DISENO.md section 4: a piece shows on every square with a contrast of 3:1 or more, by its fill or by its
+     * outline (the outline is what shows a garnet piece on a navy square).
+     */
+    @Test
+    fun everyPieceShowsOnEverySquare() {
+        for (color in app.zor.ama.core.PieceColor.entries) {
+            for (square in listOf(BoardColors.LightSquare, BoardColors.DarkSquare)) {
+                val ratio = maxOf(contrast(BoardColors.piecesOf(color), square), contrast(BoardColors.outlineOf(color), square))
+                assertTrue(ratio >= 3.0, "$color on $square: contrast ${"%.2f".format(ratio)} is under 3")
+            }
+        }
+    }
+
     @Test
     fun theSettingsChooseThePalette() {
         assertTrue(AmaPalettes.of(lightMode = false) === AmaPalettes.Noche)

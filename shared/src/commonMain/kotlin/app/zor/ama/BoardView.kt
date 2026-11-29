@@ -63,34 +63,34 @@ import app.zor.ama.core.PieceColor
 import app.zor.ama.core.Square
 
 object BoardColors {
-    val LightSquare = Color(0xFFF3E6C4)
-    val DarkSquare = Color(0xFF1E2E66)
+    val LightSquare = AmaTokens.Ivory
+    val DarkSquare = AmaTokens.SquareDark
     /** Frame of the board the player is not moving on. */
     val FrameIdle = Color(0xFF8A6A1E)
 
     /** Frame of the board the player moves on: brighter gold. */
-    val FrameActive = Color(0xFFFFD54F)
+    val FrameActive = AmaTokens.GoldBright
 
     /** The frame of the active board breathes between [FrameActive] and this lighter gold. */
     val FrameGlow = Color(0xFFFFEFA8)
 
     /** Navy veil over the Reto board while the player has not solved it: it looks dimmer than the Juego board. */
-    val Dim = Color(0xFF0A1238)
-    val WhitePieces = Color(0xFFFFF8E7)
+    val Dim = AmaTokens.NavyNight
+    val WhitePieces = AmaTokens.IvoryLit
 
     /**
      * The dark side is a deep red, not black: black is lost on the navy squares (contrast 1.1:1). Its outline is
      * cream, so the shape shows on navy squares too; on cream squares the red fill shows (6.4:1).
      */
-    val BlackPieces = Color(0xFF9E1B32)
-    val BlackPiecesOutline = Color(0xFFFFF8E7)
+    val BlackPieces = AmaTokens.Garnet
+    val BlackPiecesOutline = AmaTokens.IvoryLit
 
     /** Dot on a legal destination. Green with a white ring: visible on light and on dark squares. */
     val Target = Color(0xFF2E9E4F)
     val TargetRing = Color(0xFFFFFFFF)
 
     /** Background of the selected piece's square. */
-    val Selected = Color(0xFFFFD54F)
+    val Selected = AmaTokens.GoldBright
 
     /**
      * Border of a square whose piece is already in place (GUIA.md section 10, improvement 15). A bright green, so it

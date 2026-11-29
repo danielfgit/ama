@@ -42,9 +42,12 @@ class DesignShots {
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals) } }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load before the frame that is written.
+            Thread.sleep(500)
+            scene.render(100_000_000L)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             val out = File("../tmp/$file")
             out.parentFile.mkdirs()
@@ -214,6 +217,22 @@ class DesignShots {
         val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
         state.onTap(move.from)
         state.onTap(move.to)
+    }
+
+    /**
+     * The game screen for the design steps (docs/DISENO.md section 10): portrait and landscape, the three palettes, a
+     * selected piece and a solved challenge. Writes `tmp/diseno/<AMA_DESIGN>-*.png`, for example AMA_DESIGN=paso2.
+     */
+    @Test
+    fun writeDesignShots() {
+        val tag = System.getenv("AMA_DESIGN") ?: return
+        val placed = Settings(markPlaced = true)
+        shot("diseno/$tag-vertical.png", 1080, 2340, placed) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-vertical-resuelto.png", 1080, 2340) { solve(it) }
+        shot("diseno/$tag-apaisado.png", 2340, 1080, placed) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-claro.png", 1080, 2340, placed.copy(lightMode = true)) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-contraste.png", 1080, 2340, placed.copy(highContrast = true)) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-negras.png", 1080, 2340, placed, seed = 2L) { playFirstMove(it); selectFirstPiece(it) }
     }
 
     /** The three tabs of the settings: narrow, in the three palettes, and on its side. */

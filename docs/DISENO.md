@@ -1,0 +1,101 @@
+# AMA — Diseño visual «Azul y oro pulido»
+
+Estado: **propuesta** (29-11-2026). Rama `diseno-oro`. Primera iteración: pantalla de juego.
+Este documento fija el aspecto. Las reglas del juego siguen en `GUIA.md`. Si las dos chocan, gana `GUIA.md`.
+
+## 1. Dirección artística
+- **Idea:** un tablero de regalo. Madera lacada azul, marfil y oro, bajo una luz cálida.
+- **Referencias:** `tmp/ama_tablero.png` (pantalla de juego) y `presentation.png` (menú).
+- **Tono:** elegante y cálido. Nada de neón, nada de colores chillones.
+- **Prioridad:** primero se lee, después se admira. Un adorno que resta legibilidad se quita.
+
+## 2. Luz
+- Una sola luz, **arriba a la izquierda**.
+- Brillos: arriba y a la izquierda de cada objeto.
+- Sombras: abajo y a la derecha, suaves y cortas.
+- Todo lo que se puede tocar tiene relieve. Lo que no se toca es plano o está hundido.
+
+## 3. Paleta
+Los nombres son los de `DesignTokens.kt`.
+
+### Oro (marco, bordes, botón principal)
+| Token | Color | Uso |
+|---|---|---|
+| `GoldShadow` | `#7A5A12` | Filo inferior, sombra del metal |
+| `GoldBase` | `#B8892B` | Cuerpo del metal en sombra |
+| `GoldMid` | `#E0B04A` | Cuerpo del metal |
+| `GoldBright` | `#FFD54F` | Brillo principal (el oro actual) |
+| `GoldGlint` | `#FFF1B8` | Reflejo, destellos |
+
+### Azul (fondo y casillas oscuras)
+| Token | Color | Uso |
+|---|---|---|
+| `NavyDeep` | `#050A24` | Viñeta, esquinas del fondo |
+| `NavyNight` | `#0A1238` | Fondo abajo |
+| `NavyRoyal` | `#14246B` | Fondo arriba |
+| `SquareDark` | `#1E2E66` | Casilla oscura |
+| `SquareDarkLit` | `#2B3F86` | Brillo de la casilla oscura |
+
+### Marfil (casillas claras, tarjetas, piezas blancas)
+| Token | Color | Uso |
+|---|---|---|
+| `IvoryShade` | `#D9C79A` | Sombra del marfil |
+| `Ivory` | `#F3E6C4` | Casilla clara, tarjeta |
+| `IvoryLit` | `#FFF8E7` | Brillo, pieza blanca |
+
+### Granate (piezas negras)
+| Token | Color | Uso |
+|---|---|---|
+| `GarnetShade` | `#5E0F1E` | Sombra |
+| `Garnet` | `#9E1B32` | Cuerpo (el actual) |
+| `GarnetLit` | `#C8344F` | Brillo |
+
+Los colores con significado no cambian: verde = en su sitio y destino, oro = elegido, rojo = tiempo que se acaba.
+
+## 4. Contraste (obligatorio)
+- Texto sobre su fondo: **4,5:1** o más (WCAG AA). En Alto contraste: **7:1**.
+- Pieza sobre casilla: **3:1** o más, medido con el color medio de la pieza (`Garnet`, `IvoryLit`). El contorno cuenta en las casillas donde el relleno no llega.
+- Los degradados no bajan del contraste: se mide con el tono más desfavorable.
+- `PaletteTest` comprueba todo lo anterior.
+
+## 5. Formas
+- Radios: tablero 10 dp, tarjetas 14 dp, botones de pastilla (mitad del alto).
+- Marco del tablero: 10 dp (activo) y 8 dp (Reto). Oro biselado: filo claro arriba, filo oscuro abajo.
+- Bordes de tarjeta: 2 dp, oro con degradado.
+- Botones: alto mínimo 64 dp. Al pulsar bajan 2 dp y pierden la sombra.
+
+## 6. Tipografía
+- **Títulos y mensajes** («¡Reto completado!», nombre de la pantalla): *Playfair Display* negrita y negrita cursiva (decidido el 29-11-2026). Licencia OFL.
+- **Números y textos**: *Nunito* normal, seminegrita y negrita (decidido el 29-11-2026). Redondeada, amable y con el cero sin barra. Licencia OFL.
+  - Se probó antes *Atkinson Hyperlegible Next*. Se descartó: su cero lleva barra («Ø») y no tiene variante sin ella.
+- Ficheros en `shared/src/commonMain/composeResources/font/`. Licencias en `docs/licencias/`. Código en `Typography.kt`.
+- Cubren todas las letras del español. No tienen ★, ☆ ni ✓: el sistema las dibuja con su fuente de reserva.
+- Tamaños mínimos: texto 15 sp, valores 22 sp, botones 22 sp. Se respeta el tamaño de letra del sistema.
+
+## 7. Movimiento
+- Todo el movimiento nuevo obedece al ajuste **Animaciones**. Con él desactivado no queda nada.
+- Tiempos cortos: 150–250 ms para respuestas al toque, 600–1600 ms para celebraciones.
+- Nada se mueve en bucle salvo el halo del tablero activo, que es lento (1,6 s) y suave.
+- Las celebraciones nunca tapan el tablero más de 2 s.
+
+## 8. Alto contraste
+- Las paletas Noche y Día usan este diseño.
+- Con Alto contraste, el tablero y las piezas se dibujan planos: mismos colores, sin degradados, brillos ni sombras. Decidido el 29-11-2026; regla en `GUIA.md` §10, mejora 20.
+
+## 9. Rendimiento
+- El tablero se dibuja en un solo `drawWithCache`. Los pinceles se crean una vez por tamaño.
+- Las imágenes de las piezas se recuerdan por tipo y color.
+- Prueba en el móvil más lento (Cubot): el arrastre debe ir fluido.
+
+## 10. Pasos
+| Paso | Contenido | Estado |
+|---|---|---|
+| 0 | Este documento | Hecho |
+| 1 | Tokens (`DesignTokens.kt`) y tipografía (`Typography.kt`) | Hecho |
+| 2 | Tablero como objeto físico | Pendiente |
+| 3 | Piezas con volumen | Pendiente |
+| 4 | Panel, botones y fondo | Pendiente |
+| 5 | Celebraciones | Pendiente |
+| 6 | Resto de pantallas | Siguiente iteración |
+
+Cada paso termina con capturas antes y después en `tmp/diseno/` (vertical, apaisado y escritorio).

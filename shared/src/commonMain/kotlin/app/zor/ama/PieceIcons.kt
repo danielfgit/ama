@@ -16,7 +16,7 @@ import app.zor.ama.core.PieceType
  */
 object PieceIcons {
     /** Default outline: dark navy, good contrast on light and dark squares. */
-    val Outline = Color(0xFF1B2440)
+    val Outline = AmaTokens.Ink
 
     /** One piece: [parts] take the game colour, [details] take the outline colour. */
     internal class Shape(val parts: List<String>, val details: List<String> = emptyList())
