@@ -44,6 +44,25 @@ class BlindAndSoftHintTest {
     }
 
     @Test
+    fun `GUIA 10-18 and 10-22 a restart keeps looks, a soft hint never adds a move, and neither cancels a redo`() {
+        val s = session()
+        s.look()
+        s.softHint()
+        assertEquals(1, s.moveCounter)
+        assertEquals(1, s.hintCount)
+        s.playSomething()
+        assertTrue(s.restart())
+        // The look still costs 1; the soft hint costs 0 moves and 1 hint.
+        assertEquals(1, s.moveCounter)
+        assertEquals(1, s.hintCount)
+        s.playSomething()
+        assertTrue(s.undo())
+        s.look()
+        s.softHint()
+        assertTrue(s.canRedo)
+    }
+
+    @Test
     fun `GUIA 10-30 only a blind game has looks`() {
         val s = session(blind = false)
         assertFalse(s.look())

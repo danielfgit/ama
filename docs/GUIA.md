@@ -103,7 +103,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
 - **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
 - **Devolver la pieza a mano es deshacer** (v1). Si el jugador mueve la misma pieza desde la casilla de destino de la última jugada aplicada hasta su casilla de origen, esa jugada cuenta como deshacer: se registra como deshacer y tiene el mismo efecto en el contador. Así, quien no usa el botón Deshacer no paga más. Ejemplo: `a1-c2` y después `c2-a1` deja el contador como estaba. Si la última jugada aplicada vino de una pista, devolverla a mano no cambia el contador, igual que el botón.
-- **Rehacer** (mejora 22, §10; decidido el 20-11-2026): vuelve a aplicar la última jugada deshecha. Es un evento propio del historial (`>`). Solo se puede justo después de deshacer: una jugada, una pista o un reinicio nuevos lo anulan, y también la anulan los reinicios (tras reiniciar no hay nada que rehacer). Varios deshacer seguidos se rehacen de uno en uno, la última deshecha primero. Contador: rehacer una jugada del jugador **suma** 1; rehacer una pista **no cambia** el contador (ni el de pistas), igual que deshacerla. Devolver a mano la pieza de una jugada rehecha es deshacer, como con cualquier última jugada aplicada.
+- **Rehacer** (mejora 22, §10; decidido el 20-11-2026): vuelve a aplicar la última jugada deshecha. Es un evento propio del historial (`>`). Solo se puede justo después de deshacer: una jugada, una pista o un reinicio nuevos lo anulan, y también la anulan los reinicios (tras reiniciar no hay nada que rehacer). «Mirar» (`?`) y la pista suave (`~`) no lo anulan, porque no cambian el tablero (mejoras 30 y 31). Varios deshacer seguidos se rehacen de uno en uno, la última deshecha primero. Contador: rehacer una jugada del jugador **suma** 1; rehacer una pista **no cambia** el contador (ni el de pistas), igual que deshacerla. Devolver a mano la pieza de una jugada rehecha es deshacer, como con cualquier última jugada aplicada.
 - **Con el reto resuelto** (esperando "Siguiente"), la partida terminada o la partida perdida por tiempo no se puede jugar, deshacer, rehacer, reiniciar ni pedir pista. Solo queda pulsar "Siguiente", si hay más retos, o pulsar el aviso de partida terminada o perdida para abrir el resumen.
 - **Pista** (v1): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
 - **La pista es determinista:** si hay varias jugadas óptimas, se elige siempre la misma. Es la primera que encuentra el BFS, que recorre las jugadas en un orden fijo. Desde el mismo tablero y con el mismo Reto, la pista es siempre la misma, en cualquier dispositivo.
@@ -354,7 +354,7 @@ AMA · Reto del día 20-11-2026 · Maica
 ### 10.18 Reiniciar el reto (mejora 18)
 **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
 - Reiniciar es un evento propio del historial, como deshacer. No borra las jugadas anteriores. Se guarda como `!` (§9).
-- Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas usadas en él, también las que se deshicieron (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6).
+- Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas usadas en él, también las que se deshicieron (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6). Las miradas (`?`, mejora 30) también se quedan: cada una sigue costando 1. Una pista suave (`~`, mejora 31) no suma al contador, ni antes ni después de reiniciar, pero sí al contador de pistas.
 - El contador de pistas no baja, igual que con deshacer (§6).
 - Las estrellas (14) no cambian: salen del contador y de las pistas.
 - El reloj no se para ni se reinicia.
@@ -412,7 +412,7 @@ AMA · Reto del día 20-11-2026 · Maica
     | Partida (con 3x3) | Piezas | Cuántas piezas. |
     | Partida (con 4x4) | Agujeros | Casillas que no se usan. |
     | Partida | Dificultad | Para partidas nuevas. |
-    | Partida | Personalizado | Elegir retos y tiempo. Sin medallas. (En 4x4: «Elegir el tiempo. Sin medallas.») |
+    | Partida | Personalizado | Elegir retos y tiempo. Si cambian, sin medallas. (En 4x4: «Elegir el tiempo. Si cambia, sin medallas.») |
     | Partida (con Personalizado y 3x3) | Retos | Cuántos por partida. |
     | Partida (con Personalizado) | Tiempo | Límite en cada reto. |
     | Partida (con Tiempo) | Ritmo | 60 s + 30 s por jugada. Relajado: doble. Difícil: mitad. |
@@ -450,7 +450,7 @@ AMA · Reto del día 20-11-2026 · Maica
 
 - **Tiempo de los niveles** (cambiado el 29-11-2026, tras las pruebas de la 3.x): hasta entonces Normal no tenía tiempo, Difícil era relajado y Experto normal. La fórmula del tiempo (mejora 2) no cambia. En 4x4 se añade el 25 %. Una partida guardada conserva el tiempo con el que empezó.
 
-- **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo relajado». El lector de pantalla dice el nombre de cada nivel.
+- **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo normal». El lector de pantalla dice el nombre de cada nivel.
 - **Personalizado:** un interruptor deja elegir a mano el número de retos y el tiempo máximo (mejora 2), con los mínimos del nivel elegido. Tope de retos: Fácil 20, Normal 15, Difícil 12, Experto 10, porque con más retos el sorteo falla casi siempre.
 - En Difícil y Experto no salen los conjuntos de piezas QRRBB y KRRBB (en las letras de §9, `DTTAA` y `RTTAA`): con dos torres y dos alfiles ningún tablero está a más de 7–10 jugadas y casi todos los intentos se descartan.
 - En 4x4 el nivel fija también el número de retos (mejora 29). «Personalizado» solo deja elegir el tiempo máximo.
@@ -487,11 +487,11 @@ AMA · Reto del día 20-11-2026 · Maica
 - Al empezar cada reto, el Reto se ve **5 s** y después se tapa. El tablero tapado se ve vacío (con sus agujeros) y lleva el botón **«Mirar»**.
 - «Mirar» enseña el Reto **3 s** y **suma 1 jugada** (evento `?`). Mientras el Reto se ve, el botón no está.
 - Una mirada no se puede deshacer ni rehacer, y reiniciar el reto no la quita del contador, como una pista. No es una pista: no cambia el contador de pistas.
-- Los 5 s gratis se repiten si el jugador vuelve a un reto sin ningún evento (al abrir la partida, al girar el móvil o al volver a la aplicación). Con algún evento, el Reto aparece tapado.
+- Los 5 s gratis se repiten si el jugador vuelve a un reto sin ningún evento (al abrir la partida, al girar el móvil o al volver a la aplicación). Con algún evento, el Reto aparece tapado. Por eso girar el móvil durante «Mirar» corta la mirada, y la jugada pagada no se devuelve (decidido el 29-11-2026).
 - Con el reto resuelto, la partida terminada o perdida, el Reto se ve siempre.
 - Los segundos no se guardan. El reloj del tiempo máximo corre igual.
 - Las ayudas (15, 1, 19) siguen funcionando. Medallas y estadísticas cuentan igual.
-- El visor de jugadas dice «Mirar» en ese paso. En una partida a ciegas sin terminar, el visor **no enseña el Reto del reto en curso** (sale tapado): si no, se podría mirar gratis. Los retos ya resueltos y las partidas terminadas o perdidas se ven enteros. Mis partidas dice «A ciegas».
+- El visor de jugadas dice «Mirar» en ese paso. En una partida a ciegas sin terminar, el visor **no enseña el Reto del reto en curso**: si no, se podría mirar gratis. El Reto lleva el mismo velo que en la partida, sin «Mirar», y el texto «Reto tapado», que también dice el lector de pantalla (decidido el 29-11-2026). Los retos ya resueltos y las partidas terminadas o perdidas se ven enteros. Mis partidas dice «A ciegas».
 
 ### 10.31 Pista suave (mejora 31)
 **Pista suave** (decidido el 29-11-2026, versión 3.1).
@@ -515,7 +515,7 @@ AMA · Reto del día 20-11-2026 · Maica
   | 3 | 4x4 con agujeros | 150 estrellas |
 
   Las etapas **no bloquean** ningún tablero: todos se pueden elegir siempre en Ajustes. Una etapa cerrada dice cuántas estrellas faltan.
-- **Premios:** temas de tablero. Cambian los colores y el dibujo de las casillas. El marco, las piezas y las marcas no cambian.
+- **Premios:** temas de tablero. Cambian los colores y el dibujo de las casillas. El marco, las piezas y las marcas no cambian. Excepción (decidido el 29-11-2026): en los temas distintos de Azul, la marca de piezas en su sitio (15) lleva además una línea oscura por dentro, porque el verde se ve mal sobre el mármol verde o la madera clara.
 
   | Tema | Se gana con |
   |---|---|
