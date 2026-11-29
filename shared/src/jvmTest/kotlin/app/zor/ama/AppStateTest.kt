@@ -91,6 +91,28 @@ class AppStateTest {
         assertNotNull(s.game)
     }
 
+    @Test
+    fun turningThePhoneWhileAGameIsMadeStillMakesIt() {
+        // GUIA.md section 10, improvement 29: the activity is built again and the work of the old one never ends.
+        val old = state(scope = CoroutineScope(ManualDispatcher()))
+        old.newGame()
+        val saver = appStateSaver { state(restored = it) }
+        val texts = with(saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(old) }!!
+        val back = saver.restore(texts)!!
+        back.resumeCreation()
+        assertNotNull(back.game)
+        assertFalse(back.creatingGame)
+    }
+
+    @Test
+    fun turningThePhoneInTheMenuMakesNoGame() {
+        val saver = appStateSaver { state(restored = it) }
+        val texts = with(saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(state()) }!!
+        val back = saver.restore(texts)!!
+        back.resumeCreation()
+        assertNull(back.game)
+    }
+
     private fun GameState.playFirstMove() {
         val move = Solver.solve(board, challenge.target)!!.moves.first()
         onTap(move.from); onTap(move.to)

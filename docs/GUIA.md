@@ -434,6 +434,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Tableros grandes** (decidido el 29-11-2026, versión 3.0). Las reglas del tablero 4x4 y de las 6 piezas se escriben aquí en el paso 1 de la 3.0. De momento solo está escrita la espera:
 - **Espera al crear una partida.** Si «Nueva partida» tarda más de 0,3 s, el menú muestra un reloj de arena, sin texto. Si tarda menos, no muestra nada.
 - Mientras se crea la partida, los botones del menú están apagados.
+- Girar el teléfono mientras se crea la partida no la cancela: la creación empieza otra vez y la partida se abre (§8).
 - El reloj está en una tarjeta en el centro de la pantalla, por encima del menú. Así se ve también en apaisado y el menú no se mueve.
 - Es un dibujo fijo, sin animación. Es igual con «Animaciones» activadas o desactivadas.
 - El lector de pantalla dice «Creando la partida».
