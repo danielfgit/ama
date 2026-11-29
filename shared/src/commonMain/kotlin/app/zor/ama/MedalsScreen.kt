@@ -36,7 +36,7 @@ internal fun medalCountText(earned: Int, total: Int = Medal.entries.size): Strin
  * condition. Opened from Mis partidas.
  */
 @Composable
-fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: String? = null) {
+fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: String? = null, marks: Map<Medal, List<String>> = emptyMap()) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -63,7 +63,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
                 textAlign = TextAlign.Start,
                 modifier = rows.padding(top = 8.dp),
             )
-            for (medal in Medal.entries.filter { it.group == group }) MedalCard(medal, earned[medal] ?: medal.tier, medal in earned, rows)
+            for (medal in Medal.entries.filter { it.group == group }) MedalCard(medal, earned[medal] ?: medal.tier, medal in earned, rows, marks[medal].orEmpty())
         }
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
@@ -75,7 +75,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
  * says it in text too, not only with colour.
  */
 @Composable
-internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier: Modifier = Modifier) {
+internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier: Modifier = Modifier, marks: List<String> = emptyList()) {
     val p = LocalAmaPalette.current
     val container = if (earned) p.card else p.disabled
     val content = if (earned) p.onCard else p.onDisabled
@@ -95,6 +95,18 @@ internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier
             Text(medal.title, color = content, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(tier?.title ?: "Según el nivel", color = content, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(medal.description, color = content, fontSize = 17.sp)
+            // A distintivo is text in a flat frame, so it reads in every palette. Only an earned medal has one.
+            if (earned && marks.isNotEmpty()) {
+                Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (mark in marks) Text(
+                        mark,
+                        color = content,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.border(2.dp, content, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
         }
         Text(if (earned) "✓" else "–", color = content, fontSize = 28.sp, fontWeight = FontWeight.Bold)
     }

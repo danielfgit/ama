@@ -120,6 +120,13 @@ internal class AppState(
         log.configure(settings.logLevel, settings.logSizeKb)
     }
 
+    /**
+     * True while [newGame] makes a game (GUIA.md section 10, improvement 28 and the 4x4 board). The menu shows a wait
+     * text after a short delay, so a quick game shows nothing.
+     */
+    var creatingGame by mutableStateOf(false)
+        private set
+
     /** The game the open summary can be compared with, or null. */
     var opponentId by mutableStateOf<String?>(null)
         private set
@@ -139,9 +146,10 @@ internal class AppState(
      * result never replaces the newer one. [busy] is true while [block] runs; the operation that ends last-started
      * resets it in `finally`, so an error never leaves the buttons disabled.
      */
-    private fun launchWork(block: suspend () -> Unit): Job {
+    private fun launchWork(creating: Boolean = false, block: suspend () -> Unit): Job {
         work?.cancel()
         busy = true
+        creatingGame = creating
         // Lazy: with an immediate dispatcher the block could end before [work] is set.
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val self = coroutineContext[Job]
@@ -151,6 +159,7 @@ internal class AppState(
                 if (work === self) {
                     work = null
                     busy = false
+                    creatingGame = false
                 }
             }
         }
@@ -491,7 +500,7 @@ internal class AppState(
         val config = settings.newGameConfig()
         val timeLimit = settings.newGameTimeLimit()
         val player = playerNameOf(settings)
-        launchWork {
+        launchWork(creating = true) {
             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
             val created = withContext(background) {
                 log.attempt(LogEvent.NEW_GAME) {

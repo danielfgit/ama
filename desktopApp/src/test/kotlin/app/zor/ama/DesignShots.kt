@@ -161,10 +161,10 @@ class DesignShots {
 
     /** Draws the medals screen with the [earned] medals. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun medalsShot(file: String, width: Int, height: Int, earned: Map<Medal, MedalTier>, lightMode: Boolean = false, highContrast: Boolean = false) {
+    private fun medalsShot(file: String, width: Int, height: Int, earned: Map<Medal, MedalTier>, lightMode: Boolean = false, highContrast: Boolean = false, marks: Map<Medal, List<String>> = emptyMap()) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
-                MedalsScreen(earned, onBack = {})
+                MedalsScreen(earned, onBack = {}, marks = marks)
             } }
         }
         try {
@@ -387,6 +387,11 @@ class DesignShots {
         libraryShot("$d-mis-partidas-claro.png", 1080, 2340, sampleCards, lightMode = true)
         medalsShot("$d-medallas.png", 1080, 2340, medals)
         medalsShot("$d-medallas-claro.png", 1080, 2340, medals, lightMode = true)
+        // Distintivos (NOTAS-REDISENO-3.0 §1) with sample data: no mark, one, the two, and a medal without a mark.
+        val marked = mapOf(Medal.PERFECT_EASY to MedalTier.BRONZE, Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.PERFECT_HARD to MedalTier.GOLD, Medal.PERFECT_EXPERT to MedalTier.PLATINUM)
+        val sampleMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("Peón"), Medal.PERFECT_EXPERT to listOf("4x4", "Peón"))
+        medalsShot("$d-medallas-distintivos.png", 1080, 2340, marked, marks = sampleMarks)
+        medalsShot("$d-medallas-distintivos-contraste.png", 1080, 2340, marked, highContrast = true, marks = sampleMarks)
         statsShot("$d-estadisticas.png", 1080, 2340, stats)
         replayShot("$d-visor.png", 1080, 2340, viewed, challenge = 0, step = 1)
         shot("$d-resumen.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER))) { finish(it); it.openSummary() }

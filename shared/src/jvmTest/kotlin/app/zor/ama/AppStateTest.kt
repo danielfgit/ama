@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -68,6 +70,26 @@ class AppStateTest {
     private fun withName(name: String) = settingsStore.save(SettingsFormat.encode(Settings(playerName = name)))
 
     private fun newGame(id: String = "p-1-1111", seed: Long = 1L) = GameState(GameSession.start(GameGenerator.generate(seed)), id = id)
+
+    /** Queues the work and runs it only when the test says so, so the state in between can be read. */
+    private class ManualDispatcher : CoroutineDispatcher() {
+        private val queue = ArrayDeque<Runnable>()
+        override fun dispatch(context: CoroutineContext, block: Runnable) { queue.addLast(block) }
+        fun runAll() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+    }
+
+    @Test
+    fun theMenuKnowsWhileANewGameIsBeingMade() {
+        val manual = ManualDispatcher()
+        val s = state(scope = CoroutineScope(manual))
+        s.newGame()
+        assertTrue(s.busy)
+        assertTrue(s.creatingGame, "the wait text may show while the game is made")
+        manual.runAll()
+        assertFalse(s.creatingGame)
+        assertFalse(s.busy)
+        assertNotNull(s.game)
+    }
 
     private fun GameState.playFirstMove() {
         val move = Solver.solve(board, challenge.target)!!.moves.first()
