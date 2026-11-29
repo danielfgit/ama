@@ -65,6 +65,19 @@ class BlindStateTest {
     }
 
     @Test
+    fun theViewerCoversOnlyTheChallengeStillBeingPlayed() {
+        val game = state()
+        game.solve()
+        game.next()
+        game.hideReto()
+        game.look()
+        val saved = game.toSaved()
+        assertFalse(viewerCoversReto(saved, 0))
+        assertTrue(viewerCoversReto(saved, 1))
+        assertFalse(viewerCoversReto(state(blind = false).toSaved(), 0))
+    }
+
+    @Test
     fun aNormalGameNeverCoversTheReto() {
         val game = state(blind = false)
         game.hideReto()

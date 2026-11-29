@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.GameStatus
 import app.zor.ama.core.Square
 import app.zor.ama.core.Solver
 import app.zor.ama.core.Board
@@ -60,6 +61,13 @@ internal fun replayEventText(event: HistoryEvent?, before: Board?): String = whe
     HistoryEvent.Look -> "Mirar"
     HistoryEvent.SoftHint -> "Pista suave"
 }
+
+/**
+ * The viewer does not show the Reto of the challenge being played in a blind game: that would be a free look
+ * (GUIA.md section 10, improvement 30).
+ */
+internal fun viewerCoversReto(saved: SavedGame, challenge: Int): Boolean =
+    saved.blind && saved.status == GameStatus.PLAYING && challenge == saved.currentChallenge - 1
 
 /** "2 / 7" for the challenge with 0-based [index]. */
 internal fun replayChallengeValue(index: Int, count: Int): String = "${index + 1} / $count"
@@ -100,7 +108,7 @@ fun ReplayScreen(
     val shown = stepIndex.coerceIn(0, lastStep)
     val step = steps[shown]
     val view = ReplayView(
-        reto = saved.challenges[challenge].target,
+        reto = saved.challenges[challenge].target.let { if (viewerCoversReto(saved, challenge)) Board.of(emptyMap(), it.shape) else it },
         juego = step.board,
         color = saved.color,
         animations = animations,

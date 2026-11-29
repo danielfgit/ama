@@ -1,6 +1,5 @@
 package app.zor.ama
 
-import kotlinx.coroutines.delay
 import app.zor.ama.core.Board
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -212,13 +211,6 @@ private fun TimePill(game: GameState, modifier: Modifier = Modifier) {
 @Composable
 private fun RetoBoard(game: GameState, side: Dp) {
     val animations = LocalSettings.current.animations
-    // The time of a look runs here, so it follows the board on screen (improvement 30).
-    LaunchedEffect(game, game.lookId) {
-        if (game.blind) {
-            delay(game.lookMillis)
-            game.hideReto()
-        }
-    }
     if (game.retoHidden) {
         CoveredReto(game, side)
         return

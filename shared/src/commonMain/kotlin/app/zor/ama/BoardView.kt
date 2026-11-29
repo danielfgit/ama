@@ -412,8 +412,15 @@ fun BoardView(
                                 // The piece a soft hint points at (improvement 31): a thick orange frame, with a dark line
                                 // inside so it also reads on the light squares.
                                 .let {
+                                    // Drawn over the square, with no change of layout: the piece and the touch area stay whole.
                                     if (square != marked) it
-                                    else it.border(MARKED_BORDER, BoardColors.Marked).padding(MARKED_BORDER).border(2.dp, Color.Black).semantics { contentDescription = "Pista: pieza en $square" }
+                                    else it.drawWithContent {
+                                        drawContent()
+                                        val w = MARKED_BORDER.toPx()
+                                        val line = 2.dp.toPx()
+                                        drawRect(BoardColors.Marked, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w))
+                                        drawRect(Color.Black, Offset(w + line / 2, w + line / 2), Size(size.width - 2 * w - line, size.height - 2 * w - line), style = Stroke(line))
+                                    }.semantics { contentDescription = "Pista: pieza en $square" }
                                 }
                                 .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
                                 .semantics { if (square in targets) contentDescription = "Destino $square" },

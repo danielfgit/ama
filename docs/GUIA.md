@@ -489,7 +489,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - Con el reto resuelto, la partida terminada o perdida, el Reto se ve siempre.
 - Los segundos no se guardan. El reloj del tiempo máximo corre igual.
 - Las ayudas (15, 1, 19) siguen funcionando. Medallas y estadísticas cuentan igual.
-- El visor de jugadas enseña siempre el Reto, y dice «Mirar» en ese paso. Mis partidas dice «A ciegas».
+- El visor de jugadas dice «Mirar» en ese paso. En una partida a ciegas sin terminar, el visor **no enseña el Reto del reto en curso** (sale tapado): si no, se podría mirar gratis. Los retos ya resueltos y las partidas terminadas o perdidas se ven enteros. Mis partidas dice «A ciegas».
 
 ### 10.31 Pista suave (mejora 31)
 **Pista suave** (decidido el 29-11-2026, versión 3.1).

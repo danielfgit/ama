@@ -109,10 +109,23 @@ class GameSession private constructor(private var saved: SavedGame) {
      */
     val markedSquare: Square?
         get() = if (status == GameStatus.PLAYING && events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint) {
-            Solver.solve(board, challenge.target)?.moves?.firstOrNull()?.from
+            nextMove()?.from
         } else {
             null
         }
+
+    /** The first move of a shortest solution from here. The last one is kept: the board and the Reto often repeat. */
+    private fun nextMove(): Move? {
+        val key = board to challenge.target
+        if (solvedFor != key) {
+            solvedMove = Solver.solve(board, challenge.target)?.moves?.firstOrNull()
+            solvedFor = key
+        }
+        return solvedMove
+    }
+
+    private var solvedFor: Pair<Board, Board>? = null
+    private var solvedMove: Move? = null
 
     /** Marks the piece the hint would move and returns its square. Null if not playing or a piece is already marked. */
     fun softHint(): Square? {
@@ -124,7 +137,7 @@ class GameSession private constructor(private var saved: SavedGame) {
     /** Makes the next move of a shortest solution from the current board and returns it. Null if not playing. */
     fun hint(): Move? {
         if (status != GameStatus.PLAYING) return null
-        val move = Solver.solve(board, challenge.target)?.moves?.firstOrNull() ?: return null
+        val move = nextMove() ?: return null
         apply(HistoryEvent.Play(move, hint = true), board.move(move))
         return move
     }
