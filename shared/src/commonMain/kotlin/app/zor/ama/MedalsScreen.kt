@@ -114,7 +114,7 @@ internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier
 
 /** The new medals of a game, for the summary (GUIA.md section 10, improvement 11). */
 @Composable
-internal fun NewMedals(medals: List<EarnedMedal>, modifier: Modifier = Modifier) {
+internal fun NewMedals(medals: List<EarnedMedal>, modifier: Modifier = Modifier, marks: Map<Medal, List<String>> = emptyMap()) {
     val p = LocalAmaPalette.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -123,6 +123,24 @@ internal fun NewMedals(medals: List<EarnedMedal>, modifier: Modifier = Modifier)
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
         )
-        for (earned in medals) MedalCard(earned.medal, earned.tier, earned = true, Modifier.fillMaxWidth())
+        for (earned in medals) MedalCard(earned.medal, earned.tier, earned = true, Modifier.fillMaxWidth(), marks[earned.medal].orEmpty())
+    }
+}
+
+/**
+ * The distintivos a game added to medals that were already earned (GUIA.md section 10, improvement 11). Only the
+ * "partida perfecta" medals have them, and their metal is fixed.
+ */
+@Composable
+internal fun NewMarks(marks: Map<Medal, List<String>>, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            if (marks.values.sumOf { it.size } == 1) "¡Distintivo nuevo!" else "¡Distintivos nuevos!",
+            color = p.onBackground,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        for (medal in marks.keys.sortedBy { it.ordinal }) MedalCard(medal, medal.tier, earned = true, Modifier.fillMaxWidth(), marks.getValue(medal))
     }
 }

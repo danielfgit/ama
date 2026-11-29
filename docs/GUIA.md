@@ -285,8 +285,9 @@ Hacer un tutorial o modo demo.
     - Las medallas del reto del día nunca llevan distintivo. El reto del día es 3x3 sin peones.
     - No cambian qué medalla se gana.
     - El distintivo lleva texto, no solo dibujo o color, con un marco plano.
-    - Si una partida añade un distintivo a una medalla ya ganada, el resumen final lo avisa, como con las medallas nuevas.
-    - **En parte hecho:** la tarjeta de la medalla ya dibuja los distintivos (`MedalsScreen.kt`). Falta el dato en `core` y el aviso en el resumen.
+    - Si una partida añade un distintivo a una medalla ya ganada, el resumen final lo avisa, como con las medallas nuevas. El aviso dice «¡Distintivo nuevo!» (o «¡Distintivos nuevos!») y muestra la medalla con los distintivos nuevos.
+    - Una medalla nueva muestra sus distintivos en el aviso «¡Medalla nueva!». No se repite en el aviso de distintivos.
+    - **En parte hecho:** la tarjeta de la medalla dibuja los distintivos y el resumen tiene el aviso (`MedalsScreen.kt`, `SummaryScreen.kt`). Falta el dato en `core`, así que todavía no se ven en una partida.
 
 ### 10.12 Número reservado (mejora 12)
 Unida a la mejora 9. El número se conserva para no cambiar las referencias.
