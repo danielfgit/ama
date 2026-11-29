@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,7 +72,15 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
         val shape = RoundedCornerShape(14.dp)
         Text("Viaje", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 32.sp, fontWeight = FontWeight.Bold)
         if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
-        Text("★ ${starsText(journey.stars)}", color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        // The star is drawn, not the character ★: Android can show it as an emoji, and TalkBack would read its name.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(modifier = Modifier.size(28.dp)) {
+                val path = starPath(size.minDimension)
+                drawPath(path, p.cardBorder)
+                drawPath(path, p.onBackground, style = Stroke(width = size.minDimension * 0.07f))
+            }
+            Text(starsText(journey.stars), color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        }
         Text(
             "Cuentan las estrellas de las partidas que cuentan para las medallas.",
             color = p.onBackground,

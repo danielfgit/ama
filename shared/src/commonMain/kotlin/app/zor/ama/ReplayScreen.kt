@@ -29,6 +29,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -68,6 +71,9 @@ internal fun replayEventText(event: HistoryEvent?, before: Board?): String = whe
  */
 internal fun viewerCoversReto(saved: SavedGame, challenge: Int): Boolean =
     saved.blind && saved.status == GameStatus.PLAYING && challenge == saved.currentChallenge - 1
+
+/** The text on the covered Reto of the viewer (GUIA.md section 10, improvement 30). */
+internal const val RETO_COVERED_TEXT = "Reto tapado"
 
 /** "2 / 7" for the challenge with 0-based [index]. */
 internal fun replayChallengeValue(index: Int, count: Int): String = "${index + 1} / $count"
@@ -109,6 +115,7 @@ fun ReplayScreen(
     val step = steps[shown]
     val view = ReplayView(
         reto = saved.challenges[challenge].target.let { if (viewerCoversReto(saved, challenge)) Board.of(emptyMap(), it.shape) else it },
+        retoCovered = viewerCoversReto(saved, challenge),
         juego = step.board,
         color = saved.color,
         animations = animations,
@@ -167,6 +174,40 @@ fun ReplayScreen(
     }
 }
 
+/**
+ * The Reto of the viewer. Covered, it looks like the covered Reto of the game (the empty board under the veil) with
+ * the text [RETO_COVERED_TEXT] instead of "Mirar" (GUIA.md section 10, improvement 30).
+ */
+@Composable
+private fun ReplayReto(view: ReplayView, side: Dp) {
+    if (!view.retoCovered) {
+        BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
+        return
+    }
+    val p = LocalAmaPalette.current
+    // The text follows the size of the board, not the font size of the phone: the small Reto of a narrow screen is
+    // under 100 dp wide, and a large font would cut "tapado" in two.
+    val textSize = with(LocalDensity.current) { minOf(side * 0.15f, 20.dp).toSp() }
+    Box(
+        modifier = Modifier.size(side).clearAndSetSemantics { contentDescription = RETO_COVERED_TEXT },
+        contentAlignment = Alignment.Center,
+    ) {
+        BoardView(board = view.reto, pieceColor = view.color, dimmed = true, animations = false, modifier = Modifier.fillMaxSize())
+        Text(
+            RETO_COVERED_TEXT,
+            color = p.onCard,
+            fontSize = textSize,
+            lineHeight = textSize * 1.15f,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(4.dp)
+                .background(p.card, RoundedCornerShape(10.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+        )
+    }
+}
+
 /** What the viewer shows now. */
 private class ReplayView(
     val reto: Board,
@@ -182,6 +223,8 @@ private class ReplayView(
     val sizeLabel: String? = null,
     /** The piece a soft hint marked at this step, else null. */
     val marked: Square? = null,
+    /** The Reto is covered ([viewerCoversReto]): [reto] is the empty board. */
+    val retoCovered: Boolean = false,
 )
 
 /** What the buttons of the viewer can do and do. */
@@ -317,7 +360,7 @@ private fun ReplayPortrait(view: ReplayView, a: ReplayActions) {
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(reto))
+                    ReplayReto(view, reto)
                     ReplayInfo(view, Modifier.weight(1f))
                 }
                 BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(juego))
@@ -337,7 +380,7 @@ private fun ReplayLandscape(view: ReplayView, a: ReplayActions) {
                 val gap = 16.dp
                 val side = minOf((maxWidth - gap) / 2, maxHeight)
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                    BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
+                    ReplayReto(view, side)
                     BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
                 }
             }

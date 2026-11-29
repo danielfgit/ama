@@ -648,7 +648,7 @@ fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, theme: Board
             drawRect(brush, topLeft = topLeft, size = side)
             val col = i % n
             val displayRow = i / n
-            if (!isSelected(displayRow, col)) squarePattern(theme, topLeft, cell, variant = displayRow * 3 + col, dark = (col + n - 1 - displayRow) % 2 == 0)
+            if (!isSelected(displayRow, col)) squarePattern(theme, topLeft, cell, variant = displayRow * n + col, dark = (col + n - 1 - displayRow) % 2 == 0)
         }
         drawRect(topShade, size = Size(size.width, depth))
         drawRect(leftShade, size = Size(depth, size.height))

@@ -11,6 +11,7 @@ import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.HistoryEvent
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
@@ -114,6 +115,10 @@ class GameState(
         get() { version; return session.status }
     val moveCounter: Int
         get() { version; return session.moveCounter }
+
+    /** No piece has moved in this challenge yet. A look ("Mirar") or a soft hint moves nothing, so it stays true. */
+    val untouched: Boolean
+        get() { version; return session.events.none { it is HistoryEvent.Play } }
     val canUndo: Boolean
         get() { version; return session.canUndo }
     val canRestart: Boolean

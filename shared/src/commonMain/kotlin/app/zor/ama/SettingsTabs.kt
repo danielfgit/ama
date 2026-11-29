@@ -19,7 +19,7 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
     PIECES(SettingsTab.GAME, "Piezas", "Cuántas piezas."),
     HOLES(SettingsTab.GAME, "Agujeros", "Casillas que no se usan."),
     DIFFICULTY(SettingsTab.GAME, "Dificultad", "Para partidas nuevas."),
-    CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Sin medallas."),
+    CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Si cambian, sin medallas."),
     CHALLENGES(SettingsTab.GAME, "Retos", "Cuántos por partida."),
     TIME(SettingsTab.GAME, "Tiempo", "Límite en cada reto."),
     PACE(SettingsTab.GAME, "Ritmo", "60 s + 30 s por jugada. Relajado: doble. Difícil: mitad."),
@@ -39,7 +39,7 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
 
 /** The help line of [row] with these [settings]: on 4x4 Personalizado only chooses the time (improvement 29). */
 internal fun rowHelp(row: SettingsRow, settings: Settings): String =
-    if (row == SettingsRow.CUSTOM && settings.boardSize == BoardShape.LARGE_SIDE) "Elegir el tiempo. Sin medallas." else row.help
+    if (row == SettingsRow.CUSTOM && settings.boardSize == BoardShape.LARGE_SIDE) "Elegir el tiempo. Si cambia, sin medallas." else row.help
 
 /**
  * The rows that [tab] shows with these [settings]. The options by hand only show with Personalizado, and vibration only

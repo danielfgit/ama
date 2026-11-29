@@ -249,7 +249,7 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         pieceColor = game.pieceColor,
         highlighted = !game.locked,
         // Before the first move of the game the frame glows more, so a new player sees where to tap (defect D4).
-        inviting = !game.locked && game.challengeNumber == 1 && game.moveCounter == 0,
+        inviting = !game.locked && game.challengeNumber == 1 && game.untouched,
         selected = game.selected,
         targets = game.targets,
         marked = game.markedSquare,

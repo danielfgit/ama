@@ -35,6 +35,20 @@ class BlindStateTest {
     }
 
     @Test
+    fun aLookKeepsTheInvitingGlowUntilThePieceMoves() {
+        // Defect D4: the Juego glows until the first move. "Mirar" adds 1 move but moves nothing.
+        val game = state()
+        game.hideReto()
+        game.look()
+        assertEquals(1, game.moveCounter)
+        assertTrue(game.untouched)
+        val move = Solver.solve(game.board, game.challenge.target)!!.moves.first()
+        game.onTap(move.from)
+        game.onTap(move.to)
+        assertFalse(game.untouched)
+    }
+
+    @Test
     fun mirarShowsThreeSecondsAndCostsOneMove() {
         val game = state()
         // While it is shown there is nothing to look at.
@@ -75,6 +89,8 @@ class BlindStateTest {
         assertFalse(viewerCoversReto(saved, 0))
         assertTrue(viewerCoversReto(saved, 1))
         assertFalse(viewerCoversReto(state(blind = false).toSaved(), 0))
+        // The covered Reto says so, on the screen and to the screen reader (GUIA.md section 10, improvement 30).
+        assertEquals("Reto tapado", RETO_COVERED_TEXT)
     }
 
     @Test

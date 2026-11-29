@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import androidx.compose.runtime.saveable.SaverScope
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,15 @@ class SettingsTabsTest {
 
     private fun titles(tab: SettingsTab, settings: Settings = Settings(), showVibration: Boolean = false) =
         settingsRows(tab, settings, showVibration).map { it.title }
+
+    // ---- Help lines ----
+
+    @Test
+    fun personalizadoSaysWhenItLosesTheMedals() {
+        // GUIA.md section 10, improvement 25: Personalizado with the values of the level still gives medals.
+        assertEquals("Elegir retos y tiempo. Si cambian, sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings()))
+        assertEquals("Elegir el tiempo. Si cambia, sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings(boardSize = BoardShape.LARGE_SIDE)))
+    }
 
     // ---- The chosen tab ----
 

@@ -97,7 +97,12 @@ fun MenuScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 picture(Modifier.weight(1f, fill = false))
-                options(this)
+                // Scrolls: with a saved game, a message and a large font the buttons can be taller than the screen. The
+                // picture shrinks first; the buttons only scroll when even that is not enough.
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) { options(this) }
             }
         }
         // Making a 4x4 game can take up to about 1.6 s on the test phone. The buttons are off meanwhile (busy); this
