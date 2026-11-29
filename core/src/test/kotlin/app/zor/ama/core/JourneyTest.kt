@@ -29,16 +29,6 @@ class JourneyTest {
         assertEquals(0, Statistics().journey.stars)
     }
 
-    @Test
-    fun `GUIA 10-32 the stages open at 0, 50 and 150 stars`() {
-        assertEquals(listOf(0, 50, 150), JourneyStage.entries.map { it.stars })
-        fun open(stars: Int) = JourneyStage.entries.filter { journey(stars).isOpen(it) }.size
-        assertEquals(listOf(1, 1, 2, 2, 3), listOf(0, 49, 50, 149, 150).map(::open))
-        assertEquals(1, journey(49).missing(JourneyStage.LARGE))
-        assertEquals(0, journey(60).missing(JourneyStage.LARGE))
-        assertEquals(90, journey(60).missing(JourneyStage.HOLES))
-    }
-
     private val allOn = Settings(boardSize = 4, pieceCount = 6, holes = 2, pawns = true, blind = true)
 
     @Test

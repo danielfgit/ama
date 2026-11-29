@@ -66,7 +66,7 @@ internal fun GameRoute(
         newMedals = state.stats.medalTiers.let { tiers -> state.stats.medalsEarnedBy(game.id).sortedBy { it.ordinal }.map { EarnedMedal(it, tiers.getValue(it)) } },
         // A new medal shows every mark it has; an older one, the marks this game added.
         newMarks = markTitles(state.stats.medalMarksEarnedBy(game.id)),
-        newThemes = state.stats.themesEarnedBy(game.id),
+        newPrizes = state.stats.prizesEarnedBy(game.id),
     )
 }
 
@@ -133,6 +133,7 @@ internal fun ReplayRoute(state: AppState, palette: AmaPalette, settings: Setting
 internal fun SettingsRoute(state: AppState, haptics: Haptics) {
     SettingsScreen(
         settings = state.settings,
+        journey = state.journey,
         message = state.message,
         onChange = state::changeSettings,
         onBack = state::leaveSettings,
@@ -168,7 +169,7 @@ internal fun StatsRoute(state: AppState) {
 @Composable
 internal fun JourneyRoute(state: AppState) {
     JourneyScreen(
-        state.stats.journey,
+        state.journey,
         chosen = state.settings.boardTheme,
         onChoose = { state.changeSettings(state.settings.copy(boardTheme = it)) },
         onBack = state::backToMenu,

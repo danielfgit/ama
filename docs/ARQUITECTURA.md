@@ -436,7 +436,8 @@ Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.
 ## 9c. Versiones 3.1 y 3.2
 
 - **3.1 (mejoras 30 y 31).** Dos eventos nuevos en el historial, `HistoryEvent.Look` (`?`) y `HistoryEvent.SoftHint` (`~`). `SavedGame.blind`. `GameSession.look`, `softHint` y `markedSquare`. En `shared`, `GameState` decide si el Reto está tapado (`retoHidden`) y `GameContent` lleva los segundos.
-- **3.2 (mejora 32).** `Journey.kt` (`Journey`, `JourneyStage`, `BoardTheme`), calculado desde `Statistics`. `Settings.boardTheme`. En `shared`, `JourneyScreen.kt`, `BoardThemes.kt` (`LocalBoardTheme`, colores y dibujo de las casillas). `Statistics.themesEarnedBy(gameId)` da los temas que ganó una partida; el resumen los avisa con `NewThemes` (`JourneyScreen.kt`).
+- **3.2 (mejora 32).** `Journey.kt` (`Journey`, `Prize`, `BoardTheme`, `Variant`), calculado desde `Statistics`. `Settings.boardTheme`. En `shared`, `JourneyScreen.kt`, `BoardThemes.kt` (`LocalBoardTheme`, colores y dibujo de las casillas). `Statistics.prizesEarnedBy(gameId)` da los premios que ganó una partida; el resumen los avisa con `NewPrizes` (`JourneyScreen.kt`).
+- **3.2.2 (mejora 32).** `Settings.allowedBy(journey)` pone en su valor por defecto las variantes cerradas; `AppState.newGame` lo usa. `Settings.unlockAll` es «Abrir todo». `AppState.journey` lo aplica al Viaje.
 
 ## 10. Lo que falta (según `PLAN.md`)
 - Fase 7 hecha en código el 20-11-2026. Falta probar en escritorio a mano y cargar una partida en otro dispositivo real.

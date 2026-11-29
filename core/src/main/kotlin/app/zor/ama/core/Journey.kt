@@ -2,13 +2,6 @@ package app.zor.ama.core
 
 import kotlinx.serialization.Serializable
 
-/** A stage of the journey (GUIA.md section 10, improvement 32): [stars] open it. It never locks a board. */
-enum class JourneyStage(val title: String, val stars: Int) {
-    SMALL("Tablero 3x3", 0),
-    LARGE("Tablero 4x4", 50),
-    HOLES("4x4 con agujeros", 150),
-}
-
 /** A prize of the journey (improvement 32): a board theme or a variant of the game that [stars] open. */
 sealed interface Prize {
     val title: String
@@ -47,10 +40,6 @@ data class Journey(val stars: Int, val openAll: Boolean = false) {
 
     /** Stars still needed to open [prize]; 0 when it is open. */
     fun missing(prize: Prize): Int = if (openAll) 0 else (prize.stars - stars).coerceAtLeast(0)
-
-    fun isOpen(stage: JourneyStage): Boolean = stars >= stage.stars
-    /** Stars still needed to open [stage]; 0 when it is open. */
-    fun missing(stage: JourneyStage): Int = (stage.stars - stars).coerceAtLeast(0)
 
     /**
      * The theme to draw when the player chose [chosen]: that one if earned, else the usual one. With [highContrast] the

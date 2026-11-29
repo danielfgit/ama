@@ -28,18 +28,22 @@ import androidx.compose.ui.unit.sp
 import app.zor.ama.core.Board
 import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.Journey
-import app.zor.ama.core.JourneyStage
 import app.zor.ama.core.PieceColor
+import app.zor.ama.core.Prize
+import app.zor.ama.core.Variant
 
 /** "1 estrella", "31 estrellas". */
 internal fun starsText(n: Int): String = if (n == 1) "1 estrella" else "$n estrellas"
 
-/** The line of a stage: open, or the stars still needed (GUIA.md section 10, improvement 32). */
-internal fun stageText(journey: Journey, stage: JourneyStage): String = when (val missing = journey.missing(stage)) {
-    0 -> "Abierta"
+/** "Faltan N estrellas" for a locked [prize], or null when it is open (GUIA.md section 10, improvement 32). */
+internal fun lockedText(journey: Journey, prize: Prize): String? = when (val missing = journey.missing(prize)) {
+    0 -> null
     1 -> "Falta 1 estrella"
     else -> "Faltan $missing estrellas"
 }
+
+/** The line of a variant: the stars still needed, or where to turn it on. */
+internal fun variantText(journey: Journey, variant: Variant): String = lockedText(journey, variant) ?: "Abierto. Se activa en «Ajustes»."
 
 /** The line of a theme: chosen, ready to choose, or the stars that earn it. */
 internal fun themeText(journey: Journey, theme: BoardTheme, chosen: BoardTheme): String = when {
@@ -59,34 +63,42 @@ private fun ThemeSample(theme: BoardTheme) {
     }
 }
 
-/** The themes the stars of a game earned, for the summary (GUIA.md section 10, improvement 32). */
+/** The prizes the stars of a game earned, for the summary (GUIA.md section 10, improvement 32). */
 @Composable
-internal fun NewThemes(themes: List<BoardTheme>, modifier: Modifier = Modifier) {
+internal fun NewPrizes(prizes: List<Prize>, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            if (themes.size == 1) "¡Tema nuevo!" else "¡Temas nuevos!",
+            if (prizes.size == 1) "¡Premio nuevo!" else "¡Premios nuevos!",
             color = p.onBackground,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
         )
-        for (theme in themes) {
+        for (prize in prizes) {
             Row(
                 modifier = Modifier.fillMaxWidth().amaCard(p, RoundedCornerShape(14.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                ThemeSample(theme)
-                Text(theme.title, color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (prize is BoardTheme) ThemeSample(prize)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(prize.title, color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    // No prize is chosen or turned on by itself.
+                    val where = when (prize) {
+                        is BoardTheme -> "Se elige en «Viaje»."
+                        is Variant -> "Se activa en «Ajustes»."
+                    }
+                    Text(where, color = p.onCard, fontSize = 18.sp)
+                }
             }
         }
-        Text("Se elige en «Viaje».", color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
     }
 }
 
 /**
- * The journey with prizes (GUIA.md section 10, improvement 32): the stars of the player, the three stages and the board
- * themes. [chosen] is the theme of the settings; [onChoose] picks another one the player has earned.
+ * The journey with prizes (GUIA.md section 10, improvement 32): the stars of the player and one ladder with all the
+ * prizes, board themes and variants. [chosen] is the theme of the settings; [onChoose] picks another one the player
+ * has earned.
  */
 @Composable
 fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -> Unit, onBack: () -> Unit, message: String? = null) {
@@ -123,43 +135,43 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
             textAlign = TextAlign.Center,
             modifier = rows,
         )
-        for ((index, stage) in JourneyStage.entries.withIndex()) {
-            val open = journey.isOpen(stage)
-            Row(
-                modifier = rows
-                    .let { if (open) it.amaCard(p, shape) else it.border(2.dp, p.onDisabled, shape) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                // The mark is a word or a sign too, not only a colour.
-                val ink = if (open) p.onCard else p.onBackground
-                Text("${index + 1}", color = ink, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stage.title, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(stageText(journey, stage), color = ink, fontSize = 18.sp)
-                }
-                Text(if (open) "✓" else "–", color = ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        Text("Temas del tablero", color = p.onBackground, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = rows.padding(top = 8.dp))
+        Text("Premios", color = p.onBackground, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = rows.padding(top = 8.dp))
         // High contrast keeps the usual flat board (improvement 32).
         if (!p.polished) Text("Con «Alto contraste» el tablero es siempre el azul.", color = p.onBackground, fontSize = 18.sp, modifier = rows)
-        for (theme in BoardTheme.entries) {
-            val open = journey.isOpen(theme)
-            Column(
-                modifier = rows.amaCard(p, shape).padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    ThemeSample(theme)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(theme.title, color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text(themeText(journey, theme, used), color = p.onCard, fontSize = 18.sp)
+        for (prize in Prize.LADDER) {
+            when (prize) {
+                is BoardTheme -> Column(
+                    modifier = rows.amaCard(p, shape).padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ThemeSample(prize)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Tema ${prize.title}", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(themeText(journey, prize, used), color = p.onCard, fontSize = 18.sp)
+                        }
+                    }
+                    if (journey.isOpen(prize) && prize != used) {
+                        AmaButton("Elegir", { onChoose(prize) }, p.hint, p.onHint, Modifier.fillMaxWidth(), height = 52.dp)
                     }
                 }
-                if (open && theme != used) {
-                    AmaButton("Elegir", { onChoose(theme) }, p.hint, p.onHint, Modifier.fillMaxWidth(), height = 52.dp)
+                is Variant -> {
+                    val open = journey.isOpen(prize)
+                    // The mark is a word or a sign too, not only a colour.
+                    val ink = if (open) p.onCard else p.onBackground
+                    Row(
+                        modifier = rows
+                            .let { if (open) it.amaCard(p, shape) else it.border(2.dp, p.onDisabled, shape) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(prize.title, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(variantText(journey, prize), color = ink, fontSize = 18.sp)
+                        }
+                        Text(if (open) "✓" else "–", color = ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

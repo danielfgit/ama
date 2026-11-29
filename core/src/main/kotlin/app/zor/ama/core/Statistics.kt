@@ -171,9 +171,6 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
         return Prize.LADDER.filter { after.isOpen(it) && !before.isOpen(it) }
     }
 
-    /** The board themes among [prizesEarnedBy]. */
-    fun themesEarnedBy(gameId: String): List<BoardTheme> = prizesEarnedBy(gameId).filterIsInstance<BoardTheme>()
-
     /** The medals earned (GUIA.md section 10, improvement 11). */
     val medals: Set<Medal> get() = medalsOf(records)
 

@@ -326,10 +326,29 @@ class AppStateTest {
     }
 
     @Test
+    fun aNewGameUsesNoLockedVariant() {
+        // GUIA.md section 10, improvement 32: the new game takes the default, and the saved settings do not change.
+        val s = state()
+        val chosen = s.settings.copy(boardSize = 4, holes = 2, pawns = true, blind = true)
+        s.changeSettings(chosen)
+        s.newGame()
+        val locked = assertNotNull(s.game)
+        assertEquals(3, locked.side)
+        assertFalse(locked.blind)
+        assertEquals(chosen, s.settings)
+        s.closeGame()
+        s.changeSettings(chosen.copy(unlockAll = true))
+        s.newGame()
+        val open = assertNotNull(s.game)
+        assertEquals(4, open.side)
+        assertTrue(open.blind)
+    }
+
+    @Test
     fun theDailyGameIsNeverBlind() {
         // GUIA.md section 10, improvement 30: "El reto del día nunca es a ciegas", even with the option on.
         val s = state()
-        s.changeSettings(s.settings.copy(blind = true))
+        s.changeSettings(s.settings.copy(blind = true, unlockAll = true))
         s.daily()
         assertFalse(assertNotNull(s.game).blind)
         s.closeGame()
