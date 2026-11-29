@@ -17,8 +17,8 @@ class JourneyTextTest {
 
     @Test
     fun aThemeSaysIfItIsChosenOrHowToEarnIt() {
-        assertEquals("Elegido", themeText(Journey(0), BoardTheme.WOOD, BoardTheme.WOOD))
-        assertEquals("Sin elegir", themeText(Journey(0), BoardTheme.BLUE, BoardTheme.WOOD))
+        assertEquals("Elegido", themeText(Journey(20), BoardTheme.WOOD, BoardTheme.WOOD))
+        assertEquals("Sin elegir", themeText(Journey(20), BoardTheme.BLUE, BoardTheme.WOOD))
         assertEquals("Se gana con 50 estrellas", themeText(Journey(10), BoardTheme.MARBLE, BoardTheme.BLUE))
     }
 }

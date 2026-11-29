@@ -50,6 +50,40 @@ internal fun themeText(journey: Journey, theme: BoardTheme, chosen: BoardTheme):
 
 private val SAMPLE = Board.parse("Ta1 Cb2 Rc3")
 
+/** A small board with the squares of [theme]; with high contrast, the usual flat one. */
+@Composable
+private fun ThemeSample(theme: BoardTheme) {
+    CompositionLocalProvider(LocalBoardTheme provides if (LocalAmaPalette.current.polished) theme else BoardTheme.BLUE) {
+        // Only a picture: TalkBack reads the name of the theme beside it, not the pieces of the sample.
+        BoardView(SAMPLE, PieceColor.WHITE, modifier = Modifier.size(110.dp).clearAndSetSemantics {}, animations = false)
+    }
+}
+
+/** The themes the stars of a game earned, for the summary (GUIA.md section 10, improvement 32). */
+@Composable
+internal fun NewThemes(themes: List<BoardTheme>, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            if (themes.size == 1) "¡Tema nuevo!" else "¡Temas nuevos!",
+            color = p.onBackground,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        for (theme in themes) {
+            Row(
+                modifier = Modifier.fillMaxWidth().amaCard(p, RoundedCornerShape(14.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                ThemeSample(theme)
+                Text(theme.title, color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            }
+        }
+        Text("Se elige en «Viaje».", color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
+    }
+}
+
 /**
  * The journey with prizes (GUIA.md section 10, improvement 32): the stars of the player, the three stages and the board
  * themes. [chosen] is the theme of the settings; [onChoose] picks another one the player has earned.
@@ -118,10 +152,7 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    CompositionLocalProvider(LocalBoardTheme provides if (p.polished) theme else BoardTheme.BLUE) {
-                        // Only a picture: TalkBack reads the name of the theme beside it, not the pieces of the sample.
-                        BoardView(SAMPLE, PieceColor.WHITE, modifier = Modifier.size(110.dp).clearAndSetSemantics {}, animations = false)
-                    }
+                    ThemeSample(theme)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(theme.title, color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text(themeText(journey, theme, used), color = p.onCard, fontSize = 18.sp)

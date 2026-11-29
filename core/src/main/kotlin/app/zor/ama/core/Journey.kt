@@ -13,7 +13,7 @@ enum class JourneyStage(val title: String, val stars: Int) {
 @Serializable
 enum class BoardTheme(val title: String, val stars: Int) {
     BLUE("Azul", 0),
-    WOOD("Madera", 0),
+    WOOD("Madera", 20),
     MARBLE("Mármol", 50),
     TILE("Azulejo", 150),
 }

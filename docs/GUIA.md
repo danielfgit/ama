@@ -521,12 +521,13 @@ AMA · Reto del día 20-11-2026 · Maica
   | Tema | Se gana con |
   |---|---|
   | Azul (el de siempre) | 0 estrellas |
-  | Madera | 0 estrellas |
+  | Madera | 20 estrellas |
   | Mármol | 50 estrellas |
   | Azulejo | 150 estrellas |
 
 - El tema se elige en la pantalla «Viaje» y se guarda en los ajustes (25). «Restablecer ajustes» vuelve a «Azul». Un tema no ganado no se puede elegir; si los ajustes lo piden, se usa «Azul».
 - Con «Alto contraste» (20) el tablero es siempre el «Azul» plano.
+- **Aviso de tema nuevo** (decidido el 29-11-2026). Si las estrellas de una partida ganan un tema, el resumen final lo avisa. El aviso dice «¡Tema nuevo!» (o «¡Temas nuevos!»). Muestra de cada tema una muestra del tablero y su nombre, y dice «Se elige en «Viaje».». El tema no se elige solo. El resumen de esa partida repite el aviso al abrirse otra vez, como el de las medallas. Con «Alto contraste», la muestra es el «Azul» plano.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

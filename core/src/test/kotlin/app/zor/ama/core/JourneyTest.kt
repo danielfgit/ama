@@ -38,17 +38,38 @@ class JourneyTest {
     }
 
     @Test
-    fun `GUIA 10-32 wood from the start, marble at 50 and tiles at 150`() {
+    fun `GUIA 10-32 wood at 20, marble at 50 and tiles at 150`() {
         fun themes(stars: Int) = BoardTheme.entries.filter { journey(stars).isOpen(it) }
-        assertEquals(listOf(BoardTheme.BLUE, BoardTheme.WOOD), themes(0))
+        assertEquals(listOf(BoardTheme.BLUE), themes(0))
+        assertEquals(listOf(BoardTheme.BLUE), themes(19))
+        assertEquals(listOf(BoardTheme.BLUE, BoardTheme.WOOD), themes(20))
         assertEquals(listOf(BoardTheme.BLUE, BoardTheme.WOOD, BoardTheme.MARBLE), themes(50))
         assertEquals(BoardTheme.entries.toList(), themes(150))
         assertEquals(listOf("Azul", "Madera", "Mármol", "Azulejo"), BoardTheme.entries.map { it.title })
     }
 
     @Test
+    fun `GUIA 10-32 a game says which themes its stars earned`() {
+        val stats = Statistics(
+            listOf(record(30), record(19), record(10), record(80, repeated = true), record(21), record(80), record(21)),
+        )
+        // The stars that count after each game: 30, 49, 59, 59 (repeated), 80, 160, 181.
+        val earned = stats.records.map { stats.themesEarnedBy(it.gameId) }
+        val none = emptyList<BoardTheme>()
+        assertEquals(listOf(listOf(BoardTheme.WOOD), none, listOf(BoardTheme.MARBLE), none, none, listOf(BoardTheme.TILE), none), earned)
+        assertEquals(none, stats.themesEarnedBy("unknown"))
+    }
+
+    @Test
+    fun `GUIA 10-32 a theme open from the start is never new`() {
+        val stats = Statistics(listOf(record(3)))
+        assertEquals(emptyList(), stats.themesEarnedBy(stats.records.single().gameId))
+    }
+
+    @Test
     fun `GUIA 10-32 a theme that is not earned is not used`() {
-        assertEquals(BoardTheme.WOOD, journey(0).themeFor(BoardTheme.WOOD))
+        assertEquals(BoardTheme.BLUE, journey(19).themeFor(BoardTheme.WOOD))
+        assertEquals(BoardTheme.WOOD, journey(20).themeFor(BoardTheme.WOOD))
         assertEquals(BoardTheme.BLUE, journey(0).themeFor(BoardTheme.TILE))
         assertEquals(BoardTheme.TILE, journey(150).themeFor(BoardTheme.TILE))
     }

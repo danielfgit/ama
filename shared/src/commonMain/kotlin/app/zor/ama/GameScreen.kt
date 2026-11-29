@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Medal
 import app.zor.ama.core.Settings
@@ -42,6 +43,7 @@ fun GameContent(
     onChallenge: (() -> Unit)? = null,
     onCompare: (() -> Unit)? = null,
     newMarks: Map<Medal, List<String>> = emptyMap(),
+    newThemes: List<BoardTheme> = emptyList(),
 ) {
     // "¿Reiniciar el reto?" is open. It survives turning the phone (GUIA.md section 10, improvement 18).
     // It belongs to one game: another game never inherits it.
@@ -94,6 +96,7 @@ fun GameContent(
                             onAgain = onAgain,
                             newMedals = newMedals,
                             newMarks = newMarks,
+                            newThemes = newThemes,
                             countsForMedals = countsForMedals,
                             onChallenge = onChallenge,
                             challengeFrom = game.challengeFrom,
