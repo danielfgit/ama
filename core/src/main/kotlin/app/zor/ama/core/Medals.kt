@@ -69,7 +69,7 @@ internal fun tierOfLevel(level: Difficulty?): MedalTier = when (level ?: Difficu
 }
 
 /** The records that count for medals: won, finished from version 1.6 and not repeated. */
-private fun counted(records: List<StatsRecord>) = records.filter { it.forMedals && !it.lost && it.countsForRanking }
+internal fun counted(records: List<StatsRecord>) = records.filter { it.forMedals && !it.lost && it.countsForRanking }
 
 /** The medal "Por partida perfecta" that [r] earns, or null. A game whose level is not known counts as Fácil. */
 private fun perfectMedalOf(r: StatsRecord): Medal? = if (r.extraMoves != 0 || r.hints != 0) null else when (r.level ?: Difficulty.EASY) {

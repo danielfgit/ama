@@ -159,6 +159,9 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
     fun add(record: StatsRecord): Statistics =
         if (records.any { it.gameId == record.gameId }) this else Statistics(records + record)
 
+    /** The journey (GUIA.md section 10, improvement 32), from the same games as the medals. */
+    val journey: Journey get() = Journey(counted(records).sumOf { it.stars })
+
     /** The medals earned (GUIA.md section 10, improvement 11). */
     val medals: Set<Medal> get() = medalsOf(records)
 
