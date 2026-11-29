@@ -19,6 +19,7 @@ import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
 import app.zor.ama.core.stars
+import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
 
 /** How long the Reto of a blind game shows at the start of a challenge, and after "Mirar" (improvement 30). */
@@ -204,12 +205,27 @@ class GameState(
     var lookMillis = RETO_FIRST_LOOK_MILLIS
         private set
 
+    /** When the current look started, so the pieces of the Reto fade out at its end (improvement 30). */
+    private var lookStart: ComparableTimeMark = timeSource.markNow()
+
+    /**
+     * The screen starts the timer of the look: the fade starts counting from the same moment, so the last piece fades
+     * out just when the Reto is covered.
+     */
+    internal fun restartLookTime() {
+        lookStart = timeSource.markNow()
+    }
+
+    /** Milliseconds since the current look started. The screen reads it on every frame of the fade. */
+    fun lookElapsedMillis(): Long = lookStart.elapsedNow().inWholeMilliseconds
+
     /** The Reto is covered now. A solved challenge and a game that is over always show it. */
     val retoHidden: Boolean get() = blind && !locked && !retoShown
 
     private fun showReto(millis: Long) {
         if (!blind) return
         lookMillis = millis
+        lookStart = timeSource.markNow()
         retoShown = true
         lookId++
     }

@@ -170,7 +170,8 @@ fun isDarkSquare(square: Square): Boolean = (square.col + square.row) % 2 == 0
 /**
  * The board, 3x3 or 4x4 like [board]. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
  * does not distract. [dimmed] puts a navy veil over the board (the Reto). The squares in [placed] get a green border:
- * their piece is already in place (GUIA.md section 10, improvement 15).
+ * their piece is already in place (GUIA.md section 10, improvement 15). [pieceAlpha] gives the alpha of the piece on
+ * a square; it is read in the drawing layer, so a fade does not compose the board again (improvement 30).
  *
  * With [onDragStart] and [onDrop] a piece can be dragged (GUIA.md section 6). [onDragStart] says if the piece under
  * the finger can move. While it moves, the piece follows the finger and its square shows empty. [onDrop] gets the
@@ -194,6 +195,7 @@ fun BoardView(
     animations: Boolean = true,
     slideMillis: Int = SLIDE_MILLIS,
     celebration: Celebration = Celebration.NONE,
+    pieceAlpha: (Square) -> Float = { 1f },
 ) {
     // Squares on each side of this board.
     val n = board.shape.side
@@ -460,6 +462,7 @@ fun BoardView(
                                     modifier = Modifier
                                         .fillMaxSize(PIECE_SIZE_FRACTION)
                                         .graphicsLayer {
+                                            alpha = pieceAlpha(square)
                                             val p = celebrateProgress.value
                                             when (celebration) {
                                                 Celebration.SOLVED -> translationY = -size.height * HOP_HEIGHT * sin(PI.toFloat() * p)

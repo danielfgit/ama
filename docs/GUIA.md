@@ -486,6 +486,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - Opción de ajustes (25), «A ciegas», **desactivada** por defecto. Se gana en el Viaje (32). Es una regla de la partida: se copia al guardado al empezar (campo `blind`, §8). «Jugar otra vez» y los desafíos la conservan. El reto del día nunca es a ciegas.
 - Al empezar cada reto, el Reto se ve **5 s** y después se tapa. El tablero tapado se ve vacío (con sus agujeros) y lleva el botón **«Mirar»**.
 - «Mirar» enseña el Reto **3 s** y **suma 1 jugada** (evento `?`). Mientras el Reto se ve, el botón no está.
+- Al final de cada vista (los 5 s y los 3 s), las piezas del Reto **se apagan una tras otra**, en orden de lectura: la fila de arriba primero, de izquierda a derecha. Cada pieza se apaga en 0,4 s. El apagado empieza 1,2 s antes de tapar el Reto y acaba justo al taparlo. Por eso las primeras piezas se ven un poco menos. Con «Animaciones» desactivadas (9), el Reto se tapa de golpe (decidido el 30-11-2026).
 - Una mirada no se puede deshacer ni rehacer, y reiniciar el reto no la quita del contador, como una pista. No es una pista: no cambia el contador de pistas.
 - Los 5 s gratis se repiten si el jugador vuelve a un reto sin ningún evento (al abrir la partida, al girar el móvil o al volver a la aplicación). Con algún evento, el Reto aparece tapado. Por eso girar el móvil durante «Mirar» corta la mirada, y la jugada pagada no se devuelve (decidido el 29-11-2026).
 - Con el reto resuelto, la partida terminada o perdida, el Reto se ve siempre.

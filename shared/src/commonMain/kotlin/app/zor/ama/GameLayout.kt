@@ -38,6 +38,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.withFrameMillis
+import app.zor.ama.core.Square
+import kotlinx.coroutines.delay
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -215,14 +219,51 @@ private fun RetoBoard(game: GameState, side: Dp) {
         CoveredReto(game, side)
         return
     }
+    val pieceAlpha = rememberRetoFade(game, animations)
     BoardView(
         board = game.challenge.target,
         pieceColor = game.pieceColor,
         dimmed = !game.locked,
         animations = animations,
+        pieceAlpha = pieceAlpha,
         // A new challenge: the Reto board appears (improvement 9).
         modifier = Modifier.appear(game.challengeNumber, animations).size(side),
     )
+}
+
+/**
+ * The fade of the pieces at the end of a look of a blind game (GUIA.md section 10, improvement 30). The time comes
+ * from [GameState.lookElapsedMillis], so a new layout (turning the phone, resizing the window) does not start it
+ * again. The frame loop stops when the fade is over. Without animations, or with the challenge solved, every piece
+ * stays visible until the Reto is covered.
+ */
+@Composable
+private fun rememberRetoFade(game: GameState, animations: Boolean): (Square) -> Float {
+    val active = game.blind && !game.locked && animations
+    val elapsed = remember(game, game.lookId) { mutableLongStateOf(0L) }
+    LaunchedEffect(game, game.lookId, active) {
+        if (!active) return@LaunchedEffect
+        val end = game.lookMillis
+        val start = end - RETO_FADE_WINDOW_MILLIS
+        // Wait without frames until the fade starts.
+        val wait = start - game.lookElapsedMillis()
+        if (wait > 0) delay(wait)
+        while (true) {
+            withFrameMillis { }
+            elapsed.longValue = game.lookElapsedMillis()
+            if (elapsed.longValue >= end) break
+        }
+    }
+    if (!active) return { 1f }
+    val board = game.challenge.target
+    val lookMillis = game.lookMillis
+    val order = remember(board) { retoFadeOrder(board) }
+    return remember(order, lookMillis, elapsed) {
+        { square ->
+            val i = order.indexOf(square)
+            if (i < 0) 1f else retoPieceAlpha(i, order.size, elapsed.longValue, lookMillis)
+        }
+    }
 }
 
 /** The covered Reto of a blind game: an empty board (with its holes) and the button "Mirar" on it. */
