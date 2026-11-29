@@ -20,6 +20,17 @@ import app.zor.ama.core.TimeLimit
 import app.zor.ama.core.timeLimitMillis
 import java.io.File
 import kotlin.test.Test
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.dp
+import app.zor.ama.core.PieceColor
+import app.zor.ama.core.PieceType
 import org.jetbrains.skia.EncodedImageFormat
 
 /**
@@ -42,9 +53,12 @@ class DesignShots {
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals) }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals) } }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load before the frame that is written.
+            Thread.sleep(500)
+            scene.render(100_000_000L)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             val out = File("../tmp/$file")
             out.parentFile.mkdirs()
@@ -81,12 +95,15 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false, highContrast: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
                 MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
-            }
+            } }
         }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
             // The picture is a resource: give it time to load before the frame that is written.
             Thread.sleep(500)
             scene.render(100_000_000L)
@@ -103,12 +120,15 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun settingsShot(file: String, width: Int, height: Int, settings: Settings, tab: SettingsTab = SettingsTab.GAME) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode, settings.highContrast)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode, settings.highContrast)) {
                 SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {}, showVibration = true, tab = tab)
-            }
+            } }
         }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
         } finally {
@@ -120,15 +140,18 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun libraryShot(file: String, width: Int, height: Int, cards: List<LibraryCard>?, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 LibraryScreen(
                     cards = cards, busy = false, message = null,
                     onOpen = {}, onView = {}, onAgain = {}, onCompare = { _, _ -> }, onChallenge = {}, onSend = {}, onDelete = {}, onStats = {}, onMedals = {}, onOpenFile = {}, onBack = {},
                 )
-            }
+            } }
         }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
         } finally {
@@ -140,12 +163,15 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun medalsShot(file: String, width: Int, height: Int, earned: Map<Medal, MedalTier>, lightMode: Boolean = false, highContrast: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
                 MedalsScreen(earned, onBack = {})
-            }
+            } }
         }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
         } finally {
@@ -157,12 +183,15 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun statsShot(file: String, width: Int, height: Int, statistics: Statistics, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 StatsScreen(statistics, onBack = {})
-            }
+            } }
         }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
         } finally {
@@ -174,12 +203,15 @@ class DesignShots {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun replayShot(file: String, width: Int, height: Int, saved: SavedGame, challenge: Int, step: Int, lightMode: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
-            CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
                 ReplayScreen(saved, animations = false, onBack = {}, onAgain = {}, initialChallenge = challenge, initialStep = step)
-            }
+            } }
         }
         try {
             scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
             val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
         } finally {
@@ -214,6 +246,152 @@ class DesignShots {
         val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
         state.onTap(move.from)
         state.onTap(move.to)
+    }
+
+    /**
+     * The game screen for the design steps (docs/DISENO.md section 10): portrait and landscape, the three palettes, a
+     * selected piece and a solved challenge. Writes `tmp/diseno/<AMA_DESIGN>-*.png`, for example AMA_DESIGN=paso2.
+     */
+    @Test
+    fun writeDesignShots() {
+        val tag = System.getenv("AMA_DESIGN") ?: return
+        val placed = Settings(markPlaced = true)
+        shot("diseno/$tag-vertical.png", 1080, 2340, placed) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-vertical-resuelto.png", 1080, 2340) { solve(it) }
+        shot("diseno/$tag-apaisado.png", 2340, 1080, placed) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-claro.png", 1080, 2340, placed.copy(lightMode = true)) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-contraste.png", 1080, 2340, placed.copy(highContrast = true)) { playFirstMove(it); selectFirstPiece(it) }
+        shot("diseno/$tag-negras.png", 1080, 2340, placed, seed = 2L) { playFirstMove(it); selectFirstPiece(it) }
+    }
+
+
+    /**
+     * A 4x4 polished board with pieces, drawn without the game (the core of this branch is 3x3 only). It shows how
+     * the frame and the squares of docs/DISENO.md look at the size of version 3.0.
+     */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun writeSketch4x4() {
+        if (System.getenv("AMA_DESIGN") == null) return
+        val pieces = mapOf(
+            (0 to 0) to PieceType.ROOK, (0 to 2) to PieceType.BISHOP, (1 to 1) to PieceType.QUEEN,
+            (1 to 3) to PieceType.KNIGHT, (2 to 2) to PieceType.KING, (3 to 1) to PieceType.ROOK,
+        )
+        for ((file, color) in listOf("garnet" to PieceColor.BLACK, "marfil" to PieceColor.WHITE)) {
+            val scene = ImageComposeScene(1080, 1080, Density(3f)) {
+                AmaTheme {
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize().background(AmaPalettes.Noche.background),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        val frame = AmaTokens.FrameActiveWidth
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.size(300.dp)
+                                .shadow(BOARD_ELEVATION, RoundedCornerShape(AmaTokens.BoardRadius), clip = false)
+                                .drawWithCache { val f = goldFrame(true, frame.toPx(), AmaTokens.BoardRadius.toPx()); onDrawBehind { f(this) } }
+                                .padding(frame)
+                                .drawWithCache { val s = polishedSquares(4) { r, c -> r == 3 && c == 1 }; onDrawBehind { s(this) } },
+                        ) {
+                            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
+                                for (r in 0 until 4) androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.weight(1f)) {
+                                    for (c in 0 until 4) androidx.compose.foundation.layout.Box(
+                                        androidx.compose.ui.Modifier.weight(1f).fillMaxSize(),
+                                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                                    ) {
+                                        val type = pieces[r to c]
+                                        if (type != null) androidx.compose.foundation.Image(
+                                            androidx.compose.ui.graphics.vector.rememberVectorPainter(PieceIcons.piece(type, BoardColors.piecesOf(color), BoardColors.outlineOf(color), BoardColors.shadingOf(color))!!),
+                                            contentDescription = null,
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(PIECE_SIZE_FRACTION),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            try {
+                scene.render(0)
+                Thread.sleep(300)
+                val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+                File("../tmp/diseno/${System.getenv("AMA_DESIGN")}-4x4-$file.png").apply { parentFile.mkdirs() }.writeBytes(png)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    /** One frame of each celebration light (DISENO.md, step 5), drawn without the animation clock. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun writeCelebrationShots() {
+        val tag = System.getenv("AMA_DESIGN") ?: return
+        for ((file, frame) in listOf("destellos" to 0.45f, "confeti" to 0.45f)) {
+            val scene = ImageComposeScene(1080, 1080, Density(3f)) {
+                AmaTheme {
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize().background(AmaPalettes.Noche.background),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        val frameWidth = AmaTokens.FrameActiveWidth
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.size(240.dp)
+                                .drawWithContent {
+                                    drawContent()
+                                    if (file == "destellos") drawSparkles(frame) else drawConfetti(frame)
+                                }
+                                .drawWithCache { val f = goldFrame(true, frameWidth.toPx(), AmaTokens.BoardRadius.toPx()); onDrawBehind { f(this) } }
+                                .padding(frameWidth)
+                                .drawWithCache { val s = polishedSquares(3) { _, _ -> false }; onDrawBehind { s(this) } },
+                        )
+                    }
+                }
+            }
+            try {
+                scene.render(0)
+                Thread.sleep(300)
+                val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+                File("../tmp/diseno/$tag-$file.png").apply { parentFile.mkdirs() }.writeBytes(png)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    /**
+     * The other screens for design step 6 (docs/DISENO.md): menu, settings, Mis partidas, medals, statistics, viewer
+     * and summary, dark and light. Writes `tmp/diseno/<AMA_DESIGN>-*.png`.
+     */
+    @Test
+    fun writeScreenShots() {
+        val tag = System.getenv("AMA_DESIGN") ?: return
+        val d = "diseno/$tag"
+        val stats = Statistics(listOf(
+            sampleRecord("a", 5, 0, 1_795_000_000_000L), sampleRecord("b", 1, 2, 1_795_100_000_000L),
+            sampleRecord("c", 0, 0, 1_795_200_000_000L), sampleRecord("d", 8, 4, 1_795_300_000_000L),
+        ))
+        val medals = mapOf(Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.GAMES_1 to MedalTier.BRONZE, Medal.GOLD_1 to MedalTier.GOLD, Medal.DAILY_DONE to MedalTier.BADGE)
+        val viewed = GameSession.start(GameGenerator.generate(1L)).also {
+            repeat(it.challenge.minMoves) { _ -> it.hint() }
+            it.next()
+            it.hint()
+        }.toSaved()
+        val all = Settings(difficulty = Difficulty.HARD)
+        menuShot("$d-menu.png", 1080, 2340, hasSave = true)
+        menuShot("$d-menu-claro.png", 1080, 2340, hasSave = true, lightMode = true)
+        menuShot("$d-menu-apaisado.png", 2340, 1080, hasSave = true)
+        settingsShot("$d-ajustes.png", 1080, 2340, all)
+        settingsShot("$d-ajustes-claro.png", 1080, 2340, all.copy(lightMode = true))
+        libraryShot("$d-mis-partidas.png", 1080, 2340, sampleCards)
+        libraryShot("$d-mis-partidas-claro.png", 1080, 2340, sampleCards, lightMode = true)
+        medalsShot("$d-medallas.png", 1080, 2340, medals)
+        medalsShot("$d-medallas-claro.png", 1080, 2340, medals, lightMode = true)
+        statsShot("$d-estadisticas.png", 1080, 2340, stats)
+        replayShot("$d-visor.png", 1080, 2340, viewed, challenge = 0, step = 1)
+        shot("$d-resumen.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER))) { finish(it); it.openSummary() }
+        shot("$d-resumen-claro.png", 1080, 2340, Settings(lightMode = true)) { finish(it); it.openSummary() }
+        menuShot("$d-menu-contraste.png", 1080, 2340, hasSave = true, highContrast = true)
     }
 
     /** The three tabs of the settings: narrow, in the three palettes, and on its side. */

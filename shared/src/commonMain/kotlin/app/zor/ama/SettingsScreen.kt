@@ -94,7 +94,7 @@ fun SettingsScreen(
         focus.clearFocus() // The keyboard of "Tu nombre" does not stay on another tab.
         onTab(chosen)
     }
-    BoxWithConstraints(Modifier.background(p.background).fillMaxSize()) {
+    BoxWithConstraints(Modifier.amaBackground(p).fillMaxSize()) {
         // A phone on its side: the title and the tabs go in one row and move with the list, to leave room for it.
         // The height is read outside the insets, so opening the keyboard does not change the layout.
         val short = maxHeight < 480.dp
@@ -103,7 +103,8 @@ fun SettingsScreen(
             val title = @Composable {
                 Text(
                     "Ajustes",
-                    color = p.onBackground,
+                    color = p.bannerTitle,
+                    fontFamily = AmaFonts.title(),
                     fontSize = if (short) 24.sp else 32.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.pointerInput(onAdvanced) { detectTapGestures(onDoubleTap = { onAdvanced() }) },
@@ -243,7 +244,7 @@ private fun TabBar(selected: SettingsTab, onSelect: (SettingsTab) -> Unit, iconA
 private fun Modifier.card(): Modifier {
     val p = LocalAmaPalette.current
     val shape = RoundedCornerShape(14.dp)
-    return background(p.card, shape).border(2.dp, p.cardBorder, shape)
+    return amaCard(p, shape)
 }
 
 /**

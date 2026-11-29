@@ -50,7 +50,7 @@ fun GameContent(
     CompositionLocalProvider(LocalAmaPalette provides palette, LocalSettings provides settings) {
         Box(
             modifier = Modifier
-                .background(palette.background)
+                .amaBackground(palette)
                 .safeDrawingPadding()
                 .fillMaxSize()
                 .padding(16.dp),

@@ -21,7 +21,7 @@ import app.zor.ama.core.Settings
 @Composable
 private fun Loading(palette: AmaPalette, onBack: () -> Unit) {
     PlatformBackHandler(enabled = true, onBack = onBack)
-    Box(modifier = Modifier.fillMaxSize().background(palette.background))
+    Box(modifier = Modifier.fillMaxSize().amaBackground(palette))
 }
 
 @Composable
