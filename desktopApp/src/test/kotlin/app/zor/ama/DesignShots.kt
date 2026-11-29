@@ -11,6 +11,9 @@ import app.zor.ama.core.GameSession
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Medal
+import app.zor.ama.core.Journey
+import app.zor.ama.core.Prize
+import app.zor.ama.core.Variant
 import app.zor.ama.core.MedalTier
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
@@ -50,14 +53,14 @@ class DesignShots {
         session: GameSession = GameSession.start(GameGenerator.generate(seed)),
         newMedals: List<EarnedMedal> = emptyList(),
         newMarks: Map<Medal, List<String>> = emptyMap(),
-        newThemes: List<BoardTheme> = emptyList(),
+        newPrizes: List<Prize> = emptyList(),
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newThemes = newThemes) } }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newPrizes = newPrizes) } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -498,9 +501,9 @@ class DesignShots {
         medalsShot("claro-medallas.png", 1080, 2340, someMedals, lightMode = true)
         medalsShot("contraste-medallas.png", 1080, 2340, someMedals, highContrast = true)
         shot("resumen-medallas.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER), EarnedMedal(Medal.GAMES_1, MedalTier.BRONZE))) { finish(it); it.openSummary() }
-        // Improvement 32: the notice of a new theme, in the three palettes. Tall: the whole summary in one shot.
+        // Improvement 32: the notice of new prizes, in the three palettes. Tall: the whole summary in one shot.
         for ((name, look) in listOf("" to Settings(), "-claro" to Settings(lightMode = true), "-contraste" to Settings(highContrast = true))) {
-            shot("resumen-temas$name.png", 1080, 3200, look, newThemes = listOf(BoardTheme.MARBLE)) { finish(it); it.openSummary() }
+            shot("resumen-premios$name.png", 1080, 3200, look, newPrizes = listOf(BoardTheme.MARBLE, Variant.PAWNS)) { finish(it); it.openSummary() }
         }
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }

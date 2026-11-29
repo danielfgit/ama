@@ -52,6 +52,8 @@ data class Settings(
     val softHint: Boolean = false,
     /** Improvement 32: the theme of the board, chosen on the journey. */
     val boardTheme: BoardTheme = BoardTheme.BLUE,
+    /** Improvement 32: "Abrir todo", every prize of the journey is open. For the author. Off by default. */
+    val unlockAll: Boolean = false,
     /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
@@ -62,6 +64,21 @@ data class Settings(
      * the challenges and in the daily challenge.
      */
     fun resetKeepingName(): Settings = Settings(playerName = playerName)
+
+    /**
+     * These settings with each variant that [journey] has not opened at its default (improvement 32). A new game uses
+     * this copy; the saved settings do not change.
+     */
+    fun allowedBy(journey: Journey): Settings {
+        fun open(variant: Variant) = unlockAll || journey.isOpen(variant)
+        return copy(
+            pieceCount = if (open(Variant.SIX_PIECES)) pieceCount else Board.DEFAULT_PIECES,
+            boardSize = if (open(Variant.LARGE_BOARD)) boardSize else BoardShape.SMALL_SIDE,
+            holes = if (open(Variant.HOLES)) holes else 0,
+            pawns = pawns && open(Variant.PAWNS),
+            blind = blind && open(Variant.BLIND),
+        )
+    }
 
     /**
      * The generator config of a new game (improvements 7, 28 and 29): the level, [challengeCount] if [custom], the pawns,

@@ -240,7 +240,7 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - La partida tiene las piezas de §2 (5, o 6 en 3x3 con la mejora 29). El peón solo añade un tipo más al sorteo de piezas.
 - No necesita una regla como la del caballo en `b2`: en vertical siempre tiene una casilla vecina. Solo otra pieza puede bloquearla, y ese bloqueo se puede deshacer.
 - Con la variante activada, las partidas guardadas sin peones se siguen cargando igual (§8).
-- Es una opción de ajustes (25), «Peones», **desactivada** por defecto (decidido el 20-11-2026). Solo afecta a las partidas nuevas. El reto del día no lleva peones.
+- Es una opción de ajustes (25), «Peones», **desactivada** por defecto (decidido el 20-11-2026). Se gana en el Viaje (32). Solo afecta a las partidas nuevas. El reto del día no lleva peones.
 - La versión del generador no cambia: sin peones, la misma semilla da la misma partida.
 
 ### 10.8 Tutorial o modo demo (mejora 8)
@@ -401,7 +401,7 @@ AMA · Reto del día 20-11-2026 · Maica
   - **Niveles:** ERROR (por defecto: fallos de guardado y de lectura, ficheros que no se abren, una excepción no controlada, el arranque), INFO (además: medalla ganada, desafío enviado y desafío recibido) y DEBUG (además: partida ganada o perdida, con su semilla, nivel, retos, jugadas, mínimo, pistas y tiempo).
   - **Qué no lleva:** el nombre del jugador ni el de quien desafía, el texto de las partidas, las jugadas, los nombres de ficheros ni las rutas. De una excepción solo guarda la clase y la traza, nunca su mensaje.
   - **El registro no añade permisos:** ni de Android ni de red. Se escribe en las carpetas que la app ya usa y no sale del dispositivo salvo con «Enviar registro», que usa el menú Compartir (Android) o el diálogo de guardar (escritorio) de «Enviar partida».
-  - **Pantalla avanzada:** un doble toque (doble clic) en el título «Ajustes» la abre. No tiene botón en el menú, porque es para el autor y no para los padres. Tiene: nivel del registro, tamaño del registro, ver las últimas 100 líneas, enviar el registro, borrar el registro (con confirmación), datos técnicos (versión de la app, sistema, dispositivo y carpeta de datos) y restablecer los ajustes (con confirmación; conserva el nombre y no toca partidas, estadísticas ni registro).
+  - **Pantalla avanzada:** un doble toque (doble clic) en el título «Ajustes» la abre. No tiene botón en el menú, porque es para el autor y no para los padres. Tiene: nivel del registro, tamaño del registro, ver las últimas 100 líneas, enviar el registro, borrar el registro (con confirmación), datos técnicos (versión de la app, sistema, dispositivo y carpeta de datos), «Abrir todo» (32) y restablecer los ajustes (con confirmación; conserva el nombre y no toca partidas, estadísticas ni registro).
   - **Enviar registro** (movido aquí el 29-11-2026; antes estaba al final de Ajustes): botón de la pantalla avanzada, con una línea que dice «Para pedir ayuda si algo falla. No lleva su nombre ni sus partidas.» El autor explica el doble toque cuando pide el registro.
 - **Pestañas** (decidido el 29-11-2026, fase 8d). Había demasiadas opciones en una sola lista y costaba encontrar una. Ahora hay tres pestañas grandes, con icono y palabra, y solo se ven las opciones de la elegida. Ajustes se abre siempre en «Partida». Al volver de la pantalla avanzada o al girar el móvil se conserva la pestaña.
   - Cada fila tiene un icono, un título corto y una línea de ayuda. Los iconos se dibujan en código (como los de la mejora 22), sin emojis. Las filas, en este orden:
@@ -460,7 +460,7 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.29 Tableros grandes (mejora 29)
 **Tableros grandes** (decidido el 29-11-2026, versión 3.0).
-- **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas.
+- **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas. El 4x4, las 6 piezas y los agujeros se ganan en el Viaje (32).
 - **Piezas:** 5 en los dos tableros. En 3x3 se puede elegir 6, con la opción de ajustes «Piezas» (5 o 6; 5 por defecto). Mismos máximos por tipo (§2). La opción «Peones» sigue en los dos tableros. Con 4x4 la fila «Piezas» no sale y las partidas tienen 5.
 - **Retos en 4x4:** los fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto. Con «Personalizado» solo se elige el tiempo máximo. Una partida con un tiempo distinto del de su nivel no cuenta para medallas (mejora 11).
 - **Conjuntos en 4x4:** Difícil y Experto excluyen además `RDTCC`, `RDTAC` y `RDTTC` (§2). Alcanzan casi el doble de tableros que los demás y crear la partida tardaba de 2,6 a 3,6 s (medido antes de programar).
@@ -483,7 +483,7 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.30 Reto a ciegas (mejora 30)
 **Reto a ciegas** (decidido el 29-11-2026, versión 3.1).
-- Opción de ajustes (25), «A ciegas», **desactivada** por defecto. Es una regla de la partida: se copia al guardado al empezar (campo `blind`, §8). «Jugar otra vez» y los desafíos la conservan. El reto del día nunca es a ciegas.
+- Opción de ajustes (25), «A ciegas», **desactivada** por defecto. Se gana en el Viaje (32). Es una regla de la partida: se copia al guardado al empezar (campo `blind`, §8). «Jugar otra vez» y los desafíos la conservan. El reto del día nunca es a ciegas.
 - Al empezar cada reto, el Reto se ve **5 s** y después se tapa. El tablero tapado se ve vacío (con sus agujeros) y lleva el botón **«Mirar»**.
 - «Mirar» enseña el Reto **3 s** y **suma 1 jugada** (evento `?`). Mientras el Reto se ve, el botón no está.
 - Una mirada no se puede deshacer ni rehacer, y reiniciar el reto no la quita del contador, como una pista. No es una pista: no cambia el contador de pistas.
@@ -504,30 +504,32 @@ AMA · Reto del día 20-11-2026 · Maica
 - El visor de jugadas dice «Pista suave» y señala la pieza.
 
 ### 10.32 Viaje con premios (mejora 32)
-**Viaje con premios** (decidido el 29-11-2026, versión 3.2).
-- Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas, las etapas y los temas de tablero.
+**Viaje con premios** (decidido el 29-11-2026, versión 3.2; desbloqueos en la 3.2.2).
+- Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas y una sola escalera con todos los premios.
 - **Estrellas del viaje:** la suma de las estrellas (14) de las partidas que cuentan para las medallas (11): ganadas, de un paquete de nivel o reto del día, y no repetidas. Se calculan desde las estadísticas (21), como las medallas. No hay fichero nuevo, y borrar una partida no las quita.
-- **Etapas**, en orden:
+- **Premios** (decidido el 29-11-2026). Son temas de tablero y variantes del juego:
 
-  | Etapa | Nombre | Se abre con |
+  | Estrellas | Premio | Tipo |
   |---|---|---|
-  | 1 | Tablero 3x3 | 0 estrellas |
-  | 2 | Tablero 4x4 | 50 estrellas |
-  | 3 | 4x4 con agujeros | 150 estrellas |
+  | 0 | Tema «Azul» y tablero 3x3 con 5 piezas | Desde el inicio |
+  | 15 | Tema «Madera» | Tema |
+  | 30 | 6 piezas (29) | Variante |
+  | 50 | Tablero 4x4 (29) | Variante |
+  | 75 | Agujeros (29) | Variante |
+  | 100 | Tema «Mármol» | Tema |
+  | 130 | Peones (7) | Variante |
+  | 170 | A ciegas (30) | Variante |
+  | 220 | Tema «Azulejo» | Tema |
 
-  Las etapas **no bloquean** ningún tablero: todos se pueden elegir siempre en Ajustes. Una etapa cerrada dice cuántas estrellas faltan.
-- **Premios:** temas de tablero. Cambian los colores y el dibujo de las casillas. El marco, las piezas y las marcas no cambian. Excepción (decidido el 29-11-2026): en los temas distintos de Azul, la marca de piezas en su sitio (15) lleva además una línea oscura por dentro, porque el verde se ve mal sobre el mármol verde o la madera clara.
-
-  | Tema | Se gana con |
-  |---|---|
-  | Azul (el de siempre) | 0 estrellas |
-  | Madera | 20 estrellas |
-  | Mármol | 50 estrellas |
-  | Azulejo | 150 estrellas |
-
+  Los números se revisan al probarlo con partidas reales. Sustituyen a las etapas de la versión 3.2, que no bloqueaban nada.
+- **Variante cerrada.** No se puede elegir en Ajustes. Su opción se ve apagada y dice «Faltan N estrellas». El lector de pantalla dice que está bloqueada y cuántas estrellas faltan. Si los ajustes piden una variante cerrada, la partida nueva usa el valor por defecto, como con un tema no ganado.
+- **Nunca se bloquean:** las ayudas (1, 15, 19, 31), el aspecto, el sonido y la accesibilidad (9, 13, 20), la dificultad y «Personalizado» (28), y el reto del día (16).
+- **Partidas que ya existen.** Continuar, abrir una partida, «Jugar otra vez» y los desafíos usan la configuración de la partida, también con variantes cerradas.
+- **«Abrir todo»** (para el autor). Es una opción de la pantalla avanzada (25), **desactivada** por defecto. Abre todas las variantes y todos los temas. No cambia las estrellas, ni las medallas, ni los avisos. «Restablecer ajustes» la desactiva.
+- **Premios de color:** los temas de tablero cambian los colores y el dibujo de las casillas. El marco, las piezas y las marcas no cambian. Excepción (decidido el 29-11-2026): en los temas distintos de Azul, la marca de piezas en su sitio (15) lleva además una línea oscura por dentro, porque el verde se ve mal sobre el mármol verde o la madera clara.
 - El tema se elige en la pantalla «Viaje» y se guarda en los ajustes (25). «Restablecer ajustes» vuelve a «Azul». Un tema no ganado no se puede elegir; si los ajustes lo piden, se usa «Azul».
 - Con «Alto contraste» (20) el tablero es siempre el «Azul» plano.
-- **Aviso de tema nuevo** (decidido el 29-11-2026). Si las estrellas de una partida ganan un tema, el resumen final lo avisa. El aviso dice «¡Tema nuevo!» (o «¡Temas nuevos!»). Muestra de cada tema una muestra del tablero y su nombre, y dice «Se elige en «Viaje».». El tema no se elige solo. El resumen de esa partida repite el aviso al abrirse otra vez, como el de las medallas. Con «Alto contraste», la muestra es el «Azul» plano.
+- **Aviso de premio nuevo** (decidido el 29-11-2026). Si las estrellas de una partida ganan uno o más premios, el resumen final lo avisa. El aviso dice «¡Premio nuevo!» (o «¡Premios nuevos!»). De un tema muestra una muestra del tablero y su nombre, y dice «Se elige en «Viaje».». De una variante muestra su nombre y dice «Se activa en «Ajustes».». Ningún premio se elige ni se activa solo. El resumen de esa partida repite el aviso al abrirse otra vez, como el de las medallas. Con «Alto contraste», la muestra es el «Azul» plano.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

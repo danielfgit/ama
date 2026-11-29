@@ -240,4 +240,4 @@ Rama `version-2.1-desafio`, desde el último commit de la 2.0. Multijugador (5) 
 
 ### Versiones 3.x — Tableros grandes, jugabilidad y sorpresas
 La 3.0, la 3.1 y la 3.2 están en curso (29-11-2026). El detalle y los pasos están en `PLAN-VERSIONES-3.md`. El estado, en `SEGUIMIENTO.md`. Ramas apiladas desde `version-3.0-tableros`.
-- 3.0 tableros grandes (29), 3.1 jugabilidad (30, 31), 3.2 viaje con premios (32), 3.3 sorpresas (33, 34, 35), 3.4 ayuda y tutorial (antes 2.2).
+- 3.0 tableros grandes (29), 3.1 jugabilidad (30, 31), 3.2 viaje con premios (32), 3.2.2 desbloqueos (32), 3.3 sorpresas (33, 34, 35), 3.4 ayuda y tutorial (antes 2.2).

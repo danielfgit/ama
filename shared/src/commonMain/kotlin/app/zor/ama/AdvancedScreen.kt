@@ -1,5 +1,9 @@
 package app.zor.ama
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +111,7 @@ fun AdvancedScreen(
             Text(message, color = p.onBackground, fontSize = 20.sp, modifier = Modifier.padding(8.dp))
         }
         InfoCard(info, rows)
+        UnlockAllRow(settings.unlockAll, { onChange(settings.copy(unlockAll = it)) }, rows)
         AmaButton("Restablecer ajustes", { confirm = Confirm.RESET.name }, p.undo, p.onUndo, rows)
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
@@ -128,6 +133,36 @@ fun AdvancedScreen(
                 DialogButton("Cancelar", p.hint, p.onHint) { confirm = null },
             ),
             onDismiss = { confirm = null },
+        )
+    }
+}
+
+/** "Abrir todo" (GUIA.md section 10, improvement 32): for the author, every prize of the journey is open. */
+@Composable
+private fun UnlockAllRow(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Row(
+        modifier = modifier
+            .amaCard(p, RoundedCornerShape(14.dp))
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Abrir todo", color = p.onCard, fontSize = 22.sp)
+            Text("Abre todos los premios del Viaje, sin cambiar las estrellas.", color = p.onCard, fontSize = 18.sp)
+        }
+        // The row handles the touch; the switch only shows the state.
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = p.onHint,
+                checkedTrackColor = p.hint,
+                uncheckedThumbColor = p.onDisabled,
+                uncheckedTrackColor = p.disabled,
+            ),
         )
     }
 }

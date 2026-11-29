@@ -2,23 +2,31 @@ package app.zor.ama
 
 import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.Journey
-import app.zor.ama.core.JourneyStage
+import app.zor.ama.core.Variant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
-/** GUIA.md section 10, improvement 32: the texts of the journey. */
+/** GUIA.md section 10, improvement 32: the texts of the journey and of the locked options. */
 class JourneyTextTest {
     @Test
-    fun aClosedStageSaysTheStarsThatAreMissing() {
-        assertEquals("Abierta", stageText(Journey(0), JourneyStage.SMALL))
-        assertEquals("Faltan 50 estrellas", stageText(Journey(0), JourneyStage.LARGE))
-        assertEquals("Falta 1 estrella", stageText(Journey(149), JourneyStage.HOLES))
+    fun aLockedOptionSaysTheStarsThatAreMissing() {
+        assertEquals("Faltan 50 estrellas", lockedText(Journey(0), Variant.LARGE_BOARD))
+        assertEquals("Falta 1 estrella", lockedText(Journey(74), Variant.HOLES))
+        assertNull(lockedText(Journey(75), Variant.HOLES))
+        assertNull(lockedText(Journey(0, openAll = true), Variant.BLIND))
+    }
+
+    @Test
+    fun aVariantOfTheLadderSaysWhereToTurnItOn() {
+        assertEquals("Faltan 20 estrellas", variantText(Journey(10), Variant.SIX_PIECES))
+        assertEquals("Abierto. Se activa en «Ajustes».", variantText(Journey(30), Variant.SIX_PIECES))
     }
 
     @Test
     fun aThemeSaysIfItIsChosenOrHowToEarnIt() {
-        assertEquals("Elegido", themeText(Journey(20), BoardTheme.WOOD, BoardTheme.WOOD))
+        assertEquals("Elegido", themeText(Journey(15), BoardTheme.WOOD, BoardTheme.WOOD))
         assertEquals("Sin elegir", themeText(Journey(20), BoardTheme.BLUE, BoardTheme.WOOD))
-        assertEquals("Se gana con 50 estrellas", themeText(Journey(10), BoardTheme.MARBLE, BoardTheme.BLUE))
+        assertEquals("Se gana con 100 estrellas", themeText(Journey(10), BoardTheme.MARBLE, BoardTheme.BLUE))
     }
 }

@@ -162,13 +162,13 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
     /** The journey (GUIA.md section 10, improvement 32), from the same games as the medals. */
     val journey: Journey get() = Journey(counted(records).sumOf { it.stars })
 
-    /** The board themes that the stars of the game [gameId] earned (GUIA.md section 10, improvement 32). */
-    fun themesEarnedBy(gameId: String): List<BoardTheme> {
+    /** The prizes that the stars of the game [gameId] earned (GUIA.md section 10, improvement 32). */
+    fun prizesEarnedBy(gameId: String): List<Prize> {
         val i = records.indexOfFirst { it.gameId == gameId }
         if (i < 0) return emptyList()
         val before = Statistics(records.take(i)).journey
         val after = Statistics(records.take(i + 1)).journey
-        return BoardTheme.entries.filter { after.isOpen(it) && !before.isOpen(it) }
+        return Prize.LADDER.filter { after.isOpen(it) && !before.isOpen(it) }
     }
 
     /** The medals earned (GUIA.md section 10, improvement 11). */
