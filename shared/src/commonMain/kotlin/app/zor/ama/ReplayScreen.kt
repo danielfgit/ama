@@ -139,7 +139,7 @@ fun ReplayScreen(
 
     BoxWithConstraints(
         modifier = Modifier
-            .background(p.background)
+            .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
             .padding(16.dp),
@@ -185,8 +185,7 @@ private fun ReplayInfo(view: ReplayView, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(
         modifier = modifier
-            .background(p.card, RoundedCornerShape(16.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(16.dp))
+            .amaCard(p, RoundedCornerShape(16.dp))
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

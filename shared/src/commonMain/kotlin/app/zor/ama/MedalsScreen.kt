@@ -41,7 +41,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
         modifier = Modifier
-            .background(p.background)
+            .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -49,7 +49,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Medallas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Text("Medallas", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 32.sp, fontWeight = FontWeight.Bold)
         if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
         Text(medalCountText(earned.size), color = p.onBackground, fontSize = 22.sp)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
@@ -81,8 +81,11 @@ internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier
     val content = if (earned) p.onCard else p.onDisabled
     Row(
         modifier = modifier
-            .background(container, RoundedCornerShape(14.dp))
-            .border(2.dp, if (earned) p.cardBorder else p.onDisabled.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            // An earned medal is a polished card; a missing one stays flat and grey (DISENO.md, step 6).
+            .let {
+                if (earned) it.amaCard(p, RoundedCornerShape(14.dp))
+                else it.background(container, RoundedCornerShape(14.dp)).border(2.dp, p.onDisabled.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

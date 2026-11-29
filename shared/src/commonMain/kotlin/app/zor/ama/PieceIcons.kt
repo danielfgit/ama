@@ -16,7 +16,7 @@ import app.zor.ama.core.PieceType
  */
 object PieceIcons {
     /** Default outline: dark navy, good contrast on light and dark squares. */
-    val Outline = Color(0xFF1B2440)
+    val Outline = AmaTokens.Ink
 
     /** One piece: [parts] take the game colour, [details] take the outline colour. */
     internal class Shape(val parts: List<String>, val details: List<String> = emptyList())
@@ -92,16 +92,29 @@ object PieceIcons {
         PieceType.PAWN to PAWN,
     )
 
-    /** The picture of [type], or null while that piece is not drawn yet. */
-    fun piece(type: PieceType, fill: Color, outline: Color = Outline): ImageVector? =
-        SHAPES[type]?.let { build(type.name, it, fill, outline) }
+    /**
+     * The picture of [type], or null while that piece is not drawn yet. With [shading] the piece is "plano premium"
+     * (docs/DISENO.md, step 3, option A chosen on 29-11-2026): a flat colour, its outline and a soft shadow cast down and
+     * to the right. Without it the piece has no shadow, as with high contrast. The pictures are kept, so a board does not build them on every frame.
+     */
+    fun piece(type: PieceType, fill: Color, outline: Color = Outline, shading: PieceShading? = null): ImageVector? {
+        val shape = SHAPES[type] ?: return null
+        val ink = shading?.outline ?: outline
+        return cache.getOrPut(Key(type, fill, ink, shading)) { build(type.name, shape, fill, ink, shading) }
+    }
+
+    private data class Key(val type: PieceType, val fill: Color, val outline: Color, val shading: PieceShading?)
+
+    /** Pictures already built: at most 6 pieces x a few colours, so it never grows much. */
+    private val cache = HashMap<Key, ImageVector>()
+
 
     fun queen(fill: Color, outline: Color = Outline): ImageVector = build("QUEEN", QUEEN, fill, outline)
 
     private fun circle(cx: Float, cy: Float, r: Float): String =
-        "M${cx - r} $cy A$r $r 0 1 0 ${cx + r} $cy A$r $r 0 1 0 ${cx - r} $cy Z"
+        "M${cx - r} $cy A$r $r 0 1 1 ${cx + r} $cy A$r $r 0 1 1 ${cx - r} $cy Z"
 
-    private fun build(name: String, shape: Shape, fill: Color, outline: Color): ImageVector =
+    private fun build(name: String, shape: Shape, fill: Color, outline: Color, shading: PieceShading? = null): ImageVector =
         ImageVector.Builder(
             name = name,
             defaultWidth = 45.dp,
@@ -109,6 +122,16 @@ object PieceIcons {
             viewportWidth = 45f,
             viewportHeight = 45f,
         ).apply {
+            if (shading != null) {
+                // A soft shadow cast down and to the right (DISENO.md: one light at the top left). The silhouette is
+                // drawn three times, wider and fainter, because blur is not available on every platform.
+                val silhouette = addPathNodes(shape.parts.joinToString(" "))
+                addGroup(name = "shadow", translationX = SHADOW_DX, translationY = SHADOW_DY)
+                addPath(pathData = silhouette, stroke = SolidColor(AmaTokens.Shadow), strokeAlpha = 0.06f, strokeLineWidth = 3.2f, strokeLineJoin = StrokeJoin.Round)
+                addPath(pathData = silhouette, stroke = SolidColor(AmaTokens.Shadow), strokeAlpha = 0.08f, strokeLineWidth = 1.6f, strokeLineJoin = StrokeJoin.Round)
+                addPath(pathData = silhouette, fill = SolidColor(AmaTokens.Shadow), fillAlpha = 0.16f)
+                clearGroup()
+            }
             for (data in shape.parts) {
                 addPath(
                     pathData = addPathNodes(data),
@@ -123,3 +146,13 @@ object PieceIcons {
             }
         }.build()
 }
+
+/**
+ * The polished look of a piece (docs/DISENO.md, step 3, option A): a soft cast shadow and, when set, an [outline] that
+ * replaces the one of the flat piece (a warm brown for ivory).
+ */
+data class PieceShading(val outline: Color? = null)
+
+/** How far the soft shadow of a polished piece falls, in units of the 45 x 45 grid: down and to the right. */
+const val SHADOW_DX = 1.6f
+const val SHADOW_DY = 2.0f
