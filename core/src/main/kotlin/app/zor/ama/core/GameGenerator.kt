@@ -22,16 +22,35 @@ object GameGenerator {
         val random = SeededRandom(seed)
         val pieces = drawPieces(random, config)
         val color = PieceColor.entries[random.nextInt(PieceColor.entries.size)]
+        // The holes are drawn once, like the pieces and the colour. Without holes nothing is drawn.
+        val shape = drawShape(random, config)
         repeat(MAX_ATTEMPTS) {
-            val challenges = attempt(random, pieces, config)
+            val challenges = attempt(random, pieces, config, shape)
             if (challenges != null) return Game(seed, pieces, color, challenges, config.ranges)
         }
         throw IllegalStateException("No game found for seed $seed after $MAX_ATTEMPTS attempts")
     }
 
+    /** The board of the game: the size of [config] and its holes on squares drawn from all of them. */
+    internal fun drawShape(random: SeededRandom, config: GeneratorConfig): BoardShape {
+        val plain = BoardShape.of(config.side)
+        if (config.holeCount == 0) return plain
+        val squares = plain.squares.toMutableList()
+        // The first steps of a Fisher-Yates shuffle: each square is a hole with the same probability.
+        for (i in 0 until config.holeCount) {
+            val j = i + random.nextInt(squares.size - i)
+            squares[i] = squares[j].also { squares[j] = squares[i] }
+        }
+        return BoardShape.of(config.side, squares.take(config.holeCount).toSet())
+    }
+
     /** One try of the retry loop of [generate]. Null means the try is discarded. Internal so a test can see the retries. */
-    internal fun attempt(random: SeededRandom, pieces: List<PieceType>, config: GeneratorConfig): List<Challenge>? {
-        val shape = BoardShape.of(config.side)
+    internal fun attempt(
+        random: SeededRandom,
+        pieces: List<PieceType>,
+        config: GeneratorConfig,
+        shape: BoardShape = BoardShape.of(config.side),
+    ): List<Challenge>? {
         val squares = shape.squares.toMutableList()
         // Fisher-Yates over the fixed square order.
         for (i in squares.lastIndex downTo 1) {

@@ -82,7 +82,7 @@ class Board private constructor(internal val code: Long, val shape: BoardShape) 
 
     private fun pieceAtIndex(index: Int): PieceType? = cell(index).let { if (it == 0) null else PIECE_TYPES[it - 1] }
 
-    override fun equals(other: Any?): Boolean = other is Board && other.code == code && other.shape === shape
+    override fun equals(other: Any?): Boolean = other is Board && other.code == code && other.shape == shape
 
     // The packed code depends only on square coordinates and enum ordinals, never on identity hashes,
     // so it is the same on every JVM run and device. Equal boards have equal codes (the shape is left out of the hash).

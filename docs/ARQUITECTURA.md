@@ -424,7 +424,8 @@ Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.
 - **Código.** 16 casillas de 3 bits en un `Long`.
 - **Rayos.** `BoardShape.rays`. `BoardShape.forEachSuccessor` es el bucle más usado: no hace llamadas.
 - **Configuración.** `GeneratorConfig` lleva `side` y `pieceCount`. `Settings` lleva `boardSize` y `pieceCount`.
-- **Guardado.** Campo `size` (`"4x4"`), solo en 4x4.
+- **Guardado.** Campo `size` (`"4x4"`), solo en 4x4. Campo `holes` (`"b2 c3"`), solo con agujeros.
+- **Agujeros.** Son parte de la `BoardShape`: no son casillas, así que los rayos paran antes y los saltos no caen en ellos. `GameGenerator.drawShape` los sortea después del color.
 - **Estadísticas.** `StatsRecord` lleva `boardSize`, `pieceCount` y `pawns`. `Statistics.bestBySize` y `Statistics.medalMarks`.
 
 ## 10. Lo que falta (según `PLAN.md`)

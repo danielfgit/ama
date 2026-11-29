@@ -90,7 +90,7 @@ class SettingsTabsTest {
     fun on4x4ThereAreNoPiecesNorChallengesToChoose() {
         // GUIA.md section 10, improvement 29.
         assertEquals(
-            listOf("Tablero", "Dificultad", "Personalizado", "Tiempo", "Peones", "Tu nombre"),
+            listOf("Tablero", "Agujeros", "Dificultad", "Personalizado", "Tiempo", "Peones", "Tu nombre"),
             titles(SettingsTab.GAME, Settings(boardSize = 4, custom = true)),
         )
     }

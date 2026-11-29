@@ -372,11 +372,17 @@ fun BoardView(
                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     for (col in 0 until n) {
                         val square = squareAt(displayRow, col, n)
+                        val hole = square in board.shape.holes
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize()
                                 .let {
+                                    // A hole is not a square (improvement 29): it hides the square drawn below.
+                                    if (hole) it.drawWithContent { drawHole(flat); drawContent() }.semantics { contentDescription = "Agujero en $square" } else it
+                                }
+                                .let {
+                                    if (hole) return@let it
                                     // The polished board draws its squares in one go (polishedSquares); the flat one per square.
                                     if (!flat) it else it.background(
                                         when {
@@ -495,6 +501,30 @@ fun BoardView(
     }
 }
 
+
+/**
+ * A hole of a 4x4 board (GUIA.md section 10, improvement 29): a dark pit with a rim, so it does not look like a dark
+ * square. Flat (high contrast): black with a white cross.
+ */
+private fun DrawScope.drawHole(flat: Boolean) {
+    val inset = size.minDimension * 0.06f
+    val inner = Size(size.width - 2 * inset, size.height - 2 * inset)
+    val corner = CornerRadius(size.minDimension * 0.18f)
+    if (flat) {
+        drawRect(Color.Black)
+        val a = size.minDimension * 0.28f
+        val width = size.minDimension * 0.06f
+        drawLine(Color.White, Offset(a, a), Offset(size.width - a, size.height - a), width)
+        drawLine(Color.White, Offset(size.width - a, a), Offset(a, size.height - a), width)
+    } else {
+        drawRect(AmaTokens.GoldShadow)
+        drawRoundRect(
+            Brush.radialGradient(listOf(Color.Black, AmaTokens.HoleEdge), center = center, radius = size.minDimension * 0.6f),
+            topLeft = Offset(inset, inset), size = inner, cornerRadius = corner,
+        )
+        drawRoundRect(AmaTokens.GoldBase, topLeft = Offset(inset, inset), size = inner, cornerRadius = corner, style = Stroke(width = inset * 0.5f))
+    }
+}
 
 /** How dark the shadow under a dragged (lifted) polished piece is. */
 const val LIFT_SHADOW_ALPHA = 0.30f

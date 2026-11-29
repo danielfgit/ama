@@ -23,7 +23,7 @@ object Solver {
      * order of discovery from [start], and from there the first move, in order, that gets one step closer.
      */
     fun solve(start: Board, target: Board): Solution? {
-        require(start.shape === target.shape) { "Different boards: ${start.shape} / ${target.shape}" }
+        require(start.shape == target.shape) { "Different boards: ${start.shape} / ${target.shape}" }
         require(start.pieceCounts() == target.pieceCounts()) { "Different pieces: $start / $target" }
         if (start == target) return Solution(emptyList())
 

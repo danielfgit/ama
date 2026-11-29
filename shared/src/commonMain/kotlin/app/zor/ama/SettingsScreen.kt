@@ -168,6 +168,7 @@ private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Set
     when (row) {
         SettingsRow.BOARD -> ChoiceRow(row, listOf(3, 4), settings.boardSize, { BoardShape.of(it).toString() }, { onChange(settings.copy(boardSize = it)) }, modifier)
         SettingsRow.PIECES -> ChoiceRow(row, listOf(5, 6), settings.pieceCount, { it.toString() }, { onChange(settings.copy(pieceCount = it)) }, modifier)
+        SettingsRow.HOLES -> ChoiceRow(row, listOf(0, 1, 2), settings.holes, { it.toString() }, { onChange(settings.copy(holes = it)) }, modifier)
         SettingsRow.DIFFICULTY -> DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, modifier)
         SettingsRow.CUSTOM -> switch(settings.custom) { withCustom(settings, it) }
         SettingsRow.CHALLENGES -> StepperRow(

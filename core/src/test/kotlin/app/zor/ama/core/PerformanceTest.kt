@@ -65,6 +65,30 @@ class PerformanceTest {
     }
 
     @Test
+    fun `GUIA 10-29 games with holes need few discarded attempts`() {
+        for (level in Difficulty.entries) for (pawns in listOf(false, true)) for (holes in 1..2) {
+            val config = Settings(boardSize = 4, holes = holes, difficulty = level, pawns = pawns).newGameConfig()
+            val attempts = IntArray(60)
+            for (i in attempts.indices) {
+                val random = SeededRandom(1000L + i)
+                val pieces = GameGenerator.drawPieces(random, config)
+                random.nextInt(PieceColor.entries.size)
+                val shape = GameGenerator.drawShape(random, config)
+                var n = 1
+                while (GameGenerator.attempt(random, pieces, config, shape) == null) {
+                    n++
+                    assertTrue(n <= 1000, "$level holes $holes seed ${1000 + i}: no game after 1000 attempts")
+                }
+                attempts[i] = n
+            }
+            attempts.sort()
+            val line = "4x4 $level holes=$holes pawns=$pawns: p50 ${attempts[30]}, max ${attempts.last()}"
+            println(line)
+            assertTrue(attempts.last() <= 40, line)
+        }
+    }
+
+    @Test
     fun `GUIA 10-28 every level generates games with few discarded attempts`() {
         // The probe of version 2.0: 300 seeds per level, with the challenges of the package of the level.
         // The criterion: no seed fails, p99 of attempts at most 5 (10 with pawns) and the most at most 20. With and without pawns.

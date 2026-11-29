@@ -29,6 +29,7 @@ internal fun DrawScope.drawRowIcon(row: SettingsRow, ink: Color) {
     when (row) {
         SettingsRow.BOARD -> board(ink)
         SettingsRow.PIECES -> pawns(ink)
+        SettingsRow.HOLES -> hole(ink)
         SettingsRow.DIFFICULTY -> drawLevelIcon(ink, bars = 4, total = 4)
         SettingsRow.CUSTOM -> sliders(ink)
         SettingsRow.CHALLENGES -> list(ink)
@@ -139,6 +140,12 @@ private fun DrawScope.pawns(ink: Color) {
         dot(ink, x, 0.28f, 0.15f)
         drawPath(shape(x - 0.1f, 0.40f, x + 0.1f, 0.40f, x + 0.2f, 0.88f, x - 0.2f, 0.88f, close = true), ink)
     }
+}
+
+/** A square with a pit in the middle. */
+private fun DrawScope.hole(ink: Color) {
+    box(ink, 0.08f, 0.08f, 0.84f, 0.84f)
+    dot(ink, 0.5f, 0.5f, 0.24f)
 }
 
 private fun DrawScope.person(ink: Color) {

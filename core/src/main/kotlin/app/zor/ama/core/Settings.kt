@@ -44,6 +44,8 @@ data class Settings(
     val pieceCount: Int = Board.DEFAULT_PIECES,
     /** Improvement 29: the side of the board of new games, 3 or 4. */
     val boardSize: Int = BoardShape.SMALL_SIDE,
+    /** Improvement 29: the holes of new 4x4 games, 0 to 2. */
+    val holes: Int = 0,
     /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
@@ -67,6 +69,7 @@ data class Settings(
             if (pawns) GeneratorConfig.WITH_PAWNS else GeneratorConfig.V1_PIECE_TYPES,
             if (large) Board.DEFAULT_PIECES else pieceCount,
             boardSize,
+            if (large) holes else 0,
         )
     }
 
@@ -150,6 +153,7 @@ object SettingsFormat {
                 playerName = Settings.cleanName(it.playerName),
                 challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES),
                 pieceCount = it.pieceCount.coerceIn(Board.DEFAULT_PIECES, Board.MAX_PIECES),
+                holes = it.holes.coerceIn(0, BoardShape.MAX_HOLES),
                 boardSize = if (it.boardSize == BoardShape.LARGE_SIDE) BoardShape.LARGE_SIDE else BoardShape.SMALL_SIDE,
                 logSizeKb = if (it.logSizeKb in Settings.LOG_SIZES) it.logSizeKb else Settings().logSizeKb,
                 custom = if (hasDifficulty) it.custom else it.challengeCount != 7 || it.timeLimitOn,

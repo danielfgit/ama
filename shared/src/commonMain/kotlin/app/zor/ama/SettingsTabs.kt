@@ -17,6 +17,7 @@ enum class SettingsTab(val title: String) {
 internal enum class SettingsRow(val tab: SettingsTab, val title: String, val help: String) {
     BOARD(SettingsTab.GAME, "Tablero", "Tamaño del tablero."),
     PIECES(SettingsTab.GAME, "Piezas", "Cuántas piezas."),
+    HOLES(SettingsTab.GAME, "Agujeros", "Casillas que no se usan."),
     DIFFICULTY(SettingsTab.GAME, "Dificultad", "Para partidas nuevas."),
     CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Sin medallas."),
     CHALLENGES(SettingsTab.GAME, "Retos", "Cuántos por partida."),
@@ -43,6 +44,7 @@ internal fun settingsRows(tab: SettingsTab, settings: Settings, showVibration: B
         row.tab == tab && when (row) {
             // On 4x4 the game has 5 pieces and the level fixes the challenges (improvement 29).
             SettingsRow.PIECES -> settings.boardSize == BoardShape.SMALL_SIDE
+            SettingsRow.HOLES -> settings.boardSize == BoardShape.LARGE_SIDE
             SettingsRow.CHALLENGES -> settings.custom && settings.boardSize == BoardShape.SMALL_SIDE
             SettingsRow.TIME -> settings.custom
             SettingsRow.PACE -> settings.custom && settings.timeLimitOn
