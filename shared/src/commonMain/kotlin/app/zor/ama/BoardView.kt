@@ -104,10 +104,9 @@ object BoardColors {
 
     fun piecesOf(color: PieceColor): Color = if (color == PieceColor.WHITE) WhitePieces else BlackPieces
 
-    /** The light and shade of the polished pieces of [color]: ivory or lacquered garnet (DISENO.md step 3). */
+    /** The polished look of the pieces of [color] (DISENO.md step 3, option A): ivory gets a warm brown outline. */
     fun shadingOf(color: PieceColor): PieceShading =
-        if (color == PieceColor.WHITE) PieceShading(lit = Color.White, shade = AmaTokens.IvoryShade, outline = AmaTokens.IvoryInk)
-        else PieceShading(lit = AmaTokens.GarnetLit, shade = AmaTokens.GarnetShade)
+        if (color == PieceColor.WHITE) PieceShading(outline = AmaTokens.IvoryInk) else PieceShading()
 
     /** Outline of the pieces of [color]. The white side keeps the default navy outline of [PieceIcons]. */
     fun outlineOf(color: PieceColor): Color = if (color == PieceColor.WHITE) PieceIcons.Outline else BlackPiecesOutline

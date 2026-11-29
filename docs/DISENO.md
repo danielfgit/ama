@@ -71,8 +71,9 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Botones: alto mínimo 64 dp. Al pulsar bajan 2 dp y pierden la sombra.
 
 ## 5 bis. Piezas
-- Mismas siluetas que antes. Con volumen: relleno con degradado (luz arriba a la izquierda), un brillo redondo en el lado iluminado, una banda oscura en el lado contrario y una sombra elíptica en el suelo.
-- Marfil: blanco → `IvoryLit` → `IvoryShade`, contorno `IvoryInk`. Granate: `GarnetLit` → `Garnet` → `GarnetShade`, contorno `IvoryLit`.
+- Estilo **«Plano premium»** (opción A, elegida el 29-11-2026 entre siete alternativas; ver `notas/diseno/`): mismas siluetas, color liso, su contorno y una sombra suave proyectada abajo a la derecha (la silueta tres veces, más ancha y más tenue, desplazada 1,6 × 2 unidades de la rejilla de 45).
+- Marfil: `IvoryLit` con contorno `IvoryInk`. Granate: `Garnet` con contorno `IvoryLit`.
+- Se descartó el primer intento con volumen (degradado, brillo de «torneado» y sombra en el suelo): ensuciaba el marfil y añadía ruido bajo la base.
 - Al arrastrar, la pieza crece (como antes) y deja una sombra más ancha y difusa: parece levantada.
 - Con Alto contraste, las piezas son planas, como antes.
 - Las imágenes se guardan en memoria por tipo y color (`PieceIcons`): no se construyen en cada fotograma.
@@ -115,7 +116,7 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 | 0 | Este documento | Hecho |
 | 1 | Tokens (`DesignTokens.kt`) y tipografía (`Typography.kt`) | Hecho |
 | 2 | Tablero como objeto físico (`BoardView.kt`) | Hecho |
-| 3 | Piezas con volumen (`PieceIcons.kt`) | Hecho |
+| 3 | Piezas «plano premium» (`PieceIcons.kt`) | Hecho |
 | 4 | Panel, botones y fondo (`Theme.kt`, `GameLayout.kt`) | Hecho |
 | 5 | Celebraciones | Pendiente |
 | 6 | Resto de pantallas | Siguiente iteración |
