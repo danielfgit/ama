@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.Square
+import app.zor.ama.core.Solver
 import app.zor.ama.core.Board
 import app.zor.ama.core.HistoryEvent
 import app.zor.ama.core.PieceColor
@@ -107,6 +109,12 @@ fun ReplayScreen(
         eventText = replayEventText(step.event, steps.getOrNull(shown - 1)?.board),
         message = message,
         sizeLabel = boardLabel(saved.shape.side),
+        // A soft hint changes nothing on the board: the step shows the piece it marked (improvement 31).
+        marked = if (step.event == HistoryEvent.SoftHint) {
+            remember(saved, challenge, shown) { Solver.solve(step.board, saved.challenges[challenge].target)?.moves?.firstOrNull()?.from }
+        } else {
+            null
+        },
     )
 
     LaunchedEffect(playing, challenge) {
@@ -164,6 +172,8 @@ private class ReplayView(
     val message: String? = null,
     /** "4x4" on the large board, else null. */
     val sizeLabel: String? = null,
+    /** The piece a soft hint marked at this step, else null. */
+    val marked: Square? = null,
 )
 
 /** What the buttons of the viewer can do and do. */
@@ -302,7 +312,7 @@ private fun ReplayPortrait(view: ReplayView, a: ReplayActions) {
                     BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(reto))
                     ReplayInfo(view, Modifier.weight(1f))
                 }
-                BoardView(board = view.juego, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(juego))
+                BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(juego))
             }
         }
         ReplayEvent(view)
@@ -320,7 +330,7 @@ private fun ReplayLandscape(view: ReplayView, a: ReplayActions) {
                 val side = minOf((maxWidth - gap) / 2, maxHeight)
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                     BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
-                    BoardView(board = view.juego, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
+                    BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
                 }
             }
             ReplayEvent(view)

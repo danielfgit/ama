@@ -36,6 +36,8 @@ internal fun DrawScope.drawRowIcon(row: SettingsRow, ink: Color) {
         SettingsRow.TIME -> clock(ink)
         SettingsRow.PACE -> hourglass(ink)
         SettingsRow.PAWNS -> pawn(ink)
+        SettingsRow.BLIND -> closedEye(ink)
+        SettingsRow.SOFT_HINT -> target(ink)
         SettingsRow.NAME -> person(ink)
         SettingsRow.MARK_PLACED -> tickedSquare(ink)
         SettingsRow.MINIMUM -> flag(ink)
@@ -146,6 +148,24 @@ private fun DrawScope.pawns(ink: Color) {
 private fun DrawScope.hole(ink: Color) {
     box(ink, 0.08f, 0.08f, 0.84f, 0.84f)
     dot(ink, 0.5f, 0.5f, 0.24f)
+}
+
+/** An eye that is shut: its lid and three lashes. */
+private fun DrawScope.closedEye(ink: Color) {
+    val lid = Path().apply {
+        moveTo(s * 0.06f, s * 0.4f)
+        quadraticTo(s * 0.5f, s * 0.88f, s * 0.94f, s * 0.4f)
+    }
+    drawPath(lid, ink, style = pen())
+    line(ink, 0.5f, 0.66f, 0.5f, 0.86f)
+    line(ink, 0.24f, 0.58f, 0.14f, 0.74f)
+    line(ink, 0.76f, 0.58f, 0.86f, 0.74f)
+}
+
+private fun DrawScope.target(ink: Color) {
+    ring(ink, 0.5f, 0.5f, 0.42f)
+    ring(ink, 0.5f, 0.5f, 0.22f)
+    dot(ink, 0.5f, 0.5f, 0.08f)
 }
 
 private fun DrawScope.person(ink: Color) {

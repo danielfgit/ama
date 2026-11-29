@@ -103,6 +103,8 @@ object BoardColors {
      * shows on cream and on navy squares and is not the gold of the selection.
      */
     val Placed = Color(0xFF34C759)
+    // The piece a soft hint points at: orange, apart from the gold of the selection and the green of "en su sitio".
+    val Marked = Color(0xFFFF7A00)
 
     fun piecesOf(color: PieceColor): Color = if (color == PieceColor.WHITE) WhitePieces else BlackPieces
 
@@ -136,6 +138,9 @@ val AFTER_DRAG = 400.milliseconds
 
 /** Share of a square that the destination dot fills. One value to tune the highlight. */
 const val TARGET_DOT_FRACTION = 0.34f
+
+/** Width of the orange frame of the piece a soft hint points at (improvement 31). */
+val MARKED_BORDER = 6.dp
 
 /** Width of the green border of a piece in place (improvement 15). One value to tune the mark. */
 val PLACED_BORDER = 5.dp
@@ -181,6 +186,7 @@ fun BoardView(
     selected: Square? = null,
     targets: Set<Square> = emptySet(),
     placed: Set<Square> = emptySet(),
+    marked: Square? = null,
     onSquareTap: ((Square) -> Unit)? = null,
     onDragStart: ((Square) -> Boolean)? = null,
     onDrop: ((Square?) -> Unit)? = null,
@@ -402,6 +408,12 @@ fun BoardView(
                                             drawRect(BoardColors.Placed.copy(alpha = 0.35f), topLeft = Offset(w, w), size = Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(width = w))
                                         }.border(PLACED_BORDER, BoardColors.Placed)
                                     }
+                                }
+                                // The piece a soft hint points at (improvement 31): a thick orange frame, with a dark line
+                                // inside so it also reads on the light squares.
+                                .let {
+                                    if (square != marked) it
+                                    else it.border(MARKED_BORDER, BoardColors.Marked).padding(MARKED_BORDER).border(2.dp, Color.Black).semantics { contentDescription = "Pista: pieza en $square" }
                                 }
                                 .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
                                 .semantics { if (square in targets) contentDescription = "Destino $square" },

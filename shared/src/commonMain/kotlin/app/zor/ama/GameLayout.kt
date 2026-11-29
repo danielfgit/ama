@@ -1,5 +1,7 @@
 package app.zor.ama
 
+import kotlinx.coroutines.delay
+import app.zor.ama.core.Board
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -210,6 +212,17 @@ private fun TimePill(game: GameState, modifier: Modifier = Modifier) {
 @Composable
 private fun RetoBoard(game: GameState, side: Dp) {
     val animations = LocalSettings.current.animations
+    // The time of a look runs here, so it follows the board on screen (improvement 30).
+    LaunchedEffect(game, game.lookId) {
+        if (game.blind) {
+            delay(game.lookMillis)
+            game.hideReto()
+        }
+    }
+    if (game.retoHidden) {
+        CoveredReto(game, side)
+        return
+    }
     BoardView(
         board = game.challenge.target,
         pieceColor = game.pieceColor,
@@ -218,6 +231,22 @@ private fun RetoBoard(game: GameState, side: Dp) {
         // A new challenge: the Reto board appears (improvement 9).
         modifier = Modifier.appear(game.challengeNumber, animations).size(side),
     )
+}
+
+/** The covered Reto of a blind game: an empty board (with its holes) and the button "Mirar" on it. */
+@Composable
+private fun CoveredReto(game: GameState, side: Dp) {
+    val p = LocalAmaPalette.current
+    Box(modifier = Modifier.size(side), contentAlignment = Alignment.Center) {
+        BoardView(
+            board = Board.of(emptyMap(), game.challenge.target.shape),
+            pieceColor = game.pieceColor,
+            dimmed = true,
+            animations = false,
+            modifier = Modifier.fillMaxSize(),
+        )
+        AmaButton("Mirar", game::look, p.hint, p.onHint, Modifier.fillMaxWidth(0.82f), height = 56.dp, horizontalPadding = 4.dp)
+    }
 }
 
 @Composable
@@ -231,6 +260,7 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         inviting = !game.locked && game.challengeNumber == 1 && game.moveCounter == 0,
         selected = game.selected,
         targets = game.targets,
+        marked = game.markedSquare,
         // Improvement 15 (GUIA.md section 10): only while playing; a solved board has every piece in place.
         placed = if (LocalSettings.current.markPlaced && !game.locked) game.board.placedSquares(game.challenge.target) else emptySet(),
         onSquareTap = if (game.locked) null else game::onTap,
@@ -308,6 +338,7 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
 @Composable
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
+    val softHint = LocalSettings.current.softHint
     val undo: @Composable (Modifier) -> Unit = {
         AmaIconButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height, icon = { drawUndoIcon(it) })
     }
@@ -318,7 +349,7 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
         if (game.canNext) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
         } else {
-            AmaButton("Pista", game::hint, p.hint, p.onHint, it, enabled = !game.locked, height = height)
+            AmaButton("Pista", { game.hint(softHint) }, p.hint, p.onHint, it, enabled = !game.locked, height = height)
         }
     }
     if (vertical) {

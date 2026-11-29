@@ -19,6 +19,10 @@ import app.zor.ama.core.Square
 import app.zor.ama.core.stars
 import kotlin.time.TimeSource
 
+/** How long the Reto of a blind game shows at the start of a challenge, and after "Mirar" (improvement 30). */
+internal const val RETO_FIRST_LOOK_MILLIS = 5000L
+internal const val RETO_LOOK_MILLIS = 3000L
+
 /**
  * Makes a [GameSession] observable by Compose and holds the selection of the piece. It has no game rules: legality,
  * counter, undo and "solved" come from [GameSession]. Every change bumps [version], so each getter that reads it
@@ -172,6 +176,56 @@ class GameState(
             return (left - running).coerceAtLeast(0L)
         }
 
+    /** A game whose Reto is covered after a few seconds (GUIA.md section 10, improvement 30). */
+    val blind: Boolean get() = session.blind
+
+    /** The free look: a challenge with no event shows its Reto. */
+    private var retoShown by mutableStateOf(session.blind && session.events.isEmpty())
+
+    /** Changes with every look, so the screen starts its timer again; [lookMillis] is how long this one lasts. */
+    var lookId by mutableIntStateOf(0)
+        private set
+    var lookMillis = RETO_FIRST_LOOK_MILLIS
+        private set
+
+    /** The Reto is covered now. A solved challenge and a game that is over always show it. */
+    val retoHidden: Boolean get() = blind && !locked && !retoShown
+
+    private fun showReto(millis: Long) {
+        if (!blind) return
+        lookMillis = millis
+        retoShown = true
+        lookId++
+    }
+
+    /** The time of a look is over: the screen calls it. */
+    fun hideReto() {
+        retoShown = false
+    }
+
+    /** "Mirar": shows the covered Reto and costs 1 move. */
+    fun look() {
+        if (!retoHidden) return
+        flushAndCheck()
+        if (session.look()) {
+            changed()
+            showReto(RETO_LOOK_MILLIS)
+        }
+    }
+
+    /** The square a soft hint marks (improvement 31), or null. It runs the BFS once per change of the game. */
+    val markedSquare: Square?
+        get() {
+            val current = version
+            if (markedVersion != current) {
+                markedCache = session.markedSquare
+                markedVersion = current
+            }
+            return markedCache
+        }
+    private var markedCache: Square? = null
+    private var markedVersion = -1
+
     /** Stars of the challenge on screen once it is solved (GUIA.md section 10, improvement 14), or null. */
     val challengeStars: Int? get() = if (solved) stars(moveCounter, challenge.minMoves, hintCount) else null
 
@@ -254,10 +308,17 @@ class GameState(
         if (session.restart()) played()
     }
 
-    /** The game makes the next move of a shortest solution (GUIA.md section 6). */
-    fun hint() {
+    /**
+     * The game makes the next move of a shortest solution (GUIA.md section 6). With [soft] (improvement 31) it first
+     * only marks the piece; asked again with the mark on, it moves it.
+     */
+    fun hint(soft: Boolean = false) {
         flushAndCheck()
-        if (session.hint() != null) played(slow = true)
+        if (soft && markedSquare == null) {
+            if (session.softHint() != null) changed()
+        } else if (session.hint() != null) {
+            played(slow = true)
+        }
     }
 
     /** Goes on to the next challenge. Only when the current one is solved. */
@@ -266,6 +327,7 @@ class GameState(
         if (session.next()) {
             clock.resetTicTac()
             changed()
+            showReto(RETO_FIRST_LOOK_MILLIS)
         }
     }
 
@@ -275,6 +337,8 @@ class GameState(
      */
     fun startClock() {
         clock.start()
+        // The free look again while the challenge has no event: opening the game or coming back to the app.
+        if (session.events.isEmpty()) showReto(RETO_FIRST_LOOK_MILLIS)
     }
 
     /**
