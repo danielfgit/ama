@@ -2,6 +2,7 @@ package app.zor.ama
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.zor.ama.core.timeLimitMillis
@@ -18,6 +19,7 @@ import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
+import app.zor.ama.core.StuckHint
 import app.zor.ama.core.stars
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
@@ -121,6 +123,26 @@ class GameState(
     /** No piece has moved in this challenge yet. A look ("Mirar") or a soft hint moves nothing, so it stays true. */
     val untouched: Boolean
         get() { version; return session.events.none { it is HistoryEvent.Play } }
+    /** The challenge has no event yet, not even a look or a soft hint. */
+    val noEvents: Boolean
+        get() { version; return session.events.isEmpty() }
+
+    /** The time of the clock in this challenge when [refreshStuckClock] last ran (GUIA.md section 10, improvement 8). */
+    private var stuckClockMillis by mutableLongStateOf(0L)
+
+    /** The notice "Toque una pieza para moverla" can come: challenge 1 being played, no event and no piece chosen. */
+    val mayGetStuck: Boolean
+        get() = StuckHint.show(challengeNumber, noEvents, selected != null, !locked, StuckHint.STUCK_MILLIS)
+
+    /** The notice "Toque una pieza para moverla" shows (GUIA.md section 10, improvement 8). */
+    val stuck: Boolean
+        get() = StuckHint.show(challengeNumber, noEvents, selected != null, !locked, stuckClockMillis)
+
+    /** Reads the time of the clock in this challenge for [stuck]. The screen calls it while [mayGetStuck]. */
+    fun refreshStuckClock() {
+        stuckClockMillis = session.elapsedMillis.last() + clock.pendingMillis()
+    }
+
     val canUndo: Boolean
         get() { version; return session.canUndo }
     val canRestart: Boolean

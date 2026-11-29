@@ -58,12 +58,14 @@ data class Settings(
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
     val logSizeKb: Int = 200,
+    /** Improvement 8: the explanation in 3 steps was seen. It shows in the next game while this is false. */
+    val tutorialSeen: Boolean = false,
 ) {
     /**
      * "Restablecer ajustes" (improvement 25): every option takes its default. The name stays: it identifies the player in
-     * the challenges and in the daily challenge.
+     * the challenges and in the daily challenge. The explanation seen (improvement 8) stays too: it is not an option.
      */
-    fun resetKeepingName(): Settings = Settings(playerName = playerName)
+    fun resetKeepingName(): Settings = Settings(playerName = playerName, tutorialSeen = tutorialSeen)
 
     /**
      * These settings with each variant that [journey] has not opened at its default (improvement 32). A new game uses

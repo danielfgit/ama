@@ -75,7 +75,7 @@ class SettingsTabsTest {
     @Test
     fun eachTabHasItsRowsInOrder() {
         assertEquals(listOf("Tablero", "Piezas", "Dificultad", "Personalizado", "Peones", "A ciegas", "Tu nombre"), titles(SettingsTab.GAME))
-        assertEquals(listOf("En su sitio", "Mínimo", "Faltan", "Pista suave"), titles(SettingsTab.HELP))
+        assertEquals(listOf("En su sitio", "Mínimo", "Faltan", "Pista suave", "Explicación"), titles(SettingsTab.HELP))
         assertEquals(listOf("Sonido", "Animaciones", "Modo claro", "Alto contraste"), titles(SettingsTab.LOOK))
     }
 

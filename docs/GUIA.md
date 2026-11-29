@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -118,7 +118,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - **Estrellas por reto** (mejora 14, §10).
 - **Mejor y peor reto** (decidido el 20-11-2026, versión 1.6). La tabla del resumen marca una fila como «Mejor» y otra como «Peor». Se ordenan los retos resueltos por jugadas de más (movimientos − mínimo) y, a igual valor, por pistas. Mejor = el menor; peor = el mayor; empate: el primero. No se marca nada con menos de 2 retos resueltos, si todos valen lo mismo o si la partida se perdió por tiempo. La marca lleva la palabra, además del color. No se marca una jugada suelta: con el solver cada jugada cambia la distancia al reto en +1, 0 o −1 y habría muchos empates. **Hecho** en la versión 1.6 (`Highlights.kt`): borde y fondo de color con las palabras «Mejor reto» y «Peor reto».
 - Se registra el tiempo por reto aunque no haya límite.
-- **Cuándo corre el reloj:** solo con el reto en juego y la aplicación visible en pantalla. Se para con el reto resuelto, con la partida terminada y con la aplicación en segundo plano o cerrada. Al cargar una partida guardada, el reloj sigue desde el tiempo guardado.
+- **Cuándo corre el reloj:** solo con el reto en juego y la aplicación visible en pantalla. Se para con el reto resuelto, con la partida terminada, con la aplicación en segundo plano o cerrada y mientras se ve la explicación de primeros pasos (§10, mejora 8). Al cargar una partida guardada, el reloj sigue desde el tiempo guardado.
 
 ## 8. Guardar y salir
 - **Guardado automático** (versión 1.4, mejora 24, §10): la aplicación guarda sola cada partida. No hay botón «Guardar» ni pregunta al salir. Las partidas guardadas están en «Mis partidas» (mejora 3, §10).
@@ -243,8 +243,16 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - Es una opción de ajustes (25), «Peones», **desactivada** por defecto (decidido el 20-11-2026). Se gana en el Viaje (32). Solo afecta a las partidas nuevas. El reto del día no lleva peones.
 - La versión del generador no cambia: sin peones, la misma semilla da la misma partida.
 
-### 10.8 Tutorial o modo demo (mejora 8)
+### 10.8 Tutorial y primeros pasos (mejora 8)
 Hacer un tutorial o modo demo.
+- **Primeros pasos** (decidido el 30-11-2026, versión 3.2.4). Casi nadie sabía qué hacer en la pantalla de juego: los tableros no tienen texto y nada dice que el Reto es el modelo. Se adelanta esta parte; el resto del tutorial sigue en la 3.4.
+- **Explicación en 3 pasos.** Sale al abrir la primera partida en este aparato, en el reto 1 sin ningún evento. Una capa oscura deja ver solo lo que se explica, con un globo de texto grande y un botón. Los pasos, uno cada vez:
+  1. Ilumina el Reto: «Este es el modelo. No se toca.» Botón «Siguiente».
+  2. Ilumina el Juego: «Este es su tablero. Toque una pieza y después una casilla marcada.» Botón «Siguiente».
+  3. Ilumina los dos: «Deje su tablero igual que el modelo, con los menos movimientos posibles.» Botón «¡A jugar!».
+- Se ve una sola vez: al pulsar «¡A jugar!» se guarda en los ajustes. La fila «Explicación» de Ajustes › Ayudas la vuelve a activar para la próxima partida. «Restablecer ajustes» no la cambia.
+- Mientras se ve, el reloj no corre (§7) y el tablero no se puede tocar. No suma jugadas ni deja nada en el historial. Al girar el móvil sigue en el mismo paso. No sale al ver la repetición de una partida ni al comparar dos.
+- **Aviso si se atasca.** En el reto 1, si pasan 20 s de reloj sin ningún evento y sin ninguna pieza elegida, la zona de mensajes dice «Toque una pieza para moverla» y el botón «Pista» late (sin animaciones, lleva un marco dorado). Se quita al elegir una pieza o con el primer evento (también «Pista»). No cuenta como pista.
 
 ### 10.9 Sonido y animaciones (mejora 9)
 **Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
@@ -423,6 +431,7 @@ AMA · Reto del día 20-11-2026 · Maica
     | Ayudas | Mínimo | Jugadas mínimas del reto. |
     | Ayudas | Faltan | Jugadas para resolver. |
     | Ayudas | Pista suave | Primero señala la pieza. |
+    | Ayudas | Explicación | Sale en la próxima partida. |
     | Aspecto | Sonido | Efectos y canción. |
     | Aspecto | Animaciones | Piezas y celebraciones. |
     | Aspecto (solo si el dispositivo vibra) | Vibración | Vibra al mover. |
