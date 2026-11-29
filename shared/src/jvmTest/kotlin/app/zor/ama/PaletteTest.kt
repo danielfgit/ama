@@ -56,7 +56,10 @@ class PaletteTest {
                 AmaTokens.IvoryLit, AmaTokens.IvoryEdge, AmaTokens.SquareDarkLit, AmaTokens.SquareDarkEdge,
             )
             for (square in squares) {
+                val outline = BoardColors.shadingOf(color).outline ?: BoardColors.outlineOf(color)
                 val ratio = maxOf(contrast(BoardColors.piecesOf(color), square), contrast(BoardColors.outlineOf(color), square))
+                val polished = maxOf(contrast(BoardColors.piecesOf(color), square), contrast(outline, square))
+                assertTrue(polished >= 3.0, "polished $color on $square: contrast ${"%.2f".format(polished)} is under 3")
                 assertTrue(ratio >= 3.0, "$color on $square: contrast ${"%.2f".format(ratio)} is under 3")
             }
         }

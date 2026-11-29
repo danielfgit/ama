@@ -104,6 +104,11 @@ object BoardColors {
 
     fun piecesOf(color: PieceColor): Color = if (color == PieceColor.WHITE) WhitePieces else BlackPieces
 
+    /** The light and shade of the polished pieces of [color]: ivory or lacquered garnet (DISENO.md step 3). */
+    fun shadingOf(color: PieceColor): PieceShading =
+        if (color == PieceColor.WHITE) PieceShading(lit = Color.White, shade = AmaTokens.IvoryShade, outline = AmaTokens.IvoryInk)
+        else PieceShading(lit = AmaTokens.GarnetLit, shade = AmaTokens.GarnetShade)
+
     /** Outline of the pieces of [color]. The white side keeps the default navy outline of [PieceIcons]. */
     fun outlineOf(color: PieceColor): Color = if (color == PieceColor.WHITE) PieceIcons.Outline else BlackPiecesOutline
 }
@@ -192,6 +197,7 @@ fun BoardView(
     val outline = BoardColors.outlineOf(pieceColor)
     // High contrast keeps the flat board (GUIA.md section 10, improvement 20; DISENO.md section 8).
     val flat = LocalAmaPalette.current === AmaPalettes.AltoContraste
+    val shading = if (flat) null else BoardColors.shadingOf(pieceColor)
     val frameWidth = when {
         flat -> if (highlighted) 6.dp else 3.dp
         highlighted -> AmaTokens.FrameActiveWidth
@@ -393,7 +399,7 @@ fun BoardView(
                                 )
                             }
                             val type = board.pieceAt(square).takeIf { square != dragFrom && square != sliding?.to }
-                            val picture = type?.let { PieceIcons.piece(it, fill, outline) }
+                            val picture = type?.let { PieceIcons.piece(it, fill, outline, shading) }
                             if (picture != null) {
                                 // The order of the piece on the board, so the dance goes from piece to piece.
                                 val order = (displayRow * Square.SIZE + col) / (Square.SIZE * Square.SIZE - 1f)
@@ -426,7 +432,7 @@ fun BoardView(
             val cell = gridSize.width / Square.SIZE.toFloat()
             val side = cell * PIECE_SIZE_FRACTION
             val type = board.pieceAt(sliding.to)
-            val picture = type?.let { PieceIcons.piece(it, fill, outline) }
+            val picture = type?.let { PieceIcons.piece(it, fill, outline, shading) }
             if (picture != null) {
                 fun centre(square: Square, row: Boolean): Float =
                     ((if (row) Square.SIZE - 1 - square.row else square.col) + 0.5f) * cell
@@ -442,7 +448,7 @@ fun BoardView(
                 )
             }
         }
-        val dragged = dragFrom?.let { board.pieceAt(it) }?.let { PieceIcons.piece(it, fill, outline) }
+        val dragged = dragFrom?.let { board.pieceAt(it) }?.let { PieceIcons.piece(it, fill, outline, shading) }
         if (dragged != null && gridSize.width > 0) {
             val pieceSide = gridSize.width / Square.SIZE.toFloat() * PIECE_SIZE_FRACTION * DRAG_SCALE
             val pieceDp = with(LocalDensity.current) { pieceSide.toDp() }
@@ -453,12 +459,28 @@ fun BoardView(
                     .offset {
                         IntOffset((dragPosition.x - pieceSide / 2).roundToInt(), (dragPosition.y - pieceSide / 2).roundToInt())
                     }
-                    .size(pieceDp),
+                    .size(pieceDp)
+                    // A lifted piece (DISENO.md step 3): a wider, softer shadow lower down, as if it were off the board.
+                    .let {
+                        if (flat) it else it.drawBehind {
+                            for (i in 0 until 3) {
+                                val grow = i * size.width * 0.06f
+                                drawOval(
+                                    AmaTokens.Shadow.copy(alpha = LIFT_SHADOW_ALPHA / (i + 1)),
+                                    topLeft = Offset(size.width * 0.12f - grow, size.height * 0.94f - grow / 3),
+                                    size = Size(size.width * 0.76f + 2 * grow, size.height * 0.12f + grow / 1.5f),
+                                )
+                            }
+                        }
+                    },
             )
         }
     }
 }
 
+
+/** How dark the shadow under a dragged (lifted) polished piece is. */
+const val LIFT_SHADOW_ALPHA = 0.30f
 
 /** Elevation of the shadow under a polished board. */
 val BOARD_ELEVATION = 10.dp
@@ -495,7 +517,7 @@ private fun DrawScope.softHalo(color: Color, alpha: Float, spread: Float, radius
  * The polished gold frame (DISENO.md section 5): bevelled metal lit from the top, a bright edge outside and a dark lip
  * inside where the squares sit. The Reto frame (not [active]) is a darker, quieter gold. [width] is the frame width.
  */
-private fun androidx.compose.ui.draw.CacheDrawScope.goldFrame(active: Boolean, width: Float, radius: Float): DrawScope.() -> Unit {
+fun androidx.compose.ui.draw.CacheDrawScope.goldFrame(active: Boolean, width: Float, radius: Float): DrawScope.() -> Unit {
     // Bevel: the top band is lit, the sides are mid gold and the bottom band is in shadow. The stops follow the bands.
     val top = width / size.height
     val stops = if (active) {
@@ -520,16 +542,21 @@ private fun androidx.compose.ui.draw.CacheDrawScope.goldFrame(active: Boolean, w
  * top left; the frame casts a shadow on the top and left edges, so the squares sit lower than the gold. [selected] is
  * the gold square of the chosen piece.
  */
-private fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(selected: Square?): DrawScope.() -> Unit {
-    val n = Square.SIZE
+fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(selected: Square?): DrawScope.() -> Unit =
+    polishedSquares(Square.SIZE) { displayRow, col -> squareAt(displayRow, col) == selected }
+
+/**
+ * The squares of a polished board of [n] x [n] (DISENO.md section 9). [isSelected] gets the screen row (0 = top) and
+ * the column. a1, at the bottom left, is dark. The size is a parameter so the drawing serves the 4x4 board too.
+ */
+fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, isSelected: (Int, Int) -> Boolean): DrawScope.() -> Unit {
     val cell = size.width / n
     val squares = buildList {
         for (displayRow in 0 until n) for (col in 0 until n) {
-            val square = squareAt(displayRow, col)
             val topLeft = Offset(col * cell, displayRow * cell)
             val colors = when {
-                square == selected -> listOf(AmaTokens.GoldGlint, AmaTokens.GoldBright, AmaTokens.GoldMid)
-                isDarkSquare(square) -> listOf(AmaTokens.SquareDarkLit, AmaTokens.SquareDark, AmaTokens.SquareDarkEdge)
+                isSelected(displayRow, col) -> listOf(AmaTokens.GoldGlint, AmaTokens.GoldBright, AmaTokens.GoldMid)
+                (col + n - 1 - displayRow) % 2 == 0 -> listOf(AmaTokens.SquareDarkLit, AmaTokens.SquareDark, AmaTokens.SquareDarkEdge)
                 else -> listOf(AmaTokens.IvoryLit, AmaTokens.Ivory, AmaTokens.IvoryEdge)
             }
             val brush = Brush.radialGradient(colors, center = topLeft + Offset(cell * 0.3f, cell * 0.25f), radius = cell * 1.1f)

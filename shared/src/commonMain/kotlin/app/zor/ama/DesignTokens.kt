@@ -34,6 +34,8 @@ object AmaTokens {
     val IvoryLit = Color(0xFFFFF8E7)
     /** The far corner of a light square, away from the light. */
     val IvoryEdge = Color(0xFFE6D5AA)
+    /** Outline of the polished ivory pieces: a warm dark brown, like the grain of turned wood. */
+    val IvoryInk = Color(0xFF4A3414)
 
     // Garnet: black pieces.
     val GarnetShade = Color(0xFF5E0F1E)

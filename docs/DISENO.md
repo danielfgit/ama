@@ -44,6 +44,7 @@ Los nombres son los de `DesignTokens.kt`.
 | `Ivory` | `#F3E6C4` | Casilla clara, tarjeta |
 | `IvoryLit` | `#FFF8E7` | Brillo, pieza blanca |
 | `IvoryEdge` | `#E6D5AA` | Esquina en sombra de la casilla clara |
+| `IvoryInk` | `#4A3414` | Contorno de las piezas de marfil con volumen |
 
 ### Granate (piezas negras)
 | Token | Color | Uso |
@@ -68,6 +69,13 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Tablero Reto sin resolver: velo azul más ligero (30 %) con viñeta en los bordes.
 - Bordes de tarjeta: 2 dp, oro con degradado.
 - Botones: alto mínimo 64 dp. Al pulsar bajan 2 dp y pierden la sombra.
+
+## 5 bis. Piezas
+- Mismas siluetas que antes. Con volumen: relleno con degradado (luz arriba a la izquierda), un brillo redondo en el lado iluminado, una banda oscura en el lado contrario y una sombra elíptica en el suelo.
+- Marfil: blanco → `IvoryLit` → `IvoryShade`, contorno `IvoryInk`. Granate: `GarnetLit` → `Garnet` → `GarnetShade`, contorno `IvoryLit`.
+- Al arrastrar, la pieza crece (como antes) y deja una sombra más ancha y difusa: parece levantada.
+- Con Alto contraste, las piezas son planas, como antes.
+- Las imágenes se guardan en memoria por tipo y color (`PieceIcons`): no se construyen en cada fotograma.
 
 ## 6. Tipografía
 - **Títulos y mensajes** («¡Reto completado!», nombre de la pantalla): *Playfair Display* negrita y negrita cursiva (decidido el 29-11-2026). Licencia OFL.
@@ -98,7 +106,7 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 | 0 | Este documento | Hecho |
 | 1 | Tokens (`DesignTokens.kt`) y tipografía (`Typography.kt`) | Hecho |
 | 2 | Tablero como objeto físico (`BoardView.kt`) | Hecho |
-| 3 | Piezas con volumen | Pendiente |
+| 3 | Piezas con volumen (`PieceIcons.kt`) | Hecho |
 | 4 | Panel, botones y fondo | Pendiente |
 | 5 | Celebraciones | Pendiente |
 | 6 | Resto de pantallas | Siguiente iteración |

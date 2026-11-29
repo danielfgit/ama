@@ -20,6 +20,16 @@ import app.zor.ama.core.TimeLimit
 import app.zor.ama.core.timeLimitMillis
 import java.io.File
 import kotlin.test.Test
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.dp
+import app.zor.ama.core.PieceColor
+import app.zor.ama.core.PieceType
 import org.jetbrains.skia.EncodedImageFormat
 
 /**
@@ -233,6 +243,64 @@ class DesignShots {
         shot("diseno/$tag-claro.png", 1080, 2340, placed.copy(lightMode = true)) { playFirstMove(it); selectFirstPiece(it) }
         shot("diseno/$tag-contraste.png", 1080, 2340, placed.copy(highContrast = true)) { playFirstMove(it); selectFirstPiece(it) }
         shot("diseno/$tag-negras.png", 1080, 2340, placed, seed = 2L) { playFirstMove(it); selectFirstPiece(it) }
+    }
+
+
+    /**
+     * A 4x4 polished board with pieces, drawn without the game (the core of this branch is 3x3 only). It shows how
+     * the frame and the squares of docs/DISENO.md look at the size of version 3.0.
+     */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun writeSketch4x4() {
+        if (System.getenv("AMA_DESIGN") == null) return
+        val pieces = mapOf(
+            (0 to 0) to PieceType.ROOK, (0 to 2) to PieceType.BISHOP, (1 to 1) to PieceType.QUEEN,
+            (1 to 3) to PieceType.KNIGHT, (2 to 2) to PieceType.KING, (3 to 1) to PieceType.ROOK,
+        )
+        for ((file, color) in listOf("garnet" to PieceColor.BLACK, "marfil" to PieceColor.WHITE)) {
+            val scene = ImageComposeScene(1080, 1080, Density(3f)) {
+                AmaTheme {
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize().background(AmaPalettes.Noche.background),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        val frame = AmaTokens.FrameActiveWidth
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.size(300.dp)
+                                .shadow(BOARD_ELEVATION, RoundedCornerShape(AmaTokens.BoardRadius), clip = false)
+                                .drawWithCache { val f = goldFrame(true, frame.toPx(), AmaTokens.BoardRadius.toPx()); onDrawBehind { f(this) } }
+                                .padding(frame)
+                                .drawWithCache { val s = polishedSquares(4) { r, c -> r == 3 && c == 1 }; onDrawBehind { s(this) } },
+                        ) {
+                            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
+                                for (r in 0 until 4) androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.weight(1f)) {
+                                    for (c in 0 until 4) androidx.compose.foundation.layout.Box(
+                                        androidx.compose.ui.Modifier.weight(1f).fillMaxSize(),
+                                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                                    ) {
+                                        val type = pieces[r to c]
+                                        if (type != null) androidx.compose.foundation.Image(
+                                            androidx.compose.ui.graphics.vector.rememberVectorPainter(PieceIcons.piece(type, BoardColors.piecesOf(color), BoardColors.outlineOf(color), BoardColors.shadingOf(color))!!),
+                                            contentDescription = null,
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(PIECE_SIZE_FRACTION),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            try {
+                scene.render(0)
+                Thread.sleep(300)
+                val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+                File("../tmp/diseno/${System.getenv("AMA_DESIGN")}-4x4-$file.png").apply { parentFile.mkdirs() }.writeBytes(png)
+            } finally {
+                scene.close()
+            }
+        }
     }
 
     /** The three tabs of the settings: narrow, in the three palettes, and on its side. */
