@@ -2,6 +2,7 @@ package app.zor.ama
 
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -153,7 +154,16 @@ private fun UnlockAllRow(checked: Boolean, onChange: (Boolean) -> Unit, modifier
             Text("Abre todos los premios del Viaje, sin cambiar las estrellas.", color = p.onCard, fontSize = 18.sp)
         }
         // The row handles the touch; the switch only shows the state.
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = p.onHint,
+                checkedTrackColor = p.hint,
+                uncheckedThumbColor = p.onDisabled,
+                uncheckedTrackColor = p.disabled,
+            ),
+        )
     }
 }
 
