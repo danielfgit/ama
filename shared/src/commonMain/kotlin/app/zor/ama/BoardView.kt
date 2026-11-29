@@ -65,6 +65,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import app.zor.ama.core.Board
 import app.zor.ama.core.BoardShape
+import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.PieceColor
 import app.zor.ama.core.Square
 
@@ -196,6 +197,9 @@ fun BoardView(
 ) {
     // Squares on each side of this board.
     val n = board.shape.side
+    // The squares of the theme the player earned (improvement 32).
+    val theme = LocalBoardTheme.current
+    val look = squareLook(theme)
     var dragFrom by remember { mutableStateOf<Square?>(null) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
     var gridSize by remember { mutableStateOf(IntSize.Zero) }
@@ -338,7 +342,7 @@ fun BoardView(
                 }
             }
             .padding(frameWidth)
-            .let { if (flat) it else it.drawWithCache { val squares = polishedSquares(n, selected); onDrawBehind { squares(this) } } }
+            .let { if (flat) it else it.drawWithCache { val squares = polishedSquares(n, selected, theme); onDrawBehind { squares(this) } } }
             .onSizeChanged { gridSize = it }
             .let { inner ->
                 if (!draggable) return@let inner
@@ -393,8 +397,8 @@ fun BoardView(
                                     if (!flat) it else it.background(
                                         when {
                                             square == selected -> BoardColors.Selected
-                                            isDarkSquare(square) -> BoardColors.DarkSquare
-                                            else -> BoardColors.LightSquare
+                                            isDarkSquare(square) -> look.dark[1]
+                                            else -> look.light[1]
                                         },
                                     )
                                 }
@@ -402,9 +406,14 @@ fun BoardView(
                                     when {
                                         square !in placed -> it
                                         flat -> it.border(PLACED_BORDER, BoardColors.Placed)
-                                        // A soft green light inside the border.
+                                        // A soft green light inside the border. On the other themes, a dark line too:
+                                        // green on green marble or on light wood is hard to see (improvement 32).
                                         else -> it.drawBehind {
                                             val w = PLACED_BORDER.toPx()
+                                            if (theme != BoardTheme.BLUE) {
+                                                val line = 2.dp.toPx()
+                                                drawRect(Color.Black.copy(alpha = 0.75f), Offset(w + line / 2, w + line / 2), Size(size.width - 2 * w - line, size.height - 2 * w - line), style = Stroke(line))
+                                            }
                                             drawRect(BoardColors.Placed.copy(alpha = 0.35f), topLeft = Offset(w, w), size = Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(width = w))
                                         }.border(PLACED_BORDER, BoardColors.Placed)
                                     }
@@ -608,22 +617,23 @@ fun androidx.compose.ui.draw.CacheDrawScope.goldFrame(active: Boolean, width: Fl
  * top left; the frame casts a shadow on the top and left edges, so the squares sit lower than the gold. [selected] is
  * the gold square of the chosen piece.
  */
-fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, selected: Square?): DrawScope.() -> Unit =
-    polishedSquares(n) { displayRow, col -> squareAt(displayRow, col, n) == selected }
+fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, selected: Square?, theme: BoardTheme = BoardTheme.BLUE): DrawScope.() -> Unit =
+    polishedSquares(n, theme) { displayRow, col -> squareAt(displayRow, col, n) == selected }
 
 /**
  * The squares of a polished board of [n] x [n] (DISENO.md section 9). [isSelected] gets the screen row (0 = top) and
  * the column. a1, at the bottom left, is dark. The size is a parameter so the drawing serves the 4x4 board too.
  */
-fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, isSelected: (Int, Int) -> Boolean): DrawScope.() -> Unit {
+fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, theme: BoardTheme = BoardTheme.BLUE, isSelected: (Int, Int) -> Boolean): DrawScope.() -> Unit {
     val cell = size.width / n
+    val look = squareLook(theme)
     val squares = buildList {
         for (displayRow in 0 until n) for (col in 0 until n) {
             val topLeft = Offset(col * cell, displayRow * cell)
             val colors = when {
                 isSelected(displayRow, col) -> listOf(AmaTokens.GoldGlint, AmaTokens.GoldBright, AmaTokens.GoldMid)
-                (col + n - 1 - displayRow) % 2 == 0 -> listOf(AmaTokens.SquareDarkLit, AmaTokens.SquareDark, AmaTokens.SquareDarkEdge)
-                else -> listOf(AmaTokens.IvoryLit, AmaTokens.Ivory, AmaTokens.IvoryEdge)
+                (col + n - 1 - displayRow) % 2 == 0 -> look.dark
+                else -> look.light
             }
             val brush = Brush.radialGradient(colors, center = topLeft + Offset(cell * 0.3f, cell * 0.25f), radius = cell * 1.1f)
             add(Triple(topLeft, brush, Size(cell + 0.5f, cell + 0.5f)))
@@ -633,7 +643,13 @@ fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, isSelected: 
     val topShade = Brush.verticalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.40f), Color.Transparent), startY = 0f, endY = depth)
     val leftShade = Brush.horizontalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.25f), Color.Transparent), startX = 0f, endX = depth)
     return {
-        for ((topLeft, brush, side) in squares) drawRect(brush, topLeft = topLeft, size = side)
+        for ((i, square) in squares.withIndex()) {
+            val (topLeft, brush, side) = square
+            drawRect(brush, topLeft = topLeft, size = side)
+            val col = i % n
+            val displayRow = i / n
+            if (!isSelected(displayRow, col)) squarePattern(theme, topLeft, cell, variant = displayRow * 3 + col, dark = (col + n - 1 - displayRow) % 2 == 0)
+        }
         drawRect(topShade, size = Size(size.width, depth))
         drawRect(leftShade, size = Size(depth, size.height))
     }

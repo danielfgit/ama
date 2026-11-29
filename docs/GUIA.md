@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -433,7 +433,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
 
 ### 10.26 Menú principal (mejora 26)
-**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas (versión 1.4: Continuar, Reto del día, Nueva partida, Mis partidas y Ajustes; «Abrir partida» y «Estadísticas» pasan a Mis partidas), y con la 16 añade Reto del día (**hecho** en la versión 1.3, entre Continuar y Nueva partida), y con la 27 añade Ayuda. Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
+**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas (versión 1.4: Continuar, Reto del día, Nueva partida, Mis partidas y Ajustes; «Abrir partida» y «Estadísticas» pasan a Mis partidas), y con la 16 añade Reto del día (**hecho** en la versión 1.3, entre Continuar y Nueva partida), y con la 27 añade Ayuda. Con la 32 añade «Viaje», entre «Mis partidas» y «Ajustes». Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
 
 ### 10.27 Ayuda y acerca de (mejora 27)
 **Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
@@ -444,9 +444,11 @@ AMA · Reto del día 20-11-2026 · Maica
 | Nivel | Mínimos | Retos | Tiempo máximo |
 |---|---|---|---|
 | Fácil (por defecto, el de siempre) | tabla de §5 | 7 | no |
-| Normal | §5 | 7 | no |
-| Difícil | §5 | 10 | relajado |
-| Experto | §5 | 10 | normal |
+| Normal | §5 | 7 | relajado |
+| Difícil | §5 | 10 | normal |
+| Experto | §5 | 10 | difícil |
+
+- **Tiempo de los niveles** (cambiado el 29-11-2026, tras las pruebas de la 3.x): hasta entonces Normal no tenía tiempo, Difícil era relajado y Experto normal. La fórmula del tiempo (mejora 2) no cambia. En 4x4 se añade el 25 %. Una partida guardada conserva el tiempo con el que empezó.
 
 - **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo relajado». El lector de pantalla dice el nombre de cada nivel.
 - **Personalizado:** un interruptor deja elegir a mano el número de retos y el tiempo máximo (mejora 2), con los mínimos del nivel elegido. Tope de retos: Fácil 20, Normal 15, Difícil 12, Experto 10, porque con más retos el sorteo falla casi siempre.
@@ -499,6 +501,31 @@ AMA · Reto del día 20-11-2026 · Maica
 - La señal dura hasta que el tablero cambia. Se conserva al cerrar y abrir la partida: sale del historial.
 - No se puede deshacer ni rehacer, y no anula un rehacer pendiente, porque no cambia el tablero.
 - El visor de jugadas dice «Pista suave» y señala la pieza.
+
+### 10.32 Viaje con premios (mejora 32)
+**Viaje con premios** (decidido el 29-11-2026, versión 3.2).
+- Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas, las etapas y los temas de tablero.
+- **Estrellas del viaje:** la suma de las estrellas (14) de las partidas que cuentan para las medallas (11): ganadas, de un paquete de nivel o reto del día, y no repetidas. Se calculan desde las estadísticas (21), como las medallas. No hay fichero nuevo, y borrar una partida no las quita.
+- **Etapas**, en orden:
+
+  | Etapa | Nombre | Se abre con |
+  |---|---|---|
+  | 1 | Tablero 3x3 | 0 estrellas |
+  | 2 | Tablero 4x4 | 50 estrellas |
+  | 3 | 4x4 con agujeros | 150 estrellas |
+
+  Las etapas **no bloquean** ningún tablero: todos se pueden elegir siempre en Ajustes. Una etapa cerrada dice cuántas estrellas faltan.
+- **Premios:** temas de tablero. Cambian los colores y el dibujo de las casillas. El marco, las piezas y las marcas no cambian.
+
+  | Tema | Se gana con |
+  |---|---|
+  | Azul (el de siempre) | 0 estrellas |
+  | Madera | 0 estrellas |
+  | Mármol | 50 estrellas |
+  | Azulejo | 150 estrellas |
+
+- El tema se elige en la pantalla «Viaje» y se guarda en los ajustes (25). «Restablecer ajustes» vuelve a «Azul». Un tema no ganado no se puede elegir; si los ajustes lo piden, se usa «Azul».
+- Con «Alto contraste» (20) el tablero es siempre el «Azul» plano.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

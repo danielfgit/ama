@@ -53,6 +53,7 @@ fun MenuScreen(
     onLibrary: () -> Unit,
     onSettings: () -> Unit,
     creating: Boolean = false,
+    onJourney: () -> Unit = {},
 ) {
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
@@ -77,7 +78,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -133,6 +134,7 @@ private fun ColumnScope.MenuOptions(
     onDaily: () -> Unit,
     onLibrary: () -> Unit,
     onSettings: () -> Unit,
+    onJourney: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
     // DEDICATION is generated from local.properties (shared/build.gradle.kts). Empty: no dedication line.
@@ -165,5 +167,7 @@ private fun ColumnScope.MenuOptions(
         enabled = !busy,
     )
     AmaButton("Mis partidas", onLibrary, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
+    // The journey with prizes (improvement 32).
+    AmaButton("Viaje", onJourney, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
     AmaButton("Ajustes", onSettings, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
 }

@@ -16,9 +16,9 @@ class DifficultyTextTest {
     @Test
     fun `GUIA 10-28 each level says its challenges and its time`() {
         assertEquals("7 retos · sin tiempo", difficultyDescription(Difficulty.EASY))
-        assertEquals("7 retos · sin tiempo", difficultyDescription(Difficulty.NORMAL))
-        assertEquals("10 retos · tiempo relajado", difficultyDescription(Difficulty.HARD))
-        assertEquals("10 retos · tiempo normal", difficultyDescription(Difficulty.EXPERT))
+        assertEquals("7 retos · tiempo relajado", difficultyDescription(Difficulty.NORMAL))
+        assertEquals("10 retos · tiempo normal", difficultyDescription(Difficulty.HARD))
+        assertEquals("10 retos · tiempo difícil", difficultyDescription(Difficulty.EXPERT))
     }
 
     @Test

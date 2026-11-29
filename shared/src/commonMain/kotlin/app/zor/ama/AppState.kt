@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY }
+internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -436,6 +436,8 @@ internal class AppState(
     fun openStats() = go(Screen.STATS)
 
     fun openMedals() = go(Screen.MEDALS)
+
+    fun openJourney() = go(Screen.JOURNEY)
 
     fun openFile() { message = null; files.open() }
 

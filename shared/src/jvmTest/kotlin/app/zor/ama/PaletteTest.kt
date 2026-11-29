@@ -51,10 +51,9 @@ class PaletteTest {
         for (color in app.zor.ama.core.PieceColor.entries) {
             // The flat squares and the lit and far corners of the polished squares (DISENO.md section 4: the least
             // favourable tone of a gradient counts).
-            val squares = listOf(
-                BoardColors.LightSquare, BoardColors.DarkSquare,
-                AmaTokens.IvoryLit, AmaTokens.IvoryEdge, AmaTokens.SquareDarkLit, AmaTokens.SquareDarkEdge,
-            )
+            // Every theme of the journey (GUIA.md section 10, improvement 32).
+            val squares = listOf(BoardColors.LightSquare, BoardColors.DarkSquare) +
+                app.zor.ama.core.BoardTheme.entries.flatMap { squareLook(it).light + squareLook(it).dark }
             for (square in squares) {
                 val outline = BoardColors.shadingOf(color).outline ?: BoardColors.outlineOf(color)
                 val ratio = maxOf(contrast(BoardColors.piecesOf(color), square), contrast(BoardColors.outlineOf(color), square))

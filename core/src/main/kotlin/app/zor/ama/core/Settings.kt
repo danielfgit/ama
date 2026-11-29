@@ -50,6 +50,8 @@ data class Settings(
     val blind: Boolean = false,
     /** Improvement 31: "Pista" marks the piece first and only moves it when asked again. */
     val softHint: Boolean = false,
+    /** Improvement 32: the theme of the board, chosen on the journey. */
+    val boardTheme: BoardTheme = BoardTheme.BLUE,
     /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
