@@ -642,13 +642,17 @@ fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, theme: Board
     val depth = 7f * density
     val topShade = Brush.verticalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.40f), Color.Transparent), startY = 0f, endY = depth)
     val leftShade = Brush.horizontalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.25f), Color.Transparent), startX = 0f, endX = depth)
+    // The theme drawing of each square, built here in the cache, not in every frame (review 3.2, point 18).
+    val patterns = squares.mapIndexed { i, (topLeft, _, _) ->
+        val col = i % n
+        val displayRow = i / n
+        if (isSelected(displayRow, col)) null else squarePattern(theme, topLeft, cell, variant = displayRow * n + col, dark = (col + n - 1 - displayRow) % 2 == 0)
+    }
     return {
         for ((i, square) in squares.withIndex()) {
             val (topLeft, brush, side) = square
             drawRect(brush, topLeft = topLeft, size = side)
-            val col = i % n
-            val displayRow = i / n
-            if (!isSelected(displayRow, col)) squarePattern(theme, topLeft, cell, variant = displayRow * n + col, dark = (col + n - 1 - displayRow) % 2 == 0)
+            patterns[i]?.invoke(this)
         }
         drawRect(topShade, size = Size(size.width, depth))
         drawRect(leftShade, size = Size(depth, size.height))

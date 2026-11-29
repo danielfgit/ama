@@ -87,6 +87,28 @@ class CoreTimingTest {
         }
     }
 
+    /**
+     * Review 3.0 point 3 and review 3.1 point 8: "Faltan", the soft hint and the viewer run `Solver.solve` on the main
+     * thread, from wherever the player is. The slow case is a board far from the Reto: the deepest level reachable from
+     * the start of each challenge. The same cases as `PerformanceTest` in core. The limit decided is 50 ms on the phone.
+     */
+    @Test
+    fun measureFarBoardTimes() {
+        val cases = buildList {
+            for (level in Difficulty.entries) for (holes in 0..2) for (pawns in listOf(false, true)) {
+                val config = Settings(boardSize = 4, holes = holes, difficulty = level, pawns = pawns).newGameConfig()
+                for (seed in 1L..2L) {
+                    val challenge = GameGenerator.generate(seed, config).challenges.first()
+                    for (far in Solver.levels(challenge.start).last().take(2)) add(far to challenge.target)
+                }
+            }
+        }
+        cases.take(3).forEach { (far, target) -> Solver.solve(far, target) } // warm-up
+        val times = cases.map { (far, target) -> measureTime { Solver.solve(far, target) } }
+        val sorted = times.sorted()
+        log(summary("4x4 solve from far boards", times) + ", p95 ${sorted[sorted.size * 95 / 100]}")
+    }
+
     private companion object {
         const val LARGE_SEEDS = 25L
         const val TAG = "AmaTiming"

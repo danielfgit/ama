@@ -134,7 +134,34 @@ class PerformanceTest {
         assertTrue(time < RESTORE_LIMIT, "Restoring a long history took $time, limit is $RESTORE_LIMIT")
     }
 
+    /**
+     * Review 3.0 point 3 and review 3.1 point 8: "Faltan" and the soft hint run `Solver.solve` on the main thread after
+     * every move, from wherever the player is. The slow case is a board far from the Reto: this takes the boards of the
+     * deepest level reachable from the start of each challenge (4x4, every level, 0 to 2 holes, with and without pawns).
+     */
+    @Test
+    fun `GUIA 10-19 solving from far boards of 4x4 stays within the time limit`() {
+        val cases = farBoardCases()
+        cases.take(3).forEach { (far, target) -> Solver.solve(far, target) } // warm-up
+        val times = cases.map { (far, target) -> measureTime { Solver.solve(far, target) } }.sorted()
+        println("Solve from far 4x4 boards: ${times.size} cases, median ${times[times.size / 2]}, p95 ${times[times.size * 95 / 100]}, max ${times.last()} (limit $FAR_LIMIT)")
+        assertTrue(times.last() < FAR_LIMIT, "Solving from a far 4x4 board took ${times.last()}, limit is $FAR_LIMIT")
+    }
+
+    private fun farBoardCases(): List<Pair<Board, Board>> = buildList {
+        for (level in Difficulty.entries) for (holes in 0..2) for (pawns in listOf(false, true)) {
+            val config = Settings(boardSize = 4, holes = holes, difficulty = level, pawns = pawns).newGameConfig()
+            for (seed in 1L..2L) {
+                val challenge = GameGenerator.generate(seed, config).challenges.first()
+                val deepest = Solver.levels(challenge.start).last()
+                for (far in deepest.take(2)) add(far to challenge.target)
+            }
+        }
+    }
+
     private companion object {
+        // Measured max about 26 ms for 96 far boards (29-11-2026); the limit is about 12 times that.
+        val FAR_LIMIT = 300.milliseconds
         val LARGE_LIMIT = 6000.milliseconds
         // Linear replay: about 65 ms measured for 20001 events (21-11-2026); the review measured 4 s for the quadratic replay.
         val RESTORE_LIMIT = 1000.milliseconds
