@@ -189,6 +189,8 @@ private fun SettingsRowView(row: SettingsRow, settings: Settings, shown: Setting
         SettingsRow.PAWNS -> switch(shown.pawns) { settings.copy(pawns = it) }
         SettingsRow.BLIND -> switch(shown.blind) { settings.copy(blind = it) }
         SettingsRow.SOFT_HINT -> switch(settings.softHint) { settings.copy(softHint = it) }
+        // Improvement 8: on means the next game shows the explanation in 3 steps.
+        SettingsRow.EXPLANATION -> switch(!settings.tutorialSeen) { settings.copy(tutorialSeen = !it) }
         SettingsRow.NAME -> NameRow(settings.playerName, { onChange(settings.copy(playerName = it)) }, modifier)
         SettingsRow.MARK_PLACED -> switch(settings.markPlaced) { settings.copy(markPlaced = it) }
         SettingsRow.MINIMUM -> switch(settings.showMinimum) { settings.copy(showMinimum = it) }

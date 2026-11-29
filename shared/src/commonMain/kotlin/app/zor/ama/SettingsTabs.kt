@@ -31,6 +31,7 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
     MINIMUM(SettingsTab.HELP, "Mínimo", "Jugadas mínimas del reto."),
     MOVES_LEFT(SettingsTab.HELP, "Faltan", "Jugadas para resolver."),
     SOFT_HINT(SettingsTab.HELP, "Pista suave", "Primero señala la pieza."),
+    EXPLANATION(SettingsTab.HELP, "Explicación", "Sale en la próxima partida."),
     SOUND(SettingsTab.LOOK, "Sonido", "Efectos y canción."),
     ANIMATIONS(SettingsTab.LOOK, "Animaciones", "Piezas y celebraciones."),
     VIBRATION(SettingsTab.LOOK, "Vibración", "Vibra al mover."),

@@ -55,13 +55,14 @@ class DesignShots {
         newMarks: Map<Medal, List<String>> = emptyMap(),
         newPrizes: List<Prize> = emptyList(),
         theme: BoardTheme = BoardTheme.BLUE,
+        tutorialStep: Int? = null,
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newPrizes = newPrizes) } } }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -448,6 +449,21 @@ class DesignShots {
         // Locked themes say only "Nuevo tema" and the stars, without name or sample.
         journeyShot("temas-app/viaje-cerrados.png", 1080, 6000, Journey(20), BoardTheme.WOOD)
         journeyShot("temas-app/viaje-cerrados-claro.png", 1080, 6000, Journey(20), BoardTheme.WOOD, lightMode = true)
+    }
+
+/** Version 3.2.4: the three steps of the explanation and the notice of a stuck player. Writes `tmp/primeros-pasos/`. */
+    @Test
+    fun writeFirstStepsShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        for (step in 0..2) {
+            shot("primeros-pasos/paso-${step + 1}.png", 1080, 2340, tutorialStep = step) {}
+            shot("primeros-pasos/paso-${step + 1}-claro.png", 1080, 2340, Settings(lightMode = true), tutorialStep = step) {}
+            shot("primeros-pasos/paso-${step + 1}-apaisado.png", 2340, 1080, tutorialStep = step) {}
+        }
+        // 25 s of clock in challenge 1 without moving.
+        val stuck = { GameSession.start(GameGenerator.generate(1L)).also { it.addTime(25_000) } }
+        shot("primeros-pasos/atascado.png", 1080, 2340, session = stuck()) { it.refreshStuckClock() }
+        shot("primeros-pasos/atascado-claro.png", 1080, 2340, Settings(lightMode = true), session = stuck()) { it.refreshStuckClock() }
     }
 
     /** The three tabs of the settings: narrow, in the three palettes, and on its side. */

@@ -227,7 +227,7 @@ private fun RetoBoard(game: GameState, side: Dp) {
         animations = animations,
         pieceAlpha = pieceAlpha,
         // A new challenge: the Reto board appears (improvement 9).
-        modifier = Modifier.appear(game.challengeNumber, animations).size(side),
+        modifier = Modifier.appear(game.challengeNumber, animations).size(side).tutorialTarget { reto = it },
     )
 }
 
@@ -270,7 +270,7 @@ private fun rememberRetoFade(game: GameState, animations: Boolean): (Square) -> 
 @Composable
 private fun CoveredReto(game: GameState, side: Dp) {
     val p = LocalAmaPalette.current
-    Box(modifier = Modifier.size(side), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(side).tutorialTarget { reto = it }, contentAlignment = Alignment.Center) {
         BoardView(
             board = Board.of(emptyMap(), game.challenge.target.shape),
             pieceColor = game.pieceColor,
@@ -310,7 +310,8 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         modifier = Modifier
             .appear(game.challengeNumber, animations)
             .pop(game.solved, if (game.finished) POP_FINISHED else POP_SOLVED, animations)
-            .size(side),
+            .size(side)
+            .tutorialTarget { juego = it },
     )
 }
 
@@ -372,6 +373,7 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
     val softHint = LocalSettings.current.softHint
+    val animations = LocalSettings.current.animations
     // A soft hint mark is on (improvement 31): "Pista" will move the marked piece. It comes from the history, no search.
     val search = game.search
     val marking = softHint && search.playing && search.marking
@@ -386,8 +388,9 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
         } else {
             AmaButton(
-                hintButtonText(marking), { game.hint(softHint) }, p.hint, p.onHint, it, enabled = !game.locked, height = height,
-                frame = if (marking) BoardColors.Marked else null,
+                hintButtonText(marking), { game.hint(softHint) }, p.hint, p.onHint, it.pulse(game.stuck, animations), enabled = !game.locked, height = height,
+                // A stuck player (improvement 8): "Pista" beats and has a gold frame.
+                frame = if (marking) BoardColors.Marked else if (game.stuck) AmaTokens.GoldBright else null,
             )
         }
     }
@@ -409,6 +412,9 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
 }
 
 /** Text of the hint button: "Mover" while a soft hint mark is on, so the player knows a second tap moves the piece. */
+/** The notice for a player who does not move in challenge 1 (GUIA.md section 10, improvement 8). */
+internal const val STUCK_TEXT = "Toque una pieza para moverla"
+
 internal fun hintButtonText(marking: Boolean): String = if (marking) "Mover" else "Pista"
 
 /**
@@ -429,8 +435,9 @@ private fun MessageArea(game: GameState) {
             )
             game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!", onClick = game::openSummary)
             game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
-            notice != null -> Text(
-                notice,
+            // GUIA.md section 10, improvement 8: a short illegal-tap notice wins, it lasts 1.5 s.
+            notice != null || game.stuck -> Text(
+                notice ?: STUCK_TEXT,
                 color = p.onBack,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
