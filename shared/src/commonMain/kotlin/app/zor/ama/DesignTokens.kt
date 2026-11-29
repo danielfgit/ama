@@ -27,6 +27,8 @@ object AmaTokens {
     val SquareDarkLit = Color(0xFF2B3F86)
     /** The far corner of a dark square, away from the light. */
     val SquareDarkEdge = Color(0xFF172457)
+    // The rim of a hole of the 4x4 board: its centre is black.
+    val HoleEdge = Color(0xFF14100A)
 
     // Ivory: light squares, cards, white pieces.
     val IvoryShade = Color(0xFFD9C79A)

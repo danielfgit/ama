@@ -17,6 +17,10 @@ enum class TimeLimit(val factor: Double) {
 /**
  * The time a player has to solve a challenge with [minMoves] as its minimum (GUIA.md section 10, improvement 2):
  * 60 s + 30 s per minimum move, times the factor of [limit], in milliseconds. A challenge of 2 moves gives 2:00 at
- * normal level and 1:00 at hard level. Never saved: it comes from the minimum, which the save already has.
+ * normal level and 1:00 at hard level. On a 4x4 board ([side]) it is a quarter more. Never saved: it comes from the
+ * minimum and the board, which the save already has.
  */
-fun timeLimitMillis(minMoves: Int, limit: TimeLimit): Long = ((60_000L + 30_000L * minMoves) * limit.factor).toLong()
+fun timeLimitMillis(minMoves: Int, limit: TimeLimit, side: Int = BoardShape.SMALL_SIDE): Long {
+    val millis = (60_000L + 30_000L * minMoves) * limit.factor
+    return (if (side == BoardShape.LARGE_SIDE) millis * 1.25 else millis).toLong()
+}

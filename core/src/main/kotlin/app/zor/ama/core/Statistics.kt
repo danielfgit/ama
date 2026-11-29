@@ -50,7 +50,16 @@ data class StatsRecord(
      * when it is not known: a record before version 2.1.7 counts. Optional.
      */
     val repeated: Boolean? = null,
+    /** The side of the board (GUIA.md section 10, improvements 11 and 29). Null in a record before version 3.0: 3. Optional. */
+    val boardSize: Int? = null,
+    /** The pieces of the game. Null in a record before version 3.0: 5. Optional. */
+    val pieceCount: Int? = null,
+    /** True if the game had a pawn. Null in a record before version 3.0: it is not known, so no mark. Optional. */
+    val pawns: Boolean? = null,
 ) {
+    /** The side of the board of the game. */
+    val side: Int get() = boardSize ?: BoardShape.SMALL_SIDE
+
     /** The record counts for the medals and the best games. */
     val countsForRanking: Boolean get() = levelPack != false && repeated != true
 
@@ -64,7 +73,8 @@ data class StatsRecord(
          */
         private fun isLevelPack(saved: SavedGame): Boolean =
             if (DailyChallenge.dateOf(saved.seed) != null) {
-                DailyChallenge.isDailySetup(saved.ranges, saved.timeLimit)
+                DailyChallenge.isDailySetup(saved.ranges, saved.timeLimit) && saved.shape == BoardShape.SMALL &&
+                    saved.firstBoard.occupied.size == Board.DEFAULT_PIECES && PieceType.PAWN !in saved.firstBoard.occupied.values
             } else {
                 Difficulty.of(saved.ranges)?.let { saved.ranges.size == it.packChallenges && saved.timeLimit == it.packTime } == true
             }
@@ -99,6 +109,9 @@ data class StatsRecord(
                 levelPack = isLevelPack(saved),
                 level = Difficulty.of(saved.ranges),
                 repeated = saved.challengeFrom != null || saved.seed in seenSeeds,
+                boardSize = saved.shape.side,
+                pieceCount = saved.firstBoard.occupied.size,
+                pawns = PieceType.PAWN in saved.firstBoard.occupied.values,
             )
         }
     }
@@ -128,13 +141,17 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
     /** The most stars the solved challenges could give. */
     val maxStars: Int get() = challengesSolved * MAX_STARS
 
+    /** The sizes that have a best game, 3x3 first, each with its list (GUIA.md section 10, improvement 21). */
+    val bestBySize: Map<Int, List<StatsRecord>>
+        get() = listOf(BoardShape.SMALL_SIDE, BoardShape.LARGE_SIDE).associateWith { best(it) }.filterValues { it.isNotEmpty() }
+
     /**
-     * The 3 best games: the hardest level first (a level that is not known counts as Fácil), then the fewest extra moves.
+     * The 3 best games of the boards of [side]: the hardest level first (a level that is not known counts as Fácil), then the fewest extra moves.
      * A tie goes to the fewest hints and then to the oldest game. The lowest total would not be fair, because every game
      * has another minimum.
      */
-    val best: List<StatsRecord>
-        get() = won.filter { it.countsForRanking }
+    fun best(side: Int): List<StatsRecord> =
+        won.filter { it.countsForRanking && it.side == side }
             .sortedWith(compareBy<StatsRecord>({ -(it.level ?: Difficulty.EASY).ordinal }, { it.extraMoves }, { it.hints }, { it.finishedAtMillis }))
             .take(BEST_COUNT)
 
@@ -156,6 +173,19 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
         val i = records.indexOfFirst { it.gameId == gameId }
         if (i < 0) return emptySet()
         return medalsOf(records.take(i + 1)) - medalsOf(records.take(i))
+    }
+
+    /** The distintivos of the medals "Por partida perfecta" (GUIA.md section 10, improvement 11). */
+    val medalMarks: Map<Medal, List<MedalMark>> get() = medalMarksOf(records)
+
+    /** The distintivos that the game [gameId] added when it finished, also those of a medal it earned. */
+    fun medalMarksEarnedBy(gameId: String): Map<Medal, List<MedalMark>> {
+        val i = records.indexOfFirst { it.gameId == gameId }
+        if (i < 0) return emptyMap()
+        val before = medalMarksOf(records.take(i))
+        return medalMarksOf(records.take(i + 1))
+            .mapValues { (medal, marks) -> marks - before[medal].orEmpty().toSet() }
+            .filterValues { it.isNotEmpty() }
     }
 
     companion object {

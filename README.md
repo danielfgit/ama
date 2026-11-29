@@ -1,6 +1,6 @@
 # AMA — Ajedrez Maestro y Aprendiz
 
-Juego de puzles de ajedrez en un tablero 3x3, para Android, Windows y Linux. Hecho con Kotlin Multiplatform y Compose Multiplatform.
+Juego de puzles de ajedrez en un tablero de 3x3 o de 4x4, para Android, Windows y Linux. Hecho con Kotlin Multiplatform y Compose Multiplatform.
 
 ## Documentación
 - [Reglas del juego](docs/GUIA.md)
@@ -15,6 +15,7 @@ Juego de puzles de ajedrez en un tablero 3x3, para Android, Windows y Linux. Hec
 ## Estructura
 - `docs/`: documentación del proyecto.
 - `tools/solver-check/`: verificación independiente del solver (no forma parte del juego).
+- `tools/board-probe/`: sonda de los tableros 4x4 para el estudio de la versión 3 (no forma parte del juego).
 - `docs/revisiones/`: informes de las revisiones de código.
 - `notas/`: notas personales del autor. No se publican (`.gitignore`); algunos documentos las citan.
 

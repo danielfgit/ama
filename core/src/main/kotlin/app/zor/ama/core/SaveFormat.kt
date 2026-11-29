@@ -46,6 +46,10 @@ object SaveFormat {
         // Optional (GUIA.md section 8, version 2.1): the player and who sent the game as a challenge.
         val player: String? = null,
         val challengeFrom: String? = null,
+        // Optional (GUIA.md section 8, version 3.0): "4x4". Without it the board is 3x3. ("board" is the Juego.)
+        val size: String? = null,
+        // Optional (version 3.0): the holes of a 4x4 board, for example "b2 c3".
+        val holes: String? = null,
     )
 
     fun encode(saved: SavedGame): String = json.encodeToString(
@@ -67,6 +71,8 @@ object SaveFormat {
             outcome = if (saved.lostByTime) LOST_BY_TIME else null,
             player = saved.player,
             challengeFrom = saved.challengeFrom,
+            size = saved.shape.takeIf { it.side == BoardShape.LARGE_SIDE }?.toString(),
+            holes = saved.shape.holes.sortedBy { it.index }.joinToString(" ").takeIf { it.isNotEmpty() },
         ),
     )
 
@@ -100,6 +106,15 @@ object SaveFormat {
                 throw SaveException("Unknown save version $version. This game reads versions 1 to $VERSION")
             }
             val dto = json.decodeFromJsonElement(Dto.serializer(), element)
+            // Like a new time limit, a new size changes the game: in version 1 an unknown value is an error.
+            val side = when (dto.size) {
+                null -> BoardShape.SMALL_SIDE
+                BoardShape.LARGE.toString() -> BoardShape.LARGE_SIDE
+                else -> throw SaveException("Unknown board size '${dto.size}'")
+            }
+            val holes = dto.holes?.split(' ')?.map(Square::parse).orEmpty()
+            require(holes.distinct().size == holes.size) { "A hole is repeated: '${dto.holes}'" }
+            val shape = BoardShape.of(side, holes.toSet())
             return SavedGame(
                 generatorVersion = dto.generatorVersion,
                 seed = dto.seed,
@@ -109,11 +124,11 @@ object SaveFormat {
                     parts[0].toInt()..parts[1].toInt()
                 },
                 color = PieceColor.valueOf(dto.color),
-                firstBoard = Board.parse(dto.firstBoard),
-                targets = dto.targets.map { Board.parse(it) },
+                firstBoard = Board.parse(dto.firstBoard, shape),
+                targets = dto.targets.map { Board.parse(it, shape) },
                 minMoves = dto.minMoves,
                 currentChallenge = dto.currentChallenge,
-                board = Board.parse(dto.board),
+                board = Board.parse(dto.board, shape),
                 history = dto.moves.map { list -> list.map(::textToEvent) },
                 timesMillis = dto.timesMillis,
                 // A new value of these fields changes the rules of the game, so it needs a new format version: in

@@ -55,6 +55,40 @@ class PerformanceTest {
     }
 
     @Test
+    fun `GUIA 10-29 generating 4x4 games stays within the time limit`() {
+        // The slowest case of the phone limit of 2 s: Experto on 4x4. This is the PC, so the limit is for large regressions.
+        val config = Settings(boardSize = 4, difficulty = Difficulty.EXPERT).newGameConfig()
+        GameGenerator.generate(1000, config) // warm-up
+        val time = measureTime { for (seed in 1L..5L) GameGenerator.generate(seed, config) }
+        println("Generating 5 games of 4x4 Experto: $time (limit $LARGE_LIMIT)")
+        assertTrue(time < LARGE_LIMIT, "Generating 5 4x4 games took $time, limit is $LARGE_LIMIT")
+    }
+
+    @Test
+    fun `GUIA 10-29 games with holes need few discarded attempts`() {
+        for (level in Difficulty.entries) for (pawns in listOf(false, true)) for (holes in 1..2) {
+            val config = Settings(boardSize = 4, holes = holes, difficulty = level, pawns = pawns).newGameConfig()
+            val attempts = IntArray(60)
+            for (i in attempts.indices) {
+                val random = SeededRandom(1000L + i)
+                val pieces = GameGenerator.drawPieces(random, config)
+                random.nextInt(PieceColor.entries.size)
+                val shape = GameGenerator.drawShape(random, config)
+                var n = 1
+                while (GameGenerator.attempt(random, pieces, config, shape) == null) {
+                    n++
+                    assertTrue(n <= 1000, "$level holes $holes seed ${1000 + i}: no game after 1000 attempts")
+                }
+                attempts[i] = n
+            }
+            attempts.sort()
+            val line = "4x4 $level holes=$holes pawns=$pawns: p50 ${attempts[30]}, max ${attempts.last()}"
+            println(line)
+            assertTrue(attempts.last() <= 40, line)
+        }
+    }
+
+    @Test
     fun `GUIA 10-28 every level generates games with few discarded attempts`() {
         // The probe of version 2.0: 300 seeds per level, with the challenges of the package of the level.
         // The criterion: no seed fails, p99 of attempts at most 5 (10 with pawns) and the most at most 20. With and without pawns.
@@ -90,7 +124,7 @@ class PerformanceTest {
         // The replay of the history must be linear: it was quadratic when each step counted its own prefix.
         // It is built as a save, not by playing: every call of GameSession on a long history is linear on its own.
         val start = SavedGame.start(GameGenerator.generate(1L))
-        val from = Square.ALL.first { start.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { start.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, start.board.legalMoves(from).first())
         val events = listOf<HistoryEvent>(HistoryEvent.Play(move)) + List(10_000) { listOf(HistoryEvent.Undo, HistoryEvent.Redo) }.flatten()
         val saved = SaveFormat.decode(SaveFormat.encode(start.copy(board = start.board.move(move), history = listOf(events))))
@@ -101,6 +135,7 @@ class PerformanceTest {
     }
 
     private companion object {
+        val LARGE_LIMIT = 6000.milliseconds
         // Linear replay: about 65 ms measured for 20001 events (21-11-2026); the review measured 4 s for the quadratic replay.
         val RESTORE_LIMIT = 1000.milliseconds
         // Measured at about 1 s for 56 games of 1 to 20 challenges; 20 games of 20 challenges get a generous limit.

@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Row
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.Settings
 import app.zor.ama.core.TimeLimit
@@ -161,9 +163,12 @@ fun SettingsScreen(
 private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Settings) -> Unit, modifier: Modifier) {
     @Composable
     fun switch(checked: Boolean, change: (Boolean) -> Settings) =
-        SettingRow(row, checked, { onChange(change(it)) }, modifier)
+        SettingRow(row, checked, { onChange(change(it)) }, modifier, rowHelp(row, settings))
 
     when (row) {
+        SettingsRow.BOARD -> ChoiceRow(row, listOf(3, 4), settings.boardSize, { BoardShape.of(it).toString() }, { onChange(settings.copy(boardSize = it)) }, modifier)
+        SettingsRow.PIECES -> ChoiceRow(row, listOf(5, 6), settings.pieceCount, { it.toString() }, { onChange(settings.copy(pieceCount = it)) }, modifier)
+        SettingsRow.HOLES -> ChoiceRow(row, listOf(0, 1, 2), settings.holes, { it.toString() }, { onChange(settings.copy(holes = it)) }, modifier)
         SettingsRow.DIFFICULTY -> DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, modifier)
         SettingsRow.CUSTOM -> switch(settings.custom) { withCustom(settings, it) }
         SettingsRow.CHALLENGES -> StepperRow(
@@ -252,7 +257,7 @@ private fun Modifier.card(): Modifier {
  * [help] is false when the row shows that line in another place.
  */
 @Composable
-private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Boolean = true) {
+private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Boolean = true, helpText: String = row.help) {
     val p = LocalAmaPalette.current
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(36.dp)) { drawRowIcon(row, p.onCard) }
@@ -265,7 +270,7 @@ private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Bool
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
             )
-            if (help) Text(row.help, color = p.onCard, fontSize = 17.sp)
+            if (help) Text(helpText, color = p.onCard, fontSize = 17.sp)
         }
     }
 }
@@ -356,6 +361,37 @@ private fun StepperRow(value: Int, max: Int, onChange: (Int) -> Unit, modifier: 
             AmaButton("−", { onChange(-1) }, p.undo, p.onUndo, Modifier.width(72.dp), enabled = value > 1, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
             Text(value.toString(), color = p.onCard, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))
             AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(72.dp), enabled = value < max, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+        }
+    }
+}
+
+/** A row with a few big buttons to choose one value. The chosen one is gold and has a thick border. */
+@Composable
+private fun <T> ChoiceRow(row: SettingsRow, options: List<T>, selected: T, text: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(
+        modifier = modifier.card().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RowLabel(row)
+        Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (option in options) {
+                val chosen = option == selected
+                val shape = RoundedCornerShape(14.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(shape)
+                        .background(if (chosen) p.back else p.undo)
+                        .then(if (chosen) Modifier.border(4.dp, p.onCard, shape) else Modifier)
+                        .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .heightIn(min = 56.dp)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text(option), color = if (chosen) p.onBack else p.onUndo, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -464,7 +500,7 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
  * do not need to hit the switch itself.
  */
 @Composable
-private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, helpText: String = row.help) {
     val p = LocalAmaPalette.current
     Row(
         modifier = modifier
@@ -474,7 +510,7 @@ private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boo
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowLabel(row, Modifier.weight(1f))
+        RowLabel(row, Modifier.weight(1f), helpText = helpText)
         Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked,

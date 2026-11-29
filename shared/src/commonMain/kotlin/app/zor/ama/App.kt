@@ -72,6 +72,8 @@ fun App(
         MenuMusic(sounds, enabled = settings.sound && state.game == null)
 
         LaunchedEffect(Unit) { state.migrate() }
+        // Before the received file, which is a newer operation and wins.
+        LaunchedEffect(Unit) { state.resumeCreation() }
         LaunchedEffect(events.exitRequested) {
             if (events.exitRequested) {
                 events.exitRequested = false

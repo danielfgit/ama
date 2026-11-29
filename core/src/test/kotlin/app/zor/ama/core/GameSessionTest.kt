@@ -19,7 +19,7 @@ class GameSessionTest {
 
     /** A legal move of the current board. */
     private fun GameSession.anyMove(): Move {
-        val from = Square.ALL.first { board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { board.legalMoves(it).isNotEmpty() }
         return Move(from, board.legalMoves(from).first())
     }
 
@@ -48,7 +48,7 @@ class GameSessionTest {
     fun `an illegal move changes nothing (GUIA 6)`() {
         val s = session()
         val start = s.board
-        val empty = Square.ALL.first { start.pieceAt(it) == null }
+        val empty = BoardShape.SMALL.squares.first { start.pieceAt(it) == null }
         assertFalse(s.play(empty, empty))
         assertEquals(start, s.board)
         assertEquals(emptyList(), s.events)
@@ -128,7 +128,7 @@ class GameSessionTest {
         for (m1 in moves()) for (m2 in move(m1).moves()) yield(m1 to m2)
     }
 
-    private fun Board.moves(): List<Move> = Square.ALL.flatMap { from -> legalMoves(from).map { Move(from, it) } }
+    private fun Board.moves(): List<Move> = BoardShape.SMALL.squares.flatMap { from -> legalMoves(from).map { Move(from, it) } }
 
     @Test
     fun `a hint plays the next move of a shortest solution and adds 1 (GUIA 6)`() {
@@ -158,9 +158,9 @@ class GameSessionTest {
         assertEquals(GameStatus.CHALLENGE_SOLVED, s.status)
         assertEquals(1, s.challengeNumber)
         assertEquals(game.challenges[0].minMoves, s.moveCounter)
-        val move = Move(Square.ALL.first(), Square.ALL.first())
+        val move = Move(BoardShape.SMALL.squares.first(), BoardShape.SMALL.squares.first())
         assertFalse(s.play(move.from, move.to))
-        assertEquals(emptySet(), s.legalMoves(Square.ALL.first { s.board.pieceAt(it) != null }))
+        assertEquals(emptySet(), s.legalMoves(BoardShape.SMALL.squares.first { s.board.pieceAt(it) != null }))
         assertFalse(s.undo())
         assertNull(s.hint())
     }

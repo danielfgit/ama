@@ -64,6 +64,8 @@ internal fun GameRoute(
         // A game that is not in the statistics yet counts; one that is there counts if its record counts.
         countsForMedals = state.stats.records.firstOrNull { it.gameId == game.id }?.countsForRanking != false,
         newMedals = state.stats.medalTiers.let { tiers -> state.stats.medalsEarnedBy(game.id).sortedBy { it.ordinal }.map { EarnedMedal(it, tiers.getValue(it)) } },
+        // A new medal shows every mark it has; an older one, the marks this game added.
+        newMarks = markTitles(state.stats.medalMarksEarnedBy(game.id)),
     )
 }
 
@@ -76,6 +78,7 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             hasSave = state.libraryState.continueId != null,
             busy = state.busy,
             message = state.message,
+            creating = state.creatingGame,
             onNew = state::newGame,
             onDaily = state::daily,
             onContinue = state::continueGame,
@@ -162,5 +165,5 @@ internal fun StatsRoute(state: AppState) {
 
 @Composable
 internal fun MedalsRoute(state: AppState) {
-    MedalsScreen(state.stats.medalTiers, onBack = state::backToLibrary, message = state.message)
+    MedalsScreen(state.stats.medalTiers, onBack = state::backToLibrary, message = state.message, marks = markTitles(state.stats.medalMarks))
 }

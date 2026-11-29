@@ -183,7 +183,14 @@ data class SavedGame(
         }
         require(timesMillis.none { it < 0 }) { "Negative time in the save" }
         val pieces = firstBoard.pieceCounts()
+        require(firstBoard.occupied.size in Board.DEFAULT_PIECES..shape.maxPieces) {
+            "A $shape game has ${Board.DEFAULT_PIECES} to ${shape.maxPieces} pieces, not ${firstBoard.occupied.size}"
+        }
         require((targets + board).all { it.pieceCounts() == pieces }) { "All boards must have the same pieces" }
+        require((targets + board).all { it.shape == shape }) { "All boards must have the same size" }
+        require(history.all { events -> events.all { it !is HistoryEvent.Play || (it.move.from in shape && it.move.to in shape) } }) {
+            "A move uses a square outside the $shape board"
+        }
         var previousMin = 0
         for ((index, range) in ranges.withIndex()) {
             val allowed = maxOf(range.first, previousMin)..range.last
@@ -194,7 +201,7 @@ data class SavedGame(
         require(!lostByTime || board != targets[currentChallenge - 1]) { "A challenge that is solved is not lost by time" }
         if (timeLimit != null) {
             for ((index, time) in timesMillis.withIndex()) {
-                val limit = timeLimitMillis(minMoves[index], timeLimit)
+                val limit = timeLimitMillis(minMoves[index], timeLimit, shape.side)
                 if (lostByTime && index == currentChallenge - 1) {
                     require(time == limit) { "Challenge ${index + 1} is lost by time, so its time must be $limit, not $time" }
                 } else {
@@ -208,6 +215,9 @@ data class SavedGame(
             }
         }
     }
+
+    /** The size of the board of the game (GUIA.md section 10, improvement 29). */
+    val shape: BoardShape get() = firstBoard.shape
 
     /** The challenges, rebuilt from the saved boards (GUIA.md section 5). */
     val challenges: List<Challenge>

@@ -100,9 +100,9 @@ class BoardTest {
     }
 
     @Test
-    fun `GUIA 2 board rejects more than 5 pieces`() {
-        // 6 pieces: R D T T A C is legal per type but exceeds the game size.
-        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Ta2 Ab2 Cc2") }
+    fun `GUIA 2 board rejects more than 6 pieces`() {
+        // 7 pieces: R D T T A C C is legal per type but exceeds the most pieces of a game (improvement 29).
+        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Ta2 Ab2 Cc2 Ca3") }
     }
 
     @Test
@@ -121,10 +121,10 @@ class BoardTest {
     @Test
     fun `hashCode is stable between JVM runs`() {
         // Literal values: they depend only on square coordinates and enum ordinals, never on identity hashes.
-        // The hash is the packed board: 3 bits per square (index row * 3 + col), value = PieceType ordinal + 1.
-        // Ta1: square 0, ROOK(2) + 1 = 3. Ta1 Cb2: plus square 4 (shift 12), KNIGHT(4) + 1 = 5.
+        // The hash comes from the packed board: 3 bits per square (index row * 4 + col), value = PieceType ordinal + 1.
+        // Ta1: square 0, ROOK(2) + 1 = 3. Ta1 Cb2: plus square 5 (shift 15), KNIGHT(4) + 1 = 5.
         assertEquals(3, board("Ta1").hashCode())
-        assertEquals(3 + (5 shl 12), board("Ta1 Cb2").hashCode())
+        assertEquals(3 + (5 shl 15), board("Ta1 Cb2").hashCode())
         assertEquals(board("Cb2 Ta1").hashCode(), board("Ta1 Cb2").hashCode())
     }
 
@@ -167,7 +167,7 @@ class BoardTest {
     @Test
     fun `GUIA 3 successors lists one board per legal move of every piece`() {
         val b = board("Ta1 Cc1 Rb3")
-        val expected = Square.ALL.flatMap { from -> b.legalMoves(from).map { to -> b.move(from, to) } }
+        val expected = BoardShape.SMALL.squares.flatMap { from -> b.legalMoves(from).map { to -> b.move(from, to) } }
         assertEquals(expected.size, b.successors().size)
         assertEquals(expected.toSet(), b.successors().toSet())
     }

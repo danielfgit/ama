@@ -20,7 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Difficulty
+import app.zor.ama.core.MedalMark
 import app.zor.ama.core.Statistics
 import app.zor.ama.core.StatsRecord
 
@@ -40,7 +42,8 @@ internal fun dateOnly(millis: Long): String = formatDateTime(millis).substringBe
  */
 internal fun bestGameText(position: Int, record: StatsRecord, formatDate: (Long) -> String = ::dateOnly): String =
     "$position. ${difficultyName(record.level ?: Difficulty.EASY)} · ${formatDate(record.finishedAtMillis)} · " +
-        "${movesText(record.totalMoves)} (mínimo ${record.totalMinMoves}) · ${extraMovesText(record.extraMoves)}"
+        "${movesText(record.totalMoves)} (mínimo ${record.totalMinMoves}) · ${extraMovesText(record.extraMoves)}" +
+        (if (record.pieceCount == 6) " · 6 piezas" else "") + (if (record.pawns == true) " · ${MedalMark.PAWN.title}" else "")
 
 /** The note of the statistics and of the medals about the games that do not count (GUIA.md section 10, improvement 11). */
 internal const val MEDALS_NOTE = "Las partidas Personalizado y las repetidas no cuentan para las medallas ni para las mejores partidas."
@@ -83,15 +86,16 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
             InfoCard("Estrellas", ratio(statistics.stars, statistics.maxStars), rows)
             // Games lost by time count apart (GUIA.md section 10, improvements 2 and 21).
             if (statistics.gamesLost > 0) InfoCard("Perdidas por tiempo", statistics.gamesLost.toString(), rows)
-            if (statistics.gamesFinished > 0) Column(
+            // One list per board size; a size without games has none (improvement 21).
+            for ((side, games) in statistics.bestBySize) Column(
                 modifier = rows
                     .amaCard(p, RoundedCornerShape(14.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Mejores partidas", color = p.onCard, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Mejores partidas ${BoardShape.of(side)}", color = p.onCard, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Primero el nivel más difícil, y después las que tienen menos jugadas de más", color = p.onCard, fontSize = 18.sp)
-                for ((i, record) in statistics.best.withIndex()) {
+                for ((i, record) in games.withIndex()) {
                     Text(bestGameText(i + 1, record), color = p.onCard, fontSize = 20.sp)
                 }
             }

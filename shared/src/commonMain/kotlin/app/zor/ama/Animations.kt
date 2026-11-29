@@ -54,7 +54,8 @@ data class Slide(val from: Square, val to: Square)
 fun singleMove(before: Board, after: Board): Slide? {
     var from: Square? = null
     var to: Square? = null
-    for (square in Square.ALL) {
+    if (before.shape !== after.shape) return null
+    for (square in before.shape.squares) {
         val a = before.pieceAt(square)
         val b = after.pieceAt(square)
         if (a == b) continue

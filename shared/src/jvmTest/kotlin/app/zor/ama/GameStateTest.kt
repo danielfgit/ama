@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameGenerator
@@ -138,7 +139,7 @@ class GameStateTest {
         val board = state.board
         val move = solution(state).first()
         state.onDragStart(move.from)
-        val illegal = Square.ALL.first { it != move.from && it !in state.targets }
+        val illegal = BoardShape.SMALL.squares.first { it != move.from && it !in state.targets }
         state.onDrop(illegal)
         assertNotNull(state.notice)
         assertEquals(board, state.board)
@@ -170,7 +171,7 @@ class GameStateTest {
     @Test
     fun anEmptySquareOrASolvedChallengeCannotBeDragged() {
         val state = newState()
-        val empty = Square.ALL.first { state.board.pieceAt(it) == null }
+        val empty = BoardShape.SMALL.squares.first { state.board.pieceAt(it) == null }
         assertFalse(state.onDragStart(empty))
         repeat(state.challenge.minMoves) { state.hint() }
         val piece = state.board.occupied.keys.first()
@@ -284,7 +285,7 @@ class GameStateTest {
         val board = state.board
         val move = solution(state).first()
         state.onTap(move.from)
-        val illegal = (board.occupied.keys + Square.ALL).first { it != move.from && it !in state.targets && board.pieceAt(it) == null }
+        val illegal = (board.occupied.keys + BoardShape.SMALL.squares).first { it != move.from && it !in state.targets && board.pieceAt(it) == null }
         state.onTap(illegal)
         assertNotNull(state.notice)
         assertEquals(board, state.board)
@@ -324,7 +325,7 @@ class GameStateTest {
         // A move that leaves the solution and does not take the hint back by hand, so the challenge is not solved
         // whatever its minimum is and the move counts as a move.
         val best = solution(state).first()
-        val other = Square.ALL.flatMap { from -> state.board.legalMoves(from).map { from to it } }
+        val other = BoardShape.SMALL.squares.flatMap { from -> state.board.legalMoves(from).map { from to it } }
             .first { (from, to) -> (from != best.from || to != best.to) && (from != hinted.to || to != hinted.from) }
         state.onTap(other.first); state.onTap(other.second)
         assertFalse(state.solved)
@@ -476,7 +477,7 @@ class GameStateTest {
         var buzzes = 0
         state.onHaptic = { buzzes++ }
         state.onTap(solution(state).first().from)
-        state.onTap(app.zor.ama.core.Square.ALL.first { state.board.pieceAt(it) == null && it !in state.targets })
+        state.onTap(app.zor.ama.core.BoardShape.SMALL.squares.first { state.board.pieceAt(it) == null && it !in state.targets })
         state.tick()
         state.startClock()
         state.stopClock()

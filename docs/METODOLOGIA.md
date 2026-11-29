@@ -23,7 +23,7 @@ Una sesión de preguntas no toca código.
 
 ## 3. Ramas y commits
 - Una rama por unidad de trabajo: fase, versión, revisión o experimento de diseño.
-- `main` contiene lo terminado y revisado.
+- `main` contiene lo terminado y revisado. `develop` reúne el trabajo en curso.
 - Las ramas apiladas se evitan: un arreglo en la primera debe pasar a todas las siguientes.
 - Si la revisión encuentra defectos después de un merge, el merge se puede deshacer. Se corrige en la rama y se vuelve a unir.
 - El mensaje del commit dice qué paso del plan o qué hallazgo resuelve.
@@ -32,7 +32,7 @@ Una sesión de preguntas no toca código.
 - **Tests primero en `core`.** Cada regla de `GUIA.md` tiene un test que la cita.
 - **Test dorado.** La partida de la semilla 1 no puede cambiar sin querer.
 - **Interfaz.** `PaletteTest` comprueba el contraste WCAG de cada paleta. `DesignShots` (en `desktopApp`) dibuja las pantallas en PNG, sin ejecutar la aplicación.
-- **Móvil real.** El APK se prueba también en un móvil, no solo en el emulador.
+- **Móvil real.** El emulador no basta: cada móvil real encontró algo distinto.
 - **Verificación independiente.** Un algoritmo crítico se comprueba con otro, escrito sin ver el código (`tools/solver-check/`).
 
 ## 5. Revisiones de código
@@ -44,7 +44,11 @@ Una sesión de preguntas no toca código.
 - Se comprueba el nivel en la respuesta. Un nivel mal escrito no da error: la revisión usa el último nivel válido.
 - Cada hallazgo se verifica antes de corregirlo. Un commit por hallazgo.
 
-## 6. Modelos y límites de uso
+## 6. Medir antes de programar
+Si un cambio puede afectar a la memoria o al tiempo, primero se mide con una sonda de un solo uso, en el PC y en un móvil real.
+La decisión y las medidas van a [ARQUITECTURA.md](ARQUITECTURA.md).
+
+## 7. Modelos y límites de uso
 
 | Tipo de modelo | Uso |
 |---|---|
@@ -58,7 +62,7 @@ Una sesión de preguntas no toca código.
 - Los resultados largos se escriben a disco. Un agente parado se reanuda; no se empieza de nuevo.
 - No se cambia de modelo a mitad de una sesión larga: se pierde la caché de prompts.
 
-## 7. Qué va en cada documento
+## 8. Qué va en cada documento
 Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 
 | Documento | Contenido |
@@ -67,6 +71,7 @@ Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 | `docs/GUIA.md` | Reglas del juego. **Manda sobre el código.** |
 | `docs/ARQUITECTURA.md` | Módulos, paquetes, clases y decisiones técnicas medidas. |
 | `docs/TECNOLOGIA.md` | Stack, versiones fijadas, JDK y bytecode. |
+| `docs/DISENO.md` | Diseño visual. |
 | `docs/PLAN.md` | Hoja de ruta: fases y versiones. |
 | `docs/METODOLOGIA.md` | Normas de método. |
 | `docs/GLOSARIO.md` | Términos del proyecto. |

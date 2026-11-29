@@ -11,14 +11,14 @@ class NotationTest {
         val move = Move(sq("a1"), sq("c2"))
         assertEquals("a1-c2", move.toString())
         assertEquals(move, Move.parse("a1-c2"))
-        for (from in Square.ALL) for (to in Square.ALL) {
+        for (from in BoardShape.SMALL.squares) for (to in BoardShape.SMALL.squares) {
             assertEquals(Move(from, to), Move.parse(Move(from, to).toString()))
         }
     }
 
     @Test
     fun `invalid long notation is rejected (GUIA 9)`() {
-        for (text in listOf("", "a1", "a1c2", "a1-c", "a1-d2", "a0-b1", "A1-c2", "a1_c2", "a1-c22")) {
+        for (text in listOf("", "a1", "a1c2", "a1-c", "a1-e2", "a0-b1", "A1-c2", "a1_c2", "a1-c22")) {
             assertFailsWith<IllegalArgumentException>("'$text' should be invalid") { Move.parse(text) }
         }
     }

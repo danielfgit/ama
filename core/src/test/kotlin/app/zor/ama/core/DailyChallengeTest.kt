@@ -10,6 +10,13 @@ import kotlin.test.assertTrue
 /** The daily challenge (GUIA.md section 10, improvement 16): the seed comes from the date. */
 class DailyChallengeTest {
     @Test
+    fun `GUIA 10-29 the daily challenge ignores the board and piece options`() {
+        val game = DailyChallenge.game(DayDate(2026, 11, 29))
+        assertEquals(BoardShape.SMALL, game.shape)
+        assertEquals(5, game.pieces.size)
+    }
+
+    @Test
     fun `GUIA 10-16 the seed of 20-11-2026 is 20261120`() {
         assertEquals(20261120L, DailyChallenge.seed(DayDate(2026, 11, 20)))
         assertEquals(20000101L, DailyChallenge.seed(DayDate(2000, 1, 1)))

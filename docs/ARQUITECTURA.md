@@ -28,7 +28,7 @@ Las flechas indican "depende de". `core` no depende de nadie. Por eso se prueba 
 
 `build-logic/` es un build incluido con el plugin de convención `ama.jvm17`. Fija `jvmTarget` 17 en todos los módulos JVM. Cada módulo lo aplica con `id("ama.jvm17")`.
 
-Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. No forman parte del juego.
+Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. `tools/board-probe/` tiene la sonda de los tableros 4x4 (versión 3). No forman parte del juego.
 
 ### Por qué `core` es JVM puro
 Android y escritorio ejecutan ambos código JVM. No hace falta Kotlin Multiplatform para `core`.
@@ -55,7 +55,8 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 
 | Clase o función | Fichero | Responsabilidad |
 |---|---|---|
-| `Square` | `Square.kt` | Una casilla del tablero 3x3. `Square.ALL`, `Square.parse`, `index` y `Square.at`. |
+| `Square` | `Square.kt` | Una casilla, de a1 a d4. `Square.parse`, `index` (`fila * 4 + columna`) y `Square.at`. |
+| `BoardShape` | `BoardShape.kt` | El tamaño del tablero (`SMALL` 3x3, `LARGE` 4x4): sus casillas, el máximo de piezas y la tabla de rayos. |
 | `PieceType` | `PieceType.kt` | Tipo de pieza: letra española y máximo por partida. `fromLetter`. |
 | `PieceColor` | `PieceColor.kt` | Color de las piezas: `WHITE` o `BLACK`. |
 | `Board` | `Board.kt` | Posición de las piezas y movimientos legales. Ver "`Board`: el tablero". |
@@ -84,22 +85,22 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `Settings`, `SettingsFormat` | `Settings.kt` | Opciones del jugador (`GUIA.md` §10, mejora 25): `markPlaced` (15), `showMinimum` (1), `lightMode` (13), `sound`, `animations`, `showMovesLeft`, `playerName` (17, `cleanName`: 20 caracteres como máximo), `challengeCount` (de 1 a 20) con `timeLimitOn` y `timeLimit` (2, `gameTimeLimit` es el tiempo de las partidas nuevas), `vibration` (20, activada) `highContrast` (20), `logLevel` y `logSizeKb` (registro de errores, mejora 25: `LogLevel` en `LogLevel.kt`, tamaños de `Settings.LOG_SIZES`; un tamaño que no está en la lista toma el valor por defecto) y `resetKeepingName()` (restablecer, conserva el nombre). Las que dan información empiezan desactivadas. JSON aparte de las partidas. `decode` nunca falla: un campo que falta toma su valor por defecto, uno desconocido se ignora, un valor que no se conoce (un nivel de tiempo nuevo) toma el valor por defecto y un fichero roto da `Settings()`. |
 
 ### `Square`: la casilla
-- `data class Square(col, row)`. Ambos van de 0 a 2.
+- `data class Square(col, row)`. Ambos van de 0 a 3. Qué casillas tiene un tablero lo dice su `BoardShape`.
 - `col` 0 es la columna `a`. `row` 0 es la fila `1`. `a1` es `Square(0, 0)`, abajo a la izquierda.
 - `init { require(...) }` rechaza casillas fuera del tablero. No existe un `Square` inválido.
 - `toString()` devuelve `a1`, `b2`… `Square.parse("b2")` hace lo contrario.
-- `Square.ALL` es el conjunto de las 9 casillas, en orden de `index`.
-- `index` (0 a 8, `fila * 3 + columna`) y `Square.at(i)` son la única conversión casilla–índice. `Square.indexOrNull(col, fila)` da `null` fuera del tablero. `Board` no repite esas cuentas.
+- `BoardShape.squares` son las casillas del tablero, en orden de `index`.
+- `index` (0 a 15, `fila * 4 + columna`) y `Square.at(i)` son la conversión casilla–índice.
 
 ### `PieceType`: el tipo de pieza
 - `enum class` con cinco valores: `KING`, `QUEEN`, `ROOK`, `BISHOP`, `KNIGHT`.
 - El código usa nombres ingleses. La letra española (`R D T A C`) está en la propiedad `letter`.
 - `maxPerGame` guarda el máximo por partida (1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos).
-- `Board.of` comprueba estos máximos y el límite de 5 piezas (`Board.MAX_PIECES`). Lanza `IllegalArgumentException` si no se cumplen.
+- `Board.of` comprueba estos máximos y el máximo de piezas del tablero (`BoardShape.maxPieces`: 6 en 3x3, 5 en 4x4). Lanza `IllegalArgumentException` si no se cumplen.
 
 ### `Board`: el tablero
-- Clase inmutable. Guarda las 9 casillas en un solo `Int` (ver "Codificación compacta del tablero" más abajo).
-- La API sigue siendo la de un mapa de casilla a tipo de pieza (`pieceAt`, `occupied`). El `Int` es un detalle interno.
+- Clase inmutable, con su `BoardShape`. Guarda las casillas en un solo `Long` (ver "Codificación compacta del tablero" más abajo).
+- La API sigue siendo la de un mapa de casilla a tipo de pieza (`pieceAt`, `occupied`). El `Long` es un detalle interno.
 - Los movimientos salen de una tabla de rayos calculada una vez (ver sección 6).
 - Constructor privado. Se crea con `Board.parse("Ta1 Ca2 Ab2 Db3 Rc1")` o con `Board.of(mapa)`.
 
@@ -118,11 +119,11 @@ Operaciones:
 | `successorsWithMoves()` | Igual que `successors()`, pero cada tablero va con el `Move` que lo produce. Mismo orden. Lo usa el solver para reconstruir la solución. |
 | `pieceCounts()` | Número de piezas de cada tipo. |
 | `placedSquares(target)` | Casillas donde este tablero y `target` tienen una pieza del mismo tipo (`GUIA.md` §10, mejora 15). Solo cuenta el tipo, así que dos piezas iguales son intercambiables. |
-| `Board.of(mapa)` | Crea un tablero desde un mapa. Comprueba los máximos por partida y el límite de 5 piezas. |
+| `Board.of(mapa)` | Crea un tablero desde un mapa y una forma. Comprueba los máximos por partida y el de la forma. |
 | `Board.parse(texto)` | Lee un tablero como `Ta1 Ca2 Ab2`. Lanza `IllegalArgumentException` si el texto no es válido. |
 
 ### Codificación compacta del tablero
-Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo `Int`, llamado `code`. Los dos describen el mismo tablero.
+Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo número, llamado `code`. Los dos describen el mismo tablero. Desde la 3.0 el número es un `Long` (antes `Int`): 16 casillas de 3 bits son 48 bits.
 
 **Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es `Square.index`: el orden y los índices los fija `Square`, no el orden de `Square.ALL`.
 
@@ -226,7 +227,7 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 | `MedalIcon`, `drawMedal`, `MedalEmblem` | `MedalIcons.kt` | El dibujo de cada medalla, en código: la forma del grupo (medalla con cinta, escudo, sol) o una escarapela para la insignia, un emblema por serie y los colores de su metal. Platino y diamante llevan destellos. Una medalla sin ganar sale en gris. |
 | `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada, sus destinos y el aviso breve de una casilla ilegal. `onTap` atiende los toques; `onDragStart` y `onDrop`, el arrastre. Las dos vías llaman a `GameSession.play`, así que devolver la pieza a mano es deshacer también al arrastrar. No tiene reglas de juego: legalidad, contadores, deshacer, pista, "Siguiente" y "resuelto" salen de `GameSession`. También lleva su identificador de la biblioteca (`id`), el reloj del reto (`startClock`, `stopClock`, con un `GameClock`), `hasEvents` (una partida sin eventos no se guarda) `tick` (cada 200 ms con tiempo máximo: suma el tiempo, mueve el tiempo que queda, hace el tic-tac de los últimos 15 s y anuncia la partida perdida), `remainingMillis`, `lost`, `locked` y cuatro avisos: `onSave` (tras cada cambio y al parar el reloj), `onHaptic` (con cada cambio del tablero), `onFinished` (una jugada termina la partida, o se pierde por tiempo: las estadísticas la cuentan una vez). Una partida perdida bloquea el tablero (`locked`) pero no está «resuelta» (`solved`). |
 | `tap`, `TapResult` | `MoveInput.kt` | Función pura: qué hace un toque en una casilla (seleccionar, quitar la selección, mover o ignorar). |
-| `BoardView` | `BoardView.kt` | Dibuja un tablero 3x3 de `core`: casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador con un marco que brilla despacio. `dimmed` pone un velo azul marino (el Reto). `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. Con `onDragStart` y `onDrop` las piezas se arrastran: la pieza sigue al dedo, un poco más grande (`DRAG_SCALE`), y su casilla se ve vacía. `squareAtPosition` da la casilla bajo el dedo. Soltar en la misma casilla deja la pieza seleccionada, como un toque. |
+| `BoardView` | `BoardView.kt` | Dibuja un tablero de `core` (3x3 o 4x4, con sus agujeros): casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador con un marco que brilla despacio. `dimmed` pone un velo azul marino (el Reto). `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. Con `onDragStart` y `onDrop` las piezas se arrastran: la pieza sigue al dedo, un poco más grande (`DRAG_SCALE`), y su casilla se ve vacía. `squareAtPosition` da la casilla bajo el dedo. Soltar en la misma casilla deja la pieza seleccionada, como un toque. |
 | `squareAt`, `isDarkSquare` | `BoardView.kt` | Funciones puras: la casilla que se ve en una fila de pantalla y el color de una casilla. |
 | `BoardColors` | `BoardView.kt` | Colores del tablero, del marco (activo y apagado) y de las piezas blancas y negras. |
 | `PieceIcons` | `PieceIcons.kt` | Dibujo vectorial de cada tipo de pieza. |
@@ -379,9 +380,10 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - `Solver.solve(inicio, reto)` devuelve una `Solution` más corta, o `null` si el reto no se alcanza.
 - Lanza `IllegalArgumentException` si los dos tableros no tienen las mismas piezas.
 - Si inicio y reto son iguales, devuelve 0 movimientos.
-- BFS con una cola y un mapa `tablero → (tablero anterior, Move)`. Se para al encontrar el reto.
-- Reconstruye la solución recorriendo el mapa hacia atrás desde el reto. El `Move` se guarda al crear cada sucesor (`successorsWithMoves()`), así que no hay que deducirlo.
-- Es determinista: `successorsWithMoves()` tiene orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
+- Desde la 3.0, la búsqueda sale de los dos extremos y crece por el lado más pequeño. Todas las jugadas se pueden deshacer, así que es válido.
+- Da la misma solución que el BFS desde el inicio (`GUIA.md` §6): de los tableros de encuentro elige el primero en orden de descubrimiento y, desde él, la primera jugada que acerca. `SearchTest` lo compara con el BFS sencillo.
+- Trabaja con códigos de tablero (`Long`) y los guarda en `LongSet` y `LongList` (`LongCollections.kt`). No crea objetos `Board` durante la búsqueda.
+- Es determinista: los sucesores tienen orden fijo, así que la misma entrada da la misma solución. Un test lo fija con la lista exacta de jugadas del ejemplo.
 - `Solver.levels(inicio, maxDepth)` devuelve los tableros agrupados por número mínimo de jugadas, nivel a nivel. Sin `maxDepth` recorre todo. El generador lo usa para elegir el mínimo de cada reto.
 - Hay retos sin solución: un alfil no cambia de color y un caballo en `b2` no se mueve.
 
@@ -412,6 +414,19 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - **Un `Int` en lugar de un mapa o una matriz 3x3.** La API sigue siendo la de un mapa. Por dentro, 9 casillas de 3 bits caben en un `Int`: la igualdad y el hash son directos y un movimiento no copia nada. La razón y las medidas están en "Codificación compacta del tablero".
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
+
+## 9b. Versión 3.0: tableros grandes (en curso)
+
+Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. Si esta sección y las anteriores chocan (hablan de 9 casillas e índices 0-8), manda esta.
+
+- **Forma.** Cada `Board` tiene una `BoardShape`. Dos tableros con las mismas piezas y distinto tamaño no son iguales.
+- **Índices.** `Square.index` es `fila * 4 + columna` en los dos tamaños. El orden de las jugadas en 3x3 no cambia.
+- **Código.** 16 casillas de 3 bits en un `Long`.
+- **Rayos.** `BoardShape.rays`. `BoardShape.forEachSuccessor` es el bucle más usado: no hace llamadas.
+- **Configuración.** `GeneratorConfig` lleva `side`, `pieceCount` y `holeCount`. `Settings` lleva `boardSize`, `pieceCount` y `holes`.
+- **Guardado.** Campo `size` (`"4x4"`), solo en 4x4. Campo `holes` (`"b2 c3"`), solo con agujeros.
+- **Agujeros.** Son parte de la `BoardShape`: no son casillas, así que los rayos paran antes y los saltos no caen en ellos. `GameGenerator.drawShape` los sortea después del color.
+- **Estadísticas.** `StatsRecord` lleva `boardSize`, `pieceCount` y `pawns`. `Statistics.bestBySize` y `Statistics.medalMarks`.
 
 ## 10. Lo que falta (según `PLAN.md`)
 - Fase 7 hecha en código el 20-11-2026. Falta probar en escritorio a mano y cargar una partida en otro dispositivo real.
