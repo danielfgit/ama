@@ -47,13 +47,14 @@ class DesignShots {
         seed: Long = 1L,
         session: GameSession = GameSession.start(GameGenerator.generate(seed)),
         newMedals: List<EarnedMedal> = emptyList(),
+        newMarks: Map<Medal, List<String>> = emptyMap(),
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals) } }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks) } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -93,10 +94,10 @@ class DesignShots {
 
     /** Draws the main menu, with and without a saved game. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false, highContrast: Boolean = false) {
+    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false, highContrast: Boolean = false, creating: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
-                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
+                MenuScreen(hasSave = hasSave, busy = creating, creating = creating, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
             } }
         }
         try {
@@ -161,10 +162,10 @@ class DesignShots {
 
     /** Draws the medals screen with the [earned] medals. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun medalsShot(file: String, width: Int, height: Int, earned: Map<Medal, MedalTier>, lightMode: Boolean = false, highContrast: Boolean = false) {
+    private fun medalsShot(file: String, width: Int, height: Int, earned: Map<Medal, MedalTier>, lightMode: Boolean = false, highContrast: Boolean = false, marks: Map<Medal, List<String>> = emptyMap()) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
-                MedalsScreen(earned, onBack = {})
+                MedalsScreen(earned, onBack = {}, marks = marks)
             } }
         }
         try {
@@ -381,15 +382,27 @@ class DesignShots {
         menuShot("$d-menu.png", 1080, 2340, hasSave = true)
         menuShot("$d-menu-claro.png", 1080, 2340, hasSave = true, lightMode = true)
         menuShot("$d-menu-apaisado.png", 2340, 1080, hasSave = true)
+        // The hourglass while a new game is made (GUIA.md section 10, improvement 29).
+        menuShot("$d-menu-espera.png", 1080, 2340, hasSave = true, creating = true)
+        menuShot("$d-menu-espera-claro.png", 1080, 2340, hasSave = true, lightMode = true, creating = true)
+        menuShot("$d-menu-espera-contraste.png", 1080, 2340, hasSave = true, highContrast = true, creating = true)
+        menuShot("$d-menu-espera-apaisado.png", 2340, 1080, hasSave = true, creating = true)
         settingsShot("$d-ajustes.png", 1080, 2340, all)
         settingsShot("$d-ajustes-claro.png", 1080, 2340, all.copy(lightMode = true))
         libraryShot("$d-mis-partidas.png", 1080, 2340, sampleCards)
         libraryShot("$d-mis-partidas-claro.png", 1080, 2340, sampleCards, lightMode = true)
         medalsShot("$d-medallas.png", 1080, 2340, medals)
         medalsShot("$d-medallas-claro.png", 1080, 2340, medals, lightMode = true)
+        // Distintivos (NOTAS-REDISENO-3.0 §1) with sample data: no mark, one, the two, and a medal without a mark.
+        val marked = mapOf(Medal.PERFECT_EASY to MedalTier.BRONZE, Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.PERFECT_HARD to MedalTier.GOLD, Medal.PERFECT_EXPERT to MedalTier.PLATINUM)
+        val sampleMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("Peón"), Medal.PERFECT_EXPERT to listOf("4x4", "Peón"))
+        medalsShot("$d-medallas-distintivos.png", 1080, 2340, marked, marks = sampleMarks)
+        medalsShot("$d-medallas-distintivos-contraste.png", 1080, 2340, marked, highContrast = true, marks = sampleMarks)
         statsShot("$d-estadisticas.png", 1080, 2340, stats)
         replayShot("$d-visor.png", 1080, 2340, viewed, challenge = 0, step = 1)
         shot("$d-resumen.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER))) { finish(it); it.openSummary() }
+        // A new medal with its distintivo and distintivos added to an earned medal, with sample data. Tall: all in one shot.
+        shot("$d-resumen-distintivos.png", 1080, 3200, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER)), newMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("4x4", "Peón"))) { finish(it); it.openSummary() }
         shot("$d-resumen-claro.png", 1080, 2340, Settings(lightMode = true)) { finish(it); it.openSummary() }
         menuShot("$d-menu-contraste.png", 1080, 2340, hasSave = true, highContrast = true)
     }

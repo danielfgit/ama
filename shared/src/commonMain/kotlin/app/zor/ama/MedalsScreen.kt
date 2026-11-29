@@ -36,7 +36,7 @@ internal fun medalCountText(earned: Int, total: Int = Medal.entries.size): Strin
  * condition. Opened from Mis partidas.
  */
 @Composable
-fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: String? = null) {
+fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: String? = null, marks: Map<Medal, List<String>> = emptyMap()) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -63,7 +63,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
                 textAlign = TextAlign.Start,
                 modifier = rows.padding(top = 8.dp),
             )
-            for (medal in Medal.entries.filter { it.group == group }) MedalCard(medal, earned[medal] ?: medal.tier, medal in earned, rows)
+            for (medal in Medal.entries.filter { it.group == group }) MedalCard(medal, earned[medal] ?: medal.tier, medal in earned, rows, marks[medal].orEmpty())
         }
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
@@ -75,7 +75,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
  * says it in text too, not only with colour.
  */
 @Composable
-internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier: Modifier = Modifier) {
+internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier: Modifier = Modifier, marks: List<String> = emptyList()) {
     val p = LocalAmaPalette.current
     val container = if (earned) p.card else p.disabled
     val content = if (earned) p.onCard else p.onDisabled
@@ -95,6 +95,18 @@ internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier
             Text(medal.title, color = content, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(tier?.title ?: "Según el nivel", color = content, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(medal.description, color = content, fontSize = 17.sp)
+            // A distintivo is text in a flat frame, so it reads in every palette. Only an earned medal has one.
+            if (earned && marks.isNotEmpty()) {
+                Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (mark in marks) Text(
+                        mark,
+                        color = content,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.border(2.dp, content, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
         }
         Text(if (earned) "✓" else "–", color = content, fontSize = 28.sp, fontWeight = FontWeight.Bold)
     }
@@ -102,7 +114,7 @@ internal fun MedalCard(medal: Medal, tier: MedalTier?, earned: Boolean, modifier
 
 /** The new medals of a game, for the summary (GUIA.md section 10, improvement 11). */
 @Composable
-internal fun NewMedals(medals: List<EarnedMedal>, modifier: Modifier = Modifier) {
+internal fun NewMedals(medals: List<EarnedMedal>, modifier: Modifier = Modifier, marks: Map<Medal, List<String>> = emptyMap()) {
     val p = LocalAmaPalette.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -111,6 +123,24 @@ internal fun NewMedals(medals: List<EarnedMedal>, modifier: Modifier = Modifier)
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
         )
-        for (earned in medals) MedalCard(earned.medal, earned.tier, earned = true, Modifier.fillMaxWidth())
+        for (earned in medals) MedalCard(earned.medal, earned.tier, earned = true, Modifier.fillMaxWidth(), marks[earned.medal].orEmpty())
+    }
+}
+
+/**
+ * The distintivos a game added to medals that were already earned (GUIA.md section 10, improvement 11). Only the
+ * "partida perfecta" medals have them, and their metal is fixed.
+ */
+@Composable
+internal fun NewMarks(marks: Map<Medal, List<String>>, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            if (marks.values.sumOf { it.size } == 1) "¡Distintivo nuevo!" else "¡Distintivos nuevos!",
+            color = p.onBackground,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        for (medal in marks.keys.sortedBy { it.ordinal }) MedalCard(medal, medal.tier, earned = true, Modifier.fillMaxWidth(), marks.getValue(medal))
     }
 }

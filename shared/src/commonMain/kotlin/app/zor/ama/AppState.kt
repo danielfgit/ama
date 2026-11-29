@@ -51,7 +51,7 @@ internal fun readReceived(
 
 /**
  * The part of [AppState] that survives turning the phone: the open game, the screen, the game being viewed, the
- * two games being compared and the tab of the settings.
+ * two games being compared, the tab of the settings and whether a new game was being made.
  */
 internal class Restored(
     val game: GameState? = null,
@@ -59,6 +59,7 @@ internal class Restored(
     val replayId: String? = null,
     val compareKey: String? = null,
     val settingsTab: SettingsTab = SettingsTab.GAME,
+    val creatingGame: Boolean = false,
 )
 
 /**
@@ -120,6 +121,13 @@ internal class AppState(
         log.configure(settings.logLevel, settings.logSizeKb)
     }
 
+    /**
+     * True while [newGame] makes a game (GUIA.md section 10, improvement 29). The menu shows an
+     * hourglass after a short delay, so a quick game shows nothing.
+     */
+    var creatingGame by mutableStateOf(false)
+        private set
+
     /** The game the open summary can be compared with, or null. */
     var opponentId by mutableStateOf<String?>(null)
         private set
@@ -139,9 +147,10 @@ internal class AppState(
      * result never replaces the newer one. [busy] is true while [block] runs; the operation that ends last-started
      * resets it in `finally`, so an error never leaves the buttons disabled.
      */
-    private fun launchWork(block: suspend () -> Unit): Job {
+    private fun launchWork(creating: Boolean = false, block: suspend () -> Unit): Job {
         work?.cancel()
         busy = true
+        creatingGame = creating
         // Lazy: with an immediate dispatcher the block could end before [work] is set.
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val self = coroutineContext[Job]
@@ -151,6 +160,7 @@ internal class AppState(
                 if (work === self) {
                     work = null
                     busy = false
+                    creatingGame = false
                 }
             }
         }
@@ -160,7 +170,20 @@ internal class AppState(
     }
 
     /** What to keep when the phone turns. */
-    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab)
+    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab, creatingGame)
+
+    /** A new game that was being made when the phone turned. [resumeCreation] makes it. */
+    private var pendingCreation = initial.creatingGame
+
+    /**
+     * Turning the phone cancels the work of the old screen, so the new game is asked for again (GUIA.md section 10,
+     * improvement 29). Nobody has seen the cancelled one, so another seed makes no difference.
+     */
+    fun resumeCreation() {
+        if (!pendingCreation) return
+        pendingCreation = false
+        newGame()
+    }
 
     // ---- Effects: the reading that depends on the state. App runs each one when its inputs change. ----
 
@@ -491,7 +514,7 @@ internal class AppState(
         val config = settings.newGameConfig()
         val timeLimit = settings.newGameTimeLimit()
         val player = playerNameOf(settings)
-        launchWork {
+        launchWork(creating = true) {
             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
             val created = withContext(background) {
                 log.attempt(LogEvent.NEW_GAME) {
@@ -577,7 +600,7 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
     save = { state ->
         val restored = state.toRestored()
         val game = gameToTexts(restored.game).ifEmpty { listOf("", "", "", "") }
-        game + listOf(restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty(), restored.settingsTab.name)
+        game + listOf(restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty(), restored.settingsTab.name, restored.creatingGame.toString())
     },
     restore = { texts ->
         create(
@@ -587,6 +610,7 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
                 replayId = texts.getOrNull(5)?.takeIf { it.isNotEmpty() },
                 compareKey = texts.getOrNull(6)?.takeIf { it.isNotEmpty() },
                 settingsTab = SettingsTab.entries.firstOrNull { it.name == texts.getOrNull(7) } ?: SettingsTab.GAME,
+                creatingGame = texts.getOrNull(8).toBoolean(),
             ),
         )
     },

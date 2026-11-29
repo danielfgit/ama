@@ -76,6 +76,7 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             hasSave = state.libraryState.continueId != null,
             busy = state.busy,
             message = state.message,
+            creating = state.creatingGame,
             onNew = state::newGame,
             onDaily = state::daily,
             onContinue = state::continueGame,

@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -278,6 +278,16 @@ Hacer un tutorial o modo demo.
 
 - **Insignia** (decidido el 21-11-2026). «Reto del día completado» no es de metal: es una insignia especial, una escarapela roja con dos cintas y el calendario en el centro. La pantalla escribe «Insignia».
 - **Hecho** en la versión 1.6 (`Medals.kt`, `MedalsScreen.kt`).
+- **Distintivos «4x4» y «Peón»** (decidido el 29-11-2026, versión 3.0, mejora 29). Dicen «también lo has logrado así». No son la «Insignia» del reto del día.
+    - Solo los llevan las 4 medallas «Por partida perfecta». «4x4» sale de una partida en tablero 4x4. «Peón» sale de una partida con algún peón; no basta con la opción activada.
+    - Son independientes: una medalla puede llevar ninguno, uno o los dos.
+    - Pueden aparecer después de ganar la medalla. Una medalla sin ganar no lleva distintivo.
+    - Las medallas del reto del día nunca llevan distintivo. El reto del día es 3x3 sin peones.
+    - No cambian qué medalla se gana.
+    - El distintivo lleva texto, no solo dibujo o color, con un marco plano.
+    - Si una partida añade un distintivo a una medalla ya ganada, el resumen final lo avisa, como con las medallas nuevas. El aviso dice «¡Distintivo nuevo!» (o «¡Distintivos nuevos!») y muestra la medalla con los distintivos nuevos.
+    - Una medalla nueva muestra sus distintivos en el aviso «¡Medalla nueva!». No se repite en el aviso de distintivos.
+    - **En parte hecho:** la tarjeta de la medalla dibuja los distintivos y el resumen tiene el aviso (`MedalsScreen.kt`, `SummaryScreen.kt`). Falta el dato en `core`, así que todavía no se ven en una partida.
 
 ### 10.12 Número reservado (mejora 12)
 Unida a la mejora 9. El número se conserva para no cambiar las referencias.
@@ -419,6 +429,18 @@ AMA · Reto del día 20-11-2026 · Maica
 - La partida guardada no lleva el nivel: se deduce de sus rangos. El nivel es una regla de la partida y no cambia al abrirla otra persona.
 - Un fichero de ajustes de la versión 1.6 con otro número de retos o con tiempo máximo pasa a Personalizado en nivel Fácil.
 - Con peones el sorteo falla algo más; se mide antes de dar el nivel por bueno.
+
+### 10.29 Tableros grandes (mejora 29)
+**Tableros grandes** (decidido el 29-11-2026, versión 3.0). Las reglas del tablero 4x4 y de las 6 piezas se escriben aquí en el paso 1 de la 3.0. De momento solo está escrita la espera:
+- **Espera al crear una partida.** Si «Nueva partida» tarda más de 0,3 s, el menú muestra un reloj de arena, sin texto. Si tarda menos, no muestra nada.
+- Mientras se crea la partida, los botones del menú están apagados.
+- Girar el teléfono mientras se crea la partida no la cancela: la creación empieza otra vez y la partida se abre (§8).
+- El reloj está en una tarjeta en el centro de la pantalla, por encima del menú. Así se ve también en apaisado y el menú no se mueve.
+- Es un dibujo fijo, sin animación. Es igual con «Animaciones» activadas o desactivadas.
+- El lector de pantalla dice «Creando la partida».
+- Abrir o continuar una partida y «Reto del día» no muestran el reloj.
+- El reloj de arena sustituye al texto «Creando la partida…» que proponían las notas del rediseño (decidido el 29-11-2026).
+- **Hecho** (`Hourglass.kt`, `MenuScreen.kt`). Visto en capturas de escritorio. Falta probarlo en el móvil.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

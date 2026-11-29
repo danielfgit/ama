@@ -23,6 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -46,6 +52,7 @@ fun MenuScreen(
     onDaily: () -> Unit,
     onLibrary: () -> Unit,
     onSettings: () -> Unit,
+    creating: Boolean = false,
 ) {
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
@@ -92,7 +99,27 @@ fun MenuScreen(
                 options(this)
             }
         }
+        // Making a 4x4 game can take up to about 1.6 s on the test phone. The buttons are off meanwhile (busy); this
+        // says why. It sits over the menu, so nothing moves and it shows on a phone turned sideways too.
+        if (rememberDelayed(creating, CREATING_WAIT_MILLIS)) HourglassCard(Modifier.align(Alignment.Center))
     }
+}
+
+/** The wait before the hourglass appears: a quick game (3x3 takes under 0.3 s) shows nothing. */
+private const val CREATING_WAIT_MILLIS = 300L
+
+/** Shows [active] only after [delayMillis], so a quick action shows nothing. */
+@Composable
+private fun rememberDelayed(active: Boolean, delayMillis: Long): Boolean {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(active) {
+        shown = false
+        if (active) {
+            delay(delayMillis)
+            shown = true
+        }
+    }
+    return active && shown
 }
 
 /** The dedication, the message (if any) and the buttons, one under the other. */
