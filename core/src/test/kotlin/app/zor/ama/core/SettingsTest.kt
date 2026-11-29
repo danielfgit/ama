@@ -36,6 +36,17 @@ class SettingsTest {
     }
 
     @Test
+    fun `GUIA 10-29 the settings ask for 5 pieces by default`() {
+        assertEquals(5, Settings().pieceCount)
+        assertEquals(5, SettingsFormat.decode("""{"markPlaced": true}""").pieceCount)
+        assertEquals(6, SettingsFormat.decode(SettingsFormat.encode(Settings(pieceCount = 6))).pieceCount)
+        // A wrong number in the file takes a valid one.
+        assertEquals(6, SettingsFormat.decode("""{"pieceCount": 12}""").pieceCount)
+        assertEquals(6, Settings(pieceCount = 6).newGameConfig().pieceCount)
+        assertEquals(5, Settings().newGameConfig().pieceCount)
+    }
+
+    @Test
     fun theOptionsSurviveWritingAndReading() {
         val settings = Settings(markPlaced = true, showMinimum = false, lightMode = true, sound = false, animations = false, showMovesLeft = true)
         assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))

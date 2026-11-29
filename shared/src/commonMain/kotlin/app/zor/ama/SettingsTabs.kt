@@ -14,6 +14,7 @@ enum class SettingsTab(val title: String) {
  * The order of the entries is the order on the screen.
  */
 internal enum class SettingsRow(val tab: SettingsTab, val title: String, val help: String) {
+    PIECES(SettingsTab.GAME, "Piezas", "Cuántas piezas."),
     DIFFICULTY(SettingsTab.GAME, "Dificultad", "Para partidas nuevas."),
     CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Sin medallas."),
     CHALLENGES(SettingsTab.GAME, "Retos", "Cuántos por partida."),

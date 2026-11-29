@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Row
@@ -164,6 +165,7 @@ private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Set
         SettingRow(row, checked, { onChange(change(it)) }, modifier)
 
     when (row) {
+        SettingsRow.PIECES -> ChoiceRow(row, listOf(5, 6), settings.pieceCount, { it.toString() }, { onChange(settings.copy(pieceCount = it)) }, modifier)
         SettingsRow.DIFFICULTY -> DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, modifier)
         SettingsRow.CUSTOM -> switch(settings.custom) { withCustom(settings, it) }
         SettingsRow.CHALLENGES -> StepperRow(
@@ -356,6 +358,37 @@ private fun StepperRow(value: Int, max: Int, onChange: (Int) -> Unit, modifier: 
             AmaButton("−", { onChange(-1) }, p.undo, p.onUndo, Modifier.width(72.dp), enabled = value > 1, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
             Text(value.toString(), color = p.onCard, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))
             AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(72.dp), enabled = value < max, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+        }
+    }
+}
+
+/** A row with a few big buttons to choose one value. The chosen one is gold and has a thick border. */
+@Composable
+private fun <T> ChoiceRow(row: SettingsRow, options: List<T>, selected: T, text: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    Column(
+        modifier = modifier.card().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RowLabel(row)
+        Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (option in options) {
+                val chosen = option == selected
+                val shape = RoundedCornerShape(14.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(shape)
+                        .background(if (chosen) p.back else p.undo)
+                        .then(if (chosen) Modifier.border(4.dp, p.onCard, shape) else Modifier)
+                        .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .heightIn(min = 56.dp)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text(option), color = if (chosen) p.onBack else p.onUndo, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
         }
     }
 }

@@ -19,6 +19,15 @@ class SaveFormatTest {
         assertTrue(seen.size > 1000, "Only ${seen.size} reachable boards")
     }
 
+    @Test
+    fun `GUIA 8 a game of 6 pieces is saved with format version 1`() {
+        val saved = SavedGame.start(GameGenerator.generate(1L, GeneratorConfig.forLevel(Difficulty.EASY, 7, pieceCount = 6)))
+        val text = SaveFormat.encode(saved)
+        assertTrue("\"formatVersion\":1" in text, text)
+        assertEquals(saved, SaveFormat.decode(text))
+        assertEquals(6, SaveFormat.restore(SaveFormat.decode(text)).pieces.size)
+    }
+
     private fun plays(moves: List<Move>) = moves.map { HistoryEvent.Play(it) }
 
     private fun solution(index: Int) = Solver.solve(game.challenges[index].start, game.challenges[index].target)!!.moves

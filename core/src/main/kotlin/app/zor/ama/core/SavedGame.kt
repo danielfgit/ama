@@ -183,6 +183,7 @@ data class SavedGame(
         }
         require(timesMillis.none { it < 0 }) { "Negative time in the save" }
         val pieces = firstBoard.pieceCounts()
+        require(pieces.values.sum() <= Board.MAX_PIECES) { "Too many pieces in the save" }
         require((targets + board).all { it.pieceCounts() == pieces }) { "All boards must have the same pieces" }
         var previousMin = 0
         for ((index, range) in ranges.withIndex()) {

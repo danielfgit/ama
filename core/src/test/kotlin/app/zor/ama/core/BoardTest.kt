@@ -100,9 +100,9 @@ class BoardTest {
     }
 
     @Test
-    fun `GUIA 2 board rejects more than 5 pieces`() {
-        // 6 pieces: R D T T A C is legal per type but exceeds the game size.
-        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Ta2 Ab2 Cc2") }
+    fun `GUIA 2 board rejects more than 6 pieces`() {
+        // 7 pieces: R D T T A C C is legal per type but exceeds the most pieces of a game (improvement 29).
+        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Ta2 Ab2 Cc2 Ca3") }
     }
 
     @Test

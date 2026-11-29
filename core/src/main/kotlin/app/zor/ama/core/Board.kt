@@ -85,8 +85,11 @@ class Board private constructor(internal val code: Long) {
             .joinToString(" ") { "${it.value.letter}${it.key}" }
 
     companion object {
-        /** GUIA.md section 2: every game uses 5 pieces. */
-        const val MAX_PIECES = 5
+        /** GUIA.md section 2: a game uses 5 pieces. */
+        const val DEFAULT_PIECES = 5
+
+        /** The most pieces of a game: 6, on 3x3 only (GUIA.md section 10, improvement 29). */
+        const val MAX_PIECES = 6
 
         private const val CELLS = Square.CELLS
         private const val BITS = 3

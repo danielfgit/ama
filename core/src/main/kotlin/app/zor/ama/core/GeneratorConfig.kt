@@ -11,6 +11,8 @@ data class GeneratorConfig(
     val ranges: List<IntRange>,
     val pieceTypes: List<PieceType> = V1_PIECE_TYPES,
     val excludedSets: Set<List<PieceType>> = emptySet(),
+    /** The pieces of the game: 5, or 6 (GUIA.md section 10, improvement 29). */
+    val pieceCount: Int = Board.DEFAULT_PIECES,
 ) {
     init {
         require(ranges.isNotEmpty()) { "At least one challenge is needed" }
@@ -21,15 +23,16 @@ data class GeneratorConfig(
         // The minimum never goes down, so a range must not end below the previous one.
         require(ranges.zipWithNext().all { (a, b) -> b.last >= a.last }) { "Range maxima must not go down: $ranges" }
         require(pieceTypes.distinct().size == pieceTypes.size) { "Piece types must not repeat: $pieceTypes" }
-        require(pieceTypes.sumOf { it.maxPerGame } >= Board.MAX_PIECES) { "Piece types cannot fill ${Board.MAX_PIECES} pieces: $pieceTypes" }
+        require(pieceCount in Board.DEFAULT_PIECES..Board.MAX_PIECES) { "A game has 5 or 6 pieces, not $pieceCount" }
+        require(pieceTypes.sumOf { it.maxPerGame } >= pieceCount) { "Piece types cannot fill $pieceCount pieces: $pieceTypes" }
     }
 
-    /** Every valid set of 5 pieces (GUIA.md section 2) built from [pieceTypes], in a fixed order. Built once. */
+    /** Every valid set of [pieceCount] pieces (GUIA.md section 2) built from [pieceTypes], in a fixed order. Built once. */
     val pieceSets: List<List<PieceType>> by lazy {
         val result = ArrayList<List<PieceType>>()
         fun build(index: Int, chosen: List<PieceType>) {
             // Sorted by the enum order, so a game and the game rebuilt from its save have the same piece order.
-            if (chosen.size == Board.MAX_PIECES) { result += chosen.sortedBy { it.ordinal }; return }
+            if (chosen.size == pieceCount) { result += chosen.sortedBy { it.ordinal }; return }
             if (index == pieceTypes.size) return
             val type = pieceTypes[index]
             for (n in 0..type.maxPerGame) build(index + 1, chosen + List(n) { type })
@@ -39,7 +42,7 @@ data class GeneratorConfig(
     }
 
     init {
-        // Without exclusions the sets cannot be empty (the types fill 5 pieces, checked above). A save builds this class
+        // Without exclusions the sets cannot be empty (the types fill the pieces, checked above). A save builds this class
         // on every copy of a SavedGame, so it must not build the sets then.
         require(excludedSets.isEmpty() || pieceSets.isNotEmpty()) { "Every piece set is excluded: $excludedSets" }
     }
@@ -70,9 +73,14 @@ data class GeneratorConfig(
          * The config of a game with [count] challenges of [level] (GUIA.md section 5 and section 10, improvement 28).
          * With the easy level and 7 challenges it is [DEFAULT].
          */
-        fun forLevel(level: Difficulty, count: Int, pieceTypes: List<PieceType> = V1_PIECE_TYPES): GeneratorConfig {
+        fun forLevel(
+            level: Difficulty,
+            count: Int,
+            pieceTypes: List<PieceType> = V1_PIECE_TYPES,
+            pieceCount: Int = Board.DEFAULT_PIECES,
+        ): GeneratorConfig {
             require(count in 1..MAX_RANGES) { "A game has 1 to $MAX_RANGES challenges, not $count" }
-            return GeneratorConfig(rangesFor(level, count), pieceTypes, level.excludedSets)
+            return GeneratorConfig(rangesFor(level, count), pieceTypes, level.excludedSets, pieceCount)
         }
 
         /**

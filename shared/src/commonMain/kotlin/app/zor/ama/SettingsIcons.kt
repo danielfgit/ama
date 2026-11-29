@@ -27,6 +27,7 @@ internal fun DrawScope.drawTabIcon(tab: SettingsTab, ink: Color) {
 
 internal fun DrawScope.drawRowIcon(row: SettingsRow, ink: Color) {
     when (row) {
+        SettingsRow.PIECES -> pawns(ink)
         SettingsRow.DIFFICULTY -> drawLevelIcon(ink, bars = 4, total = 4)
         SettingsRow.CUSTOM -> sliders(ink)
         SettingsRow.CHALLENGES -> list(ink)
@@ -128,6 +129,14 @@ private fun DrawScope.hourglass(ink: Color) {
 private fun DrawScope.pawn(ink: Color) {
     scale(s / 45f, pivot = Offset.Zero) {
         for (data in PieceIcons.PAWN.parts) drawPath(PathParser().addPathNodes(addPathNodes(data)).toPath(), ink)
+    }
+}
+
+/** Two pawns, one beside the other: how many pieces. */
+private fun DrawScope.pawns(ink: Color) {
+    for (x in listOf(0.28f, 0.72f)) {
+        dot(ink, x, 0.28f, 0.15f)
+        drawPath(shape(x - 0.1f, 0.40f, x + 0.1f, 0.40f, x + 0.2f, 0.88f, x - 0.2f, 0.88f, close = true), ink)
     }
 }
 

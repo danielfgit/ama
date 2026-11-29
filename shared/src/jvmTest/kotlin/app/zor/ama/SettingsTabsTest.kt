@@ -64,7 +64,7 @@ class SettingsTabsTest {
 
     @Test
     fun eachTabHasItsRowsInOrder() {
-        assertEquals(listOf("Dificultad", "Personalizado", "Peones", "Tu nombre"), titles(SettingsTab.GAME))
+        assertEquals(listOf("Piezas", "Dificultad", "Personalizado", "Peones", "Tu nombre"), titles(SettingsTab.GAME))
         assertEquals(listOf("En su sitio", "Mínimo", "Faltan"), titles(SettingsTab.HELP))
         assertEquals(listOf("Sonido", "Animaciones", "Modo claro", "Alto contraste"), titles(SettingsTab.LOOK))
     }
@@ -72,16 +72,16 @@ class SettingsTabsTest {
     @Test
     fun theOptionsByHandOnlyShowWithPersonalizado() {
         assertEquals(
-            listOf("Dificultad", "Personalizado", "Retos", "Tiempo", "Peones", "Tu nombre"),
+            listOf("Piezas", "Dificultad", "Personalizado", "Retos", "Tiempo", "Peones", "Tu nombre"),
             titles(SettingsTab.GAME, Settings(custom = true)),
         )
         assertEquals(
-            listOf("Dificultad", "Personalizado", "Retos", "Tiempo", "Ritmo", "Peones", "Tu nombre"),
+            listOf("Piezas", "Dificultad", "Personalizado", "Retos", "Tiempo", "Ritmo", "Peones", "Tu nombre"),
             titles(SettingsTab.GAME, Settings(custom = true, timeLimitOn = true)),
         )
         // The time by hand does not count without Personalizado.
         assertEquals(
-            listOf("Dificultad", "Personalizado", "Peones", "Tu nombre"),
+            listOf("Piezas", "Dificultad", "Personalizado", "Peones", "Tu nombre"),
             titles(SettingsTab.GAME, Settings(timeLimitOn = true)),
         )
     }

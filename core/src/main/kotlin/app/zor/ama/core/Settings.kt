@@ -40,6 +40,8 @@ data class Settings(
     val custom: Boolean = false,
     /** Improvement 7: pawns can come out in new games. Off by default. */
     val pawns: Boolean = false,
+    /** Improvement 29: the pieces of new games on 3x3, 5 or 6. */
+    val pieceCount: Int = Board.DEFAULT_PIECES,
     /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
@@ -51,12 +53,13 @@ data class Settings(
      */
     fun resetKeepingName(): Settings = Settings(playerName = playerName)
 
-    /** The generator config of a new game (improvements 7 and 28): the level, [challengeCount] if [custom], and the pawns if [pawns]. */
+    /** The generator config of a new game (improvements 7, 28 and 29): the level, [challengeCount] if [custom], the pawns and the pieces. */
     fun newGameConfig(): GeneratorConfig =
         GeneratorConfig.forLevel(
             difficulty,
             if (custom) challengeCount.coerceIn(1, difficulty.maxChallenges) else difficulty.packChallenges,
             if (pawns) GeneratorConfig.WITH_PAWNS else GeneratorConfig.V1_PIECE_TYPES,
+            pieceCount,
         )
 
     /** The time limit rule of a new game (improvement 28): that of the level, or the one by hand if [custom]. */
@@ -138,6 +141,7 @@ object SettingsFormat {
             it.copy(
                 playerName = Settings.cleanName(it.playerName),
                 challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES),
+                pieceCount = it.pieceCount.coerceIn(Board.DEFAULT_PIECES, Board.MAX_PIECES),
                 logSizeKb = if (it.logSizeKb in Settings.LOG_SIZES) it.logSizeKb else Settings().logSizeKb,
                 custom = if (hasDifficulty) it.custom else it.challengeCount != 7 || it.timeLimitOn,
             )

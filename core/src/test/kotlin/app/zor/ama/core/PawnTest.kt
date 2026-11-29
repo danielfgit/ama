@@ -59,8 +59,8 @@ class PawnTest {
     }
 
     @Test
-    fun `GUIA 10-7 the pawn adds to the 5 piece limit like any piece`() {
-        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Aa2 Cb2 Pc2") }
+    fun `GUIA 10-7 the pawn adds to the piece limit like any piece`() {
+        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Aa2 Cb2 Pc2 Ta3") }
     }
 
     @Test
