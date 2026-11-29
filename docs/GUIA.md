@@ -129,17 +129,20 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
   - El guardado las comprueba: `outcome` solo con `timeLimit`; con `outcome` el tablero no es el objetivo y el tiempo del reto actual es justo el máximo del reto (el tiempo se para ahí); sin `outcome`, el tiempo de todos los retos es menor que su máximo.
   - Estado *perdida por tiempo*: es el estado cuando hay `outcome` (se deduce del campo, no del tablero). El reto actual sigue siendo el reto en que se perdió.
 - **Jugador y desafío (versión 2.1, mejora 5, §10).** Dos campos opcionales, que no cambian la versión del formato y que las versiones anteriores ignoran:
-  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 20 caracteres como máximo. Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre, solo si el desafío está sin jugar (sin ningún evento): una partida jugada que vuelve a su retador conserva el nombre de quien la jugó.
+  - `player`: el nombre del jugador de esta partida (opción «Tu nombre»), de 10 caracteres como máximo, con la regla del nombre (mejora 25). Se escribe al empezar la partida. Sin nombre, no hay campo. Una partida recibida como desafío lo escribe quien la abre, solo si el desafío está sin jugar (sin ningún evento): una partida jugada que vuelve a su retador conserva el nombre de quien la jugó.
   - `challengeFrom`: el nombre de quien envió la partida como desafío, con el mismo límite. Una partida normal no lo tiene.
-  - Un nombre más largo que el límite es un error de guardado.
+  - Un nombre con caracteres no válidos o más largo que el límite no es un error de guardado: al leer el fichero se limpia y se corta con la regla del nombre (mejora 25), y si no queda nada, no hay nombre. La partida se abre.
 - **Por qué se guardan el primer Juego y los Retos.** La semilla sola solo reproduce la partida mientras el generador no cambie. Con los Retos en el fichero, una partida guardada se puede reanudar aunque el generador cambie en una versión posterior del juego.
 - **Compatibilidad.** Una partida guardada con una versión anterior del juego se debe poder cargar siempre, también cuando existan nuevas piezas (como el peón). Un fichero con campos que esta versión no conoce se carga y esos campos se ignoran. Un valor nuevo de `timeLimit` o `outcome` no es un campo nuevo: cambia las reglas de la partida y obliga a subir `formatVersion`.
 - Formato: fichero de texto (JSON) pequeño, que se puede enviar por WhatsApp o email.
+  - *Extensión `.ama`* (24-11-2026, defecto D7): el fichero que se envía se llama `ama-partida.ama`. Su contenido es el mismo JSON de siempre. Con la extensión `.json`, WhatsApp abría AMA al tocar cualquier fichero JSON. Los ficheros internos de «Mis partidas» (`<id>.json`), `ajustes.json` y `estadisticas.json` no cambian: no salen de la aplicación.
+  - *Tipo MIME propio* (`application/vnd.zor.ama+json`): Android no conoce la extensión `.ama`, así que AMA declara su tipo al enviar y en su `FileProvider`. AMA solo se ofrece como destino para ese tipo. No pide ningún permiso nuevo.
   - Android: menú Compartir.
   - Escritorio: guardar y abrir fichero.
 - **Abrir un fichero.** Antes de leerlo, la aplicación hace dos comprobaciones y nunca se cierra por un fichero malo:
   - *Tamaño:* un fichero de más de 1 MB no se abre («Ese fichero es demasiado grande para ser una partida de AMA»). Un guardado real pesa unos pocos KB. La lectura también se detiene al pasar el límite cuando el tamaño no se conoce.
-  - *Extensión:* si el nombre tiene extensión y no es `.json`, no se abre («Ese fichero no es una partida de AMA»). Un nombre sin extensión sí pasa, porque WhatsApp y el correo a veces la quitan. En ese caso decide la comprobación del guardado (arriba).
+  - *Extensión:* si el nombre tiene extensión y no es `.ama`, no se abre (un `.json` tampoco) («Ese fichero no es una partida de AMA»). Un nombre sin extensión sí pasa, porque WhatsApp y el correo a veces la quitan. En ese caso decide la comprobación del guardado (arriba).
+  - *Origen* (hallazgo S1): en Android, un fichero recibido por «Abrir con» o Compartir solo se lee si su dirección es `content://` de otra aplicación. Se rechazan `file://` y las direcciones del proveedor de la propia AMA, para que otra app no pueda hacer que AMA lea sus ficheros privados como una partida recibida.
   - Un fichero que no se puede leer da el mensaje «No se pudo leer el fichero». Cancelar el selector no da ningún mensaje.
   - Un fichero recibido es una partida más: entra en «Mis partidas» con un identificador nuevo y se abre. No pregunta nada, porque la partida que estaba abierta ya está guardada (también en Android con la aplicación ya abierta). Abrir el mismo fichero dos veces da dos partidas. Se guarda al llegar, aunque no tenga ningún evento (un desafío sin jugar): si el jugador sale antes de la primera jugada, la partida sigue en «Mis partidas».
   - Una partida recibida que ya estaba terminada no cuenta en las estadísticas (mejora 21, §10): solo cuentan las partidas que se terminan en este dispositivo.
@@ -238,27 +241,40 @@ Hacer un tutorial o modo demo.
 **Sonidos del tiempo** (decidido el 20-11-2026). Solo existen con el tiempo máximo activado (mejora 2) y con Sonido activado (mejora 9):
 - Aviso nervioso en los últimos 15 s del reto: un tic-tac que se acelera hasta el final.
 - Sonido de fallo cuando el tiempo se agota y la partida se pierde.
-- El tic-tac empieza al entrar en los últimos 15 s y va de un tic por segundo a cuatro por segundo al final. Suena con el reloj en marcha (aplicación visible, reto en juego). **Hecho** en la versión 1.5.
+- El tic-tac empieza cuando queda una cuarta parte del tiempo del reto, con un mínimo de 15 s (decidido el 23-11-2026, defecto D5 de la fase 8b), y va de un tic por segundo al empezar a cuatro por segundo al final, cada vez más seguidos hasta llegar a cero. Suena con el reloj en marcha (aplicación visible, reto en juego). El color rojo del tiempo sigue entrando en los últimos 15 s. **Hecho** en la versión 1.5; el inicio proporcional, en la fase 8b.
 
 ### 10.11 Medallas (mejora 11)
 **Medallas** (decidido el 20-11-2026, versión 1.6). Cada medalla se gana una sola vez.
-- **Por partida**, al terminarla: «Sin pistas» (0 pistas), «Casi perfecta» (3 jugadas de más como máximo) y «Perfecta» (0 jugadas de más y 0 pistas).
-- **Acumuladas:** partidas terminadas 1, 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
+- **Por partida perfecta** (cambiado el 24-11-2026): una medalla por nivel, «Fácil», «Normal», «Difícil» y «Experto». Se gana al terminar una partida de ese nivel con el mínimo de jugadas en todos los retos y 0 pistas. Ya no hay «Sin pistas» ni «Casi perfecta». El metal es fijo y es el del nivel (tabla más abajo).
+- **Ayudas permitidas** (decidido el 24-11-2026). «Mostrar cuántas jugadas faltan» (mejora 19), «Mostrar el mínimo» (1) y «Marcar piezas» (15) son opciones del jugador y no cuentan como pista. No cambian las estrellas ni las medallas.
+- **Acumuladas:** partidas terminadas 1 («Primera partida», con metal según su nivel, ver abajo), 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
 - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado **el mismo día de su fecha**. La fecha del reto sale de la semilla; el día en que se terminó sale de la fecha local del dispositivo al terminar. Jugar otra vez un reto viejo, o un desafío hecho con él, no suma. El registro de estadísticas lleva un campo opcional `dailyOnDay`; un registro sin él (anterior a la versión 2.1) cuenta por la semilla.
-- **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día. Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta.
+- **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día **con la configuración diaria** (7 retos Difícil y sin tiempo; una semilla con forma de fecha y otra configuración no cuenta). Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta. Lleva también un campo opcional `level` (el nivel de la partida, que sale de sus retos); un registro sin él cuenta como Fácil para el metal.
+- **Partidas repetidas** (decidido el 24-11-2026). No dan medallas ni cuentan en ellas: una partida hecha con una semilla que ya está en las estadísticas («Jugar otra vez», también desde el visor) y un desafío recibido (`challengeFrom`). El registro de estadísticas lleva un campo opcional `repeated`; un registro sin él cuenta. Siguen contando en los totales de Estadísticas (21).
+- **Peones** (decidido el 24-11-2026): no cambian la medalla. Una partida con peones cuenta igual que una sin ellos.
 - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
 - **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
 - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en color con ✓ y las que faltan apagadas en gris con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
-- **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: «Sin pistas» una bombilla tachada, «Casi perfecta» una diana con el dardo cerca del centro, «Perfecta» una corona, partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
-- **Metal según la dificultad.** La pantalla escribe el nombre del metal, no solo el color:
+- **Dibujo de cada medalla** (decidido el 21-11-2026). La forma depende del grupo: «Por partida perfecta» es una medalla redonda con cinta, «Acumuladas» es un escudo y las rachas del reto del día son un sol (la insignia, más abajo). Dentro lleva un emblema: las cuatro medallas por nivel una corona (las distingue el metal y el título), partidas un tablero de 3x3, retos de oro una estrella, estrellas tres estrellas, la insignia un calendario y las rachas una llama.
+- **Metal.** La pantalla escribe el nombre del metal, no solo el color. Las medallas tienen un metal fijo, salvo «Primera partida»:
+    - **Según el nivel** (decidido el 23-11-2026). El metal de «Primera partida» depende del nivel de la primera partida que cuenta para medallas. Las cuatro de «Por partida perfecta» tienen un metal fijo (24-11-2026): Fácil bronce, Normal plata, Difícil oro, Experto platino.
 
-    | Metal | Medallas |
-    |---|---|
-    | Bronce | Sin pistas, Casi perfecta, 1 partida, 50 estrellas |
-    | Plata | 10 partidas, 100 estrellas, racha de 3 días |
-    | Oro | 50 partidas, 1 reto de oro, 10 retos de oro |
-    | Platino | Perfecta, 50 retos de oro, 250 estrellas, racha de 7 días |
-    | Diamante | 100 retos de oro |
+        | Nivel | Metal |
+        |---|---|
+        | Fácil | Bronce |
+        | Normal | Plata |
+        | Difícil | Oro |
+        | Experto | Diamante |
+
+    - **Metal fijo:**
+
+        | Metal | Medallas |
+        |---|---|
+        | Bronce | Por partida perfecta: Fácil |
+        | Plata | Por partida perfecta: Normal, 10 partidas, 50 estrellas, racha de 3 días |
+        | Oro | Por partida perfecta: Difícil, 50 partidas, 1 reto de oro, 10 retos de oro, 100 estrellas, racha de 7 días |
+        | Platino | Por partida perfecta: Experto, 50 retos de oro, 250 estrellas |
+        | Diamante | 100 retos de oro |
 
 - **Insignia** (decidido el 21-11-2026). «Reto del día completado» no es de metal: es una insignia especial, una escarapela roja con dos cintas y el calendario en el centro. La pantalla escribe «Insignia».
 - **Hecho** en la versión 1.6 (`Medals.kt`, `MedalsScreen.kt`).
@@ -302,7 +318,7 @@ AMA · Reto del día 20-11-2026 · Maica
 ```
 
 - La primera línea de una partida normal es «AMA · Partida de 7 retos» (con su número de retos).
-- El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 20 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
+- El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 10 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
 - Las estrellas van como texto Unicode, porque las dibuja la aplicación que recibe el mensaje.
 - Android abre el menú Compartir. Escritorio copia el texto al portapapeles y avisa «Copiado. Pégalo en WhatsApp o en el correo». **Hecho** en la versión 1.3 (`ShareText.kt`).
 
@@ -330,14 +346,14 @@ AMA · Reto del día 20-11-2026 · Maica
 **Estadísticas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `Statistics.kt` y `StatsScreen.kt`). Pantalla que se abre desde Mis partidas. Muestra las partidas terminadas, los retos resueltos en el mínimo, las estrellas y las 3 mejores partidas.
 - **Mejores partidas:** solo entran las partidas que cuentan para las medallas por su paquete (mejora 11, `levelPack`). Los demás totales cuentan todas las partidas ganadas.
 - **Retos en el mínimo:** los retos con 3 estrellas (el mínimo de jugadas y ninguna pista, mejora 14).
-- **Mejor total:** el que tiene menos jugadas de más, es decir, el total menos la suma de los mínimos («3 jugadas de más»), porque cada partida tiene un mínimo distinto. Empate: menos pistas y, después, la más antigua. Cada mejor partida muestra la fecha, el total, el mínimo y las jugadas de más.
-- Las estadísticas van en un fichero aparte (`estadisticas.json`), con un registro por partida terminada, y se actualizan al terminar cada partida. Borrar una partida de Mis partidas no las cambia. Terminar dos veces la misma partida no cuenta dos veces; «Jugar otra vez» crea otra partida y sí cuenta.
+- **Mejor total** (cambiado el 24-11-2026): primero el nivel más difícil (Experto, Difícil, Normal, Fácil; sin nivel cuenta como Fácil) y, dentro del nivel, el que tiene menos jugadas de más, es decir, el total menos la suma de los mínimos («3 jugadas de más»), porque cada partida tiene un mínimo distinto. Empate: menos pistas y, después, la más antigua. Cada mejor partida muestra el nivel («Experto», «Difícil», «Normal» o «Fácil»; sin nivel, Fácil), la fecha, el total, el mínimo y las jugadas de más (cambiado el 24-11-2026).
+- Las estadísticas van en un fichero aparte (`estadisticas.json`), con un registro por partida terminada, y se actualizan al terminar cada partida. Borrar una partida de Mis partidas no las cambia. Terminar dos veces la misma partida no cuenta dos veces; «Jugar otra vez» crea otra partida y cuenta en los totales, pero no en las medallas ni en las mejores partidas (mejora 11).
 
 ### 10.22 Rehacer (mejora 22)
 **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja. Regla en §6. **Hecho** en la versión 1.5: botón «Rehacer» entre «Deshacer» y «Pista». **Iconos** (21-11-2026): en la pantalla de juego «Deshacer» y «Rehacer» son iconos dibujados en código (flecha que gira a la izquierda y la misma a la derecha), porque el texto se cortaba en un móvil de 360 dp. Un icono apagado se ve gris, como un botón de texto apagado. El lector de pantalla dice «Deshacer» y «Rehacer». «Pista» y «Siguiente» siguen con texto y ocupan el doble de ancho que un icono, en el sitio de «Pista». En apaisado, los dos iconos van en una fila y «Pista» o «Siguiente» debajo.
 
 ### 10.23 Dedicatoria (mejora 23)
-**Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`, constante `DEDICATION`), con un texto provisional. El autor escribe el texto definitivo.
+**Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`). Desde la 2.1.9 el texto sale de `ama.dedication` en `local.properties`, que Git no guarda: el código público no lleva nombres. Sin ese valor, o vacío, el menú no muestra la línea de la dedicatoria.
 
 ### 10.24 Guardado automático (mejora 24)
 **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera de la v1 (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
@@ -347,7 +363,36 @@ AMA · Reto del día 20-11-2026 · Maica
 - Mínimo del reto (1), marca de piezas en su sitio (15), jugadas que faltan (19), modo claro u oscuro (13), tamaño de texto y tablero, vibración y alto contraste (20), sonido (9), tiempo máximo y número de retos (2). **Hecho** en la versión 1.5: número de retos, tiempo máximo con su multiplicador, vibración y alto contraste.
 - Las opciones se guardan en un fichero aparte de las partidas. Así, cargar una partida no cambia las opciones, y una partida enviada a otra persona no trae las del emisor.
 - Los ajustes dan el valor de las partidas nuevas. Lo que es una regla de la partida (el tiempo máximo y su multiplicador, §10 mejora 2) se copia al guardado al empezar, y desde entonces manda el guardado.
-- **Tu nombre** (17), texto de 20 caracteres como máximo, vacío por defecto. Sale en el resultado que se comparte. **Hecho** en la versión 1.3. La etiqueta es solo «Tu nombre»; sin nombre, el campo dice «Escriba su nombre o nick» (21-11-2026).
+- **Tu nombre** (17), texto vacío por defecto. Sale en el resultado que se comparte. **Hecho** en la versión 1.3. La etiqueta es solo «Tu nombre»; sin nombre, el campo dice «Escriba su nombre o nick» (21-11-2026).
+  - **Regla del nombre** (decidida el 23-11-2026, defecto D6 de la fase 8b). Solo letras y números, de 10 caracteres como máximo. Las letras son A-Z (con mayúsculas y minúsculas), las vocales con tilde (á é í ó ú) y la ñ y la ü, en mayúscula y minúscula. No hay espacios ni símbolos. El campo rechaza cualquier otro carácter al escribir, y bajo el campo un texto dice «Solo letras y números, hasta 10». El primer carácter se pone en mayúscula si es una letra (un número no tiene mayúscula); los demás se dejan como se escriben. Las letras con tilde, ñ y ü que llegan descompuestas (la letra y la tilde por separado) se juntan en una sola. Una letra nueva que haría el nombre más largo que 10 no se admite, y no borra la última letra. El mismo trato recibe el nombre que viene dentro de una partida (`player`, `challengeFrom`) y el que ya estaba guardado con la regla antigua (20 caracteres): al leerlo se quitan los caracteres no válidos, se corta a 10 y se pone el primer carácter en mayúscula; si no queda nada, no hay nombre. La partida sigue abriéndose. **Límite conocido:** el nombre no identifica a la persona. Dos nombres que empiezan igual (`MariaGarcia1` y `MariaGarcia2`) quedan iguales al cortar a 10, y «Reto del día» o «Comparar» pueden tratarlos como la misma persona. Se acepta, porque el nombre solo sirve para mostrar y para comparar en un mismo móvil.
+- **Registro de errores** (decidido el 24-11-2026, fase 8c). Sirve para dar soporte a distancia: si algo falla, el jugador envía el registro al autor.
+  - **Dónde:** un fichero de texto `ama.log` en una carpeta `registro` dentro de los datos de la app (Android: archivos privados; escritorio: la carpeta de datos). Al llegar al tamaño máximo, pasa a `ama.1.log` y empieza otro: como mucho dos ficheros. Tamaño máximo por fichero: 100, 200 (por defecto), 500 o 1000 KB.
+  - **Formato:** un registro por línea, con los campos siempre en el mismo orden y sin nombres de campo: fecha y hora (ISO 8601 con milisegundos y zona), nivel, evento y datos del evento. Los datos opcionales van como `clave=valor`. La traza de un error va en líneas que empiezan por tabulador.
+  - **Niveles:** ERROR (por defecto: fallos de guardado y de lectura, ficheros que no se abren, una excepción no controlada, el arranque), INFO (además: medalla ganada, desafío enviado y desafío recibido) y DEBUG (además: partida ganada o perdida, con su semilla, nivel, retos, jugadas, mínimo, pistas y tiempo).
+  - **Qué no lleva:** el nombre del jugador ni el de quien desafía, el texto de las partidas, las jugadas, los nombres de ficheros ni las rutas. De una excepción solo guarda la clase y la traza, nunca su mensaje.
+  - **El registro no añade permisos:** ni de Android ni de red. Se escribe en las carpetas que la app ya usa y no sale del dispositivo salvo con «Enviar registro», que usa el menú Compartir (Android) o el diálogo de guardar (escritorio) de «Enviar partida».
+  - **Pantalla avanzada:** un doble toque (doble clic) en el título «Ajustes» la abre. No tiene botón en el menú, porque es para el autor y no para los padres. Tiene: nivel del registro, tamaño del registro, ver las últimas 100 líneas, enviar el registro, borrar el registro (con confirmación), datos técnicos (versión de la app, sistema, dispositivo y carpeta de datos) y restablecer los ajustes (con confirmación; conserva el nombre y no toca partidas, estadísticas ni registro).
+  - **Enviar registro** (movido aquí el 29-11-2026; antes estaba al final de Ajustes): botón de la pantalla avanzada, con una línea que dice «Para pedir ayuda si algo falla. No lleva su nombre ni sus partidas.» El autor explica el doble toque cuando pide el registro.
+- **Pestañas** (decidido el 29-11-2026, fase 8d). Había demasiadas opciones en una sola lista y costaba encontrar una. Ahora hay tres pestañas grandes, con icono y palabra, y solo se ven las opciones de la elegida. Ajustes se abre siempre en «Partida». Al volver de la pantalla avanzada o al girar el móvil se conserva la pestaña.
+  - Cada fila tiene un icono, un título corto y una línea de ayuda. Los iconos se dibujan en código (como los de la mejora 22), sin emojis. Las filas, en este orden:
+
+    | Pestaña | Título | Ayuda |
+    |---|---|---|
+    | Partida | Dificultad | Para partidas nuevas. |
+    | Partida | Personalizado | Elegir retos y tiempo. Sin medallas. |
+    | Partida (con Personalizado) | Retos | Cuántos por partida. |
+    | Partida (con Personalizado) | Tiempo | Límite en cada reto. |
+    | Partida (con Tiempo) | Ritmo | 60 s + 30 s por jugada. Relajado: doble. Difícil: mitad. |
+    | Partida | Peones | Salen en partidas nuevas. |
+    | Partida | Tu nombre | Solo letras y números, hasta 10 (bajo el campo) |
+    | Ayudas | En su sitio | Marca las piezas colocadas. |
+    | Ayudas | Mínimo | Jugadas mínimas del reto. |
+    | Ayudas | Faltan | Jugadas para resolver. |
+    | Aspecto | Sonido | Efectos y canción. |
+    | Aspecto | Animaciones | Piezas y celebraciones. |
+    | Aspecto (solo si el dispositivo vibra) | Vibración | Vibra al mover. |
+    | Aspecto | Modo claro | Fondo claro. |
+    | Aspecto | Alto contraste | Manda sobre el modo claro. |
 - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
 - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
 - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).

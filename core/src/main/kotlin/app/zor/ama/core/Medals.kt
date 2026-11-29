@@ -2,7 +2,7 @@ package app.zor.ama.core
 
 /** The groups of medals, in the order of the Medallas screen. */
 enum class MedalGroup(val title: String) {
-    GAME("Por partida"),
+    GAME("Por partida perfecta"),
     TOTAL("Acumuladas"),
     DAILY("Reto del día"),
 }
@@ -22,45 +22,71 @@ enum class MedalTier(val title: String) {
 
 /**
  * A medal (GUIA.md section 10, improvement 11). [id] is stable and never changes. [description] is the condition, as
- * the Medallas screen shows it. [tier] is its metal, by difficulty.
+ * the Medallas screen shows it. [tier] is its fixed metal, by difficulty. It is null for the medals whose metal is the
+ * level of the game that earned them ([byLevel]): see [medalTiersOf].
  */
-enum class Medal(val id: String, val group: MedalGroup, val tier: MedalTier, val title: String, val description: String) {
-    NO_HINTS("no-hints", MedalGroup.GAME, MedalTier.BRONZE, "Sin pistas", "Termina una partida sin usar ninguna pista"),
-    ALMOST_PERFECT("almost-perfect", MedalGroup.GAME, MedalTier.BRONZE, "Casi perfecta", "Termina una partida con 3 jugadas de más como máximo"),
-    PERFECT("perfect", MedalGroup.GAME, MedalTier.PLATINUM, "Perfecta", "Termina una partida con el mínimo de jugadas y sin pistas"),
+enum class Medal(val id: String, val group: MedalGroup, val tier: MedalTier?, val title: String, val description: String) {
+    PERFECT_EASY("perfect-easy", MedalGroup.GAME, MedalTier.BRONZE, "Fácil", "Termina una partida de nivel Fácil con el mínimo de jugadas y sin pistas"),
+    PERFECT_NORMAL("perfect-normal", MedalGroup.GAME, MedalTier.SILVER, "Normal", "Termina una partida de nivel Normal con el mínimo de jugadas y sin pistas"),
+    PERFECT_HARD("perfect-hard", MedalGroup.GAME, MedalTier.GOLD, "Difícil", "Termina una partida de nivel Difícil con el mínimo de jugadas y sin pistas"),
+    PERFECT_EXPERT("perfect-expert", MedalGroup.GAME, MedalTier.PLATINUM, "Experto", "Termina una partida de nivel Experto con el mínimo de jugadas y sin pistas"),
 
-    GAMES_1("games-1", MedalGroup.TOTAL, MedalTier.BRONZE, "Primera partida", "Termina 1 partida"),
+    GAMES_1("games-1", MedalGroup.TOTAL, null, "Primera partida", "Termina 1 partida"),
     GAMES_10("games-10", MedalGroup.TOTAL, MedalTier.SILVER, "10 partidas", "Termina 10 partidas"),
     GAMES_50("games-50", MedalGroup.TOTAL, MedalTier.GOLD, "50 partidas", "Termina 50 partidas"),
     GOLD_1("gold-1", MedalGroup.TOTAL, MedalTier.GOLD, "Primer reto de oro", "Resuelve 1 reto con 3 estrellas"),
     GOLD_10("gold-10", MedalGroup.TOTAL, MedalTier.GOLD, "10 retos de oro", "Resuelve 10 retos con 3 estrellas"),
     GOLD_50("gold-50", MedalGroup.TOTAL, MedalTier.PLATINUM, "50 retos de oro", "Resuelve 50 retos con 3 estrellas"),
     GOLD_100("gold-100", MedalGroup.TOTAL, MedalTier.DIAMOND, "100 retos de oro", "Resuelve 100 retos con 3 estrellas"),
-    STARS_50("stars-50", MedalGroup.TOTAL, MedalTier.BRONZE, "50 estrellas", "Suma 50 estrellas"),
-    STARS_100("stars-100", MedalGroup.TOTAL, MedalTier.SILVER, "100 estrellas", "Suma 100 estrellas"),
+    STARS_50("stars-50", MedalGroup.TOTAL, MedalTier.SILVER, "50 estrellas", "Suma 50 estrellas"),
+    STARS_100("stars-100", MedalGroup.TOTAL, MedalTier.GOLD, "100 estrellas", "Suma 100 estrellas"),
     STARS_250("stars-250", MedalGroup.TOTAL, MedalTier.PLATINUM, "250 estrellas", "Suma 250 estrellas"),
 
     DAILY_DONE("daily-done", MedalGroup.DAILY, MedalTier.BADGE, "Reto del día completado", "Termina un reto del día"),
     DAILY_STREAK_3("daily-streak-3", MedalGroup.DAILY, MedalTier.SILVER, "Racha de 3 días", "Termina el reto del día 3 días seguidos"),
-    DAILY_STREAK_7("daily-streak-7", MedalGroup.DAILY, MedalTier.PLATINUM, "Racha de 7 días", "Termina el reto del día 7 días seguidos"),
+    DAILY_STREAK_7("daily-streak-7", MedalGroup.DAILY, MedalTier.GOLD, "Racha de 7 días", "Termina el reto del día 7 días seguidos"),
+    ;
+
+    /** The metal of this medal is the level of the game that earned it, not a fixed one. */
+    val byLevel: Boolean get() = tier == null
 }
 
-/** Most extra moves of [Medal.ALMOST_PERFECT]. */
-internal const val ALMOST_PERFECT_EXTRA_MOVES = 3
+/** A medal with the metal it was earned with (the fixed one, or the one of the level). */
+data class EarnedMedal(val medal: Medal, val tier: MedalTier)
+
+/** The metal of a level (GUIA.md section 10, improvement 11). A game whose level is unknown counts as Fácil. */
+internal fun tierOfLevel(level: Difficulty?): MedalTier = when (level ?: Difficulty.EASY) {
+    Difficulty.EASY -> MedalTier.BRONZE
+    Difficulty.NORMAL -> MedalTier.SILVER
+    Difficulty.HARD -> MedalTier.GOLD
+    Difficulty.EXPERT -> MedalTier.DIAMOND
+}
 
 /**
- * The medals of [records] (GUIA.md section 10, improvement 11). Only the games that were won and finished from version
- * 1.6 count ([StatsRecord.forMedals]): older records and games lost by time give no medal and add to none.
+ * The medals of [records] with their metal (GUIA.md section 10, improvement 11). Only the games that were won and
+ * finished from version 1.6 count ([StatsRecord.forMedals]): older records and games lost by time give no medal and add
+ * to none. The metal of the medals "by level" is the one of the level of the first game that earned them: the records
+ * are in the order the games ended.
  */
-internal fun medalsOf(records: List<StatsRecord>): Set<Medal> {
+internal fun medalTiersOf(records: List<StatsRecord>): Map<Medal, MedalTier> {
     val counted = records.filter { it.forMedals && !it.lost && it.countsForRanking }
-    val medals = mutableSetOf<Medal>()
-    if (counted.any { it.hints == 0 }) medals += Medal.NO_HINTS
-    if (counted.any { it.extraMoves <= ALMOST_PERFECT_EXTRA_MOVES }) medals += Medal.ALMOST_PERFECT
-    if (counted.any { it.extraMoves == 0 && it.hints == 0 }) medals += Medal.PERFECT
+    val tiers = linkedMapOf<Medal, MedalTier>()
+    // The group "Por partida perfecta": one medal per level, for a game of that level with the minimum of moves and no
+    // hint. A game whose level is not known counts as Fácil. The metal is the fixed one of the medal.
+    val perfect = mapOf(
+        Difficulty.EASY to Medal.PERFECT_EASY, Difficulty.NORMAL to Medal.PERFECT_NORMAL,
+        Difficulty.HARD to Medal.PERFECT_HARD, Difficulty.EXPERT to Medal.PERFECT_EXPERT,
+    )
+    for (r in counted) {
+        if (r.extraMoves != 0 || r.hints != 0) continue
+        val medal = perfect.getValue(r.level ?: Difficulty.EASY)
+        tiers[medal] = medal.tier!!
+    }
 
-    fun reached(value: Int, vararg steps: Pair<Int, Medal>) = steps.filter { value >= it.first }.forEach { medals += it.second }
-    reached(counted.size, 1 to Medal.GAMES_1, 10 to Medal.GAMES_10, 50 to Medal.GAMES_50)
+    fun reached(value: Int, vararg steps: Pair<Int, Medal>) = steps.filter { value >= it.first }.forEach { tiers[it.second] = it.second.tier!! }
+    // "Primera partida": the metal is the level of the first counted game.
+    counted.firstOrNull()?.let { tiers[Medal.GAMES_1] = tierOfLevel(it.level) }
+    reached(counted.size, 10 to Medal.GAMES_10, 50 to Medal.GAMES_50)
     reached(
         counted.sumOf { it.threeStarChallenges },
         1 to Medal.GOLD_1, 10 to Medal.GOLD_10, 50 to Medal.GOLD_50, 100 to Medal.GOLD_100,
@@ -69,11 +95,14 @@ internal fun medalsOf(records: List<StatsRecord>): Set<Medal> {
 
     // A daily challenge counts for the day of its date, and only if it was finished that day (dailyOnDay is not false).
     val days = counted.filter { it.dailyOnDay != false }.mapNotNull { DailyChallenge.dateOf(it.seed)?.epochDay() }.distinct().sorted()
-    if (days.isNotEmpty()) medals += Medal.DAILY_DONE
+    if (days.isNotEmpty()) tiers[Medal.DAILY_DONE] = MedalTier.BADGE
     val streak = longestStreak(days)
     reached(streak, 3 to Medal.DAILY_STREAK_3, 7 to Medal.DAILY_STREAK_7)
-    return medals
+    return tiers
 }
+
+/** The medals of [records], without their metal. */
+internal fun medalsOf(records: List<StatsRecord>): Set<Medal> = medalTiersOf(records).keys
 
 /** The longest run of consecutive numbers in [sortedDays] (sorted, without repeats). */
 private fun longestStreak(sortedDays: List<Long>): Int {

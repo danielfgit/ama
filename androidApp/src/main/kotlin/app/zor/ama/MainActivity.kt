@@ -33,8 +33,14 @@ class MainActivity : ComponentActivity() {
         val settingsStore = FileTextStore(File(filesDir, "ajustes.json"))
         // The statistics live in a third file, apart from the games and the settings (improvement 21).
         val statsStore = FileTextStore(File(filesDir, "estadisticas.json"))
+        // The error log is in the private files of the app: it adds no permission (GUIA.md section 10, improvement 25).
+        val log = FileAppLog(File(filesDir, "registro"))
+        installCrashLogging(log)
+        // Turning the phone builds the activity again: the start is written once.
+        val deviceInfo = androidDeviceInfo(this)
+        if (savedInstanceState == null) log.logStart(deviceInfo)
         // Registers the file picker, so it must be built here, before the activity starts.
-        files = AndroidGameFiles(this, events)
+        files = AndroidGameFiles(this, events, log)
         sounds = AndroidSoundPlayer(this)
         val haptics = AndroidHaptics(this)
         // A game received as a file. Only on the first start: after turning the phone the game is already open.
@@ -50,6 +56,8 @@ class MainActivity : ComponentActivity() {
                 events = events,
                 sounds = sounds,
                 haptics = haptics,
+                log = log,
+                deviceInfo = deviceInfo,
                 onLightModeChange = { setSystemBars(it) },
             )
         }
@@ -97,8 +105,15 @@ class MainActivity : ComponentActivity() {
         receivedFile(intent)?.let(files::received)
     }
 
-    /** The file of a "VIEW" (Abrir con) or "SEND" (Compartir) intent, or null. */
-    private fun receivedFile(intent: Intent?): Uri? = when (intent?.action) {
+    /**
+     * The file of a "VIEW" (Abrir con) or "SEND" (Compartir) intent, or null. Only `content://` addresses of other
+     * apps pass: see [isReadableSource].
+     */
+    private fun receivedFile(intent: Intent?): Uri? = intentFile(intent)?.takeIf {
+        isReadableSource(it.scheme, it.authority, "$packageName.files")
+    }
+
+    private fun intentFile(intent: Intent?): Uri? = when (intent?.action) {
         Intent.ACTION_VIEW -> intent.data
         Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)

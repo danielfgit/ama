@@ -9,6 +9,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Settings
 
 /*
@@ -60,7 +61,9 @@ internal fun GameRoute(
         onChallenge = { state.sendChallenge(game.toSaved(), game::showError) },
         onCompare = state.opponentId?.let { other -> { state.compareGame(game.id, other) } },
         settings = settings,
-        newMedals = state.stats.medalsEarnedBy(game.id).sortedBy { it.ordinal },
+        // A game that is not in the statistics yet counts; one that is there counts if its record counts.
+        countsForMedals = state.stats.records.firstOrNull { it.gameId == game.id }?.countsForRanking != false,
+        newMedals = state.stats.medalTiers.let { tiers -> state.stats.medalsEarnedBy(game.id).sortedBy { it.ordinal }.map { EarnedMedal(it, tiers.getValue(it)) } },
     )
 }
 
@@ -129,6 +132,26 @@ internal fun SettingsRoute(state: AppState, haptics: Haptics) {
         onChange = state::changeSettings,
         onBack = state::leaveSettings,
         showVibration = haptics.available,
+        tab = state.settingsTab,
+        onTab = state::selectSettingsTab,
+        onAdvanced = state::openAdvanced,
+    )
+}
+
+@Composable
+internal fun AdvancedRoute(state: AppState, info: DeviceInfo) {
+    AdvancedScreen(
+        settings = state.settings,
+        info = info,
+        logLines = state.logView,
+        message = state.message,
+        onChange = state::changeSettings,
+        onViewLog = state::viewLog,
+        onHideLog = state::hideLog,
+        onSendLog = state::sendLog,
+        onClearLog = state::clearLog,
+        onReset = state::resetSettings,
+        onBack = state::leaveAdvanced,
     )
 }
 
@@ -139,5 +162,5 @@ internal fun StatsRoute(state: AppState) {
 
 @Composable
 internal fun MedalsRoute(state: AppState) {
-    MedalsScreen(state.stats.medals, onBack = state::backToLibrary, message = state.message)
+    MedalsScreen(state.stats.medalTiers, onBack = state::backToLibrary, message = state.message)
 }

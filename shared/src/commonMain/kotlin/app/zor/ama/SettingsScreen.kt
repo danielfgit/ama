@@ -1,10 +1,23 @@
 package app.zor.ama
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.em
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,12 +38,26 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,9 +70,9 @@ import app.zor.ama.core.TimeLimit
 val LocalSettings = compositionLocalOf { Settings() }
 
 /**
- * The settings screen (GUIA.md section 10, improvement 25): one row per option and "Volver". Each change is saved at
- * once through [onChange]; there is no "Guardar" button. [message] shows an error, for example when saving fails.
- * [showVibration] shows the option to vibrate, only where the device can.
+ * The settings screen (GUIA.md section 10, improvement 25): three tabs, the rows of the chosen one and "Volver". Each
+ * change is saved at once through [onChange]; there is no "Guardar" button. [message] shows an error, for example when
+ * saving fails. [showVibration] shows the option to vibrate, only where the device can.
  */
 @Composable
 fun SettingsScreen(
@@ -54,114 +81,191 @@ fun SettingsScreen(
     onChange: (Settings) -> Unit,
     onBack: () -> Unit,
     showVibration: Boolean = false,
+    tab: SettingsTab = SettingsTab.GAME,
+    onTab: (SettingsTab) -> Unit = {},
+    onAdvanced: () -> Unit = {},
 ) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
-    Column(
-        modifier = Modifier
-            .background(p.background)
-            .safeDrawingPadding()
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text("Ajustes", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-        val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
-        NameRow(
-            name = settings.playerName,
-            onNameChange = { onChange(settings.copy(playerName = it.take(Settings.NAME_MAX))) },
-            modifier = rows,
-        )
-        DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, rows)
-        SettingRow(
-            text = "Personalizado: elegir los retos y el tiempo",
-            checked = settings.custom,
-            onCheckedChange = { onChange(withCustom(settings, it)) },
-            modifier = rows,
-        )
-        // The challenge count and the time by hand count only with Personalizado (GUIA.md section 10, improvement 28).
-        if (settings.custom) {
-            StepperRow(
-                text = "Número de retos",
-                value = settings.challengeCount,
-                max = settings.difficulty.maxChallenges,
-                onChange = { onChange(settings.copy(challengeCount = stepChallengeCount(settings.challengeCount, it, settings.difficulty.maxChallenges))) },
-                modifier = rows,
-            )
-            SettingRow(
-                text = "Tiempo máximo en cada reto",
-                checked = settings.timeLimitOn,
-                onCheckedChange = { onChange(settings.copy(timeLimitOn = it)) },
-                modifier = rows,
-            )
-            if (settings.timeLimitOn) {
-                TimeLevelRow(settings.timeLimit, { onChange(settings.copy(timeLimit = it)) }, rows)
+    val focus = LocalFocusManager.current
+    // Each tab keeps its own place in the list.
+    val scrolls = SettingsTab.entries.map { rememberScrollState() }
+    val select = { chosen: SettingsTab ->
+        focus.clearFocus() // The keyboard of "Tu nombre" does not stay on another tab.
+        onTab(chosen)
+    }
+    BoxWithConstraints(Modifier.background(p.background).fillMaxSize()) {
+        // A phone on its side: the title and the tabs go in one row and move with the list, to leave room for it.
+        // The height is read outside the insets, so opening the keyboard does not change the layout.
+        val short = maxHeight < 480.dp
+        val header = @Composable {
+            // A double tap opens the advanced screen (GUIA.md section 10, improvement 25). It has no button: it is for the author.
+            val title = @Composable {
+                Text(
+                    "Ajustes",
+                    color = p.onBackground,
+                    fontSize = if (short) 24.sp else 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.pointerInput(onAdvanced) { detectTapGestures(onDoubleTap = { onAdvanced() }) },
+                )
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (short) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        title()
+                        TabBar(tab, select, iconAbove = false, modifier = Modifier.weight(1f))
+                    }
+                } else {
+                    title()
+                    TabBar(tab, select, iconAbove = true, modifier = Modifier.fillMaxWidth())
+                }
+                // Next to the tabs, so it is in sight wherever the list is.
+                if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp)
             }
         }
-        SettingRow(
-            text = "Peones: pueden salir en las partidas nuevas",
-            checked = settings.pawns,
-            onCheckedChange = { onChange(settings.copy(pawns = it)) },
-            modifier = rows,
+        Column(
+            modifier = Modifier.safeDrawingPadding().fillMaxSize().padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (!short) {
+                Spacer(Modifier.height(16.dp))
+                header()
+            }
+            // The content of each tab is new, so no switch or field passes from one tab to another.
+            key(tab) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrolls[tab.ordinal]).padding(vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (short) header()
+                    val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+                    for (row in settingsRows(tab, settings, showVibration)) {
+                        SettingsRowView(row, settings, onChange, rows)
+                    }
+                    Spacer(Modifier.heightIn(min = 8.dp))
+                    AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+                }
+            }
+        }
+    }
+}
+
+/** The control of one row of the settings. */
+@Composable
+private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Settings) -> Unit, modifier: Modifier) {
+    @Composable
+    fun switch(checked: Boolean, change: (Boolean) -> Settings) =
+        SettingRow(row, checked, { onChange(change(it)) }, modifier)
+
+    when (row) {
+        SettingsRow.DIFFICULTY -> DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, modifier)
+        SettingsRow.CUSTOM -> switch(settings.custom) { withCustom(settings, it) }
+        SettingsRow.CHALLENGES -> StepperRow(
+            value = settings.challengeCount,
+            max = settings.difficulty.maxChallenges,
+            onChange = { onChange(settings.copy(challengeCount = stepChallengeCount(settings.challengeCount, it, settings.difficulty.maxChallenges))) },
+            modifier = modifier,
         )
-        SettingRow(
-            text = "Marcar las piezas que ya están en su sitio",
-            checked = settings.markPlaced,
-            onCheckedChange = { onChange(settings.copy(markPlaced = it)) },
-            modifier = rows,
-        )
-        SettingRow(
-            text = "Mostrar el mínimo de jugadas del reto",
-            checked = settings.showMinimum,
-            onCheckedChange = { onChange(settings.copy(showMinimum = it)) },
-            modifier = rows,
-        )
-        SettingRow(
-            text = "Mostrar cuántas jugadas faltan",
-            checked = settings.showMovesLeft,
-            onCheckedChange = { onChange(settings.copy(showMovesLeft = it)) },
-            modifier = rows,
-        )
-        SettingRow(
-            text = "Sonido",
-            checked = settings.sound,
-            onCheckedChange = { onChange(settings.copy(sound = it)) },
-            modifier = rows,
-        )
-        SettingRow(
-            text = "Animaciones",
-            checked = settings.animations,
-            onCheckedChange = { onChange(settings.copy(animations = it)) },
-            modifier = rows,
-        )
-        // Vibration only where the device can vibrate (GUIA.md section 10, improvement 20).
-        if (showVibration) {
-            SettingRow(
-                text = "Vibrar al mover",
-                checked = settings.vibration,
-                onCheckedChange = { onChange(settings.copy(vibration = it)) },
-                modifier = rows,
+        SettingsRow.TIME -> switch(settings.timeLimitOn) { settings.copy(timeLimitOn = it) }
+        SettingsRow.PACE -> TimeLevelRow(settings.timeLimit, { onChange(settings.copy(timeLimit = it)) }, modifier)
+        SettingsRow.PAWNS -> switch(settings.pawns) { settings.copy(pawns = it) }
+        SettingsRow.NAME -> NameRow(settings.playerName, { onChange(settings.copy(playerName = it)) }, modifier)
+        SettingsRow.MARK_PLACED -> switch(settings.markPlaced) { settings.copy(markPlaced = it) }
+        SettingsRow.MINIMUM -> switch(settings.showMinimum) { settings.copy(showMinimum = it) }
+        SettingsRow.MOVES_LEFT -> switch(settings.showMovesLeft) { settings.copy(showMovesLeft = it) }
+        SettingsRow.SOUND -> switch(settings.sound) { settings.copy(sound = it) }
+        SettingsRow.ANIMATIONS -> switch(settings.animations) { settings.copy(animations = it) }
+        SettingsRow.VIBRATION -> switch(settings.vibration) { settings.copy(vibration = it) }
+        SettingsRow.LIGHT_MODE -> switch(settings.lightMode) { settings.copy(lightMode = it) }
+        SettingsRow.HIGH_CONTRAST -> switch(settings.highContrast) { settings.copy(highContrast = it) }
+    }
+}
+
+/**
+ * The three tabs as big buttons with an icon and a word. The chosen one is gold and has a thick border, so the colour
+ * is not the only sign. The word shrinks instead of being cut on a narrow phone.
+ */
+@Composable
+private fun TabBar(selected: SettingsTab, onSelect: (SettingsTab) -> Unit, iconAbove: Boolean, modifier: Modifier = Modifier) {
+    val p = LocalAmaPalette.current
+    val shape = RoundedCornerShape(14.dp)
+    // The line of every word has the same height, so the three tabs stay level when one word shrinks more than the others.
+    val wordHeight = with(LocalDensity.current) { 28.sp.toDp() }
+    Row(modifier = modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (tab in SettingsTab.entries) {
+            val chosen = tab == selected
+            val ink = if (chosen) p.onBack else p.onUndo
+            val box = Modifier
+                .weight(1f)
+                .clip(shape)
+                .background(if (chosen) p.back else p.undo)
+                .then(if (chosen) Modifier.border(4.dp, p.onBackground, shape) else Modifier)
+                .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(tab) })
+                .heightIn(min = if (iconAbove) 76.dp else 56.dp)
+                .padding(6.dp)
+            val icon = @Composable { Canvas(Modifier.size(32.dp)) { drawTabIcon(tab, ink) } }
+            val word = @Composable { modifier: Modifier ->
+                Text(
+                    tab.title,
+                    modifier = modifier.height(wordHeight).wrapContentHeight(),
+                    color = ink,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    // Relative to the size of the letter: the fixed line height of the theme would not shrink with it.
+                    lineHeight = 1.3.em,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 20.sp),
+                )
+            }
+            if (iconAbove) {
+                Column(box, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    icon()
+                    word(Modifier)
+                }
+            } else {
+                Row(box, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    icon()
+                    Spacer(Modifier.width(6.dp))
+                    word(Modifier.weight(1f, fill = false))
+                }
+            }
+        }
+    }
+}
+
+/** The card of a row: the background and the border. */
+@Composable
+private fun Modifier.card(): Modifier {
+    val p = LocalAmaPalette.current
+    val shape = RoundedCornerShape(14.dp)
+    return background(p.card, shape).border(2.dp, p.cardBorder, shape)
+}
+
+/**
+ * The icon, the short title and the help line of a row. The icon has no description: the title says the same.
+ * [help] is false when the row shows that line in another place.
+ */
+@Composable
+private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Boolean = true) {
+    val p = LocalAmaPalette.current
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(36.dp)) { drawRowIcon(row, p.onCard) }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(
+                row.title,
+                color = p.onCard,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
             )
+            if (help) Text(row.help, color = p.onCard, fontSize = 17.sp)
         }
-        SettingRow(
-            text = "Modo claro",
-            checked = settings.lightMode,
-            onCheckedChange = { onChange(settings.copy(lightMode = it)) },
-            modifier = rows,
-        )
-        SettingRow(
-            text = "Alto contraste",
-            checked = settings.highContrast,
-            onCheckedChange = { onChange(settings.copy(highContrast = it)) },
-            modifier = rows,
-        )
-        if (message != null) {
-            Text(message, color = p.onBackground, fontSize = 20.sp, modifier = Modifier.padding(8.dp))
-        }
-        Spacer(Modifier.heightIn(min = 8.dp))
-        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
 }
 
@@ -197,13 +301,10 @@ internal fun withCustom(settings: Settings, on: Boolean): Settings = if (!on) se
 private fun DifficultyRow(selected: Difficulty, onSelect: (Difficulty) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(
-        modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.card().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Dificultad", color = p.onCard, fontSize = 22.sp)
+        RowLabel(SettingsRow.DIFFICULTY)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (level in Difficulty.entries) {
                 val chosen = level == selected
@@ -221,7 +322,6 @@ private fun DifficultyRow(selected: Difficulty, onSelect: (Difficulty) -> Unit, 
             }
         }
         Text("${difficultyName(selected)}: ${difficultyDescription(selected)}", color = p.onCard, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("Cuanto más alto, más jugadas necesita cada reto. Vale para las partidas nuevas.", color = p.onCard, fontSize = 18.sp)
     }
 }
 
@@ -235,23 +335,27 @@ private fun levelStyle(level: Difficulty): LevelStyle = when (level) {
     Difficulty.EXPERT -> LevelStyle(Color(0xFFB71C1C), Color.White)
 }
 
-/** "Número de retos" with a big "−" and a big "+" and the number between them. [onChange] gets -1 or +1. */
+/**
+ * The number of challenges, with a big "−" and a big "+" and the number between them, under the title: a narrow phone
+ * has no room for both in one line. [onChange] gets -1 or +1.
+ */
 @Composable
-private fun StepperRow(text: String, value: Int, max: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun StepperRow(value: Int, max: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
-    Row(
-        modifier = modifier
-            .heightIn(min = 80.dp)
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    Column(
+        modifier = modifier.card().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text, color = p.onCard, fontSize = 22.sp, modifier = Modifier.weight(1f))
-        AmaButton("−", { onChange(-1) }, p.undo, p.onUndo, Modifier.width(56.dp), enabled = value > 1, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
-        Text(value.toString(), color = p.onCard, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
-        AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(56.dp), enabled = value < max, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+        RowLabel(SettingsRow.CHALLENGES)
+        Row(
+            modifier = Modifier.align(Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            AmaButton("−", { onChange(-1) }, p.undo, p.onUndo, Modifier.width(72.dp), enabled = value > 1, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+            Text(value.toString(), color = p.onCard, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))
+            AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(72.dp), enabled = value < max, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
+        }
     }
 }
 
@@ -260,13 +364,10 @@ private fun StepperRow(text: String, value: Int, max: Int, onChange: (Int) -> Un
 private fun TimeLevelRow(selected: TimeLimit, onSelect: (TimeLimit) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(
-        modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.card().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Nivel del tiempo", color = p.onCard, fontSize = 22.sp)
+        RowLabel(SettingsRow.PACE)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (level in TimeLimit.entries) {
                 val chosen = level == selected
@@ -282,7 +383,6 @@ private fun TimeLevelRow(selected: TimeLimit, onSelect: (TimeLimit) -> Unit, mod
                 )
             }
         }
-        Text("Cada reto da 60 s más 30 s por jugada del mínimo. Relajado: el doble. Difícil: la mitad.", color = p.onCard, fontSize = 18.sp)
     }
 }
 
@@ -294,26 +394,56 @@ internal fun timeLevelText(level: TimeLimit): String = when (level) {
 }
 
 /**
+ * The field after [edit] (GUIA.md section 10, improvement 25): the characters the rule refuses are dropped and the cursor
+ * stays after the letter the player typed. An edit that makes the name longer than [Settings.NAME_MAX] is refused: [old]
+ * stays, so a letter typed in the middle never deletes the last one.
+ */
+internal fun nameEdit(old: TextFieldValue, edit: TextFieldValue): TextFieldValue {
+    val kept = Settings.nameChars(edit.text)
+    if (kept.length > Settings.NAME_MAX) return old
+    if (kept == edit.text) return edit
+    fun cursor(at: Int) = Settings.nameChars(edit.text.take(at)).length.coerceAtMost(kept.length)
+    return TextFieldValue(kept, TextRange(cursor(edit.selection.start), cursor(edit.selection.end)))
+}
+
+/**
+ * Shows the first letter of the name in capital without changing the text under the keyboard: changing it while the
+ * keyboard composes a word makes the keyboard lose letters. [Settings.cleanName] sets the capital wherever the name is used.
+ */
+private val CapitalFirst = VisualTransformation { text ->
+    TransformedText(AnnotatedString(text.text.replaceFirstChar { it.uppercaseChar() }), OffsetMapping.Identity)
+}
+
+/**
  * "Tu nombre" (GUIA.md section 10, improvements 17 and 25): the name that goes in the result the player shares. A card
- * with the label and a big text field, up to [Settings.NAME_MAX] characters.
+ * with the label, a big text field and the rule under it (letters and digits, up to [Settings.NAME_MAX]).
  */
 @Composable
 private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
+    // The field keeps its own text and cursor: with a plain String the cursor moves a place too far when a character is refused.
+    // The field is built again when the player comes back to the tab: the cursor goes after the name.
+    var field by remember { mutableStateOf(TextFieldValue(name, TextRange(name.length))) }
     Column(
-        modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.card().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Tu nombre", color = p.onCard, fontSize = 22.sp)
+        // The rule of the name goes under the field (GUIA.md section 10, improvement 25).
+        RowLabel(SettingsRow.NAME, help = false)
         OutlinedTextField(
-            value = name,
-            onValueChange = onNameChange,
+            value = field,
+            // While typing only the allowed characters stay; the capital of the first letter is only shown (see CapitalFirst).
+            onValueChange = { edit ->
+                val next = nameEdit(field, edit)
+                // Only a change of the text is saved; a move of the cursor is not.
+                if (next.text != field.text) onNameChange(next.text)
+                field = next
+            },
             singleLine = true,
+            // The keyboard puts the first letter in capital; Settings.cleanName does it for every use of the name.
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             textStyle = TextStyle(fontSize = 24.sp, color = p.onCard),
-            placeholder = { Text("Escriba su nombre o nick", color = p.onCard.copy(alpha = 0.6f), fontSize = 20.sp, maxLines = 1) },
+            placeholder = { Text("Escriba su nombre o nick", color = p.onCard.copy(alpha = 0.6f), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 20.sp)) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = p.onCard,
                 unfocusedTextColor = p.onCard,
@@ -321,29 +451,30 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
                 focusedBorderColor = p.undo,
                 unfocusedBorderColor = p.cardBorder,
             ),
+            visualTransformation = CapitalFirst,
             modifier = Modifier.fillMaxWidth(),
         )
+        Text(SettingsRow.NAME.help, color = p.onCard, fontSize = 16.sp)
     }
 }
 
 /**
- * One option: the text on the left and a big switch on the right. The whole row is the touch area, so elderly players
+ * One switch: the label on the left and a big switch on the right. The whole row is the touch area, so elderly players
  * do not need to hit the switch itself.
  */
 @Composable
-private fun SettingRow(text: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Row(
         modifier = modifier
             .heightIn(min = 80.dp)
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .card()
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = p.onCard, fontSize = 22.sp, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(16.dp))
+        RowLabel(row, Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked,
             // The row handles the touch; the switch only shows the state.

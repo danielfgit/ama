@@ -40,7 +40,17 @@ data class Settings(
     val custom: Boolean = false,
     /** Improvement 7: pawns can come out in new games. Off by default. */
     val pawns: Boolean = false,
+    /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
+    val logLevel: LogLevel = LogLevel.ERROR,
+    /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
+    val logSizeKb: Int = 200,
 ) {
+    /**
+     * "Restablecer ajustes" (improvement 25): every option takes its default. The name stays: it identifies the player in
+     * the challenges and in the daily challenge.
+     */
+    fun resetKeepingName(): Settings = Settings(playerName = playerName)
+
     /** The generator config of a new game (improvements 7 and 28): the level, [challengeCount] if [custom], and the pawns if [pawns]. */
     fun newGameConfig(): GeneratorConfig =
         GeneratorConfig.forLevel(
@@ -59,11 +69,51 @@ data class Settings(
         /** The most challenges of a game (GUIA.md section 10, improvement 2). */
         const val MAX_CHALLENGES = GeneratorConfig.MAX_RANGES
 
-        /** The most characters of a name (GUIA.md section 10, improvement 17). */
-        const val NAME_MAX = 20
+        /** The sizes the player can choose for each log file, in KB (improvement 25). The second one is the default. */
+        val LOG_SIZES = listOf(100, 200, 500, 1000)
 
-        /** [raw] without spaces around it and cut to [NAME_MAX] characters, never in the middle of one character. */
-        fun cleanName(raw: String): String = raw.trim().take(NAME_MAX).dropLastWhile { it.isHighSurrogate() }.trimEnd()
+        /** The most characters of a name (GUIA.md section 10, improvements 17 and 25: defect D6 of phase 8b). */
+        const val NAME_MAX = 10
+
+        /** The letters of a name besides A-Z: the accented vowels, ñ and ü (GUIA.md section 10, improvement 25). */
+        private const val SPANISH_LETTERS = "áéíóúÁÉÍÓÚñÑüÜ"
+
+        private fun isNameChar(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in SPANISH_LETTERS
+
+        /** Letter + combining mark (decomposed Unicode) and the letter they make: á é í ó ú ñ ü, with their capitals. */
+        private val COMPOSITIONS = listOf(
+            Triple('\u0301', "AEIOUaeiou", "ÁÉÍÓÚáéíóú"),
+            Triple('\u0303', "Nn", "Ññ"),
+            Triple('\u0308', "Uu", "Üü"),
+        )
+
+        /** [raw] with the letters of the rule that came decomposed (A + U+0301) in one character (Á). Kotlin only, no Normalizer. */
+        private fun composeLetters(raw: String): String {
+            var text = raw
+            for ((mark, bases, composed) in COMPOSITIONS) {
+                if (mark !in text) continue
+                for (i in bases.indices) text = text.replace("${bases[i]}$mark", composed[i].toString())
+            }
+            return text
+        }
+
+        /**
+         * The characters of [raw] that a name allows, with no limit of length (GUIA.md section 10, improvement 25). The text
+         * field uses it to know if an edit goes over [NAME_MAX]: such an edit is refused, not cut at the end.
+         */
+        fun nameChars(raw: String): String = composeLetters(raw).filter(::isNameChar)
+
+        /**
+         * The characters of [raw] that a name allows, at most [NAME_MAX] (GUIA.md section 10, improvement 25). It does not
+         * change the case: changing the text under a keyboard that is composing a word makes the keyboard lose the next letter.
+         */
+        fun filterName(raw: String): String = nameChars(raw).take(NAME_MAX)
+
+        /**
+         * [raw] as a name (GUIA.md section 10, improvement 25): only letters and digits, at most [NAME_MAX] characters, the
+         * first character in capital (a digit has none). Anything else is dropped, so it is safe for a name read from a file too.
+         */
+        fun cleanName(raw: String): String = filterName(raw).replaceFirstChar { it.uppercaseChar() }
     }
 }
 
@@ -88,6 +138,7 @@ object SettingsFormat {
             it.copy(
                 playerName = Settings.cleanName(it.playerName),
                 challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES),
+                logSizeKb = if (it.logSizeKb in Settings.LOG_SIZES) it.logSizeKb else Settings().logSizeKb,
                 custom = if (hasDifficulty) it.custom else it.challengeCount != 7 || it.timeLimitOn,
             )
         }

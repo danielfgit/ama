@@ -39,6 +39,9 @@ Read only what the task needs:
 - The time-limit tests (`PerformanceTest`, tag `performance`) are not in it: run `./gradlew :core:performanceTest`. Device tests (`connectedAndroidDeviceTest`) need a phone or emulator and are not in it either.
 - Write tests with `kotlin.test`. They run on JUnit 5. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 
+### Personal data
+- The menu dedication is `ama.dedication` in the git-ignored `local.properties` (`shared/build.gradle.kts` generates `DEDICATION`). Never write a real name in the repo.
+
 ### Versions and releases
 - The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module.
 - Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 8) and we must protect installations and saved games. Until then: no git tags for milestones, and never lower `ama.version` (a phone may refuse a lower number).
@@ -47,7 +50,7 @@ Read only what the task needs:
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
 - In `core`, use the Kotlin standard library instead of Java classes whenever there is an alternative (for example `kotlin.random.Random` instead of `java.util.Random`), so the code could move to Kotlin Multiplatform with very few changes.
 - Exception: seeded randomness in `core` uses `SeededRandom` (SplitMix64, `core/.../SeededRandom.kt`), not `kotlin.random.Random`. The algorithm of `kotlin.random.Random(seed)` may change between Kotlin versions, and then the same seed would give another game. Do not replace `SeededRandom` with it.
-- UI lives in the `shared` module (Compose). Platform-specific code (file dialogs, share intent) goes in `androidMain`/`jvmMain`. Stateless functions use `expect/actual` (`PlatformBackHandler`). An object that needs the Activity or the window is an interface in `commonMain` with one implementation per platform, passed to `App` (`GameFiles`, `TextStore`).
+- UI lives in the `shared` module (Compose). Platform-specific code (file dialogs, share intent) goes in `androidMain`/`jvmMain`. Stateless functions use `expect/actual` (`PlatformBackHandler`). An object that needs the Activity or the window is an interface in `commonMain` with one implementation per platform, passed to `App` (`GameFiles`, `TextStore`, `AppLog`). The error log never gets a name, a game text, a path or the message of an exception (`docs/GUIA.md` §10.25) and adds no permission.
 - The whole game is deterministic from a seed (pieces, colour, the 7 challenges). Player moves must never influence generation.
 - Keep it small: no dependency injection, no database, no Spring.
 

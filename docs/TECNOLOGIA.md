@@ -65,6 +65,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
   - Build-tools 36.0.0: `d8` (convierte a formato dex), `aapt2` (recursos) y `apksigner` (firma).
   - `adb` (platform-tools) para instalar en el móvil.
   - La ruta del SDK está en `local.properties`, que Git ignora. No hace falta Android Studio.
+  - `local.properties` puede llevar también `ama.dedication=<texto>`: la dedicatoria del menú (`GUIA.md` §10, mejora 23). Así el APK de los padres lleva su dedicatoria y el código público no lleva nombres. Mismo `applicationId` y misma firma: el móvil actualiza sin perder partidas.
   - Sin el SDK solo se puede construir la versión de escritorio. Las fases de `core` tampoco lo necesitan.
 
 ## Gradle Wrapper
@@ -130,7 +131,7 @@ Requisitos para `Board`:
 
 ## Específico por plataforma
 - **Guardar y cargar (fase 7):** una partida guardada en un fichero. Android: almacenamiento privado de la app (`filesDir`). Escritorio: `%APPDATA%\AMA` en Windows y `$XDG_DATA_HOME/ama` (o `~/.local/share/ama`) en Linux.
-- **Enviar partida (fase 7):** Android usa el menú Compartir con un `FileProvider` y abre un fichero recibido con el selector de ficheros o con "Abrir con" (filtros `VIEW` y `SEND` para `application/json`). Escritorio guarda y abre un fichero con los diálogos de AWT (`FileDialog`).
+- **Enviar partida (fase 7):** Android usa el menú Compartir con `GameFileProvider` (un `FileProvider`) y abre un fichero recibido con el selector de ficheros o con "Abrir con" (filtros `VIEW` y `SEND` para `application/vnd.zor.ama+json`; el fichero es `.ama` con JSON dentro). Escritorio guarda y abre un fichero con los diálogos de AWT (`FileDialog`).
 - **Botón Atrás de Android:** `BackHandler` de `androidx.activity:activity-compose` (1.13.0, ya en el catálogo), en `androidMain` de `shared`.
 - **Reloj:** el ciclo de vida de `lifecycle-runtime-compose` (`LocalLifecycleOwner`) en las dos plataformas.
 

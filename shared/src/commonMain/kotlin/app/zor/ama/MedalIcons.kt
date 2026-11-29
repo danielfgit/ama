@@ -48,13 +48,12 @@ internal fun medalColors(tier: MedalTier): MedalColors = when (tier) {
 private val LockedColors = MedalColors(Color(0xFFE4E6EB), Color(0xFFA9AEB8), Color(0xFF6E7380), Color(0xFF50555F))
 
 /** The kinds of emblem. Each medal has one; the medals of one series share it and differ by metal. */
-internal enum class MedalEmblem { NO_HINT, TARGET, CROWN, BOARD, STAR, THREE_STARS, CALENDAR, FLAME }
+internal enum class MedalEmblem { CROWN, BOARD, STAR, THREE_STARS, CALENDAR, FLAME }
 
 internal val Medal.emblem: MedalEmblem
     get() = when (this) {
-        Medal.NO_HINTS -> MedalEmblem.NO_HINT
-        Medal.ALMOST_PERFECT -> MedalEmblem.TARGET
-        Medal.PERFECT -> MedalEmblem.CROWN
+        // The four perfect medals share the crown: the title and the metal tell the level.
+        Medal.PERFECT_EASY, Medal.PERFECT_NORMAL, Medal.PERFECT_HARD, Medal.PERFECT_EXPERT -> MedalEmblem.CROWN
         Medal.GAMES_1, Medal.GAMES_10, Medal.GAMES_50 -> MedalEmblem.BOARD
         Medal.GOLD_1, Medal.GOLD_10, Medal.GOLD_50, Medal.GOLD_100 -> MedalEmblem.STAR
         Medal.STARS_50, Medal.STARS_100, Medal.STARS_250 -> MedalEmblem.THREE_STARS
@@ -63,30 +62,33 @@ internal val Medal.emblem: MedalEmblem
     }
 
 /** "Medalla de platino", "Insignia" or "Medalla de bronce, sin ganar", for the screen reader. */
-internal fun medalIconDescription(medal: Medal, earned: Boolean): String =
-    (if (medal.tier == MedalTier.BADGE) "Insignia" else "Medalla de ${medal.tier.title.lowercase()}") +
-        if (earned) "" else ", sin ganar"
+internal fun medalIconDescription(tier: MedalTier?, earned: Boolean): String =
+    when (tier) {
+        MedalTier.BADGE -> "Insignia"
+        null -> "Medalla según el nivel"
+        else -> "Medalla de ${tier.title.lowercase()}"
+    } + if (earned) "" else ", sin ganar"
 
 /** The medal [medal] in a square of [size]: in colour if [earned], in grey and dim if not. */
 @Composable
-internal fun MedalIcon(medal: Medal, earned: Boolean, size: Dp, modifier: Modifier = Modifier) {
-    val description = medalIconDescription(medal, earned)
+internal fun MedalIcon(medal: Medal, tier: MedalTier?, earned: Boolean, size: Dp, modifier: Modifier = Modifier) {
+    val description = medalIconDescription(tier, earned)
     Canvas(
         modifier = modifier
             .size(size)
             .alpha(if (earned) 1f else 0.6f)
             .semantics { contentDescription = description },
     ) {
-        drawMedal(medal, earned)
+        drawMedal(medal, tier ?: MedalTier.BRONZE, earned)
     }
 }
 
-internal fun DrawScope.drawMedal(medal: Medal, earned: Boolean) {
-    val c = if (earned) medalColors(medal.tier) else LockedColors
+internal fun DrawScope.drawMedal(medal: Medal, tier: MedalTier, earned: Boolean) {
+    val c = if (earned) medalColors(tier) else LockedColors
     val s = size.minDimension
     // The centre and the size of the square where the emblem goes, by shape.
     val (center, emblemSize) = when {
-        medal.tier == MedalTier.BADGE -> drawRosette(c, earned).let { Offset(s * 0.5f, s * 0.40f) to s * 0.30f }
+        tier == MedalTier.BADGE -> drawRosette(c, earned).let { Offset(s * 0.5f, s * 0.40f) to s * 0.30f }
         else -> when (medal.group) {
             MedalGroup.GAME -> drawRibbonDisc(c, earned).let { Offset(s * 0.5f, s * 0.63f) to s * 0.40f }
             MedalGroup.TOTAL -> drawShield(c).let { Offset(s * 0.5f, s * 0.44f) to s * 0.42f }
@@ -94,10 +96,10 @@ internal fun DrawScope.drawMedal(medal: Medal, earned: Boolean) {
         }
     }
     // The badge has a cream centre, so its emblem uses white paper instead of the light red.
-    val emblemColors = if (medal.tier == MedalTier.BADGE && earned) c.copy(light = Color(0xFFFFFDF5)) else c
+    val emblemColors = if (tier == MedalTier.BADGE && earned) c.copy(light = Color(0xFFFFFDF5)) else c
     drawEmblem(medal.emblem, emblemColors, center, emblemSize)
     if (earned) {
-        when (medal.tier) {
+        when (tier) {
             MedalTier.PLATINUM -> drawSparkle(Offset(s * 0.84f, s * 0.20f), s * 0.11f, c)
             MedalTier.DIAMOND -> {
                 drawSparkle(Offset(s * 0.86f, s * 0.18f), s * 0.12f, c)
@@ -239,31 +241,6 @@ private fun DrawScope.drawEmblem(emblem: MedalEmblem, c: MedalColors, center: Of
     val ink = c.ink
     val line = Stroke(width = e * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     when (emblem) {
-        MedalEmblem.NO_HINT -> {
-            // A light bulb with a line across it.
-            drawCircle(ink, e * 0.27f, Offset(cx, cy - e * 0.10f))
-            drawRoundRect(ink, Offset(cx - e * 0.13f, cy + e * 0.14f), Size(e * 0.26f, e * 0.22f), CornerRadius(e * 0.05f))
-            drawLine(c.light, Offset(cx - e * 0.12f, cy + e * 0.25f), Offset(cx + e * 0.12f, cy + e * 0.25f), e * 0.04f)
-            val a = Offset(cx - e * 0.42f, cy + e * 0.40f)
-            val b = Offset(cx + e * 0.42f, cy - e * 0.42f)
-            drawLine(c.light, a, b, e * 0.22f, StrokeCap.Round)
-            drawLine(ink, a, b, e * 0.11f, StrokeCap.Round)
-        }
-        MedalEmblem.TARGET -> {
-            // A target with the dart near the centre, but not in it.
-            drawCircle(ink, e * 0.40f, center, style = Stroke(width = e * 0.08f))
-            drawCircle(ink, e * 0.24f, center, style = Stroke(width = e * 0.08f))
-            drawCircle(ink, e * 0.09f, center)
-            val tip = Offset(cx + e * 0.13f, cy - e * 0.11f)
-            val tail = Offset(cx + e * 0.48f, cy - e * 0.46f)
-            drawLine(c.light, tip, tail, e * 0.15f, StrokeCap.Round)
-            drawLine(ink, tip, tail, e * 0.07f, StrokeCap.Round)
-            val fletch = Path().apply {
-                moveTo(tail.x, tail.y); lineTo(tail.x - e * 0.20f, tail.y - e * 0.02f); lineTo(tail.x - e * 0.08f, tail.y + e * 0.10f); close()
-                moveTo(tail.x, tail.y); lineTo(tail.x + e * 0.02f, tail.y + e * 0.20f); lineTo(tail.x - e * 0.10f, tail.y + e * 0.08f); close()
-            }
-            drawPath(fletch, ink)
-        }
         MedalEmblem.CROWN -> {
             val crown = Path().apply {
                 moveTo(cx - e * 0.42f, cy + e * 0.26f)

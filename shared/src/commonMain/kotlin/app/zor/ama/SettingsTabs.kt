@@ -1,0 +1,46 @@
+package app.zor.ama
+
+import app.zor.ama.core.Settings
+
+/** The three tabs of the settings (GUIA.md section 10, improvement 25). The settings open on the first one. */
+enum class SettingsTab(val title: String) {
+    GAME("Partida"),
+    HELP("Ayudas"),
+    LOOK("Aspecto"),
+}
+
+/**
+ * The rows of the settings, with the short title and the help line of each one (GUIA.md section 10, improvement 25).
+ * The order of the entries is the order on the screen.
+ */
+internal enum class SettingsRow(val tab: SettingsTab, val title: String, val help: String) {
+    DIFFICULTY(SettingsTab.GAME, "Dificultad", "Para partidas nuevas."),
+    CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Sin medallas."),
+    CHALLENGES(SettingsTab.GAME, "Retos", "Cuántos por partida."),
+    TIME(SettingsTab.GAME, "Tiempo", "Límite en cada reto."),
+    PACE(SettingsTab.GAME, "Ritmo", "60 s + 30 s por jugada. Relajado: doble. Difícil: mitad."),
+    PAWNS(SettingsTab.GAME, "Peones", "Salen en partidas nuevas."),
+    NAME(SettingsTab.GAME, "Tu nombre", "Solo letras y números, hasta ${Settings.NAME_MAX}"),
+    MARK_PLACED(SettingsTab.HELP, "En su sitio", "Marca las piezas colocadas."),
+    MINIMUM(SettingsTab.HELP, "Mínimo", "Jugadas mínimas del reto."),
+    MOVES_LEFT(SettingsTab.HELP, "Faltan", "Jugadas para resolver."),
+    SOUND(SettingsTab.LOOK, "Sonido", "Efectos y canción."),
+    ANIMATIONS(SettingsTab.LOOK, "Animaciones", "Piezas y celebraciones."),
+    VIBRATION(SettingsTab.LOOK, "Vibración", "Vibra al mover."),
+    LIGHT_MODE(SettingsTab.LOOK, "Modo claro", "Fondo claro."),
+    HIGH_CONTRAST(SettingsTab.LOOK, "Alto contraste", "Manda sobre el modo claro."),
+}
+
+/**
+ * The rows that [tab] shows with these [settings]. The options by hand only show with Personalizado, and vibration only
+ * where the device can vibrate ([showVibration]).
+ */
+internal fun settingsRows(tab: SettingsTab, settings: Settings, showVibration: Boolean): List<SettingsRow> =
+    SettingsRow.entries.filter { row ->
+        row.tab == tab && when (row) {
+            SettingsRow.CHALLENGES, SettingsRow.TIME -> settings.custom
+            SettingsRow.PACE -> settings.custom && settings.timeLimitOn
+            SettingsRow.VIBRATION -> showVibration
+            else -> true
+        }
+    }

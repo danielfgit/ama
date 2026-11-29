@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.zor.ama.core.Medal
+import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Settings
 import kotlinx.coroutines.delay
 
@@ -36,7 +36,8 @@ fun GameContent(
     onShareResult: ((String) -> ShareResult)? = null,
     onAgain: (() -> Unit)? = null,
     settings: Settings = Settings(),
-    newMedals: List<Medal> = emptyList(),
+    newMedals: List<EarnedMedal> = emptyList(),
+    countsForMedals: Boolean = true,
     onChallenge: (() -> Unit)? = null,
     onCompare: (() -> Unit)? = null,
 ) {
@@ -81,6 +82,7 @@ fun GameContent(
                             },
                             onAgain = onAgain,
                             newMedals = newMedals,
+                            countsForMedals = countsForMedals,
                             onChallenge = onChallenge,
                             challengeFrom = game.challengeFrom,
                             onCompare = onCompare,

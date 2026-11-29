@@ -32,7 +32,7 @@ import app.zor.ama.core.DayDate
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
-import app.zor.ama.core.Medal
+import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.bestChallenge
 import app.zor.ama.core.worstChallenge
 
@@ -47,12 +47,13 @@ fun SummaryContent(
     dailyDate: DayDate? = null,
     onShare: (() -> ShareResult)? = null,
     onAgain: (() -> Unit)? = null,
-    newMedals: List<Medal> = emptyList(),
+    newMedals: List<EarnedMedal> = emptyList(),
     level: Difficulty? = null,
     onChallenge: (() -> Unit)? = null,
     challengeFrom: String? = null,
     onCompare: (() -> Unit)? = null,
     notice: String? = null,
+    countsForMedals: Boolean = true,
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -117,6 +118,10 @@ fun SummaryContent(
         }
         // The medals this game earned (GUIA.md section 10, improvement 11).
         if (newMedals.isNotEmpty()) NewMedals(newMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+        // A Personalizado or repeated game gives no medals: say it, so the player knows why (improvement 11).
+        if (!countsForMedals && summary.finished) {
+            Text("Esta partida no cuenta para las medallas.", color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
+        }
         // The result as text, for WhatsApp or email (GUIA.md section 10, improvement 17). Only a finished game.
         if (onShare != null && summary.finished) {
             AmaButton(

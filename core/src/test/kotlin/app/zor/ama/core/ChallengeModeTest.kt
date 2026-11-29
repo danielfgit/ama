@@ -58,16 +58,18 @@ class ChallengeModeTest {
     }
 
     @Test
-    fun `GUIA 8 a name over 20 characters or an empty name is a save error`() {
+    fun `GUIA 10-25 a name read from a file is cleaned, and an empty one is no name`() {
         val text = SaveFormat.encode(SavedGame.start(game))
         fun withField(field: String, value: String) = text.replaceFirst("{", "{\"$field\": \"$value\",")
-        assertFailsWith<SaveException> { SaveFormat.decode(withField("player", "x".repeat(21))) }
-        assertFailsWith<SaveException> { SaveFormat.decode(withField("challengeFrom", "x".repeat(21))) }
-        assertFailsWith<SaveException> { SaveFormat.decode(withField("player", "   ")) }
-        assertEquals("x".repeat(20), SaveFormat.decode(withField("player", "x".repeat(20))).player)
-        // The save itself still refuses an empty or long name. Only the start of a game cleans the name it is given.
+        // The old rule allowed 20 characters and symbols: the game still opens, with the name cleaned.
+        assertEquals("X" + "x".repeat(Settings.NAME_MAX - 1), SaveFormat.decode(withField("player", "x".repeat(20))).player)
+        assertEquals("Maica1", SaveFormat.decode(withField("challengeFrom", "maica <1>")).challengeFrom)
+        assertEquals(null, SaveFormat.decode(withField("player", "   ")).player)
+        assertEquals(null, SaveFormat.decode(withField("player", "<>!")).player)
+        // The save itself refuses a name that is not clean. Only the start of a game cleans the name it is given.
         assertFailsWith<IllegalArgumentException> { SavedGame.start(game).copy(player = "") }
         assertFailsWith<IllegalArgumentException> { SavedGame.start(game).copy(player = "x".repeat(21)) }
+        assertFailsWith<IllegalArgumentException> { SavedGame.start(game).copy(player = "maica") }
     }
 
     @Test
@@ -105,8 +107,8 @@ class ChallengeModeTest {
     }
 
     @Test
-    fun `GUIA 10-5 the name of a challenge is cut at 20 characters`() {
-        assertEquals("x".repeat(20), finished("Maica").asChallenge("x".repeat(30)).challengeFrom)
+    fun `GUIA 10-25 the name of a challenge is cleaned and cut at 10 characters`() {
+        assertEquals("X" + "x".repeat(9), finished("Maica").asChallenge("x".repeat(30)).challengeFrom)
     }
 
     @Test
@@ -156,7 +158,7 @@ class ChallengeModeTest {
     fun `GUIA 8 the name of the player of a new game is cleaned like a name of the settings`() {
         assertNull(SavedGame.start(game, player = "   ").player)
         assertNull(GameSession.start(game, player = "").toSaved().player)
-        assertEquals("x".repeat(20), GameSession.start(game, player = "x".repeat(25)).toSaved().player)
+        assertEquals("X" + "x".repeat(9), GameSession.start(game, player = "x".repeat(25)).toSaved().player)
         assertEquals("Maica", SavedGame.start(game, player = "  Maica ").player)
     }
 

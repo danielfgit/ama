@@ -22,9 +22,17 @@ internal const val FILE_UNREADABLE = "No se pudo leer el fichero"
 fun checkFile(name: String?, size: Long?): String? {
     if (size != null && size > MAX_FILE_BYTES) return FILE_TOO_BIG
     val extension = name?.substringAfterLast('.', "").orEmpty()
-    if (extension.isNotEmpty() && !extension.equals("json", ignoreCase = true)) return NOT_A_GAME
+    if (extension.isNotEmpty() && !extension.equals("ama", ignoreCase = true)) return NOT_A_GAME
     return null
 }
+
+/**
+ * True if a file that another app gives to AMA may be read: its address is `content://` and does not belong to AMA
+ * itself ([ownAuthority], the FileProvider). Another app could send `file:///data/data/...` or a `content://` address of
+ * the AMA provider, and AMA would read its own private files as a received game (security review 8c, finding S1).
+ */
+fun isReadableSource(scheme: String?, authority: String?, ownAuthority: String): Boolean =
+    scheme.equals("content", ignoreCase = true) && !authority.equals(ownAuthority, ignoreCase = true)
 
 /**
  * Reads text with a limit, from a source like `InputStream.read(buffer, offset, length)` (-1 at the end). It stops

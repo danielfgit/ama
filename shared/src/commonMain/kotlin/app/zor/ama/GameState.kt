@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.zor.ama.core.timeLimitMillis
 import app.zor.ama.core.Board
 import app.zor.ama.core.Challenge
 import app.zor.ama.core.DailyChallenge
@@ -62,6 +63,10 @@ class GameState(
     var onSound: (Sound) -> Unit = {}
 
     private val clock = GameClock(session, timeSource)
+
+    /** The last change of the board was a hint or a redo: its piece slides slowly (defect D2 of FASE-8b.md). */
+    var slowSlide by mutableStateOf(false)
+        private set
 
     /** Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. */
     var selected by mutableStateOf<Square?>(null)
@@ -234,7 +239,7 @@ class GameState(
     /** Puts back the move that was undone (GUIA.md section 6 and section 10, improvement 22). */
     fun redo() {
         flushAndCheck()
-        if (session.redo()) played()
+        if (session.redo()) played(slow = true)
     }
 
     /**
@@ -249,7 +254,7 @@ class GameState(
     /** The game makes the next move of a shortest solution (GUIA.md section 6). */
     fun hint() {
         flushAndCheck()
-        if (session.hint() != null) played()
+        if (session.hint() != null) played(slow = true)
     }
 
     /** Goes on to the next challenge. Only when the current one is solved. */
@@ -281,10 +286,11 @@ class GameState(
         }
     }
 
-    /** The tic-tac of the last 15 seconds (GUIA.md section 10, improvement 10). */
+    /** The tic-tac of the last quarter of the time, at least 15 seconds (GUIA.md section 10, improvement 10). */
     private fun ticTac() {
         val left = remainingMillis ?: return
-        if (clock.ticDue(left)) onSound(Sound.TICK)
+        val limit = session.toSaved().timeLimit ?: return
+        if (clock.ticDue(left, timeLimitMillis(challenge.minMoves, limit))) onSound(Sound.TICK)
     }
 
     /**
@@ -346,7 +352,8 @@ class GameState(
      * The board changed by a move, an undo or a hint: the sound is the move, or the one of the challenge or the game
      * solved by it (GUIA.md section 10, improvement 9).
      */
-    private fun played() {
+    private fun played(slow: Boolean = false) {
+        slowSlide = slow
         changed()
         onSound(
             when {

@@ -15,4 +15,20 @@ Juego de puzles de ajedrez en un tablero 3x3, para Android, Windows y Linux. Hec
 ## Estructura
 - `docs/`: documentación del proyecto.
 - `tools/solver-check/`: verificación independiente del solver (no forma parte del juego).
-- `notas/`: notas personales del autor (no forman parte del juego).
+- `docs/revisiones/`: informes de las revisiones de código.
+- `notas/`: notas personales del autor. No se publican (`.gitignore`); algunos documentos las citan.
+
+## Origen
+AMA nació como un regalo del autor para sus padres, que juegan al ajedrez. Por eso la letra es grande, los botones son claros y no hay anuncios ni conexión a internet.
+
+## Dedicatoria
+El menú puede mostrar una dedicatoria. Se escribe en `local.properties`, que Git no guarda:
+
+```properties
+ama.dedication=Para ...
+```
+
+Sin ese valor, el menú no muestra la dedicatoria.
+
+## Licencia
+GNU Affero General Public License v3.0 o posterior (`AGPL-3.0-or-later`). El texto completo está en [LICENSE](LICENSE).

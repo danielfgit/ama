@@ -48,6 +48,8 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
 
 ## Fase 6 — Pantalla de juego
+**Hecha (23-11-2026).** Prueba a mano en varios móviles: el diseño, el tacto y el arrastre funcionan. Lo que queda (tamaños, contraste y marco con los padres) está en la fase 8.
+
 - Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino. Las piezas oscuras (`PieceColor.BLACK`) son granate con contorno crema (19-11-2026): el negro se perdía sobre las casillas azul marino.
   - Propuesta (19-11-2026, rama `board-queen-piece`): empezar por la dama con formas simples (corona de cinco puntas, bolas, banda y base). Revisar el resultado en pantalla antes de dibujar las demás.
   - Hecho 19-11-2026: pantalla provisional de tableros (`BoardsScreen` y `BoardView` en `shared`), con la dama en cada tablero. Probada en el emulador, en vertical y apaisado. `GameScreen` la sustituyó en el paso 2 y el botón "Ver tableros" ya no existe: la pantalla de inicio solo tiene "Jugar". `shared` ya depende de `core` en `commonMain`. El tamaño de la pieza es `PIECE_SIZE_FRACTION`.
@@ -76,6 +78,8 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
+**Hecha (23-11-2026).** Prueba a mano en varios móviles: la configuración, el envío y la apertura de partidas funcionan bien. Los padres harán la prueba final en la fase 8.
+
 Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`, 20-11-2026):
 1. **Resumen.** `GameSummary` en `core` (tests primero): movimientos, mínimo, pistas y tiempo de cada reto, totales y retos sin pistas (`GUIA.md` §7). El mensaje del reto resuelto muestra el mínimo y las pistas. Con la partida terminada, "Resumen" sustituye a "Siguiente" y abre la tabla final. Hecho.
 2. **Reloj por reto** (`GUIA.md` §7). Decidido el 20-11-2026: el ciclo de vida de Compose (`ON_START` arranca, `ON_STOP` para), igual en Android y escritorio. `GameState` suma el tiempo antes de cada jugada, así que el reto recibe el tiempo hasta la jugada que lo resuelve. Hecho.
@@ -91,11 +95,41 @@ Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`,
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
 ## Fase 8b — Textos cortados en móviles grandes
-Hallado el 20-11-2026 al instalar la 2.1.0 en un segundo móvil (WP56, Android 15, pantalla grande): en Ajustes, los botones de dificultad salen cortados («Nor», «Dific», «Expe»). En el emulador y en el Cubot KingKong 9 los botones salen bien. Sin medir todavía la causa: puede ser el tamaño de letra del sistema, la anchura de la pantalla o las densidades de píxeles.
-- Revisar todos los textos de botones y tarjetas en los dos móviles, con el tamaño de letra normal y el grande de Android.
-- Corregir los botones de dificultad (`DifficultyRow`) con un diseño que no corte el texto. Opciones: dos filas, texto que se ajusta, o iconos representativos con el nombre debajo (por ejemplo, un peón para Fácil, una torre para Normal, un caballo para Difícil y una dama para Experto).
-- Comprobar que los demás textos de `Theme.kt` y de las pantallas no cortan en ninguno de los dos móviles.
-- **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande.
+Textos cortados en el WP56 (pantalla grande) y revisión de textos en los dos móviles. Detalle, tareas y estado en `FASE-8b.md`.
+- **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande, y los defectos nuevos de `FASE-8b.md` están corregidos o aceptados por el autor.
+
+## Fase 8c — Revisión de seguridad
+Revisión de seguridad antes de entregar la app a los padres. Hay que revisar todo lo que entra desde fuera de la app: el nombre del jugador, los ficheros de partida que se abren (guardado, desafío, compartir) y los textos que se muestran en pantalla. El nombre del jugador (`FASE-8b.md`, D6) ya está cerrado (23-11-2026); queda revisar el resto de entradas. Estado y pendientes: `SEGUIMIENTO.md`.
+
+Además, registro de errores para dar soporte a distancia (**aprobado por el autor el 24-11-2026**; reglas en `GUIA.md` §10.25; rama `fase-8c-registro`, desde `coherencia-medallas`; un commit por paso):
+- Interfaz `AppLog` en `commonMain`, con una implementación por plataforma (`FileAppLog`, como `FileTextStore`). Escribe `ama.log` con rotación a `ama.1.log` (dos ficheros de 100, 200, 500 o 1000 KB como máximo, 200 por defecto): en la carpeta privada de la app en Android, y en la carpeta de datos en escritorio.
+- Formato compacto: un registro por línea, campos fijos y sin nombres (fecha y hora ISO 8601, nivel, evento, datos). Niveles ERROR (por defecto), INFO (medalla, desafío enviado y recibido) y DEBUG (partida ganada o perdida).
+- Registra: el arranque (versión de la app, sistema, dispositivo), los errores de guardado y de lectura de ficheros, y las excepciones no controladas con su traza.
+- No registra: el nombre del jugador, el contenido de las partidas ni las jugadas. Tampoco el mensaje de una excepción (solo su clase y su traza), ni nombres de ficheros ni rutas.
+- No añade permisos ni cambia el manifiesto.
+- Botón «Enviar registro» en Ajustes (desde la fase 8d, en la pantalla avanzada). Se envía como fichero `ama.log` (`GameFiles.sendLog`), no como texto: 400 KB no caben en WhatsApp.
+- Pantalla avanzada, con doble toque en el título «Ajustes»: nivel y tamaño del registro, ver y borrar el registro, datos técnicos y restablecer ajustes.
+- Sin servicios externos (no Crashlytics ni Sentry): «no servers» (`AGENTS.md`).
+- Pasos: 0 documentos, 1 `core` (`LogLevel`, ajustes), 2 `AppLog` y `FileAppLog`, 3 conectar el registro, 4 pantallas, 5 pruebas y cierre (`ama.version` 2.1.7).
+
+Defecto D7 (movido desde la fase 8b el 23-11-2026): la extensión `.json` abre AMA desde WhatsApp. **Cerrado el 24-11-2026** (`ama.version` 2.1.8).
+- Causa (comprobada en el WP56 con `adb`): al tocar el adjunto, WhatsApp lanza `VIEW` con un URI `content://com.whatsapp.provider.media/...` y `typ=application/json`. AMA era la única app que aceptaba ese tipo, así que Android la abría sin preguntar, aunque no fuera la predeterminada.
+- Solución: la partida enviada se llama `ama-partida.ama` y sigue siendo JSON (`GUIA.md` §8). AMA usa un tipo propio, `application/vnd.zor.ama+json` (`GAME_MIME`): en el intent de Compartir, en `GameFileProvider` (que sobrescribe `getType`, porque la clase base daría `application/octet-stream`) y en los filtros `VIEW` y `SEND`. Un filtro por nombre (`pathPattern`) no sirve: el URI de WhatsApp no lleva el nombre. `checkFile` acepta solo `.ama`. No hace falta compatibilidad con `.json` (sin producción).
+- Probado en el WP56: WhatsApp muestra `ama-partida.ama`, entrega `typ=application/vnd.zor.ama+json` y abre AMA; un `ama-partida.json` antiguo ya no lanza ningún intent. Sin permisos nuevos (solo `VIBRATE`).
+
+Hallazgo S1 (revisión de seguridad, 23-11-2026): la ruta `ACTION_SEND` de `MainActivity` leía cualquier `EXTRA_STREAM` con los permisos de AMA. **Cerrado el 24-11-2026.**
+- Causa: la actividad está exportada y `receivedFile` no comprobaba el esquema ni la autoridad del URI.
+- Solución: `isReadableSource` (`IncomingFile.kt`) acepta solo `content://` que no sea de la autoridad propia (`<applicationId>.files`). `MainActivity.receivedFile` lo aplica a `VIEW` y `SEND`. Prueba: `IncomingFileTest`.
+
+- **Listo cuando:** la revisión no deja ningún hallazgo abierto, o el autor acepta cada uno por escrito.
+
+## Fase 8d — Ajustes con pestañas
+Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el autor el 29-11-2026**; reglas en `GUIA.md` §10.25).
+- Tres pestañas con icono: «Partida», «Ayudas» y «Aspecto».
+- Cada fila: icono dibujado en código, título corto y línea de ayuda.
+- «Enviar registro» pasa a la pantalla avanzada.
+- No cambian `Settings` ni el formato de guardado. No hay dependencias nuevas.
+- **Listo cuando:** `./gradlew test` pasa y las tres pestañas se ven sin cortes en un móvil de 360 dp, en vertical y apaisado.
 
 ## Fase 9 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas, en un lenguaje sencillo y letra grande.
@@ -124,7 +158,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** el menú y los ajustes funcionan y las opciones se guardan en un fichero aparte de las partidas.
 
 ### Versión 1.2 — Sonido, animaciones y ayuda de juego
-**Hecha en código (20-11-2026, `ama.version` 1.2.0, rama `version-1.2-sonido-animaciones`).** Falta oír el resultado en dispositivos reales y la canción del padre. Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Los sonidos se generan en código; la canción de la presentación es provisional hasta que el autor dé la definitiva.
+**Hecha (20-11-2026, `ama.version` 1.2.0, rama `version-1.2-sonido-animaciones`).** El audio está probado en dispositivos reales (23-11-2026, el autor: «audio ok»). Falta la canción definitiva del padre. Rama `version-1.2-sonido-animaciones`, desde `version-1.1-menu-ajustes`. Los sonidos se generan en código; la canción de la presentación es provisional hasta que el autor dé la definitiva.
 - Sonido y animaciones (9): sonidos de jugada, casilla ilegal, reto resuelto, reto con 3 estrellas y partida terminada; canción en bucle en la presentación; pieza que se desliza y animaciones de arranque, reto y final. El sonido necesita código por plataforma: una interfaz `SoundPlayer` en `commonMain` con una implementación por plataforma, pasada a `App` (como `GameFiles` y `TextStore`).
 - Ajustes: Sonido y Animaciones (activadas) y Jugadas que faltan (desactivada).
 - Jugadas que faltan (19), opción de ajustes.
@@ -164,7 +198,7 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 **Hecha (20-11-2026, `ama.version` 1.6.0, rama `version-1.6-medallas-resaltado`).** Falta jugar partidas reales hasta ganar medallas en un móvil.
 
 Rama `version-1.6-medallas-resaltado`, desde el último commit de la 1.5. Un commit por paso. Plan detallado: `tmp/plan-version-1.6.md`. Decidido el 20-11-2026: medallas por partida, acumuladas y del reto del día, sin retroactivas y derivadas de las estadísticas; pantalla propia en Mis partidas; el resaltado marca la mejor y la peor fila del resumen.
-- Medallas (11), reglas completas en `GUIA.md` §10.11: por partida («Sin pistas», «Casi perfecta», «Perfecta»), acumuladas (partidas 1/10/50, retos de oro 1/10/50/100, estrellas 50/100/250) y del reto del día (completado, rachas de 3 y 7 días). Sin medalla propia por reto. Derivadas de `estadisticas.json`, sin retroactivas (campo `forMedals`), sin medallas por partidas perdidas.
+- Medallas (11), reglas completas en `GUIA.md` §10.11: por partida perfecta, una por nivel («Fácil», «Normal», «Difícil», «Experto»; cambiado el 24-11-2026, ver `FASE-8b.md`), acumuladas (partidas 1/10/50, retos de oro 1/10/50/100, estrellas 50/100/250) y del reto del día (completado, rachas de 3 y 7 días). Sin medalla propia por reto. Derivadas de `estadisticas.json`, sin retroactivas (campo `forMedals`), sin medallas por partidas perdidas.
 - Mejor y peor reto en el resumen (`GUIA.md` §7): se marcan dos filas con las palabras «Mejor» y «Peor», por jugadas de más y pistas. No se marca una jugada suelta, porque el solver da muchos empates.
 - Paso 0: documentos (`GUIA.md` §7 y §10.11).
 - Paso 1: mejor y peor reto en `core` (`Highlights.kt`).

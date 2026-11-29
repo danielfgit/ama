@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,20 +22,36 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 /** Share of the Juego board that the Reto board takes when they are one above the other. */
 const val RETO_SCALE = 0.75f
 
 /** Height of the message area under the boards. It is always reserved, so the boards never jump. */
 private val MESSAGE_HEIGHT = 64.dp
+
+/**
+ * Height of the top row (Reto board and cards) as a multiple of the Reto board. The three cards with every option on
+ * (minimum and moves left) are taller than the Reto board; the extra height is reserved here, whatever the font.
+ */
+private const val TOP_ROW_SCALE = 1.4f
+
+/** The largest system font scale the cards panel follows (see [StatCards]). */
+private const val CARDS_MAX_FONT_SCALE = 1.0f
 
 /** Text size of the small buttons that share a row (Volver, Reiniciar, Enviar). */
 private val SMALL_ROW_TEXT = 18.sp
@@ -52,23 +69,26 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
         TopRow(game, onAgain)
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val gap = 12.dp
-            // The size the boards would have if the top row were as high as the Reto board.
-            val wanted = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE))
+            // The size of the Juego board: the top row has a fixed height, TOP_ROW_SCALE times the Reto board.
+            val wanted = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE * TOP_ROW_SCALE))
             val reto = minOf(wanted * RETO_SCALE, maxWidth * 0.55f)
             val rowWidth = maxOf(wanted, reto + gap + 120.dp).coerceAtMost(maxWidth)
-            // The top row is as high as its tallest part: the three cards can be taller than the Reto board on a narrow
-            // phone. The Juego board gets what is left, so the two never overlap.
+            // The Juego board is sized from the screen, not from what the cards leave (defect D1 of FASE-8b.md): the top
+            // row has a fixed height and the cards scroll inside it. With a big system font the cards grow, but the
+            // boards keep their size.
+            val topRow = reto * TOP_ROW_SCALE
+            val juego = minOf(maxWidth, maxHeight - gap - topRow)
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
                 Row(
-                    modifier = Modifier.width(rowWidth),
+                    modifier = Modifier.width(rowWidth).height(topRow),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RetoBoard(game, reto)
-                    StatCards(game, pairInRow = false, modifier = Modifier.weight(1f))
+                    StatCards(game, pairInRow = false, modifier = Modifier.weight(1f).heightIn(max = topRow).verticalScroll(rememberScrollState()))
                 }
-                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    JuegoBoard(game, minOf(maxWidth, maxHeight))
+                Box(modifier = Modifier.fillMaxWidth().height(juego), contentAlignment = Alignment.Center) {
+                    JuegoBoard(game, juego)
                 }
             }
         }
@@ -101,7 +121,7 @@ internal fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)
             MessageArea(game)
         }
         Column(
-            modifier = Modifier.width(250.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier.width(200.dp).fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             TopRow(game, onAgain)
@@ -118,27 +138,48 @@ internal fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)
     }
 }
 
-/** The time left (with a time limit) on the left and the "otra vez" button on the right. Nothing without either. */
+/**
+ * The time left (with a time limit) on the left and the "otra vez" button on the right. Nothing without either. The
+ * button is measured first, so it keeps its size; the time gets the rest of the row (the landscape panel is narrow).
+ */
 @Composable
 private fun TopRow(game: GameState, onAgain: (() -> Unit)?) {
     val timed = game.hasTimeLimit
     if (!timed && onAgain == null) return
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        if (timed) TimePill(game) else Spacer(Modifier.width(1.dp))
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.weight(1f)) {
+            if (timed) TimePill(game, Modifier.shrinkToFit())
+        }
         if (onAgain != null) AgainButton(onAgain)
+    }
+}
+
+/**
+ * Draws the content at its natural size, or scaled down as a whole when it is wider than the space: a long time or a big
+ * system font never cuts it.
+ */
+private fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    val scale = if (placeable.width > constraints.maxWidth) constraints.maxWidth.toFloat() / placeable.width else 1f
+    layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
     }
 }
 
 /** "Tiempo 2:30": what is left of the challenge. It turns red in the last 15 seconds (improvements 2 and 10). */
 @Composable
-private fun TimePill(game: GameState) {
+private fun TimePill(game: GameState, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     val remaining = game.remainingMillis
     val urgent = isUrgent(remaining)
     val background = if (urgent) p.danger else p.banner
     val text = if (urgent) p.onDanger else p.onBackground
     Row(
-        modifier = Modifier
+        modifier = modifier
             .background(background, RoundedCornerShape(24.dp))
             .border(2.dp, p.cardBorder, RoundedCornerShape(24.dp))
             .padding(horizontal = 14.dp, vertical = 4.dp),
@@ -170,6 +211,8 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         board = game.board,
         pieceColor = game.pieceColor,
         highlighted = !game.locked,
+        // Before the first move of the game the frame glows more, so a new player sees where to tap (defect D4).
+        inviting = !game.locked && game.challengeNumber == 1 && game.moveCounter == 0,
         selected = game.selected,
         targets = game.targets,
         // Improvement 15 (GUIA.md section 10): only while playing; a solved board has every piece in place.
@@ -178,6 +221,12 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         onDragStart = if (game.locked) null else game::onDragStart,
         onDrop = if (game.locked) null else game::onDrop,
         animations = animations,
+        slideMillis = if (game.slowSlide) SLIDE_ASSISTED_MILLIS else SLIDE_MILLIS,
+        celebration = when {
+            game.finished -> Celebration.FINISHED
+            game.solved -> Celebration.SOLVED
+            else -> Celebration.NONE
+        },
         // The Juego board pops when the challenge is solved, and more when the game is finished.
         modifier = Modifier
             .appear(game.challengeNumber, animations)
@@ -198,20 +247,25 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
         // The BFS runs only with the option on (GUIA.md section 10, improvement 19).
         if (settings.showMovesLeft) game.movesLeft else null,
     )
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ProgressCard(game.challengeNumber, game.challengeCount, Modifier.fillMaxWidth())
-        if (pairInRow) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (card in cards) InfoCard(card.label, card.value, Modifier.weight(1f), card.detail)
+    // The panel has a fixed height (defect D1 of FASE-8b.md), so its text follows the system font only up to
+    // CARDS_MAX_FONT_SCALE. Past that the panel scrolls.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, CARDS_MAX_FONT_SCALE))) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ProgressCard(game.challengeNumber, game.challengeCount, Modifier.fillMaxWidth())
+            if (pairInRow) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (card in cards) InfoCard(card.label, card.value, Modifier.weight(1f), card.detail)
+                }
+            } else {
+                for (card in cards) InfoCard(card.label, card.value, Modifier.fillMaxWidth(), card.detail, card.inline)
             }
-        } else {
-            for (card in cards) InfoCard(card.label, card.value, Modifier.fillMaxWidth(), card.detail)
         }
     }
 }
 
 /** One card of the panel: a label, a big value and an optional small line under it. */
-internal data class StatCard(val label: String, val value: String, val detail: String? = null)
+internal data class StatCard(val label: String, val value: String, val detail: String? = null, val inline: Boolean = false)
 
 /**
  * The cards beside the boards: moves and hints. With the option of GUIA.md section 10, improvement 1 (off by
@@ -225,7 +279,7 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
         listOfNotNull(if (showMinimum) "Mínimo: $minMoves" else null, movesLeft?.let { "Faltan: $it" })
             .joinToString("\n").ifEmpty { null },
     ),
-    StatCard("Pistas", hints.toString()),
+    StatCard("Pistas", hints.toString(), inline = true),
 )
 
 /**

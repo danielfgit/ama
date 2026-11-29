@@ -7,7 +7,9 @@ import androidx.compose.ui.unit.Density
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.Difficulty
+import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Medal
+import app.zor.ama.core.MedalTier
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
@@ -33,7 +35,7 @@ class DesignShots {
         settings: Settings = Settings(),
         seed: Long = 1L,
         session: GameSession = GameSession.start(GameGenerator.generate(seed)),
-        newMedals: List<Medal> = emptyList(),
+        newMedals: List<EarnedMedal> = emptyList(),
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
@@ -99,10 +101,10 @@ class DesignShots {
 
     /** Draws the settings screen with [settings]. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun settingsShot(file: String, width: Int, height: Int, settings: Settings) {
+    private fun settingsShot(file: String, width: Int, height: Int, settings: Settings, tab: SettingsTab = SettingsTab.GAME) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode, settings.highContrast)) {
-                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {}, showVibration = true)
+                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {}, showVibration = true, tab = tab)
             }
         }
         try {
@@ -136,7 +138,7 @@ class DesignShots {
 
     /** Draws the medals screen with the [earned] medals. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun medalsShot(file: String, width: Int, height: Int, earned: Set<Medal>, lightMode: Boolean = false, highContrast: Boolean = false) {
+    private fun medalsShot(file: String, width: Int, height: Int, earned: Map<Medal, MedalTier>, lightMode: Boolean = false, highContrast: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
                 MedalsScreen(earned, onBack = {})
@@ -214,6 +216,22 @@ class DesignShots {
         state.onTap(move.to)
     }
 
+    /** The three tabs of the settings: narrow, in the three palettes, and on its side. */
+    @Test
+    fun writeSettingsShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        val all = Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = true)
+        for (tab in SettingsTab.entries) {
+            val name = tab.name.lowercase()
+            settingsShot("tabs-$name.png", 1080, 2205, all, tab)
+            settingsShot("tabs-$name-claro.png", 1080, 2205, all.copy(lightMode = true), tab)
+            settingsShot("tabs-$name-contraste.png", 1080, 2205, all.copy(highContrast = true), tab)
+            settingsShot("tabs-$name-apaisado.png", 2205, 1080, all, tab)
+        }
+        // The whole of the longest tab, tall enough to see every row.
+        settingsShot("tabs-game-entera.png", 1080, 4200, all, SettingsTab.GAME)
+    }
+
     @Test
     fun writeShots() {
         if (System.getenv("AMA_SHOTS") == null) return
@@ -275,16 +293,17 @@ class DesignShots {
         statsShot("claro-estadisticas.png", 1080, 2340, sampleStats, lightMode = true)
         statsShot("estadisticas-apaisado.png", 2340, 1080, sampleStats)
         // Version 1.6: the Medallas screen and the summary with new medals.
-        val someMedals = setOf(Medal.NO_HINTS, Medal.GAMES_1, Medal.GOLD_1, Medal.DAILY_DONE)
+        val someMedals = mapOf(Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.GAMES_1 to MedalTier.BRONZE, Medal.GOLD_1 to MedalTier.GOLD, Medal.DAILY_DONE to MedalTier.BADGE)
+        val allMedals = Medal.entries.associateWith { it.tier ?: MedalTier.DIAMOND }
         medalsShot("medallas.png", 1080, 2340, someMedals)
-        medalsShot("medallas-vacio.png", 1080, 2340, emptySet())
+        medalsShot("medallas-vacio.png", 1080, 2340, emptyMap())
         // All the medals earned, tall enough to show the whole list: every shape, emblem and metal.
-        medalsShot("medallas-todas.png", 1080, 6600, Medal.entries.toSet())
-        medalsShot("claro-medallas-todas.png", 1080, 6600, Medal.entries.toSet(), lightMode = true)
+        medalsShot("medallas-todas.png", 1080, 6600, allMedals)
+        medalsShot("claro-medallas-todas.png", 1080, 6600, allMedals, lightMode = true)
         medalsShot("medallas-apaisado.png", 2340, 1080, someMedals)
         medalsShot("claro-medallas.png", 1080, 2340, someMedals, lightMode = true)
         medalsShot("contraste-medallas.png", 1080, 2340, someMedals, highContrast = true)
-        shot("resumen-medallas.png", 1080, 2340, newMedals = listOf(Medal.NO_HINTS, Medal.GAMES_1)) { finish(it); it.openSummary() }
+        shot("resumen-medallas.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER), EarnedMedal(Medal.GAMES_1, MedalTier.BRONZE))) { finish(it); it.openSummary() }
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".
