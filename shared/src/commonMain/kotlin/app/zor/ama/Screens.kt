@@ -132,7 +132,8 @@ internal fun SettingsRoute(state: AppState, haptics: Haptics) {
         onChange = state::changeSettings,
         onBack = state::leaveSettings,
         showVibration = haptics.available,
-        onSendLog = state::sendLog,
+        tab = state.settingsTab,
+        onTab = state::selectSettingsTab,
         onAdvanced = state::openAdvanced,
     )
 }
@@ -147,6 +148,7 @@ internal fun AdvancedRoute(state: AppState, info: DeviceInfo) {
         onChange = state::changeSettings,
         onViewLog = state::viewLog,
         onHideLog = state::hideLog,
+        onSendLog = state::sendLog,
         onClearLog = state::clearLog,
         onReset = state::resetSettings,
         onBack = state::leaveAdvanced,

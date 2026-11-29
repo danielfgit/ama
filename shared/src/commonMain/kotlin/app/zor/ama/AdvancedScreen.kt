@@ -40,7 +40,7 @@ internal fun logSizeText(kb: Int): String = "$kb KB"
 /**
  * The advanced screen (GUIA.md section 10, improvement 25). A double tap on the title of the settings opens it; it has no
  * button in the menu, because it is for the author and not for the parents. It sets the level and the size of the error
- * log, shows and clears the log, tells the data of the device and resets the settings. [logLines] is the view of the log,
+ * log, shows, sends and clears the log, tells the data of the device and resets the settings. [logLines] is the view of the log,
  * or null while it is closed. Clearing the log and resetting the settings ask first.
  */
 @Composable
@@ -52,6 +52,7 @@ fun AdvancedScreen(
     onChange: (Settings) -> Unit,
     onViewLog: () -> Unit,
     onHideLog: () -> Unit,
+    onSendLog: () -> Unit,
     onClearLog: () -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit,
@@ -95,12 +96,18 @@ fun AdvancedScreen(
             LogView(logLines, rows)
             AmaButton("Ocultar registro", onHideLog, p.undo, p.onUndo, rows)
         }
+        // "Enviar registro" (improvement 25): to ask for help if something fails.
+        Column(modifier = rows, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AmaButton("Enviar registro", onSendLog, p.undo, p.onUndo, Modifier.fillMaxWidth())
+            Text("Para pedir ayuda si algo falla. No lleva su nombre ni sus partidas.", color = p.onBackground, fontSize = 16.sp)
+        }
         AmaButton("Borrar registro", { confirm = Confirm.CLEAR_LOG.name }, p.undo, p.onUndo, rows)
-        InfoCard(info, rows)
-        AmaButton("Restablecer ajustes", { confirm = Confirm.RESET.name }, p.undo, p.onUndo, rows)
+        // The notice stays next to the log buttons, so a failure to send is in sight.
         if (message != null) {
             Text(message, color = p.onBackground, fontSize = 20.sp, modifier = Modifier.padding(8.dp))
         }
+        InfoCard(info, rows)
+        AmaButton("Restablecer ajustes", { confirm = Confirm.RESET.name }, p.undo, p.onUndo, rows)
         AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
     }
     when (confirm) {

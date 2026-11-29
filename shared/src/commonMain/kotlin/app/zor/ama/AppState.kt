@@ -50,14 +50,15 @@ internal fun readReceived(
 }
 
 /**
- * The part of [AppState] that survives turning the phone: the open game, the screen, the game being viewed and the
- * two games being compared.
+ * The part of [AppState] that survives turning the phone: the open game, the screen, the game being viewed, the
+ * two games being compared and the tab of the settings.
  */
 internal class Restored(
     val game: GameState? = null,
     val screen: Screen = Screen.MENU,
     val replayId: String? = null,
     val compareKey: String? = null,
+    val settingsTab: SettingsTab = SettingsTab.GAME,
 )
 
 /**
@@ -87,6 +88,10 @@ internal class AppState(
     var screen by mutableStateOf(initial.screen)
         private set
     var busy by mutableStateOf(false)
+        private set
+
+    /** The tab of the settings the player is on. It is here because the advanced screen drops the settings screen. */
+    var settingsTab by mutableStateOf(initial.settingsTab)
         private set
 
     /** The notice of the screen the player is on. [go] clears it, so a notice never shows up on another screen. */
@@ -155,7 +160,7 @@ internal class AppState(
     }
 
     /** What to keep when the phone turns. */
-    fun toRestored() = Restored(game, screen, replay.id, compare.key)
+    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab)
 
     // ---- Effects: the reading that depends on the state. App runs each one when its inputs change. ----
 
@@ -389,7 +394,15 @@ internal class AppState(
     /** "Restablecer ajustes" (the screen asks first): the defaults, with the name. Games, statistics and log stay. */
     fun resetSettings() = changeSettings(settings.resetKeepingName())
 
-    fun openSettings() = go(Screen.SETTINGS)
+    /** The settings always open on the first tab (GUIA.md section 10, improvement 25). */
+    fun openSettings() {
+        settingsTab = SettingsTab.GAME
+        go(Screen.SETTINGS)
+    }
+
+    fun selectSettingsTab(tab: SettingsTab) {
+        settingsTab = tab
+    }
 
     fun openLibrary() { libraryState.clearCards(); go(Screen.LIBRARY) }
 
@@ -557,14 +570,14 @@ private fun gameFromTexts(texts: List<String>): GameState? {
 }
 
 /**
- * Keeps the [AppState] when the phone turns: the open game (as [gameToTexts]), the screen, the game being viewed
- * and the two games being compared. [create] builds the state again from what was kept.
+ * Keeps the [AppState] when the phone turns: the open game (as [gameToTexts]), the screen, the game being viewed,
+ * the two games being compared and the tab of the settings. [create] builds the state again from what was kept.
  */
 internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List<String>> = Saver(
     save = { state ->
         val restored = state.toRestored()
         val game = gameToTexts(restored.game).ifEmpty { listOf("", "", "", "") }
-        game + listOf(restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty())
+        game + listOf(restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty(), restored.settingsTab.name)
     },
     restore = { texts ->
         create(
@@ -573,6 +586,7 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
                 screen = texts.getOrNull(4)?.let { name -> Screen.entries.firstOrNull { it.name == name } } ?: Screen.MENU,
                 replayId = texts.getOrNull(5)?.takeIf { it.isNotEmpty() },
                 compareKey = texts.getOrNull(6)?.takeIf { it.isNotEmpty() },
+                settingsTab = SettingsTab.entries.firstOrNull { it.name == texts.getOrNull(7) } ?: SettingsTab.GAME,
             ),
         )
     },

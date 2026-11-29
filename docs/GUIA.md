@@ -371,8 +371,28 @@ AMA · Reto del día 20-11-2026 · Maica
   - **Niveles:** ERROR (por defecto: fallos de guardado y de lectura, ficheros que no se abren, una excepción no controlada, el arranque), INFO (además: medalla ganada, desafío enviado y desafío recibido) y DEBUG (además: partida ganada o perdida, con su semilla, nivel, retos, jugadas, mínimo, pistas y tiempo).
   - **Qué no lleva:** el nombre del jugador ni el de quien desafía, el texto de las partidas, las jugadas, los nombres de ficheros ni las rutas. De una excepción solo guarda la clase y la traza, nunca su mensaje.
   - **El registro no añade permisos:** ni de Android ni de red. Se escribe en las carpetas que la app ya usa y no sale del dispositivo salvo con «Enviar registro», que usa el menú Compartir (Android) o el diálogo de guardar (escritorio) de «Enviar partida».
-  - **Enviar registro:** botón al final de Ajustes, con una línea que dice «Para pedir ayuda si algo falla. No lleva su nombre ni sus partidas.»
-  - **Pantalla avanzada:** un doble toque (doble clic) en el título «Ajustes» la abre. No tiene botón en el menú, porque es para el autor y no para los padres. Tiene: nivel del registro, tamaño del registro, ver las últimas 100 líneas, borrar el registro (con confirmación), datos técnicos (versión de la app, sistema, dispositivo y carpeta de datos) y restablecer los ajustes (con confirmación; conserva el nombre y no toca partidas, estadísticas ni registro).
+  - **Pantalla avanzada:** un doble toque (doble clic) en el título «Ajustes» la abre. No tiene botón en el menú, porque es para el autor y no para los padres. Tiene: nivel del registro, tamaño del registro, ver las últimas 100 líneas, enviar el registro, borrar el registro (con confirmación), datos técnicos (versión de la app, sistema, dispositivo y carpeta de datos) y restablecer los ajustes (con confirmación; conserva el nombre y no toca partidas, estadísticas ni registro).
+  - **Enviar registro** (movido aquí el 29-11-2026; antes estaba al final de Ajustes): botón de la pantalla avanzada, con una línea que dice «Para pedir ayuda si algo falla. No lleva su nombre ni sus partidas.» El autor explica el doble toque cuando pide el registro.
+- **Pestañas** (decidido el 29-11-2026, fase 8d). Había demasiadas opciones en una sola lista y costaba encontrar una. Ahora hay tres pestañas grandes, con icono y palabra, y solo se ven las opciones de la elegida. Ajustes se abre siempre en «Partida». Al volver de la pantalla avanzada o al girar el móvil se conserva la pestaña.
+  - Cada fila tiene un icono, un título corto y una línea de ayuda. Los iconos se dibujan en código (como los de la mejora 22), sin emojis. Las filas, en este orden:
+
+    | Pestaña | Título | Ayuda |
+    |---|---|---|
+    | Partida | Dificultad | Para partidas nuevas. |
+    | Partida | Personalizado | Elegir retos y tiempo. Sin medallas. |
+    | Partida (con Personalizado) | Retos | Cuántos por partida. |
+    | Partida (con Personalizado) | Tiempo | Límite en cada reto. |
+    | Partida (con Tiempo) | Ritmo | 60 s + 30 s por jugada. Relajado: doble. Difícil: mitad. |
+    | Partida | Peones | Salen en partidas nuevas. |
+    | Partida | Tu nombre | Solo letras y números, hasta 10 (bajo el campo) |
+    | Ayudas | En su sitio | Marca las piezas colocadas. |
+    | Ayudas | Mínimo | Jugadas mínimas del reto. |
+    | Ayudas | Faltan | Jugadas para resolver. |
+    | Aspecto | Sonido | Efectos y canción. |
+    | Aspecto | Animaciones | Piezas y celebraciones. |
+    | Aspecto (solo si el dispositivo vibra) | Vibración | Vibra al mover. |
+    | Aspecto | Modo claro | Fondo claro. |
+    | Aspecto | Alto contraste | Manda sobre el modo claro. |
 - Sonido y Animaciones (9) se añaden en la versión 1.2, activadas por defecto. El resto de opciones que dan información empiezan desactivadas.
 - Cada opción nueva se añade a esta pantalla. La pantalla vacía no se construye antes de tener una opción.
 - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
