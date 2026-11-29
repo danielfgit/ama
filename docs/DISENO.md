@@ -121,4 +121,5 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 | 5 | Celebraciones | Pendiente |
 | 6 | Resto de pantallas | Siguiente iteración |
 
-Cada paso termina con capturas antes y después en `tmp/diseno/` (vertical, apaisado y escritorio).
+Cada paso termina con capturas antes y después (vertical, apaisado, claro, contraste y piezas granates).
+Las capturas, las alternativas de pieza y la metodología están en `notas/diseno/` (carpeta del autor, fuera de git).
