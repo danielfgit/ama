@@ -445,6 +445,9 @@ class DesignShots {
         }
         journeyShot("temas-app/viaje.png", 1080, 6000, Journey(280), BoardTheme.NACRE_EBONY)
         journeyShot("temas-app/viaje-claro.png", 1080, 6000, Journey(230), BoardTheme.STEEL_BRONZE, lightMode = true)
+        // Locked themes say only "Nuevo tema" and the stars, without name or sample.
+        journeyShot("temas-app/viaje-cerrados.png", 1080, 6000, Journey(20), BoardTheme.WOOD)
+        journeyShot("temas-app/viaje-cerrados-claro.png", 1080, 6000, Journey(20), BoardTheme.WOOD, lightMode = true)
     }
 
     /** The three tabs of the settings: narrow, in the three palettes, and on its side. */

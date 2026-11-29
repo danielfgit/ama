@@ -29,4 +29,13 @@ class JourneyTextTest {
         assertEquals("Sin elegir", themeText(Journey(20), BoardTheme.BLUE, BoardTheme.WOOD))
         assertEquals("Se gana con 100 estrellas", themeText(Journey(10), BoardTheme.MARBLE, BoardTheme.BLUE))
     }
+
+    /** GUIA.md section 10, improvement 32: a locked theme is a surprise, without its name. */
+    @Test
+    fun aLockedThemeHidesItsName() {
+        assertEquals("Nuevo tema", themeTitle(Journey(219), BoardTheme.STEEL_BRONZE))
+        assertEquals("Tema Acero y bronce", themeTitle(Journey(220), BoardTheme.STEEL_BRONZE))
+        assertEquals("Tema Nácar y ébano", themeTitle(Journey(0, openAll = true), BoardTheme.NACRE_EBONY))
+        assertEquals("Tema Azul", themeTitle(Journey(0), BoardTheme.BLUE))
+    }
 }
