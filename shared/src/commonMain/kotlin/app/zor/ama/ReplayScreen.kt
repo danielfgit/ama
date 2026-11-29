@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.Square
-import app.zor.ama.core.Solver
 import app.zor.ama.core.Board
 import app.zor.ama.core.HistoryEvent
 import app.zor.ama.core.PieceColor
@@ -131,11 +130,7 @@ fun ReplayScreen(
         message = message,
         sizeLabel = boardLabel(saved.shape.side),
         // A soft hint changes nothing on the board: the step shows the piece it marked (improvement 31).
-        marked = if (step.event == HistoryEvent.SoftHint) {
-            remember(saved, challenge, shown) { Solver.solve(step.board, saved.challenges[challenge].target)?.moves?.firstOrNull()?.from }
-        } else {
-            null
-        },
+        marked = rememberReplayMark(step.board, saved.challenges[challenge].target, step.event == HistoryEvent.SoftHint),
     )
 
     LaunchedEffect(playing, challenge) {

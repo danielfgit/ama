@@ -252,7 +252,7 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         inviting = !game.locked && game.challengeNumber == 1 && game.untouched,
         selected = game.selected,
         targets = game.targets,
-        marked = game.markedSquare,
+        marked = rememberMarkedSquare(game),
         // Improvement 15 (GUIA.md section 10): only while playing; a solved board has every piece in place.
         placed = if (LocalSettings.current.markPlaced && !game.locked) game.board.placedSquares(game.challenge.target) else emptySet(),
         onSquareTap = if (game.locked) null else game::onTap,
@@ -283,7 +283,7 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
         game.challenge.minMoves,
         settings.showMinimum,
         // The BFS runs only with the option on (GUIA.md section 10, improvement 19).
-        if (settings.showMovesLeft) game.movesLeft else null,
+        rememberMovesLeft(game, settings.showMovesLeft),
     )
     // The panel has a fixed height (defect D1 of FASE-8b.md), so its text follows the system font only up to
     // CARDS_MAX_FONT_SCALE. Past that the panel scrolls.

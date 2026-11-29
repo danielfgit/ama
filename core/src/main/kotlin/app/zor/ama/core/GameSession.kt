@@ -109,11 +109,16 @@ class GameSession private constructor(private var saved: SavedGame) {
      * the board. It comes from the history, so it stays when the game is opened again.
      */
     val markedSquare: Square?
-        get() = if (status == GameStatus.PLAYING && events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint) {
-            nextMove()?.from
-        } else {
-            null
-        }
+        get() = if (status == GameStatus.PLAYING && marking) nextMove()?.from else null
+
+    /** A soft hint is the last event that changed something (a look changes nothing): its mark is on. */
+    private val marking: Boolean get() = events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint
+
+    /**
+     * What [movesLeft] and [markedSquare] need, copied now. It holds no reference to this session, so the search can
+     * run on another thread while the player goes on (review 3.0 point 3: up to 66 ms on the test phone on 4x4).
+     */
+    fun search(): Search = Search(board, challenge.target, status == GameStatus.PLAYING, marking)
 
     /** The first move of a shortest solution from here. The last one is kept: the board and the Reto often repeat. */
     private fun nextMove(): Move? {
@@ -147,8 +152,7 @@ class GameSession private constructor(private var saved: SavedGame) {
      * Moves left from the current Juego to the Reto (GUIA.md section 10, improvement 19): the length of a shortest
      * solution, 0 when the challenge is solved or the game is finished. It changes nothing in the game.
      */
-    fun movesLeft(): Int =
-        if (status != GameStatus.PLAYING) 0 else Solver.solve(board, challenge.target)?.moves?.size ?: 0
+    fun movesLeft(): Int = search().movesLeft()
 
     /** Goes on to the next challenge. Only when the current one is solved. The new events list starts empty. */
     fun next(): Boolean {
@@ -205,4 +209,16 @@ class GameSession private constructor(private var saved: SavedGame) {
             return GameSession(saved)
         }
     }
+}
+
+/**
+ * A copy of the game for one search (see [GameSession.search]): the Juego, the Reto, whether the challenge is being
+ * played and whether a soft hint mark is on. Immutable, so it is safe on any thread. Equal copies give equal results.
+ */
+data class Search(val board: Board, val target: Board, val playing: Boolean, val marking: Boolean) {
+    /** "Faltan" (GUIA.md section 10, improvement 19): the length of a shortest solution, 0 when not playing. */
+    fun movesLeft(): Int = if (!playing) 0 else Solver.solve(board, target)?.moves?.size ?: 0
+
+    /** The square of the piece a soft hint marks (improvement 31), or null. */
+    fun markedSquare(): Square? = if (playing && marking) Solver.solve(board, target)?.moves?.firstOrNull()?.from else null
 }

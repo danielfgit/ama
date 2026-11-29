@@ -63,6 +63,21 @@ class BlindAndSoftHintTest {
     }
 
     @Test
+    fun `GUIA 10-19 and 10-31 the search is a copy that another thread can run`() {
+        val s = session(blind = false)
+        val before = s.search()
+        assertEquals(s.challenge.minMoves, before.movesLeft())
+        assertNull(before.markedSquare())
+        s.softHint()
+        assertEquals(s.markedSquare, s.search().markedSquare())
+        s.playSomething()
+        // The copy taken before does not follow the game.
+        assertEquals(s.challenge.minMoves, before.movesLeft())
+        assertEquals(s.movesLeft(), s.search().movesLeft())
+        assertEquals(before, session(blind = false).search())
+    }
+
+    @Test
     fun `GUIA 10-30 only a blind game has looks`() {
         val s = session(blind = false)
         assertFalse(s.look())

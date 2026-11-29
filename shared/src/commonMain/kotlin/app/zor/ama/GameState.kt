@@ -12,6 +12,7 @@ import app.zor.ama.core.Difficulty
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.HistoryEvent
+import app.zor.ama.core.Search
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
@@ -134,7 +135,17 @@ class GameState(
     val summary: GameSummary
         get() { version; flushClock(); return session.summary }
 
-    /** Moves left to the Reto (GUIA.md section 10, improvement 19). The BFS runs once per change of the game. */
+    /**
+     * A copy of the game for "Faltan" and the soft hint mark. The screen runs it off the main thread
+     * ([rememberMovesLeft], [rememberMarkedSquare]); it changes with every change of the game.
+     */
+    val search: Search
+        get() { version; return session.search() }
+
+    /**
+     * Moves left to the Reto (GUIA.md section 10, improvement 19), searched now on the calling thread. The BFS runs once
+     * per change of the game. The screen uses [rememberMovesLeft] instead.
+     */
     val movesLeft: Int
         get() {
             val current = version
@@ -218,7 +229,7 @@ class GameState(
         }
     }
 
-    /** The square a soft hint marks (improvement 31), or null. It runs the BFS once per change of the game. */
+    /** The square a soft hint marks (improvement 31), or null, searched now. The screen uses [rememberMarkedSquare]. */
     val markedSquare: Square?
         get() {
             val current = version
