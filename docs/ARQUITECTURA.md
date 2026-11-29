@@ -28,7 +28,7 @@ Las flechas indican "depende de". `core` no depende de nadie. Por eso se prueba 
 
 `build-logic/` es un build incluido con el plugin de convención `ama.jvm17`. Fija `jvmTarget` 17 en todos los módulos JVM. Cada módulo lo aplica con `id("ama.jvm17")`.
 
-Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. No forman parte del juego.
+Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. `tools/board-probe/` tiene la sonda de los tableros 4x4 (versión 3). No forman parte del juego.
 
 ### Por qué `core` es JVM puro
 Android y escritorio ejecutan ambos código JVM. No hace falta Kotlin Multiplatform para `core`.
