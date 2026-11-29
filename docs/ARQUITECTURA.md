@@ -71,12 +71,12 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `Challenge` | `Game.kt` | Un reto: número, tablero de inicio, objetivo, rango posible y mínimo de jugadas. |
 | `Game` | `Game.kt` | Una partida completa: semilla, piezas, color y los 7 retos. |
 | `GameGenerator` | `GameGenerator.kt` | `generate(semilla, config)` crea una partida completa. |
-| `HistoryEvent` | `SavedGame.kt` | Un evento del historial: `Play(move, hint)`, `Undo`, `Restart` (reiniciar el reto, `!`) o `Redo` (rehacer la última jugada deshecha, `>`). `HistoryTracker` (interna) es el único sitio que ejecuta un historial evento a evento (jugadas aplicadas, jugadas que se pueden rehacer, contador y pistas) en tiempo lineal; `historyState()`, `moveCounter()` y el replay (`replayChallenge`) la usan, y `appliedPlays()` y `undonePlays()` salen de `historyState()`. `appliedMoves()` da las jugadas que siguen aplicadas (único sitio de esa regla), `moveCounter()` el contador de GUIA §6 y `hintCount()` las pistas. |
+| `HistoryEvent` | `SavedGame.kt` | Un evento del historial: `Play(move, hint)`, `Undo`, `Restart` (reiniciar el reto, `!`), `Redo` (rehacer la última jugada deshecha, `>`), `Look` (mirar el Reto tapado, `?`, solo en una partida a ciegas) o `SoftHint` (pista suave, `~`). `Look` suma 1 al contador y `SoftHint` 1 a las pistas; ninguno cambia el tablero ni anula un rehacer. `HistoryTracker` (interna) es el único sitio que ejecuta un historial evento a evento (jugadas aplicadas, jugadas que se pueden rehacer, contador y pistas) en tiempo lineal; `historyState()`, `moveCounter()` y el replay (`replayChallenge`) la usan, y `appliedPlays()` y `undonePlays()` salen de `historyState()`. `appliedMoves()` da las jugadas que siguen aplicadas (único sitio de esa regla), `moveCounter()` el contador de GUIA §6 y `hintCount()` las pistas. |
 | `GameStatus` | `SavedGame.kt` | `PLAYING`, `CHALLENGE_SOLVED` (espera "Siguiente"), `FINISHED` o `LOST` (perdida por tiempo). Se deduce del tablero, salvo `LOST`, que sale de `SavedGame.lostByTime`. |
 | `SavedGame` | `SavedGame.kt` | Progreso de una partida: versión del generador, semilla, rangos, color, primer Juego, objetivos y mínimos, reto actual, tablero, historial y tiempos. Comprueba sus reglas en `init`. `timeLimit` (el tiempo máximo de esa partida, o ninguno) y `lostByTime` son opcionales; si hay tiempo máximo, todo reto tiene un tiempo menor que su máximo, salvo el de la partida perdida, que es justo el máximo. `SavedGame.start(game, timeLimit)` crea el guardado inicial. `toGame()` reconstruye la partida. |
 | `TimeLimit`, `timeLimitMillis` | `TimeLimit.kt` | Los tres niveles del tiempo máximo (`RELAXED` ×2, `NORMAL` ×1, `HARD` ×0,5) y el tiempo de un reto: 60 s + 30 s por jugada del mínimo, por el factor (`GUIA.md` §10, mejora 2). |
 | `SaveFormat` | `SaveFormat.kt` | `encode` y `decode` a JSON de texto. `restore` comprueba el progreso contra los Retos guardados y devuelve la partida, sin ejecutar el generador. `VERSION` vale 1. |
-| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play` (devolver la pieza a mano es `undo`), `undo`, `redo`, `restart`, `hint`, `next`, `addTime` (con tiempo máximo para en el límite y pierde la partida), `remainingMillis`, `legalMoves`, `toSaved`. `start(game, timeLimit)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; solo `hint` ejecuta el BFS. |
+| `GameSession` | `GameSession.kt` | Reglas de juego para la interfaz: `play` (devolver la pieza a mano es `undo`), `undo`, `redo`, `restart`, `hint`, `next`, `addTime` (con tiempo máximo para en el límite y pierde la partida), `remainingMillis`, `legalMoves`, `toSaved`, `look` (mirar el Reto tapado), `softHint` y `markedSquare` (la pieza que señala la pista suave). `start(game, timeLimit, player, blind)` y `resume(saved)` la crean. Su estado es un `SavedGame`, así que el guardado siempre coincide con la pantalla. No usa reloj ni hilos; ejecutan el BFS `hint`, `softHint`, `markedSquare` y `movesLeft` («Faltan»). |
 | `SaveException` | `SaveFormat.kt` | Error de un guardado que no se puede leer o no encaja con la partida. |
 | `GameSummary`, `ChallengeResult`, `stars` | `GameSummary.kt` | `GameSummary.lost` es la partida perdida por tiempo (nunca está terminada).  Estrellas de un reto (`GUIA.md` §10, mejora 14: 3 con el mínimo, 2 hasta el mínimo + 2, 1 con más; con pistas, 2 como máximo) y `totalStars`. Resumen de `GUIA.md` §7: movimientos, mínimo, pistas y tiempo de cada reto empezado, totales y retos resueltos sin pistas. `SavedGame.summary` lo calcula a partir del guardado; no se guarda. `GameSession.summary` lo expone. |
 | `DayDate`, `DailyChallenge` | `DailyChallenge.kt` | Reto del día (`GUIA.md` §10, mejora 16). `DayDate` es un día del calendario (años 2000 a 2999, `toString` da `20-11-2026`). `DailyChallenge.seed` da `año × 10000 + mes × 100 + día`, `dateOf` hace el camino contrario (null si la semilla no es una fecha), `game(fecha)` genera la partida de 7 retos y `randomSeed` sortea la semilla de una partida normal sin que parezca una fecha. |
@@ -95,9 +95,9 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 - `index` (0 a 15, `fila * 4 + columna`) y `Square.at(i)` son la conversión casilla–índice.
 
 ### `PieceType`: el tipo de pieza
-- `enum class` con cinco valores: `KING`, `QUEEN`, `ROOK`, `BISHOP`, `KNIGHT`.
-- El código usa nombres ingleses. La letra española (`R D T A C`) está en la propiedad `letter`.
-- `maxPerGame` guarda el máximo por partida (1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos).
+- `enum class` con seis valores: `KING`, `QUEEN`, `ROOK`, `BISHOP`, `KNIGHT` y `PAWN` (desde la 2.0).
+- El código usa nombres ingleses. La letra española (`R D T A C P`) está en la propiedad `letter`.
+- `maxPerGame` guarda el máximo por partida (1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos, 2 peones).
 - `Board.of` comprueba estos máximos y el máximo de piezas del tablero (`BoardShape.maxPieces`: 6 en 3x3, 5 en 4x4). Lanza `IllegalArgumentException` si no se cumplen.
 
 ### `Board`: el tablero
@@ -127,50 +127,52 @@ Operaciones:
 ### Codificación compacta del tablero
 Antes, `Board` guardaba un `Map<Square, PieceType>`. Desde la fase 5b guarda un solo número, llamado `code`. Los dos describen el mismo tablero. Desde la 3.0 el número es un `Long` (antes `Int`): 16 casillas de 3 bits son 48 bits.
 
-**Índice de casilla.** Cada casilla tiene un índice de 0 a 8: `fila * 3 + columna`. Es `Square.index`: el orden y los índices los fija `Square`, no el orden de `Square.ALL`.
+**Índice de casilla.** Cada casilla tiene un índice de 0 a 15: `fila * 4 + columna`, en los dos tamaños. Es `Square.index`, y `Square.at` hace lo contrario. En 3x3 se usan los índices 0-2, 4-6 y 8-10; la columna d y la fila 4 no existen en esa `BoardShape`.
 
-| | a | b | c |
-|---|---|---|---|
-| fila 3 | 6 | 7 | 8 |
-| fila 2 | 3 | 4 | 5 |
-| fila 1 | 0 | 1 | 2 |
+| | a | b | c | d |
+|---|---|---|---|---|
+| fila 4 | 12 | 13 | 14 | 15 |
+| fila 3 | 8 | 9 | 10 | 11 |
+| fila 2 | 4 | 5 | 6 | 7 |
+| fila 1 | 0 | 1 | 2 | 3 |
 
-**Valor de casilla.** Cada casilla ocupa 3 bits del `Int`. La casilla de índice `i` usa los bits `3i` a `3i+2`.
+**Valor de casilla.** Cada casilla ocupa 3 bits del `Long`. La casilla de índice `i` usa los bits `3i` a `3i+2`.
 
 | Valor | Significado |
 |---|---|
-| 0 | Casilla vacía |
+| 0 | Casilla vacía (o agujero, que no es casilla de la forma) |
 | 1 | Rey (`R`) |
 | 2 | Dama (`D`) |
 | 3 | Torre (`T`) |
 | 4 | Alfil (`A`) |
 | 5 | Caballo (`C`) |
+| 6 | Peón (`P`) |
 
-El valor de una pieza es `PieceType.ordinal + 1`. El 0 queda libre para "vacía". Se usan 27 de los 32 bits.
+El valor de una pieza es `PieceType.ordinal + 1`. El 0 queda libre para "vacía". Se usan 48 de los 64 bits.
 
 **Equivalencia con el mapa.**
 
-| Mapa antiguo | `Int` |
+| Mapa | `Long` |
 |---|---|
 | casilla ausente del mapa | valor 0 en esa casilla |
 | `a1 → ROOK` | `3` en los bits 0–2 |
-| `b2 → KNIGHT` | `5` en los bits 12–14 (b2 tiene índice 4) |
-| `{a1: ROOK, b2: KNIGHT}` (`Ta1 Cb2`) | `3 + (5 << 12) = 20483` |
+| `b2 → KNIGHT` | `5` en los bits 15–17 (b2 tiene índice 5) |
+| `{a1: ROOK, b2: KNIGHT}` (`Ta1 Cb2`) | `3 + (5 << 15) = 163843` |
 | tablero vacío | `0` |
 
 **Operaciones.**
-- Leer la casilla `i`: `(code >>> 3i) & 7`.
-- Mover de `from` a `to`: borrar los 3 bits de `from` y escribir el valor en `to`. Es `(code & ~(7 << 3·from)) | (valor << 3·to)`. No se copia ningún mapa.
-- `occupied` recorre las 9 casillas y construye un mapa nuevo. Es una copia, como antes.
+- Leer la casilla `i`: `(code >>> 3i) & 7` (`Board.cellOf`).
+- Mover de `from` a `to`: borrar los 3 bits de `from` y escribir el valor en `to`. Es `(code & ~(7 << 3·from)) | (valor << 3·to)` (`Board.movedCode`). No se copia ningún mapa.
+- `occupied` recorre las casillas de la forma y construye un mapa nuevo. Es una copia.
 
-**Un tablero, un `Int`.** Cada tablero tiene una sola codificación: las casillas vacías valen 0 y no hay orden de inserción. Por eso `equals` compara los dos `Int` y `hashCode` es el propio `Int`. Dos torres siguen siendo intercambiables, porque el `Int` solo dice "hay una torre en `a1`".
+**Un tablero, un `Long` y una forma.** Cada tablero tiene una sola codificación: las casillas vacías valen 0 y no hay orden de inserción. `equals` compara el `Long` y la `BoardShape`; `hashCode` sale del `Long`. Dos torres siguen siendo intercambiables, porque el número solo dice "hay una torre en `a1`".
 
-**Por qué se cambió.** El BFS visita hasta 7 560 tableros por llamada, y cada partida hace 7 llamadas. Con el mapa, cada tablero costaba entre 8 y 35 µs por tres motivos principales:
+**Por qué se cambió** (fase 5b, todavía con un `Int` de 9 casillas). El BFS visita hasta 7 560 tableros por llamada, y cada partida hace 7 llamadas. Con el mapa, cada tablero costaba entre 8 y 35 µs por tres motivos principales:
 - Cada sucesor copiaba el `HashMap` entero.
 - `hashCode` recorría las 5 entradas en cada llamada.
 - `legalMoves` creaba un `Set` nuevo por pieza, y los saltos del rey y del caballo creaban además listas intermedias.
 
-Con el `Int`, un sucesor es una operación de bits y un objeto `Board` pequeño. Medido en el PC (JDK 25, Linux):
+Con el número, un sucesor es una operación de bits y un objeto `Board` pequeño. Medido en el PC (JDK 25, Linux), en 3x3:
 
 | Medida | Mapa | `Int` + rayos |
 |---|---|---|
@@ -227,7 +229,7 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 | `Typography.kt` | `Typography.kt` | `AmaFonts` (Nunito para textos y números, Playfair Display para títulos; ficheros en `composeResources/font`, licencias OFL en `docs/licencias`), `amaTypography()` y `AmaTheme`, el tema de Material que usan `App` y `DesignShots`. |
 | `drawUndoIcon`, `drawRedoIcon`, `drawLevelIcon` | `ButtonIcons.kt` | Los iconos de los botones, dibujados en código con un color (como las estrellas, un carácter puede salir como emoji en Android). `drawLevelIcon` dibuja de 1 a 4 barras para el nivel de dificultad. |
 | `MedalIcon`, `drawMedal`, `MedalEmblem` | `MedalIcons.kt` | El dibujo de cada medalla, en código: la forma del grupo (medalla con cinta, escudo, sol) o una escarapela para la insignia, un emblema por serie y los colores de su metal. Platino y diamante llevan destellos. Una medalla sin ganar sale en gris. |
-| `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada, sus destinos y el aviso breve de una casilla ilegal. `onTap` atiende los toques; `onDragStart` y `onDrop`, el arrastre. Las dos vías llaman a `GameSession.play`, así que devolver la pieza a mano es deshacer también al arrastrar. No tiene reglas de juego: legalidad, contadores, deshacer, pista, "Siguiente" y "resuelto" salen de `GameSession`. También lleva su identificador de la biblioteca (`id`), el reloj del reto (`startClock`, `stopClock`, con un `GameClock`), `hasEvents` (una partida sin eventos no se guarda) `tick` (cada 200 ms con tiempo máximo: suma el tiempo, mueve el tiempo que queda, hace el tic-tac de los últimos 15 s y anuncia la partida perdida), `remainingMillis`, `lost`, `locked` y cuatro avisos: `onSave` (tras cada cambio y al parar el reloj), `onHaptic` (con cada cambio del tablero), `onFinished` (una jugada termina la partida, o se pierde por tiempo: las estadísticas la cuentan una vez). Una partida perdida bloquea el tablero (`locked`) pero no está «resuelta» (`solved`). |
+| `GameState` | `GameState.kt` | Hace observable un `GameSession` y guarda la pieza seleccionada, sus destinos y el aviso breve de una casilla ilegal. `onTap` atiende los toques; `onDragStart` y `onDrop`, el arrastre. Las dos vías llaman a `GameSession.play`, así que devolver la pieza a mano es deshacer también al arrastrar. No tiene reglas de juego: legalidad, contadores, deshacer, pista, "Siguiente" y "resuelto" salen de `GameSession`. También lleva su identificador de la biblioteca (`id`), el reloj del reto (`startClock`, `stopClock`, con un `GameClock`), `hasEvents` (una partida sin eventos no se guarda) `tick` (cada 200 ms con tiempo máximo: suma el tiempo, mueve el tiempo que queda, hace el tic-tac de los últimos 15 s y anuncia la partida perdida), `remainingMillis`, `lost`, `locked` y cuatro avisos: `onSave` (tras cada cambio y al parar el reloj), `onHaptic` (con cada cambio del tablero), `onFinished` (una jugada termina la partida, o se pierde por tiempo: las estadísticas la cuentan una vez). Una partida perdida bloquea el tablero (`locked`) pero no está «resuelta» (`solved`). Partida a ciegas (3.1): `retoHidden` (el Reto está tapado), `look`, `hideReto` y `lookMillis` (5 s gratis al empezar un reto sin eventos, 3 s tras «Mirar»). `untouched` dice que en el reto no se ha movido ninguna pieza (el brillo de la primera jugada). `movesLeft` y `markedSquare` guardan su BFS hasta el siguiente cambio. |
 | `tap`, `TapResult` | `MoveInput.kt` | Función pura: qué hace un toque en una casilla (seleccionar, quitar la selección, mover o ignorar). |
 | `BoardView` | `BoardView.kt` | Dibuja un tablero de `core` (3x3 o 4x4, con sus agujeros): casillas, marco y piezas. `highlighted` marca el tablero donde juega el jugador con un marco que brilla despacio. `dimmed` pone un velo azul marino (el Reto). `selected` y `targets` resaltan la pieza y sus destinos; `onSquareTap` hace tocable el tablero. Con `onDragStart` y `onDrop` las piezas se arrastran: la pieza sigue al dedo, un poco más grande (`DRAG_SCALE`), y su casilla se ve vacía. `squareAtPosition` da la casilla bajo el dedo. Soltar en la misma casilla deja la pieza seleccionada, como un toque. |
 | `squareAt`, `isDarkSquare` | `BoardView.kt` | Funciones puras: la casilla que se ve en una fila de pantalla y el color de una casilla. |
@@ -274,7 +276,7 @@ Consecuencias:
 - Dos torres son intercambiables sin hacer nada. Los tableros `Ta1 Tc3` y `Tc3 Ta1` son iguales.
 - Comparar el tablero de Juego con el de Reto es una comparación de mapas (`==`). Es lo que pide `GUIA.md` apartado 4.
 - El BFS (`Solver`) no necesita normalizar posiciones. Cada tablero distinto es un estado distinto.
-- `equals` y `hashCode` de `Board` usan el `Int` compacto. El `hashCode` es el mismo en cada ejecución de la JVM (usa el orden del enum, no su hash de identidad). Sirve como clave en un `Set` o `Map` (BFS).
+- `equals` y `hashCode` de `Board` usan el `Long` compacto. El `hashCode` es el mismo en cada ejecución de la JVM (usa el orden del enum, no su hash de identidad). Sirve como clave en un `Set` o `Map` (BFS).
 
 Coste: no se puede decir "esta torre se movió". Si la interfaz necesita animar una pieza concreta, usará el par `from → to` del movimiento, no una identidad.
 
@@ -295,22 +297,22 @@ No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el 
 Las dos familias comparten una estructura: el **rayo**.
 
 - Un **rayo** es la lista ordenada de casillas que se alcanzan desde un origen en una dirección. Va de la casilla más cercana a la más lejana.
-- La **tabla de rayos** es `RAYS[tipo de pieza][casilla de origen]`. Da la lista de rayos de esa pieza en esa casilla, en un orden fijo de direcciones.
-- Se calcula una sola vez, cuando se carga la clase `Board`: 5 tipos por 9 casillas. Solo contiene casillas dentro del tablero. Un rayo vacío se descarta.
+- La **tabla de rayos** es `BoardShape.rays[tipo de pieza][casilla de origen]`. Da la lista de rayos de esa pieza en esa casilla, en un orden fijo de direcciones.
+- Cada `BoardShape` calcula la suya una sola vez: 6 tipos por 16 índices. Solo contiene casillas de esa forma (sin agujeros ni casillas fuera del 3x3). Un rayo vacío se descarta.
 
-Ejemplos (índices de casilla):
+Ejemplos en 3x3 (índices de casilla, `fila * 4 + columna`):
 
 | Pieza y origen | Rayos | Explicación |
 |---|---|---|
-| Torre en `a1` (0) | `[1, 2]`, `[3, 6]` | Este: `b1`, `c1`. Norte: `a2`, `a3`. Oeste y sur quedan fuera y se descartan. |
-| Caballo en `b3` (7) | `[2]`, `[0]` | Dos saltos válidos: `c1` y `a1`. Cada salto es un rayo de una casilla. |
+| Torre en `a1` (0) | `[1, 2]`, `[4, 8]` | Este: `b1`, `c1`. Norte: `a2`, `a3`. Oeste y sur quedan fuera y se descartan. |
+| Caballo en `b3` (9) | `[2]`, `[0]` | Dos saltos válidos: `c1` y `a1`. Cada salto es un rayo de una casilla. |
 
 **Uso.** Para generar los movimientos de la pieza en `from`, se recorre cada rayo de la casilla más cercana a la más lejana:
 - Si la casilla está vacía, es un movimiento legal.
 - Si está ocupada, el recorrido de ese rayo se detiene. La casilla ocupada no se incluye (no hay capturas) ni las que quedan detrás.
 - Los saltos del rey y del caballo son rayos de longitud 1. Por eso una pieza intermedia no les afecta.
 
-**Orden.** El orden de los rayos es el de las listas de direcciones del código: ortogonales (este, oeste, norte, sur), diagonales `(1,1)`, `(1,-1)`, `(-1,1)`, `(-1,-1)`, y los 8 saltos del caballo. Los sucesores salen por casilla de origen, de `a1` a `c3`.
+**Orden.** El orden de los rayos es el de las listas de direcciones del código: ortogonales (este, oeste, norte, sur), diagonales `(1,1)`, `(1,-1)`, `(-1,1)`, `(-1,-1)`, y los 8 saltos del caballo. Los sucesores salen por casilla de origen, en orden de índice (de `a1` a `c3` en 3x3, a `d4` en 4x4).
 
 **Por qué.** Antes, cada llamada calculaba las coordenadas de cada casilla, comprobaba si estaba dentro del tablero y creaba un `Set`. Ahora las casillas válidas se calculan una vez y el recorrido solo mira el `Int`.
 
@@ -354,15 +356,16 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 | `targets`, `minMoves` | Objetivo y mínimo de cada reto. El inicio de cada reto es el objetivo del anterior. |
 | `currentChallenge` | Reto actual, de 1 al número de retos. |
 | `board` | Tablero del Juego actual, en texto (`Ta1 Ca2`). |
-| `moves` | Una lista de eventos por reto: `a1-c2` jugada, `a1-c2*` jugada de pista, `<` deshacer. |
+| `moves` | Una lista de eventos por reto: `a1-c2` jugada, `a1-c2*` jugada de pista, `<` deshacer, `!` reiniciar, `>` rehacer, `?` mirar (3.1) y `~` pista suave (3.1). |
 | `timesMillis` | Tiempo de cada reto, en milisegundos. |
 | `timeLimit` | Opcional (1.5): `RELAXED`, `NORMAL` o `HARD`. Sin él, la partida no tiene tiempo máximo. Un valor que no se conoce se ignora. |
 | `player`, `challengeFrom` | Opcionales (2.1): nombre del jugador y de quien envió la partida como desafío, de 1 a 20 caracteres. |
+| `blind` | Opcional (3.1): `true` en una partida a ciegas. Solo una partida con él puede tener eventos `?`. |
 | `outcome` | Opcional (1.5): `"lost-by-time"` en una partida perdida. Exige `timeLimit`, el tiempo del reto actual igual a su máximo y el tablero fuera del objetivo. Un valor que no se conoce se ignora. |
 
 **Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.
 
-**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista, `<` deshace la última jugada aplicada y `!` reinicia el reto (quita todas las jugadas aplicadas; sin jugadas aplicadas no vale) y `>` rehace la última jugada deshecha (solo justo después de deshacer: una jugada, una pista o un reinicio la anulan). Devolver a mano la pieza de la última jugada aplicada a su origen también se guarda como `<` (`GUIA.md` §6): `GameSession.play` lo convierte en deshacer y `isHandReturn` es el único sitio de esa regla. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
+**Formato del historial (`moves`).** Cada reto es una lista de textos, en orden. `a1-c2` es una jugada del jugador, `a1-c2*` una jugada de pista, `<` deshace la última jugada aplicada y `!` reinicia el reto (quita todas las jugadas aplicadas; sin jugadas aplicadas no vale) y `>` rehace la última jugada deshecha (solo justo después de deshacer: una jugada, una pista o un reinicio la anulan). `?` es una mirada al Reto tapado (suma 1 al contador) y `~` una pista suave (suma 1 a las pistas); no cambian el tablero, no anulan un rehacer y no puede haber ninguno con el tablero ya en el objetivo. Devolver a mano la pieza de la última jugada aplicada a su origen también se guarda como `<` (`GUIA.md` §6): `GameSession.play` lo convierte en deshacer y `isHandReturn` es el único sitio de esa regla. Ejemplo de un reto: `["a1-c2", "c2-b3", "<", "c2-a3*"]`. El contador de ese reto vale 3 (jugada, jugada, pista; el deshacer de una jugada del jugador resta 1). Lo calculan `appliedMoves()`, `moveCounter()` y `hintCount()` de `SavedGame.kt`; el texto lo escribe y lee `SaveFormat`.
 
 **El lector ignora los campos que no conoce** (`ignoreUnknownKeys`). `decode` analiza el texto una sola vez. El campo `outcome` está reservado para la partida perdida por tiempo (GUIA §10).
 
@@ -413,13 +416,13 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 ## 9. Decisiones de diseño
 - **Tablero inmutable.** `move` devuelve un tablero nuevo. Deshacer y el BFS se vuelven triviales: basta guardar tableros anteriores.
-- **Un `Int` en lugar de un mapa o una matriz 3x3.** La API sigue siendo la de un mapa. Por dentro, 9 casillas de 3 bits caben en un `Int`: la igualdad y el hash son directos y un movimiento no copia nada. La razón y las medidas están en "Codificación compacta del tablero".
+- **Un `Long` en lugar de un mapa o una matriz.** La API sigue siendo la de un mapa. Por dentro, 16 casillas de 3 bits caben en un `Long` (hasta la 3.0, 9 casillas en un `Int`): la igualdad y el hash son directos y un movimiento no copia nada. La razón y las medidas están en "Codificación compacta del tablero".
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
 ## 9b. Versión 3.0: tableros grandes
 
-Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. Si esta sección y las anteriores chocan (hablan de 9 casillas e índices 0-8), manda esta.
+Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. La codificación del tablero (§4) ya describe el `Long` y los índices 0-15.
 
 - **Forma.** Cada `Board` tiene una `BoardShape`. Dos tableros con las mismas piezas y distinto tamaño no son iguales.
 - **Índices.** `Square.index` es `fila * 4 + columna` en los dos tamaños. El orden de las jugadas en 3x3 no cambia.

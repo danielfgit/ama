@@ -60,7 +60,7 @@ return when (type) {  // en Board.raysFor
 - `Pair` se desestructura: `directions.map { (dc, dr) -> ... }`.
 
 ### Inmutabilidad
-`Board.move` no cambia el tablero. Devuelve otro con un nuevo `Int` compacto. Ventajas: se puede guardar el estado anterior (deshacer), el BFS guarda todos los tableros vistos y no hay efectos ocultos.
+`Board.move` no cambia el tablero. Devuelve otro con un nuevo `Long` compacto. Ventajas: se puede guardar el estado anterior (deshacer), el BFS guarda todos los tableros vistos y no hay efectos ocultos.
 
 ### Constructor privado y funciones de fábrica
 ```kotlin

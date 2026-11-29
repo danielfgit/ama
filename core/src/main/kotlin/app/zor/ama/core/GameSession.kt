@@ -6,7 +6,8 @@ package app.zor.ama.core
  * much time passed with [addTime].
  *
  * The state is a [SavedGame]. Every change builds a new one, so it checks its own rules and [toSaved] never differs
- * from what is on the screen. Only [hint] runs the solver (a BFS over at most a few thousand boards).
+ * from what is on the screen. [hint], [softHint], [markedSquare] and [movesLeft] run the solver: a BFS that visits
+ * a few thousand boards on 3x3 and many more on 4x4 (`PerformanceTest` measures solving from far 4x4 boards).
  */
 class GameSession private constructor(private var saved: SavedGame) {
     val game: Game = saved.toGame()
