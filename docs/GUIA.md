@@ -444,9 +444,11 @@ AMA · Reto del día 20-11-2026 · Maica
 | Nivel | Mínimos | Retos | Tiempo máximo |
 |---|---|---|---|
 | Fácil (por defecto, el de siempre) | tabla de §5 | 7 | no |
-| Normal | §5 | 7 | no |
-| Difícil | §5 | 10 | relajado |
-| Experto | §5 | 10 | normal |
+| Normal | §5 | 7 | relajado |
+| Difícil | §5 | 10 | normal |
+| Experto | §5 | 10 | difícil |
+
+- **Tiempo de los niveles** (cambiado el 29-11-2026, tras las pruebas de la 3.x): hasta entonces Normal no tenía tiempo, Difícil era relajado y Experto normal. La fórmula del tiempo (mejora 2) no cambia. En 4x4 se añade el 25 %. Una partida guardada conserva el tiempo con el que empezó.
 
 - **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo relajado». El lector de pantalla dice el nombre de cada nivel.
 - **Personalizado:** un interruptor deja elegir a mano el número de retos y el tiempo máximo (mejora 2), con los mínimos del nivel elegido. Tope de retos: Fácil 20, Normal 15, Difícil 12, Experto 10, porque con más retos el sorteo falla casi siempre.

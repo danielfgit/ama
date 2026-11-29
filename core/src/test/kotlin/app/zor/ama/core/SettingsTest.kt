@@ -314,7 +314,10 @@ class SettingsTest {
 
     @Test
     fun theTimeLimitOfNewGamesIsThatOfTheLevelUnlessCustom() {
-        assertEquals(TimeLimit.RELAXED, Settings(difficulty = Difficulty.HARD, timeLimitOn = false).newGameTimeLimit())
+        assertNull(Settings(difficulty = Difficulty.EASY, timeLimitOn = true).newGameTimeLimit())
+        assertEquals(TimeLimit.RELAXED, Settings(difficulty = Difficulty.NORMAL, timeLimitOn = false).newGameTimeLimit())
+        assertEquals(TimeLimit.NORMAL, Settings(difficulty = Difficulty.HARD, timeLimitOn = false).newGameTimeLimit())
+        assertEquals(TimeLimit.HARD, Settings(difficulty = Difficulty.EXPERT).newGameTimeLimit())
         assertEquals(
             TimeLimit.HARD,
             Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = true, timeLimit = TimeLimit.HARD).newGameTimeLimit(),

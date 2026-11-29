@@ -35,9 +35,9 @@ enum class Difficulty(
     val excludedSets: Set<List<PieceType>> = emptySet(),
 ) {
     EASY(0, 7, null, 20),
-    NORMAL(1, 7, null, 15),
-    HARD(2, 10, TimeLimit.RELAXED, 12, ROOKS_AND_BISHOPS),
-    EXPERT(3, 10, TimeLimit.NORMAL, 10, ROOKS_AND_BISHOPS),
+    NORMAL(1, 7, TimeLimit.RELAXED, 15),
+    HARD(2, 10, TimeLimit.NORMAL, 12, ROOKS_AND_BISHOPS),
+    EXPERT(3, 10, TimeLimit.HARD, 10, ROOKS_AND_BISHOPS),
     ;
 
     /** [excludedSets] on a board of [side]: on 4x4 the levels that exclude sets exclude the slow ones too. */

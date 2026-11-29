@@ -255,7 +255,8 @@ class StatisticsTest {
     @Test
     fun `GUIA 10-11 and 21 a game of a level package counts for the ranking`() {
         assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null))
-        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.RELAXED))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.NORMAL, 7), TimeLimit.RELAXED))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.NORMAL))
     }
 
     @Test
