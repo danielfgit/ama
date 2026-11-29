@@ -74,6 +74,9 @@ class PaletteTest {
                 "banner top" to (palette.onBackground to bannerTop(palette)),
                 "banner title" to (palette.bannerTitle to palette.banner),
                 "banner title on top" to (palette.bannerTitle to bannerTop(palette)),
+                // Step 6: the screen titles and the menu dedication use the same colour on the background.
+                "title on top of background" to (palette.bannerTitle to palette.backgroundTop),
+                "title on bottom of background" to (palette.bannerTitle to palette.backgroundBottom),
             )
             for ((name, colors) in pairs) {
                 val ratio = contrast(colors.first, colors.second)

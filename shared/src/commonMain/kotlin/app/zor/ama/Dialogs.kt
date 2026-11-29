@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,8 +44,11 @@ internal fun ChoiceDialog(
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)
-                .background(p.banner, RoundedCornerShape(20.dp))
-                .border(2.dp, p.cardBorder, RoundedCornerShape(20.dp))
+                .let {
+                    // The ribbon of the banner (DISENO.md, steps 4 and 6); flat with high contrast.
+                    if (!p.polished) it.background(p.banner, RoundedCornerShape(20.dp)).border(2.dp, p.cardBorder, RoundedCornerShape(20.dp))
+                    else it.background(Brush.verticalGradient(listOf(bannerTop(p), p.banner)), RoundedCornerShape(20.dp)).border(2.5.dp, goldBorderBrush(p), RoundedCornerShape(20.dp))
+                }
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -52,7 +56,8 @@ internal fun ChoiceDialog(
         ) {
             Text(
                 title,
-                color = p.onBackground,
+                color = p.bannerTitle,
+                fontFamily = AmaFonts.title(),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,

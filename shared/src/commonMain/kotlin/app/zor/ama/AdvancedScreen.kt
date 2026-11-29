@@ -62,7 +62,7 @@ fun AdvancedScreen(
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
     Column(
         modifier = Modifier
-            .background(p.background)
+            .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -70,7 +70,7 @@ fun AdvancedScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Configuración avanzada", color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("Configuración avanzada", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 28.sp, fontWeight = FontWeight.Bold)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
         OptionRow(
             title = "Nivel del registro",
@@ -146,8 +146,7 @@ private fun <T> OptionRow(
     val p = LocalAmaPalette.current
     Column(
         modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .amaCard(p, RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -177,8 +176,7 @@ private fun LogView(lines: List<String>, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(
         modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .amaCard(p, RoundedCornerShape(14.dp))
             .padding(12.dp),
     ) {
         Text(
@@ -196,8 +194,7 @@ private fun InfoCard(info: DeviceInfo, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Column(
         modifier = modifier
-            .background(p.card, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            .amaCard(p, RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

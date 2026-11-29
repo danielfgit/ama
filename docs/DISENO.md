@@ -93,6 +93,13 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Las partículas son siempre las mismas (semilla fija). Código en `Celebrations.kt`; los tiempos, `SPARKLE_MILLIS` y `CONFETTI_MILLIS`.
 - Solo con Animaciones. También con Alto contraste: es movimiento, no un degradado.
 
+## 5 quinquies. Resto de pantallas (paso 6)
+- Menú, Ajustes, Mis partidas, Medallas, Estadísticas, visor, comparación, resumen, diálogos y pantalla avanzada usan `amaBackground` y `amaCard`.
+- Títulos de pantalla, título del resumen y de los diálogos, y la dedicatoria del menú: Playfair Display, en oro en Noche (`bannerTitle`).
+- Diálogos: la cinta del banner (degradado y borde de oro).
+- La imagen del menú lleva marco de oro redondeado y sombra.
+- Se quedan planas a propósito: la partida dañada y la medalla que falta (gris), para que se distingan.
+
 ## 6. Tipografía
 - **Títulos y mensajes** («¡Reto completado!», nombre de la pantalla): *Playfair Display* negrita y negrita cursiva (decidido el 29-11-2026). Licencia OFL.
 - **Números y textos**: *Nunito* normal, seminegrita y negrita (decidido el 29-11-2026). Redondeada, amable y con el cero sin barra. Licencia OFL.
@@ -125,7 +132,7 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 | 3 | Piezas «plano premium» (`PieceIcons.kt`) | Hecho |
 | 4 | Panel, botones y fondo (`Theme.kt`, `GameLayout.kt`) | Hecho |
 | 5 | Celebraciones (`Celebrations.kt`) | Hecho |
-| 6 | Resto de pantallas | Siguiente iteración |
+| 6 | Resto de pantallas | Hecho |
 
 Cada paso termina con capturas antes y después (vertical, apaisado, claro, contraste y piezas granates).
 Las capturas, las alternativas de pieza y la metodología están en `notas/diseno/` (carpeta del autor, fuera de git).

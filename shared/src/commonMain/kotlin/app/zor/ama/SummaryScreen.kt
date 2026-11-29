@@ -64,7 +64,8 @@ fun SummaryContent(
     ) {
         Text(
             summaryTitle(summary),
-            color = p.onBackground,
+            color = p.bannerTitle,
+            fontFamily = AmaFonts.title(),
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -75,8 +76,7 @@ fun SummaryContent(
             modifier = Modifier
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .background(p.card, RoundedCornerShape(14.dp))
-                .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+                .amaCard(p, RoundedCornerShape(14.dp))
                 .padding(horizontal = 6.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

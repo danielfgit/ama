@@ -37,7 +37,7 @@ fun ComparisonScreen(comparison: Comparison, onBack: () -> Unit) {
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
         modifier = Modifier
-            .background(p.background)
+            .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -45,14 +45,13 @@ fun ComparisonScreen(comparison: Comparison, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Comparación", color = p.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text("Comparación", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(winnerText(comparison), color = p.onBackground, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .background(p.card, RoundedCornerShape(14.dp))
-                .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+                .amaCard(p, RoundedCornerShape(14.dp))
                 .padding(horizontal = 8.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

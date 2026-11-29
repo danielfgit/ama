@@ -58,7 +58,7 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
         modifier = Modifier
-            .background(p.background)
+            .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -66,7 +66,7 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Estadísticas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Text("Estadísticas", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 32.sp, fontWeight = FontWeight.Bold)
         if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
         val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
         if (statistics.gamesFinished == 0 && statistics.gamesLost == 0) {
@@ -85,8 +85,7 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
             if (statistics.gamesLost > 0) InfoCard("Perdidas por tiempo", statistics.gamesLost.toString(), rows)
             if (statistics.gamesFinished > 0) Column(
                 modifier = rows
-                    .background(p.card, RoundedCornerShape(14.dp))
-                    .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+                    .amaCard(p, RoundedCornerShape(14.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
