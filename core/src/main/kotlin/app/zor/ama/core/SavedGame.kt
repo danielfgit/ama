@@ -183,6 +183,9 @@ data class SavedGame(
         }
         require(timesMillis.none { it < 0 }) { "Negative time in the save" }
         val pieces = firstBoard.pieceCounts()
+        require(firstBoard.occupied.size in Board.DEFAULT_PIECES..shape.maxPieces) {
+            "A $shape game has ${Board.DEFAULT_PIECES} to ${shape.maxPieces} pieces, not ${firstBoard.occupied.size}"
+        }
         require((targets + board).all { it.pieceCounts() == pieces }) { "All boards must have the same pieces" }
         require((targets + board).all { it.shape == shape }) { "All boards must have the same size" }
         require(history.all { events -> events.all { it !is HistoryEvent.Play || (it.move.from in shape && it.move.to in shape) } }) {

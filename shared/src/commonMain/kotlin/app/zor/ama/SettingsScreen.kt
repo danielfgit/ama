@@ -163,7 +163,7 @@ fun SettingsScreen(
 private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Settings) -> Unit, modifier: Modifier) {
     @Composable
     fun switch(checked: Boolean, change: (Boolean) -> Settings) =
-        SettingRow(row, checked, { onChange(change(it)) }, modifier)
+        SettingRow(row, checked, { onChange(change(it)) }, modifier, rowHelp(row, settings))
 
     when (row) {
         SettingsRow.BOARD -> ChoiceRow(row, listOf(3, 4), settings.boardSize, { BoardShape.of(it).toString() }, { onChange(settings.copy(boardSize = it)) }, modifier)
@@ -257,7 +257,7 @@ private fun Modifier.card(): Modifier {
  * [help] is false when the row shows that line in another place.
  */
 @Composable
-private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Boolean = true) {
+private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Boolean = true, helpText: String = row.help) {
     val p = LocalAmaPalette.current
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(36.dp)) { drawRowIcon(row, p.onCard) }
@@ -270,7 +270,7 @@ private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Bool
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
             )
-            if (help) Text(row.help, color = p.onCard, fontSize = 17.sp)
+            if (help) Text(helpText, color = p.onCard, fontSize = 17.sp)
         }
     }
 }
@@ -500,7 +500,7 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
  * do not need to hit the switch itself.
  */
 @Composable
-private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, helpText: String = row.help) {
     val p = LocalAmaPalette.current
     Row(
         modifier = modifier
@@ -510,7 +510,7 @@ private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boo
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowLabel(row, Modifier.weight(1f))
+        RowLabel(row, Modifier.weight(1f), helpText = helpText)
         Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked,

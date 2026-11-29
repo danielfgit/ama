@@ -35,6 +35,10 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
     HIGH_CONTRAST(SettingsTab.LOOK, "Alto contraste", "Manda sobre el modo claro."),
 }
 
+/** The help line of [row] with these [settings]: on 4x4 Personalizado only chooses the time (improvement 29). */
+internal fun rowHelp(row: SettingsRow, settings: Settings): String =
+    if (row == SettingsRow.CUSTOM && settings.boardSize == BoardShape.LARGE_SIDE) "Elegir el tiempo. Sin medallas." else row.help
+
 /**
  * The rows that [tab] shows with these [settings]. The options by hand only show with Personalizado, and vibration only
  * where the device can vibrate ([showVibration]).

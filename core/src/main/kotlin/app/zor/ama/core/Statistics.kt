@@ -74,7 +74,7 @@ data class StatsRecord(
         private fun isLevelPack(saved: SavedGame): Boolean =
             if (DailyChallenge.dateOf(saved.seed) != null) {
                 DailyChallenge.isDailySetup(saved.ranges, saved.timeLimit) && saved.shape == BoardShape.SMALL &&
-                    saved.firstBoard.occupied.size == Board.DEFAULT_PIECES
+                    saved.firstBoard.occupied.size == Board.DEFAULT_PIECES && PieceType.PAWN !in saved.firstBoard.occupied.values
             } else {
                 Difficulty.of(saved.ranges)?.let { saved.ranges.size == it.packChallenges && saved.timeLimit == it.packTime } == true
             }

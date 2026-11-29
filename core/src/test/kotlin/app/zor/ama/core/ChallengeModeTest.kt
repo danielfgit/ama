@@ -13,8 +13,8 @@ class ChallengeModeTest {
     @Test
     fun `GUIA 10-5 games on different boards are not compared`() {
         fun finished(shape: BoardShape): SavedGame {
-            val start = Board.parse("Ta1", shape)
-            val target = Board.parse("Ta2", shape)
+            val start = Board.parse("Ta1 Rc3 Dc1 Ac2 Cb3", shape)
+            val target = Board.parse("Ta2 Rc3 Dc1 Ac2 Cb3", shape)
             return SavedGame(
                 generatorVersion = 1, seed = 1, ranges = listOf(1..2), color = PieceColor.WHITE, firstBoard = start,
                 targets = listOf(target), minMoves = listOf(1), currentChallenge = 1, board = target,

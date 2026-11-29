@@ -116,7 +116,7 @@ Uso en AMA (Fase 3, módulo `core`):
 - El primer nivel que contiene el objetivo da el **mínimo de movimientos**. `docs/GUIA.md` exige ese mínimo para cada reto.
 - Si el BFS agota todos los tableros sin encontrar el objetivo, el reto no tiene solución. El generador lo descarta.
 - El BFS también devuelve la solución paso a paso.
-- El espacio de búsqueda es pequeño (5 piezas en 9 casillas). El BFS termina casi al instante.
+- En 3x3 el espacio de búsqueda es pequeño y el BFS termina casi al instante. En 4x4 es mucho mayor: ver `ESTUDIO-RIESGOS-3.0.md`.
 
 Requisitos para `Board`:
 - `equals` y `hashCode` deben ser correctos y estables, porque los tableros vistos van en un `Set`.

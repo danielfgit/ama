@@ -44,6 +44,17 @@ class SaveFormatTest {
         assertFailsWith<SaveException> { SaveFormat.decode(small.replace("\"moves\":[[]]", "\"moves\":[[\"a1-d4\"]]")) }
     }
 
+    @Test
+    fun `GUIA 8 a save needs 5 or 6 pieces`() {
+        assertFailsWith<IllegalArgumentException> {
+            SavedGame(
+                generatorVersion = 1, seed = 1, ranges = listOf(1..2), color = PieceColor.WHITE, firstBoard = board("Ra1"),
+                targets = listOf(board("Ra2")), minMoves = listOf(1), currentChallenge = 1, board = board("Ra1"),
+                history = listOf(emptyList()), timesMillis = listOf(0L),
+            )
+        }
+    }
+
     private fun plays(moves: List<Move>) = moves.map { HistoryEvent.Play(it) }
 
     private fun solution(index: Int) = Solver.solve(game.challenges[index].start, game.challenges[index].target)!!.moves

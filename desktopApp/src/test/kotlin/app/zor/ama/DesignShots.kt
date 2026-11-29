@@ -268,8 +268,8 @@ class DesignShots {
 
 
     /**
-     * A 4x4 polished board with pieces, drawn without the game (the core of this branch is 3x3 only). It shows how
-     * the frame and the squares of docs/DISENO.md look at the size of version 3.0.
+     * A sketch of a 4x4 polished board, drawn without the game, made before version 3.0 had 4x4 (its 6 pieces are not
+     * a legal 4x4 game). It shows how the frame and the squares of docs/DISENO.md look at that size.
      */
     @OptIn(ExperimentalComposeUiApi::class)
     @Test

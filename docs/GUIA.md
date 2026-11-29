@@ -409,7 +409,7 @@ AMA · Reto del día 20-11-2026 · Maica
     | Partida (con 3x3) | Piezas | Cuántas piezas. |
     | Partida (con 4x4) | Agujeros | Casillas que no se usan. |
     | Partida | Dificultad | Para partidas nuevas. |
-    | Partida | Personalizado | Elegir retos y tiempo. Sin medallas. |
+    | Partida | Personalizado | Elegir retos y tiempo. Sin medallas. (En 4x4: «Elegir el tiempo. Sin medallas.») |
     | Partida (con Personalizado y 3x3) | Retos | Cuántos por partida. |
     | Partida (con Personalizado) | Tiempo | Límite en cada reto. |
     | Partida (con Tiempo) | Ritmo | 60 s + 30 s por jugada. Relajado: doble. Difícil: mitad. |
