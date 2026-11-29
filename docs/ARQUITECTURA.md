@@ -1,6 +1,8 @@
 # AMA — Arquitectura
 
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
+**Para las versiones 3.0 a 3.2 mandan las secciones 9b y 9c** cuando chocan con las anteriores.
+
 Estado (20-11-2026, versión 2.0): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 2.0 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
 
 ## 1. Idea general
@@ -415,7 +417,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
-## 9b. Versión 3.0: tableros grandes (en curso)
+## 9b. Versión 3.0: tableros grandes
 
 Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. Si esta sección y las anteriores chocan (hablan de 9 casillas e índices 0-8), manda esta.
 

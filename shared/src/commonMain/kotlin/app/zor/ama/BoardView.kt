@@ -406,9 +406,14 @@ fun BoardView(
                                     when {
                                         square !in placed -> it
                                         flat -> it.border(PLACED_BORDER, BoardColors.Placed)
-                                        // A soft green light inside the border.
+                                        // A soft green light inside the border. On the other themes, a dark line too:
+                                        // green on green marble or on light wood is hard to see (improvement 32).
                                         else -> it.drawBehind {
                                             val w = PLACED_BORDER.toPx()
+                                            if (theme != BoardTheme.BLUE) {
+                                                val line = 2.dp.toPx()
+                                                drawRect(Color.Black.copy(alpha = 0.75f), Offset(w + line / 2, w + line / 2), Size(size.width - 2 * w - line, size.height - 2 * w - line), style = Stroke(line))
+                                            }
                                             drawRect(BoardColors.Placed.copy(alpha = 0.35f), topLeft = Offset(w, w), size = Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(width = w))
                                         }.border(PLACED_BORDER, BoardColors.Placed)
                                     }

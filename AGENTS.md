@@ -3,7 +3,7 @@
 Guidance for AI coding agents working in this repository.
 
 ## Project
-AMA ("Ajedrez Maestro y Aprendiz") is a solo chess-puzzle game on a 3x3 board, a gift for the author's parents (elderly, casual users). Targets: Android 15 phone, Windows, Linux. Not commercial, not distributed.
+AMA ("Ajedrez Maestro y Aprendiz") is a solo chess-puzzle game on a 3x3 or 4x4 board, a gift for the author's parents (elderly, casual users). Targets: Android 15 phone, Windows, Linux. Not commercial, not distributed.
 
 ## Source of truth
 The documents in `docs/` are in Spanish. `docs/GUIA.md` holds the game rules, and **it wins over the code**. That does not mean that you read it in full.
@@ -13,6 +13,7 @@ Read only what the task needs:
 - **Bug:** the code, its test, and the rule that they cite in `docs/GUIA.md`. If the code breaks the rule, correct the code. If the rule is wrong or missing, treat the task as a rule change.
 - **Feature or rule change:** the improvement in `docs/GUIA.md`, the sections that it cites, and the rows of `docs/ARQUITECTURA.md` for the classes that you touch. Change the document first, then the code.
 - **Code review:** the diff, the rules that it cites, and section 5 of `docs/METODOLOGIA.md`.
+- **User interface:** also the sections of `docs/DISENO.md` that apply. It fixes contrast, sizes, colours and movement.
 - **Build or dependencies:** `docs/TECNOLOGIA.md`.
 - **New phase or version:** `docs/PLAN.md` and `docs/METODOLOGIA.md`. Work one phase or one version step at a time.
 
@@ -55,7 +56,7 @@ Read only what the task needs:
 - Keep it small: no dependency injection, no database, no Spring.
 
 ## Game rules, short version
-3x3 board; no captures; the game only advances when a challenge is solved; every generated challenge must be solvable (verified by BFS). The pieces, the number of challenges, the difficulty levels and the ranges are in `docs/GUIA.md`: read them there, do not copy them here.
+3x3 or 4x4 board; no captures; the game only advances when a challenge is solved; every generated challenge must be solvable (verified by BFS). The pieces, the number of challenges, the difficulty levels and the ranges are in `docs/GUIA.md`: read them there, do not copy them here.
 
 ## Working conventions
 - Every rule in `docs/GUIA.md` should have a test in `core` that cites it.

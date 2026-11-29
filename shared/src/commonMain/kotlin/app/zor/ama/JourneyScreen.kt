@@ -80,7 +80,6 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
         )
         for ((index, stage) in JourneyStage.entries.withIndex()) {
             val open = journey.isOpen(stage)
-            val content = if (open) p.onCard else p.onDisabled
             Row(
                 modifier = rows
                     .let { if (open) it.amaCard(p, shape) else it.border(2.dp, p.onDisabled, shape) }
