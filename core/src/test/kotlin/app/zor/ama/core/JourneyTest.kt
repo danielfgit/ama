@@ -36,7 +36,7 @@ class JourneyTest {
         assertEquals(
             listOf(
                 "Azul" to 0, "Madera" to 15, "6 piezas" to 30, "Tablero 4x4" to 50, "Agujeros" to 75, "Mármol" to 100,
-                "Peones" to 130, "A ciegas" to 170, "Azulejo" to 220,
+                "Peones" to 130, "A ciegas" to 170, "Acero y bronce" to 220, "Nácar y ébano" to 280,
             ),
             Prize.LADDER.map { it.title to it.stars },
         )
@@ -60,7 +60,7 @@ class JourneyTest {
         assertEquals(
             listOf(
                 listOf(BoardTheme.WOOD, Variant.SIX_PIECES), emptyList(), listOf(Variant.LARGE_BOARD), emptyList(), listOf(Variant.HOLES),
-                listOf(BoardTheme.MARBLE, Variant.PAWNS), listOf(Variant.BLIND, BoardTheme.TILE),
+                listOf(BoardTheme.MARBLE, Variant.PAWNS), listOf(Variant.BLIND, BoardTheme.STEEL_BRONZE),
             ),
             earned,
         )
@@ -97,7 +97,7 @@ class JourneyTest {
         assertEquals(settings, settings.allowedBy(journey(0)))
         val open = Journey(0, openAll = true)
         assertTrue(Prize.LADDER.all { open.isOpen(it) && open.missing(it) == 0 })
-        assertEquals(BoardTheme.TILE, open.themeFor(BoardTheme.TILE))
+        assertEquals(BoardTheme.NACRE_EBONY, open.themeFor(BoardTheme.NACRE_EBONY))
         assertEquals(0, open.stars)
         assertFalse(Settings().unlockAll)
         assertTrue(SettingsFormat.decode(SettingsFormat.encode(settings)).unlockAll)
@@ -108,14 +108,16 @@ class JourneyTest {
     fun `GUIA 10-32 a theme that is not earned is not used`() {
         assertEquals(BoardTheme.BLUE, journey(14).themeFor(BoardTheme.WOOD))
         assertEquals(BoardTheme.WOOD, journey(15).themeFor(BoardTheme.WOOD))
-        assertEquals(BoardTheme.BLUE, journey(0).themeFor(BoardTheme.TILE))
-        assertEquals(BoardTheme.TILE, journey(220).themeFor(BoardTheme.TILE))
+        assertEquals(BoardTheme.BLUE, journey(0).themeFor(BoardTheme.STEEL_BRONZE))
+        assertEquals(BoardTheme.STEEL_BRONZE, journey(220).themeFor(BoardTheme.STEEL_BRONZE))
+        assertEquals(BoardTheme.BLUE, journey(279).themeFor(BoardTheme.NACRE_EBONY))
+        assertEquals(BoardTheme.NACRE_EBONY, journey(280).themeFor(BoardTheme.NACRE_EBONY))
     }
 
     @Test
     fun `GUIA 10-32 with high contrast the board is always the flat blue one`() {
-        for (theme in BoardTheme.entries) assertEquals(BoardTheme.BLUE, journey(220).themeFor(theme, highContrast = true))
-        assertEquals(BoardTheme.TILE, journey(220).themeFor(BoardTheme.TILE, highContrast = false))
+        for (theme in BoardTheme.entries) assertEquals(BoardTheme.BLUE, journey(280).themeFor(theme, highContrast = true))
+        assertEquals(BoardTheme.NACRE_EBONY, journey(280).themeFor(BoardTheme.NACRE_EBONY, highContrast = false))
     }
 
     @Test
@@ -124,6 +126,8 @@ class JourneyTest {
         assertEquals(BoardTheme.MARBLE, SettingsFormat.decode(SettingsFormat.encode(Settings(boardTheme = BoardTheme.MARBLE))).boardTheme)
         // A theme this version does not know takes the default.
         assertEquals(BoardTheme.BLUE, SettingsFormat.decode("""{"boardTheme": "GOLD"}""").boardTheme)
+        // "Azulejo" was removed in 3.2.3 (GUIA.md section 10, improvement 32): a setting saved with it takes the default.
+        assertEquals(BoardTheme.BLUE, SettingsFormat.decode("""{"boardTheme": "TILE"}""").boardTheme)
         assertEquals(BoardTheme.BLUE, Settings(boardTheme = BoardTheme.WOOD, playerName = "Ana").resetKeepingName().boardTheme)
     }
 }
