@@ -54,13 +54,14 @@ class DesignShots {
         newMedals: List<EarnedMedal> = emptyList(),
         newMarks: Map<Medal, List<String>> = emptyMap(),
         newPrizes: List<Prize> = emptyList(),
+        theme: BoardTheme = BoardTheme.BLUE,
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newPrizes = newPrizes) } }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newPrizes = newPrizes) } } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -411,6 +412,39 @@ class DesignShots {
         shot("$d-resumen-distintivos.png", 1080, 3200, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER)), newMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("4x4", "Peón"))) { finish(it); it.openSummary() }
         shot("$d-resumen-claro.png", 1080, 2340, Settings(lightMode = true)) { finish(it); it.openSummary() }
         menuShot("$d-menu-contraste.png", 1080, 2340, hasSave = true, highContrast = true)
+    }
+
+    /** Draws the journey screen of [journey]. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun journeyShot(file: String, width: Int, height: Int, journey: Journey, chosen: BoardTheme, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                JourneyScreen(journey, chosen, onChoose = {}, onBack = {})
+            } }
+        }
+        try {
+            scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** Version 3.2.3: every board theme in the game screen, and the whole journey. Writes `tmp/temas-app/`. */
+    @Test
+    fun writeThemeShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        for (theme in BoardTheme.entries) {
+            val name = theme.name.lowercase()
+            shot("temas-app/$name.png", 1080, 2340, Settings(markPlaced = true), theme = theme) { playFirstMove(it); selectFirstPiece(it) }
+            shot("temas-app/$name-claro.png", 1080, 2340, Settings(lightMode = true, markPlaced = true), theme = theme) { playFirstMove(it); selectFirstPiece(it) }
+        }
+        journeyShot("temas-app/viaje.png", 1080, 6000, Journey(280), BoardTheme.NACRE_EBONY)
+        journeyShot("temas-app/viaje-claro.png", 1080, 6000, Journey(230), BoardTheme.STEEL_BRONZE, lightMode = true)
     }
 
     /** The three tabs of the settings: narrow, in the three palettes, and on its side. */

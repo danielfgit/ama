@@ -504,7 +504,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - El visor de jugadas dice «Pista suave» y señala la pieza.
 
 ### 10.32 Viaje con premios (mejora 32)
-**Viaje con premios** (decidido el 29-11-2026, versión 3.2; desbloqueos en la 3.2.2).
+**Viaje con premios** (decidido el 29-11-2026, versión 3.2; desbloqueos en la 3.2.2; temas nuevos en la 3.2.3).
 - Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas y una sola escalera con todos los premios.
 - **Estrellas del viaje:** la suma de las estrellas (14) de las partidas que cuentan para las medallas (11): ganadas, de un paquete de nivel o reto del día, y no repetidas. Se calculan desde las estadísticas (21), como las medallas. No hay fichero nuevo, y borrar una partida no las quita.
 - **Premios** (decidido el 29-11-2026). Son temas de tablero y variantes del juego:
@@ -519,9 +519,11 @@ AMA · Reto del día 20-11-2026 · Maica
   | 100 | Tema «Mármol» | Tema |
   | 130 | Peones (7) | Variante |
   | 170 | A ciegas (30) | Variante |
-  | 220 | Tema «Azulejo» | Tema |
+  | 220 | Tema «Acero y bronce» | Tema |
+  | 280 | Tema «Nácar y ébano» | Tema |
 
   Los números se revisan al probarlo con partidas reales. Sustituyen a las etapas de la versión 3.2, que no bloqueaban nada.
+  «Acero y bronce» sustituye a «Azulejo», y «Nácar y ébano» es nuevo (decidido el 30-11-2026). «Acero y bronce» tiene casillas claras de acero cepillado y oscuras de bronce. «Nácar y ébano» tiene casillas claras de nácar con un brillo irisado y oscuras de ébano con veta.
 - **Variante cerrada.** No se puede elegir en Ajustes. Su opción se ve apagada y dice «Faltan N estrellas». El lector de pantalla dice que está bloqueada y cuántas estrellas faltan. Si los ajustes piden una variante cerrada, la partida nueva usa el valor por defecto, como con un tema no ganado.
 - **Nunca se bloquean:** las ayudas (1, 15, 19, 31), el aspecto, el sonido y la accesibilidad (9, 13, 20), la dificultad y «Personalizado» (28), y el reto del día (16).
 - **Partidas que ya existen.** Continuar, abrir una partida, «Jugar otra vez» y los desafíos usan la configuración de la partida, también con variantes cerradas.

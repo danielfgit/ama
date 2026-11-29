@@ -19,7 +19,8 @@ enum class BoardTheme(override val title: String, override val stars: Int) : Pri
     BLUE("Azul", 0),
     WOOD("Madera", 15),
     MARBLE("Mármol", 100),
-    TILE("Azulejo", 220),
+    STEEL_BRONZE("Acero y bronce", 220),
+    NACRE_EBONY("Nácar y ébano", 280),
 }
 
 /** An option of new games that is locked at the start. */
