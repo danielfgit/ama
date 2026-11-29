@@ -26,13 +26,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 /** Share of the Juego board that the Reto board takes when they are one above the other. */
 const val RETO_SCALE = 0.75f
@@ -134,27 +138,48 @@ internal fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)
     }
 }
 
-/** The time left (with a time limit) on the left and the "otra vez" button on the right. Nothing without either. */
+/**
+ * The time left (with a time limit) on the left and the "otra vez" button on the right. Nothing without either. The
+ * button is measured first, so it keeps its size; the time gets the rest of the row (the landscape panel is narrow).
+ */
 @Composable
 private fun TopRow(game: GameState, onAgain: (() -> Unit)?) {
     val timed = game.hasTimeLimit
     if (!timed && onAgain == null) return
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        if (timed) TimePill(game) else Spacer(Modifier.width(1.dp))
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.weight(1f)) {
+            if (timed) TimePill(game, Modifier.shrinkToFit())
+        }
         if (onAgain != null) AgainButton(onAgain)
+    }
+}
+
+/**
+ * Draws the content at its natural size, or scaled down as a whole when it is wider than the space: a long time or a big
+ * system font never cuts it.
+ */
+private fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    val scale = if (placeable.width > constraints.maxWidth) constraints.maxWidth.toFloat() / placeable.width else 1f
+    layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
     }
 }
 
 /** "Tiempo 2:30": what is left of the challenge. It turns red in the last 15 seconds (improvements 2 and 10). */
 @Composable
-private fun TimePill(game: GameState) {
+private fun TimePill(game: GameState, modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     val remaining = game.remainingMillis
     val urgent = isUrgent(remaining)
     val background = if (urgent) p.danger else p.banner
     val text = if (urgent) p.onDanger else p.onBackground
     Row(
-        modifier = Modifier
+        modifier = modifier
             .background(background, RoundedCornerShape(24.dp))
             .border(2.dp, p.cardBorder, RoundedCornerShape(24.dp))
             .padding(horizontal = 14.dp, vertical = 4.dp),
