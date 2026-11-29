@@ -117,7 +117,7 @@ internal fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)
             MessageArea(game)
         }
         Column(
-            modifier = Modifier.width(250.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier.width(200.dp).fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             TopRow(game, onAgain)
