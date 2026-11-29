@@ -1,0 +1,120 @@
+{
+ "marfil-peon": {
+  "mean": "#EFE4C1",
+  "bbox": [
+   119,
+   168,
+   393,
+   470
+  ],
+  "base_row": 470,
+  "sizes": {
+   "con-512-lossless": 43862,
+   "con-512-q90": 14176,
+   "con-256-lossless": 16794,
+   "con-256-q90": 7458,
+   "sin-512-lossless": 42490,
+   "sin-512-q90": 13590,
+   "sin-256-lossless": 15620,
+   "sin-256-q90": 7040,
+   "png-con": 95083
+  },
+  "contrast": {
+   "Ivory (LightSquare)": {
+    "fill": 1.02,
+    "ink": 9.44,
+    "best": 9.44,
+    "under3": 100.0
+   },
+   "SquareDark": {
+    "fill": 10.08,
+    "ink": 1.09,
+    "best": 10.08,
+    "under3": 0.0
+   },
+   "IvoryLit": {
+    "fill": 1.2,
+    "ink": 11.06,
+    "best": 11.06,
+    "under3": 100.0
+   },
+   "IvoryEdge": {
+    "fill": 1.14,
+    "ink": 8.07,
+    "best": 8.07,
+    "under3": 100.0
+   },
+   "SquareDarkLit": {
+    "fill": 7.65,
+    "ink": 1.2,
+    "best": 7.65,
+    "under3": 0.0
+   },
+   "SquareDarkEdge": {
+    "fill": 11.58,
+    "ink": 1.26,
+    "best": 11.58,
+    "under3": 0.0
+   }
+  }
+ },
+ "granate-peon": {
+  "mean": "#A34D5A",
+  "bbox": [
+   119,
+   168,
+   393,
+   470
+  ],
+  "base_row": 470,
+  "sizes": {
+   "con-512-lossless": 55226,
+   "con-512-q90": 16876,
+   "con-256-lossless": 19684,
+   "con-256-q90": 8382,
+   "sin-512-lossless": 54098,
+   "sin-512-q90": 16782,
+   "sin-256-lossless": 18298,
+   "sin-256-q90": 8306,
+   "png-con": 113104
+  },
+  "contrast": {
+   "Ivory (LightSquare)": {
+    "fill": 4.49,
+    "ink": 1.17,
+    "best": 4.49,
+    "under3": 11.9
+   },
+   "SquareDark": {
+    "fill": 2.3,
+    "ink": 12.11,
+    "best": 12.11,
+    "under3": 85.3
+   },
+   "IvoryLit": {
+    "fill": 5.26,
+    "ink": 1.0,
+    "best": 5.26,
+    "under3": 9.7
+   },
+   "IvoryEdge": {
+    "fill": 3.84,
+    "ink": 1.37,
+    "best": 3.84,
+    "under3": 15.2
+   },
+   "SquareDarkLit": {
+    "fill": 1.75,
+    "ink": 9.19,
+    "best": 9.19,
+    "under3": 90.0
+   },
+   "SquareDarkEdge": {
+    "fill": 2.64,
+    "ink": 13.9,
+    "best": 13.9,
+    "under3": 79.7
+   }
+  }
+ }
+}
