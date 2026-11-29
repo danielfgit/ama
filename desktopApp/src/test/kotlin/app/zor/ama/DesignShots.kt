@@ -101,10 +101,10 @@ class DesignShots {
 
     /** Draws the settings screen with [settings]. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun settingsShot(file: String, width: Int, height: Int, settings: Settings) {
+    private fun settingsShot(file: String, width: Int, height: Int, settings: Settings, tab: SettingsTab = SettingsTab.GAME) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(settings.lightMode, settings.highContrast)) {
-                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {}, showVibration = true)
+                SettingsScreen(settings = settings, message = null, onChange = {}, onBack = {}, showVibration = true, tab = tab)
             }
         }
         try {
@@ -214,6 +214,22 @@ class DesignShots {
         val move = Solver.solve(state.board, state.challenge.target)!!.moves.first()
         state.onTap(move.from)
         state.onTap(move.to)
+    }
+
+    /** The three tabs of the settings: narrow, in the three palettes, and on its side. */
+    @Test
+    fun writeSettingsShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        val all = Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = true)
+        for (tab in SettingsTab.entries) {
+            val name = tab.name.lowercase()
+            settingsShot("tabs-$name.png", 1080, 2205, all, tab)
+            settingsShot("tabs-$name-claro.png", 1080, 2205, all.copy(lightMode = true), tab)
+            settingsShot("tabs-$name-contraste.png", 1080, 2205, all.copy(highContrast = true), tab)
+            settingsShot("tabs-$name-apaisado.png", 2205, 1080, all, tab)
+        }
+        // The whole of the longest tab, tall enough to see every row.
+        settingsShot("tabs-game-entera.png", 1080, 4200, all, SettingsTab.GAME)
     }
 
     @Test

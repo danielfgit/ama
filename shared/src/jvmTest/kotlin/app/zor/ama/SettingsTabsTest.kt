@@ -1,0 +1,101 @@
+package app.zor.ama
+
+import androidx.compose.runtime.saveable.SaverScope
+import app.zor.ama.core.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** GUIA.md section 10, improvement 25: the three tabs of the settings and the rows of each one. */
+class SettingsTabsTest {
+    private fun state(restored: Restored = Restored()) = AppState(
+        MemoryGameLibrary(), MemoryTextStore(), MemoryTextStore(), MemoryTextStore(), NoGameFiles,
+        CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, restored,
+    )
+
+    private val saver = appStateSaver { state(restored = it) }
+
+    private fun save(s: AppState): List<String> = SaverScope { true }.run { with(saver) { save(s) } }!!
+
+    private fun titles(tab: SettingsTab, settings: Settings = Settings(), showVibration: Boolean = false) =
+        settingsRows(tab, settings, showVibration).map { it.title }
+
+    // ---- The chosen tab ----
+
+    @Test
+    fun theSettingsOpenOnTheGameTab() {
+        val s = state()
+        s.openSettings()
+        assertEquals(SettingsTab.GAME, s.settingsTab)
+        s.selectSettingsTab(SettingsTab.LOOK)
+        s.leaveSettings()
+        s.openSettings()
+        assertEquals(SettingsTab.GAME, s.settingsTab)
+    }
+
+    @Test
+    fun theTabStaysAfterTheAdvancedScreen() {
+        val s = state()
+        s.openSettings()
+        s.selectSettingsTab(SettingsTab.LOOK)
+        s.openAdvanced()
+        s.leaveAdvanced()
+        assertEquals(SettingsTab.LOOK, s.settingsTab)
+    }
+
+    @Test
+    fun theTabSurvivesTurningThePhone() {
+        val s = state()
+        s.openSettings()
+        s.selectSettingsTab(SettingsTab.HELP)
+        assertEquals(SettingsTab.HELP, saver.restore(save(s))!!.settingsTab)
+    }
+
+    @Test
+    fun aShortOrUnknownSavedTabGivesTheGameTab() {
+        val texts = save(state())
+        assertEquals(SettingsTab.GAME, saver.restore(texts.take(7))!!.settingsTab)
+        assertEquals(SettingsTab.GAME, saver.restore(texts.take(7) + "NOPE")!!.settingsTab)
+    }
+
+    // ---- The rows ----
+
+    @Test
+    fun eachTabHasItsRowsInOrder() {
+        assertEquals(listOf("Dificultad", "Personalizado", "Peones", "Tu nombre"), titles(SettingsTab.GAME))
+        assertEquals(listOf("En su sitio", "Mínimo", "Faltan"), titles(SettingsTab.HELP))
+        assertEquals(listOf("Sonido", "Animaciones", "Modo claro", "Alto contraste"), titles(SettingsTab.LOOK))
+    }
+
+    @Test
+    fun theOptionsByHandOnlyShowWithPersonalizado() {
+        assertEquals(
+            listOf("Dificultad", "Personalizado", "Retos", "Tiempo", "Peones", "Tu nombre"),
+            titles(SettingsTab.GAME, Settings(custom = true)),
+        )
+        assertEquals(
+            listOf("Dificultad", "Personalizado", "Retos", "Tiempo", "Ritmo", "Peones", "Tu nombre"),
+            titles(SettingsTab.GAME, Settings(custom = true, timeLimitOn = true)),
+        )
+        // The time by hand does not count without Personalizado.
+        assertEquals(
+            listOf("Dificultad", "Personalizado", "Peones", "Tu nombre"),
+            titles(SettingsTab.GAME, Settings(timeLimitOn = true)),
+        )
+    }
+
+    @Test
+    fun vibrationOnlyShowsWhereTheDeviceCanVibrate() {
+        assertEquals(
+            listOf("Sonido", "Animaciones", "Vibración", "Modo claro", "Alto contraste"),
+            titles(SettingsTab.LOOK, showVibration = true),
+        )
+    }
+
+    @Test
+    fun everyRowHasATitleAndAHelpLine() {
+        for (row in SettingsRow.entries) assertTrue(row.title.isNotBlank() && row.help.isNotBlank(), row.name)
+    }
+}

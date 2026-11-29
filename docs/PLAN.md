@@ -107,7 +107,7 @@ Además, registro de errores para dar soporte a distancia (**aprobado por el aut
 - Registra: el arranque (versión de la app, sistema, dispositivo), los errores de guardado y de lectura de ficheros, y las excepciones no controladas con su traza.
 - No registra: el nombre del jugador, el contenido de las partidas ni las jugadas. Tampoco el mensaje de una excepción (solo su clase y su traza), ni nombres de ficheros ni rutas.
 - No añade permisos ni cambia el manifiesto.
-- Botón «Enviar registro» en Ajustes. Se envía como fichero `ama.log` (`GameFiles.sendLog`), no como texto: 400 KB no caben en WhatsApp.
+- Botón «Enviar registro» en Ajustes (desde la fase 8d, en la pantalla avanzada). Se envía como fichero `ama.log` (`GameFiles.sendLog`), no como texto: 400 KB no caben en WhatsApp.
 - Pantalla avanzada, con doble toque en el título «Ajustes»: nivel y tamaño del registro, ver y borrar el registro, datos técnicos y restablecer ajustes.
 - Sin servicios externos (no Crashlytics ni Sentry): «no servers» (`AGENTS.md`).
 - Pasos: 0 documentos, 1 `core` (`LogLevel`, ajustes), 2 `AppLog` y `FileAppLog`, 3 conectar el registro, 4 pantallas, 5 pruebas y cierre (`ama.version` 2.1.7).
@@ -122,6 +122,14 @@ Hallazgo S1 (revisión de seguridad, 23-11-2026): la ruta `ACTION_SEND` de `Main
 - Solución: `isReadableSource` (`IncomingFile.kt`) acepta solo `content://` que no sea de la autoridad propia (`<applicationId>.files`). `MainActivity.receivedFile` lo aplica a `VIEW` y `SEND`. Prueba: `IncomingFileTest`.
 
 - **Listo cuando:** la revisión no deja ningún hallazgo abierto, o el autor acepta cada uno por escrito.
+
+## Fase 8d — Ajustes con pestañas
+Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el autor el 29-11-2026**; reglas en `GUIA.md` §10.25).
+- Tres pestañas con icono: «Partida», «Ayudas» y «Aspecto».
+- Cada fila: icono dibujado en código, título corto y línea de ayuda.
+- «Enviar registro» pasa a la pantalla avanzada.
+- No cambian `Settings` ni el formato de guardado. No hay dependencias nuevas.
+- **Listo cuando:** `./gradlew test` pasa y las tres pestañas se ven sin cortes en un móvil de 360 dp, en vertical y apaisado.
 
 ## Fase 9 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas, en un lenguaje sencillo y letra grande.
