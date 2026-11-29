@@ -55,6 +55,8 @@ internal fun replayEventText(event: HistoryEvent?, before: Board?): String = whe
     HistoryEvent.Undo -> "Deshacer"
     HistoryEvent.Restart -> "Reiniciar"
     HistoryEvent.Redo -> "Rehacer"
+    HistoryEvent.Look -> "Mirar"
+    HistoryEvent.SoftHint -> "Pista suave"
 }
 
 /** "2 / 7" for the challenge with 0-based [index]. */

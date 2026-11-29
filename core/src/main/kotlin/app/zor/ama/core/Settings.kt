@@ -46,6 +46,10 @@ data class Settings(
     val boardSize: Int = BoardShape.SMALL_SIDE,
     /** Improvement 29: the holes of new 4x4 games, 0 to 2. */
     val holes: Int = 0,
+    /** Improvement 30: new games cover the Reto after a few seconds. */
+    val blind: Boolean = false,
+    /** Improvement 31: "Pista" marks the piece first and only moves it when asked again. */
+    val softHint: Boolean = false,
     /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */

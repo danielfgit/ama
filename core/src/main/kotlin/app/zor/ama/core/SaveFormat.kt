@@ -20,6 +20,8 @@ object SaveFormat {
     private const val UNDO = "<"
     private const val RESTART = "!"
     private const val REDO = ">"
+    private const val LOOK = "?"
+    private const val SOFT_HINT = "~"
     private const val LOST_BY_TIME = "lost-by-time"
 
     // Unknown fields are ignored, so a newer optional field never breaks an older reader (GUIA.md section 8).
@@ -50,6 +52,8 @@ object SaveFormat {
         val size: String? = null,
         // Optional (version 3.0): the holes of a 4x4 board, for example "b2 c3".
         val holes: String? = null,
+        // Optional (version 3.1): true in a blind game.
+        val blind: Boolean? = null,
     )
 
     fun encode(saved: SavedGame): String = json.encodeToString(
@@ -72,6 +76,7 @@ object SaveFormat {
             player = saved.player,
             challengeFrom = saved.challengeFrom,
             size = saved.shape.takeIf { it.side == BoardShape.LARGE_SIDE }?.toString(),
+            blind = if (saved.blind) true else null,
             holes = saved.shape.holes.sortedBy { it.index }.joinToString(" ").takeIf { it.isNotEmpty() },
         ),
     )
@@ -81,12 +86,16 @@ object SaveFormat {
         HistoryEvent.Undo -> UNDO
         HistoryEvent.Restart -> RESTART
         HistoryEvent.Redo -> REDO
+        HistoryEvent.Look -> LOOK
+        HistoryEvent.SoftHint -> SOFT_HINT
     }
 
     private fun textToEvent(text: String): HistoryEvent = when {
         text == UNDO -> HistoryEvent.Undo
         text == RESTART -> HistoryEvent.Restart
         text == REDO -> HistoryEvent.Redo
+        text == LOOK -> HistoryEvent.Look
+        text == SOFT_HINT -> HistoryEvent.SoftHint
         text.endsWith(HINT) -> HistoryEvent.Play(Move.parse(text.removeSuffix(HINT)), hint = true)
         else -> HistoryEvent.Play(Move.parse(text))
     }
@@ -144,6 +153,7 @@ object SaveFormat {
                 // A name from an older file or from outside is cleaned, so the game still opens (GUIA.md section 10, improvement 25).
                 player = dto.player?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
                 challengeFrom = dto.challengeFrom?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
+                blind = dto.blind == true,
             )
         } catch (e: SaveException) {
             throw e

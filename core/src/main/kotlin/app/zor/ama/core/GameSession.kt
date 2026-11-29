@@ -93,6 +93,34 @@ class GameSession private constructor(private var saved: SavedGame) {
         return true
     }
 
+    /** The Reto is covered after a few seconds (GUIA.md section 10, improvement 30). */
+    val blind: Boolean get() = saved.blind
+
+    /** Looks at the covered Reto: 1 move more. False, and nothing changes, if the game is not blind or not being played. */
+    fun look(): Boolean {
+        if (!blind || status != GameStatus.PLAYING) return false
+        apply(HistoryEvent.Look, board)
+        return true
+    }
+
+    /**
+     * The square a soft hint marks (improvement 31), or null: there is one while no event since the soft hint changed
+     * the board. It comes from the history, so it stays when the game is opened again.
+     */
+    val markedSquare: Square?
+        get() = if (status == GameStatus.PLAYING && events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint) {
+            Solver.solve(board, challenge.target)?.moves?.firstOrNull()?.from
+        } else {
+            null
+        }
+
+    /** Marks the piece the hint would move and returns its square. Null if not playing or a piece is already marked. */
+    fun softHint(): Square? {
+        if (status != GameStatus.PLAYING || markedSquare != null) return null
+        apply(HistoryEvent.SoftHint, board)
+        return markedSquare
+    }
+
     /** Makes the next move of a shortest solution from the current board and returns it. Null if not playing. */
     fun hint(): Move? {
         if (status != GameStatus.PLAYING) return null
@@ -154,8 +182,8 @@ class GameSession private constructor(private var saved: SavedGame) {
 
     companion object {
         /** A new game at challenge 1. [timeLimit] is the time limit rule of the game, or null for none (improvement 2). */
-        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null): GameSession =
-            GameSession(SavedGame.start(game, timeLimit, player))
+        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null, blind: Boolean = false): GameSession =
+            GameSession(SavedGame.start(game, timeLimit, player, blind))
 
         /** Continues a saved game. Throws [SaveException] if the save breaks the rules (see [SaveFormat.restore]). */
         fun resume(saved: SavedGame): GameSession {
