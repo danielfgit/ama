@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -215,15 +216,21 @@ fun BoardView(
     // The celebration of the pieces (defect D3): 0 at its start, 1 when it is over or when there is none. A board that
     // already shows a solved challenge when it appears (turning the phone) does not celebrate again.
     val celebrateProgress = remember { Animatable(1f) }
+    // The light of the celebration (DISENO.md, step 5): sparkles for a solved challenge, confetti for the end.
+    val effectProgress = remember { Animatable(1f) }
     val firstCelebration = remember { booleanArrayOf(true) }
     LaunchedEffect(celebration, animations) {
         val skip = firstCelebration[0]
         firstCelebration[0] = false
         if (celebration != Celebration.NONE && animations && !skip) {
             celebrateProgress.snapTo(0f)
-            celebrateProgress.animateTo(1f, tween(if (celebration == Celebration.FINISHED) DANCE_MILLIS else HOP_MILLIS, easing = LinearEasing))
+            effectProgress.snapTo(0f)
+            val finished = celebration == Celebration.FINISHED
+            launch { effectProgress.animateTo(1f, tween(if (finished) CONFETTI_MILLIS else SPARKLE_MILLIS, easing = LinearEasing)) }
+            celebrateProgress.animateTo(1f, tween(if (finished) DANCE_MILLIS else HOP_MILLIS, easing = LinearEasing))
         } else {
             celebrateProgress.snapTo(1f)
+            effectProgress.snapTo(1f)
         }
     }
     val sliding = slide
@@ -249,6 +256,14 @@ fun BoardView(
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .drawWithContent {
+                drawContent()
+                when (celebration) {
+                    Celebration.SOLVED -> drawSparkles(effectProgress.value)
+                    Celebration.FINISHED -> drawConfetti(effectProgress.value)
+                    Celebration.NONE -> Unit
+                }
+            }
             .drawBehind {
                 if (highlighted) {
                     // Inviting (defect D4 of FASE-8b.md): a wider, stronger glow that is also on without animations.

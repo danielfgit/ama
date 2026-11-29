@@ -87,6 +87,12 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Pastilla del tiempo: borde de oro con degradado.
 - Con Alto contraste todo esto es plano, como antes (`AmaPalette.polished` = falso).
 
+## 5 quater. Celebraciones
+- Reto resuelto: además del salto de las piezas, 16 destellos de oro (estrellas de cuatro puntas) salen del centro del tablero, crecen, giran y se apagan en 1,1 s.
+- Partida terminada: además del baile de las piezas, 48 papelitos de confeti (oro, marfil y granate) caen sobre el tablero durante 2 s.
+- Las partículas son siempre las mismas (semilla fija). Código en `Celebrations.kt`; los tiempos, `SPARKLE_MILLIS` y `CONFETTI_MILLIS`.
+- Solo con Animaciones. También con Alto contraste: es movimiento, no un degradado.
+
 ## 6. Tipografía
 - **Títulos y mensajes** («¡Reto completado!», nombre de la pantalla): *Playfair Display* negrita y negrita cursiva (decidido el 29-11-2026). Licencia OFL.
 - **Números y textos**: *Nunito* normal, seminegrita y negrita (decidido el 29-11-2026). Redondeada, amable y con el cero sin barra. Licencia OFL.
@@ -118,7 +124,7 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 | 2 | Tablero como objeto físico (`BoardView.kt`) | Hecho |
 | 3 | Piezas «plano premium» (`PieceIcons.kt`) | Hecho |
 | 4 | Panel, botones y fondo (`Theme.kt`, `GameLayout.kt`) | Hecho |
-| 5 | Celebraciones | Pendiente |
+| 5 | Celebraciones (`Celebrations.kt`) | Hecho |
 | 6 | Resto de pantallas | Siguiente iteración |
 
 Cada paso termina con capturas antes y después (vertical, apaisado, claro, contraste y piezas granates).

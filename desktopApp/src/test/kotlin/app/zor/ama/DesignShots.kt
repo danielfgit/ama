@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import app.zor.ama.core.PieceColor
@@ -297,6 +298,43 @@ class DesignShots {
                 Thread.sleep(300)
                 val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
                 File("../tmp/diseno/${System.getenv("AMA_DESIGN")}-4x4-$file.png").apply { parentFile.mkdirs() }.writeBytes(png)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    /** One frame of each celebration light (DISENO.md, step 5), drawn without the animation clock. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun writeCelebrationShots() {
+        val tag = System.getenv("AMA_DESIGN") ?: return
+        for ((file, frame) in listOf("destellos" to 0.45f, "confeti" to 0.45f)) {
+            val scene = ImageComposeScene(1080, 1080, Density(3f)) {
+                AmaTheme {
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize().background(AmaPalettes.Noche.background),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        val frameWidth = AmaTokens.FrameActiveWidth
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.size(240.dp)
+                                .drawWithContent {
+                                    drawContent()
+                                    if (file == "destellos") drawSparkles(frame) else drawConfetti(frame)
+                                }
+                                .drawWithCache { val f = goldFrame(true, frameWidth.toPx(), AmaTokens.BoardRadius.toPx()); onDrawBehind { f(this) } }
+                                .padding(frameWidth)
+                                .drawWithCache { val s = polishedSquares(3) { _, _ -> false }; onDrawBehind { s(this) } },
+                        )
+                    }
+                }
+            }
+            try {
+                scene.render(0)
+                Thread.sleep(300)
+                val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+                File("../tmp/diseno/$tag-$file.png").apply { parentFile.mkdirs() }.writeBytes(png)
             } finally {
                 scene.close()
             }
