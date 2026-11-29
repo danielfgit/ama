@@ -64,7 +64,7 @@ fun LibraryScreen(
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     BoxWithConstraints(
         modifier = Modifier
-            .background(p.background)
+            .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
             .padding(16.dp),
@@ -91,7 +91,7 @@ fun LibraryScreen(
                 }
             }
         }
-        val title = @Composable { Text("Mis partidas", color = p.onBackground, fontSize = 32.sp, fontWeight = FontWeight.Bold) }
+        val title = @Composable { Text("Mis partidas", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 32.sp, fontWeight = FontWeight.Bold) }
         val topButtons = @Composable { modifier: Modifier ->
             AmaButton("Estadísticas", onStats, p.card, p.onCard, modifier, enabled = !busy, height = 52.dp)
             AmaButton("Medallas", onMedals, p.card, p.onCard, modifier, enabled = !busy, height = 52.dp)
@@ -188,8 +188,8 @@ private fun LibraryCardView(card: LibraryCard, enabled: Boolean, onClick: () -> 
             .widthIn(max = 640.dp)
             .fillMaxWidth()
             .heightIn(min = 88.dp)
-            .background(background, RoundedCornerShape(14.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(14.dp))
+            // A damaged game keeps the flat grey card, so it looks different (DISENO.md, step 6).
+            .let { if (card.damaged) it.background(background, RoundedCornerShape(14.dp)).border(2.dp, p.cardBorder, RoundedCornerShape(14.dp)) else it.amaCard(p, RoundedCornerShape(14.dp)) }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),

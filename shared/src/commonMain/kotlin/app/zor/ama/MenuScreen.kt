@@ -1,5 +1,11 @@
 package app.zor.ama
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +50,7 @@ fun MenuScreen(
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
         modifier = Modifier
-            .background(palette.background)
+            .amaBackground(palette)
             .safeDrawingPadding()
             .fillMaxSize(),
     ) {
@@ -53,7 +59,14 @@ fun MenuScreen(
                 painter = appPicture(),
                 contentDescription = "Ajedrez Maestro y Aprendiz",
                 contentScale = ContentScale.Fit,
-                modifier = modifier.padding(24.dp).widthIn(max = 480.dp),
+                modifier = modifier.padding(24.dp).widthIn(max = 480.dp).let {
+                    // The picture in a gold frame with a shadow, like the boards (DISENO.md, step 6). It is square.
+                    if (!palette.polished) it
+                    else it.aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .shadow(10.dp, RoundedCornerShape(24.dp), clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(3.dp, goldBorderBrush(palette), RoundedCornerShape(24.dp))
+                },
             )
         }
         val options = @Composable { scope: ColumnScope ->
@@ -99,8 +112,11 @@ private fun ColumnScope.MenuOptions(
     if (DEDICATION.isNotBlank()) {
         Text(
             DEDICATION,
-            color = palette.onBackground,
-            fontSize = 26.sp,
+            // The classic serif in gold, like the titles (DISENO.md, step 6).
+            color = palette.bannerTitle,
+            fontFamily = AmaFonts.title(),
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
             fontStyle = FontStyle.Italic,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp),

@@ -339,7 +339,7 @@ AMA · Reto del día 20-11-2026 · Maica
 ### 10.20 Accesibilidad (mejora 20)
 **Accesibilidad** (decidido el 20-11-2026). **Sin** opción de tamaño de texto ni de tablero: el autor ve bien los de hoy en el PC y en el móvil. Dos opciones de ajustes (25):
 - **Vibración** al mover, solo en Android (en escritorio la fila no sale). **Activada** por defecto, porque no da información del juego. Vibra 30 ms con cada cambio del tablero (jugada, pista, deshacer, rehacer y reiniciar) y no con la casilla ilegal ni con los tics del tiempo.
-- **Alto contraste**, **desactivado** por defecto. Es una tercera paleta (`AltoContraste`: fondo negro, texto blanco, acentos amarillos) con un contraste de 7:1 o más en todo texto. Mientras está activado manda sobre «Modo claro». Los tableros y las piezas no cambian.
+- **Alto contraste**, **desactivado** por defecto. Es una tercera paleta (`AltoContraste`: fondo negro, texto blanco, acentos amarillos) con un contraste de 7:1 o más en todo texto. Mientras está activado manda sobre «Modo claro». Los tableros y las piezas mantienen sus colores, pero se dibujan planos: sin degradados, brillos ni sombras (decidido el 29-11-2026, diseño «Azul y oro pulido», `docs/DISENO.md` §8).
 - **Hecho** en la versión 1.5.
 
 ### 10.21 Estadísticas (mejora 21)

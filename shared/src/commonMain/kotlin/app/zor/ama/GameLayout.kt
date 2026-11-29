@@ -26,10 +26,23 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -52,6 +65,9 @@ private const val TOP_ROW_SCALE = 1.4f
 
 /** The largest system font scale the cards panel follows (see [StatCards]). */
 private const val CARDS_MAX_FONT_SCALE = 1.0f
+
+/** Time the light takes to cross the banner once (DISENO.md, step 4). */
+const val BANNER_SHINE_MILLIS = 900
 
 /** Text size of the small buttons that share a row (Volver, Reiniciar, Enviar). */
 private val SMALL_ROW_TEXT = 18.sp
@@ -181,7 +197,7 @@ private fun TimePill(game: GameState, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .background(background, RoundedCornerShape(24.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(24.dp))
+            .border(2.dp, if (p.polished) goldBorderBrush(p) else SolidColor(p.cardBorder), RoundedCornerShape(24.dp))
             .padding(horizontal = 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -363,13 +379,33 @@ internal fun solvedDetail(minMoves: Int, hints: Int): String = "Mínimo: $minMov
 @Composable
 private fun Banner(title: String, detail: String, stars: Int? = null, mark: String = "✓", onClick: (() -> Unit)? = null) {
     val p = LocalAmaPalette.current
+    val shape = RoundedCornerShape(30.dp)
+    // A light that crosses the ribbon once when it appears (DISENO.md, step 4). Only with Animaciones.
+    val animations = LocalSettings.current.animations
+    val shine = remember(title) { Animatable(if (animations && p.polished) 0f else 1f) }
+    LaunchedEffect(title, animations) {
+        if (animations && p.polished) shine.animateTo(1f, tween(BANNER_SHINE_MILLIS, easing = FastOutSlowInEasing)) else shine.snapTo(1f)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
+            .let { if (p.polished) it.shadow(CARD_ELEVATION, shape, clip = false) else it }
+            .clip(shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .background(p.banner, RoundedCornerShape(30.dp))
-            .border(2.dp, p.cardBorder, RoundedCornerShape(30.dp))
+            .let {
+                if (!p.polished) it.background(p.banner, shape).border(2.dp, p.cardBorder, shape)
+                else it.background(Brush.verticalGradient(listOf(bannerTop(p), p.banner)), shape)
+                    .border(2.5.dp, goldBorderBrush(p), shape)
+            }
+            .drawWithContent {
+                drawContent()
+                val t = shine.value
+                if (t < 1f) {
+                    val band = size.width * 0.35f
+                    val x = -band + (size.width + 2 * band) * t
+                    drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent), start = Offset(x - band / 2, 0f), end = Offset(x + band / 2, size.height)))
+                }
+            }
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -379,12 +415,19 @@ private fun Banner(title: String, detail: String, stars: Int? = null, mark: Stri
         if (stars != null) {
             StarRow(stars, starSize = 20.dp, outline = p.onBackground)
         } else {
-            Box(modifier = Modifier.size(40.dp).background(p.back, CircleShape), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier.size(40.dp).let {
+                    if (p.polished) it.background(Brush.radialGradient(listOf(AmaTokens.GoldGlint, p.back, AmaTokens.GoldBase), center = Offset(14f * LocalDensity.current.density, 12f * LocalDensity.current.density)), CircleShape)
+                    else it.background(p.back, CircleShape)
+                },
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(mark, color = p.onBack, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            // The title in the classic serif (DISENO.md section 6): gold on the navy ribbon.
+            Text(title, color = p.bannerTitle, fontSize = 23.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontFamily = AmaFonts.title(), maxLines = 1)
             Text(detail, color = p.onBackground, fontSize = 16.sp, maxLines = 1)
         }
         Spacer(Modifier.width(2.dp))

@@ -2,7 +2,6 @@ package app.zor.ama
 
 import ama.shared.generated.resources.Res
 import ama.shared.generated.resources.presentation
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +57,8 @@ fun App(
     log: AppLog = NoAppLog,
     deviceInfo: DeviceInfo = DeviceInfo("-", "-", "-", "-"),
 ) {
-    MaterialTheme {
+    // The fonts of the design (docs/DISENO.md section 6) for the whole app.
+    AmaTheme {
         val scope = rememberCoroutineScope()
         val state = rememberSaveable(
             saver = appStateSaver { AppState(library, legacyStore, settingsStore, statsStore, files, scope, initial = it, log = log) },
