@@ -1,6 +1,6 @@
 # AMA — Ajedrez Maestro y Aprendiz · Reglas del juego
 
-Juego de puzles de ajedrez en tablero 3x3.
+Juego de puzles de ajedrez en un tablero pequeño (3x3 o 4x4).
 Este documento es la fuente de verdad de las **reglas**. De aquí salen los tests del `core` y, al final, las instrucciones para el usuario.
 
 ## Índice
@@ -9,36 +9,47 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
-- 3x3. Columnas a–c, filas 1–3. `a1` abajo a la izquierda.
+- Dos tamaños, siempre cuadrados (mejora 29, §10): **3x3** (por defecto; columnas a–c, filas 1–3) y **4x4** (columnas a–d, filas 1–4). `a1` abajo a la izquierda.
+- En 4x4 puede haber **agujeros** (mejora 29): casillas que no existen en el tablero.
 - Dos tableros en pantalla: **Reto** (fijo, solo se mira) y **Juego** (interactivo).
 
 ## 2. Piezas
 - Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones por defecto.** El peón (P) es opcional: entra en el sorteo solo con la opción «Peones» de los ajustes (mejora 7, §10).
 - Máximo por tipo: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos y, con la opción «Peones», 2 peones.
-- Cada partida usa **5 piezas elegidas al azar** y **las mismas durante todos los retos**.
-- **Cómo se eligen las 5 piezas:** se forman todos los conjuntos de 5 piezas que respetan los máximos por tipo. Son 22 (70 con peones; en los niveles Difícil y Experto no entran QRRBB ni KRRBB, mejora 28). Se sortea uno, y todos tienen la misma probabilidad. Este sorteo forma parte de la versión del generador (§8).
+- Cada partida usa **5 piezas elegidas al azar** y **las mismas durante todos los retos**. En 3x3 se puede elegir jugar con **6 piezas** (mejora 29, §10). En 4x4 siempre son 5.
+- **Cómo se eligen las piezas:** se forman todos los conjuntos con ese número de piezas que respetan los máximos por tipo. Se sortea uno, y todos tienen la misma probabilidad. Este sorteo forma parte de la versión del generador (§8). Un conjunto se nombra con las letras de §9 (R, D, T, A, C), por ejemplo `RDTCC`: rey, dama, torre y 2 caballos.
+
+  | Piezas | Conjuntos sin peones | Con peones | Conjuntos que no entran en Difícil y Experto |
+  |---|---|---|---|
+  | 5, en 3x3 | 22 | 70 | `DTTAA` y `RTTAA` (mejora 28) |
+  | 6, solo en 3x3 | 13 | 61 | ninguno |
+  | 5, en 4x4 | 22 | 70 | `DTTAA`, `RTTAA`, `RDTCC`, `RDTAC` y `RDTTC` (mejoras 28 y 29) |
 - Todas las piezas son del mismo color. El color se elige al azar por partida (solo estético) y más adelante será configurable por jugador.
 
 ## 3. Movimientos
 - Movimiento oficial de cada pieza (rey 1 casilla, dama/torre/alfil deslizan, caballo salta en L). El peón (mejora 7) se mueve una casilla en vertical, adelante o atrás.
 - Las piezas deslizantes no pueden saltar sobre otras. El caballo sí.
+- Un **agujero** (solo en 4x4, mejora 29) no es una casilla: ninguna pieza puede parar en él. Las piezas deslizantes no lo cruzan. El caballo salta por encima.
 - **No hay capturas**: no se puede mover a una casilla ocupada.
 - No existen jaque, turnos ni "rey en peligro".
 - El jugador mueve una pieza cada vez. Cada movimiento suma 1.
 
 ## 4. Retos
-- Un reto es una disposición de las 5 piezas en el tablero.
+- Un reto es una disposición de las piezas de la partida en el tablero.
 - Objetivo: dejar el tablero de Juego igual que el de Reto. Dos torres (o dos alfiles/caballos) son intercambiables.
 - El jugador intenta hacerlo con el menor número de movimientos.
 - Al conseguirlo: se anuncia, se felicita, se suman sus movimientos al total y se enseña cuántos eran el mínimo.
 - **La partida solo avanza al resolver el reto.** No se puede saltar ni abandonar. Si el jugador se atasca, puede pedir una pista (ver apartado 6).
 - **Encadenado:** el Juego del reto siguiente empieza donde terminó el anterior, que es igual al Reto resuelto. El nuevo Reto es otra disposición de las mismas piezas y no repite ningún Reto anterior de la partida ni el primer Juego. Así la partida nunca vuelve a la posición con la que empezó.
-- **Primer Juego:** en el reto 1 no hay un reto anterior. El Juego empieza con las 5 piezas en 5 casillas al azar. Un caballo en `b2` (el centro) no tiene ningún movimiento y no podría moverse en toda la partida. Por eso el primer Juego nunca lo coloca ahí: si el sorteo lo hace, se descarta y se sortea otro.
-  - Basta con comprobarlo en el primer Juego. El salto del caballo es simétrico: si desde `b2` no hay saltos, tampoco hay saltos hasta `b2`. Ningún caballo puede llegar al centro, así que ningún Reto lo pone ahí.
-  - Por la misma razón, el caballo solo recorre las 8 casillas del borde. Y un alfil nunca cambia de color de casilla. No hacen falta más reglas: el Reto siempre es alcanzable (§5).
-- La partida son **7 retos** (configurable en una mejora).
+- **Primer Juego:** en el reto 1 no hay un reto anterior. El Juego empieza con las piezas en casillas al azar (sin agujeros). **Se descarta si alguna pieza no tiene ningún movimiento en el tablero vacío** (sin las otras piezas, con sus agujeros): esa pieza no podría moverse en toda la partida. Se sortea otro.
+  - En 3x3 el único caso es un caballo en `b2` (el centro). En 4x4 sin agujeros no hay ningún caso.
+  - Basta con comprobarlo en el primer Juego. Todos los movimientos se pueden deshacer: si desde una casilla no sale ningún movimiento, tampoco llega ninguno. Ningún Reto pone una pieza ahí.
+  - Por la misma razón, en 3x3 el caballo solo recorre las 8 casillas del borde. Y un alfil nunca cambia de color de casilla. No hacen falta más reglas: el Reto siempre es alcanzable (§5).
+- La partida son **7 retos** (configurable en una mejora). En 4x4 el número de retos lo fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto (mejora 29).
 
 ## 5. Generación de retos
+- Las reglas de este apartado valen para los dos tamaños, con 5 y con 6 piezas. Los rangos de mínimo de jugadas son los mismos.
+- **Orden del sorteo:** piezas, color, agujeros (si los hay), primer Juego y retos. Las piezas, el color y los agujeros no se vuelven a sortear cuando se descarta un intento. Sin agujeros no se sortea nada para ellos, así que una partida de 3x3 con 5 piezas no cambia.
 - **Mínimo de jugadas:** el menor número de movimientos para dejar el Juego igual que el Reto. Es la **dificultad** del reto: un reto de 6 jugadas es más difícil que uno de 3. No hay otra medida de dificultad.
 - Cada reto se comprueba con un BFS: tiene solución y se conoce el mínimo de jugadas.
 - **Cómo se calcula el mínimo:** el BFS ordena por niveles los tableros alcanzables desde el Juego. El nivel 0 es el Juego. El nivel 1 son los tableros a 1 movimiento, el nivel 2 los tableros nuevos a 2 movimientos, y así sucesivamente. El nivel de un tablero es su mínimo de jugadas.
@@ -84,7 +95,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
   | 6 | 5–8 | 7–8 | 7 |
   | 7 | 6–9 | 7–9 | 8 |
 
-  Los valores de la tabla se ajustarán tras generar muestras reales. Con 5 piezas en 9 casillas el espacio es pequeño, así que el BFS es instantáneo.
+  Los valores de la tabla se ajustarán tras generar muestras reales. Con 5 o 6 piezas en 9 casillas el espacio es pequeño, así que el BFS es instantáneo. En 4x4 es mucho mayor: crear una partida debe tardar menos de 2 s en el móvil (mejora 29).
 - Toda la partida es **determinista a partir de una semilla** (piezas, color, primer Juego y todos los retos). Los movimientos del jugador no influyen, porque el Juego siempre acaba igual que el Reto. Con la semilla se resuelven el multijugador y el envío de partidas.
 
 ## 6. Interacción
@@ -113,11 +124,13 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
   - la **semilla** y la **versión del generador** con que se creó,
   - los **rangos** de mínimo de jugadas de cada reto (su número es el número de retos),
   - el **color** de las piezas,
+  - el **tamaño del tablero** (campo `board`, con el valor `"4x4"`; sin él, 3x3) y los **agujeros** (campo `holes`, por ejemplo `"b2 c3"`; sin él, ninguno). El número de piezas no tiene campo: sale de los tableros,
   - el **primer Juego** y el **objetivo y el mínimo de cada Reto**, escritos como texto (por ejemplo `Ta1 Ca2 Ab2 Db3 Rc1`),
   - el reto actual (de 1 al número de retos) y el tablero de Juego,
   - los eventos de cada reto (jugadas, jugadas de pista y deshacer) y el tiempo de cada reto.
 - El total de movimientos y los contadores no se guardan: se calculan a partir de los eventos, para que nunca los contradigan.
-- **El guardado comprueba sus propias reglas** al crearse y al leerse: reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer (y, con la mejora 18, ningún reinicio sin jugada que reiniciar; con la mejora 22, ningún rehacer sin una jugada deshecha que rehacer); ninguna jugada que devuelve a mano la última jugada aplicada (se guarda como deshacer, §6). Al leerlo se repite el historial: cada jugada, también la que luego se deshace, es legal en su momento, y no hay ninguna jugada con el tablero ya en el objetivo del reto. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
+- **Tableros grandes y formato** (mejora 29, decidido el 29-11-2026). `formatVersion` y la versión del generador siguen en 1 hasta la primera entrega a los padres. Hasta entonces, las partidas de prueba no se conservan. Una partida 3x3 de 5 piezas se guarda como antes.
+- **El guardado comprueba sus propias reglas** al crearse y al leerse: tamaño 3x3 o 4x4; casillas dentro del tablero; 5 o 6 piezas (6 solo en 3x3); agujeros solo en 4x4, 2 como máximo, y ninguna pieza en un agujero; reto actual entre 1 y el número de retos; eventos y tiempos con tantos elementos como el reto actual (un reto nuevo añade su lista vacía solo al pulsar "Siguiente"); tiempos sin negativos; todos los tableros con las mismas piezas; cada mínimo dentro de su rango; ningún deshacer sin jugada que deshacer (y, con la mejora 18, ningún reinicio sin jugada que reiniciar; con la mejora 22, ningún rehacer sin una jugada deshecha que rehacer); ninguna jugada que devuelve a mano la última jugada aplicada (se guarda como deshacer, §6). Al leerlo se repite el historial: cada jugada, también la que luego se deshace, es legal en su momento, y no hay ninguna jugada con el tablero ya en el objetivo del reto. Un fichero que no las cumple es un error de guardado, y la aplicación nunca escribe uno.
 - **Estado de la partida.** No se guarda: se deduce del tablero.
   - *En juego:* el tablero de Juego no es el objetivo del reto actual.
   - *Reto resuelto, esperando "Siguiente":* el tablero es el objetivo y quedan retos. El reto actual no cambia hasta pulsar "Siguiente".
@@ -155,7 +168,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - **Girar el teléfono** (o cualquier recreación de la pantalla) no pierde nada: ni las jugadas, ni el resumen final abierto, ni la pantalla en la que está el jugador (Mis partidas, estadísticas, ver una partida).
 
 ## 9. Notación
-- Letras en español: R, D, T, A, C. Columnas a–c, filas 1–3.
+- Letras en español: R, D, T, A, C (y P, mejora 7). Columnas a–c y filas 1–3 en 3x3; columnas a–d y filas 1–4 en 4x4.
 - Se guardan las jugadas en notación larga de coordenadas, por ejemplo `a1-c2`. En el historial guardado, una jugada de pista lleva `*` (`a1-c2*`) y deshacer es `<`. Con la mejora 18, reiniciar el reto es `!`. Con la mejora 22, rehacer es `>`. Devolver la pieza a mano también se guarda como `<` (§6). Se podrá mostrar también la algebraica estándar (`Dc2`).
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
@@ -175,11 +188,12 @@ Tiempo máximo por reto y configuración del número de retos (rangos para otro 
   | Tiempo | 2:00 | 2:30 | 3:00 | 3:30 | 4:00 | 4:30 | 5:00 | 5:30 | 6:00 |
 
 - Un multiplicador en los ajustes (25) cambia la dificultad: relajado ×2, normal ×1, difícil ×0,5.
-- El tiempo máximo sale del mínimo del reto, que ya está en el guardado. No se guarda un tiempo por reto.
+- **En 4x4 el tiempo es un 25 % mayor** en los tres ritmos (decidido el 29-11-2026, mejora 29). Un reto con mínimo 10 y ritmo normal da 7:30 en vez de 6:00; uno con mínimo 2 da 2:30 en vez de 2:00. El 25 % se revisa al probarlo con los padres.
+- El tiempo máximo sale del mínimo del reto y del tamaño del tablero, que ya están en el guardado. No se guarda un tiempo por reto.
 - El reloj cuenta como en §7. Pedir una pista o deshacer no lo para.
 - El tiempo activado y su multiplicador son una regla de esa partida y van en el guardado, no en el fichero de ajustes. Son un campo opcional, como `outcome` (§8), que la versión 1 ignora. Así una partida cargada no cambia de dificultad según los ajustes de quien la abre.
 - Con el tiempo activado, si se agota, el jugador **pierde** la partida: la partida termina sin total de movimientos.
-- **Número de retos** (decidido el 20-11-2026): de 1 a 20, 7 por defecto, con la fórmula de §5. Es otra opción de ajustes (25), con botones − y +. Lo usan «Nueva partida» y nada más: el reto del día son siempre 7 retos y sin tiempo (mejora 16), y «Jugar otra vez» usa los retos y el tiempo de la partida que se repite.
+- **Número de retos** (decidido el 20-11-2026): de 1 a 20, 7 por defecto, con la fórmula de §5. En 4x4 no se elige: lo fija el nivel (mejora 29). Es otra opción de ajustes (25), con botones − y +. Lo usan «Nueva partida» y nada más: el reto del día son siempre 7 retos y sin tiempo (mejora 16), y «Jugar otra vez» usa los retos y el tiempo de la partida que se repite.
 - **Tiempo máximo en los ajustes** (25): un interruptor «Tiempo máximo» (desactivado) y, con él activado, tres botones «Relajado», «Normal» y «Difícil». Se copian al guardado de las partidas nuevas.
 - **El tiempo se muestra** como una etiqueta «Tiempo 2:30» con lo que queda del reto actual, solo con tiempo máximo. En los últimos 15 s se pone roja (mejora 10).
 - **Partida perdida:** aviso «¡Se acabó el tiempo!», el tablero queda bloqueado y «Pista» queda apagado. Pulsar el aviso abre el resumen. El resumen dice «Partida perdida por tiempo» y enseña los retos empezados sin la fila de totales, sin estrellas totales y sin «Compartir resultado»; sí tiene «Jugar otra vez». En «Mis partidas» dice «Perdida por tiempo» y se abre como una partida terminada. «Continuar» no la abre.
@@ -203,7 +217,7 @@ Multijugador. Decidido el 20-11-2026: se hace como **desafío**, sin perfiles (v
 - Una persona envía una partida sin jugar («Desafiar»), con su nombre (opción «Tu nombre», 25). La otra la juega y devuelve la partida terminada con «Enviar».
 - Al abrir una partida terminada de otra persona, si hay una propia terminada con los mismos retos, se ofrece «Comparar»: tabla reto a reto.
 - Gana quien hizo menos jugadas (los mínimos son iguales). Empate: menos pistas y, después, menos tiempo. Cada reto se compara con la misma regla. Si todo empata, es empate.
-- Solo se pueden comparar dos partidas **terminadas** con el mismo primer Juego y los mismos Retos (no importa la semilla ni el nombre). Una partida perdida por tiempo no se compara.
+- Solo se pueden comparar dos partidas **terminadas** con el mismo tablero (tamaño y agujeros), el mismo primer Juego y los mismos Retos (no importa la semilla ni el nombre). Una partida perdida por tiempo no se compara.
 - Si las dos partidas tienen el mismo nombre (por ejemplo, una partida y su «Jugar otra vez»), la tabla los llama «Nombre (1)» y «Nombre (2)».
 - Un desafío es la partida sin jugar: los mismos Retos desde el reto 1, con el tiempo máximo de la original. Lleva el nombre de quien lo envía (`challengeFrom`).
 - Sin nombre en los ajustes, los nombres de la tabla son «Jugador 1» y «Jugador 2».
@@ -220,7 +234,7 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - Su movimiento no depende del color de las piezas.
 - Todo movimiento del peón es reversible, como el de las demás piezas: la jugada contraria lo deshace.
 - Máximo 2 peones por partida. Dos peones son intercambiables, como dos torres (§4).
-- La partida sigue teniendo **5 piezas** (§2). El peón solo añade un tipo más al sorteo de piezas.
+- La partida tiene las piezas de §2 (5, o 6 en 3x3 con la mejora 29). El peón solo añade un tipo más al sorteo de piezas.
 - No necesita una regla como la del caballo en `b2`: en vertical siempre tiene una casilla vecina. Solo otra pieza puede bloquearla, y ese bloqueo se puede deshacer.
 - Con la variante activada, las partidas guardadas sin peones se siguen cargando igual (§8).
 - Es una opción de ajustes (25), «Peones», **desactivada** por defecto (decidido el 20-11-2026). Solo afecta a las partidas nuevas. El reto del día no lleva peones.
@@ -251,7 +265,8 @@ Hacer un tutorial o modo demo.
 - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado **el mismo día de su fecha**. La fecha del reto sale de la semilla; el día en que se terminó sale de la fecha local del dispositivo al terminar. Jugar otra vez un reto viejo, o un desafío hecho con él, no suma. El registro de estadísticas lleva un campo opcional `dailyOnDay`; un registro sin él (anterior a la versión 2.1) cuenta por la semilla.
 - **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día **con la configuración diaria** (7 retos Difícil y sin tiempo; una semilla con forma de fecha y otra configuración no cuenta). Una partida «Personalizado» con otro número de retos o con otro tiempo no da medallas ni cuenta en ellas. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta. Lleva también un campo opcional `level` (el nivel de la partida, que sale de sus retos); un registro sin él cuenta como Fácil para el metal.
 - **Partidas repetidas** (decidido el 24-11-2026). No dan medallas ni cuentan en ellas: una partida hecha con una semilla que ya está en las estadísticas («Jugar otra vez», también desde el visor) y un desafío recibido (`challengeFrom`). El registro de estadísticas lleva un campo opcional `repeated`; un registro sin él cuenta. Siguen contando en los totales de Estadísticas (21).
-- **Peones** (decidido el 24-11-2026): no cambian la medalla. Una partida con peones cuenta igual que una sin ellos.
+- **Peones** (decidido el 24-11-2026): no cambian la medalla. Una partida con peones cuenta igual que una sin ellos. Desde la 3.0 solo añaden el distintivo «Peón» (abajo).
+- **Tableros grandes** (decidido el 29-11-2026, mejora 29): las medallas y sus totales cuentan en 3x3 y en 4x4, y con 6 piezas. En 4x4, los retos y el tiempo de un paquete de nivel son los de su nivel (el tiempo, con el 25 % de más de la mejora 2). El registro de estadísticas lleva tres campos opcionales: el tamaño del tablero, el número de piezas y si la partida tenía algún peón. Un registro sin ellos es de 3x3, 5 piezas y sin peón.
 - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
 - **Sin medallas retroactivas:** solo cuentan las partidas terminadas desde la versión 1.6. El registro de estadísticas lleva un campo opcional `forMedals`, verdadero en esos registros.
 - Pantalla «Medallas», con botón en Mis partidas junto a Estadísticas: las ganadas en color con ✓ y las que faltan apagadas en gris con –, con su condición. El resumen final avisa de las medallas nuevas de esa partida.
@@ -279,7 +294,8 @@ Hacer un tutorial o modo demo.
 - **Insignia** (decidido el 21-11-2026). «Reto del día completado» no es de metal: es una insignia especial, una escarapela roja con dos cintas y el calendario en el centro. La pantalla escribe «Insignia».
 - **Hecho** en la versión 1.6 (`Medals.kt`, `MedalsScreen.kt`).
 - **Distintivos «4x4» y «Peón»** (decidido el 29-11-2026, versión 3.0, mejora 29). Dicen «también lo has logrado así». No son la «Insignia» del reto del día.
-    - Solo los llevan las 4 medallas «Por partida perfecta». «4x4» sale de una partida en tablero 4x4. «Peón» sale de una partida con algún peón; no basta con la opción activada.
+    - Solo los llevan las 4 medallas «Por partida perfecta». Un distintivo de una medalla sale de una partida que gana esa medalla (de su nivel, con el mínimo en todos los retos, sin pistas y que cuenta para medallas). «4x4» sale de una partida en tablero 4x4, con o sin agujeros. «Peón» sale de una partida con algún peón; no basta con la opción activada.
+    - No hay distintivos retroactivos: los registros anteriores a la 3.0 no dicen si había un peón.
     - Son independientes: una medalla puede llevar ninguno, uno o los dos.
     - Pueden aparecer después de ganar la medalla. Una medalla sin ganar no lleva distintivo.
     - Las medallas del reto del día nunca llevan distintivo. El reto del día es 3x3 sin peones.
@@ -287,7 +303,7 @@ Hacer un tutorial o modo demo.
     - El distintivo lleva texto, no solo dibujo o color, con un marco plano.
     - Si una partida añade un distintivo a una medalla ya ganada, el resumen final lo avisa, como con las medallas nuevas. El aviso dice «¡Distintivo nuevo!» (o «¡Distintivos nuevos!») y muestra la medalla con los distintivos nuevos.
     - Una medalla nueva muestra sus distintivos en el aviso «¡Medalla nueva!». No se repite en el aviso de distintivos.
-    - **En parte hecho:** la tarjeta de la medalla dibuja los distintivos y el resumen tiene el aviso (`MedalsScreen.kt`, `SummaryScreen.kt`). Falta el dato en `core`, así que todavía no se ven en una partida.
+    - La tarjeta de la medalla dibuja los distintivos y el resumen tiene el aviso (`MedalsScreen.kt`, `SummaryScreen.kt`).
 
 ### 10.12 Número reservado (mejora 12)
 Unida a la mejora 9. El número se conserva para no cambiar las referencias.
@@ -312,7 +328,7 @@ Las estrellas se calculan a partir de los eventos y no se guardan (§8). Se mues
 ### 10.16 Reto del día (mejora 16)
 **Reto del día** (decidido el 20-11-2026). La semilla se calcula a partir de la fecha. Todos los jugadores tienen la misma partida ese día y pueden comparar el resultado. No necesita red ni perfiles (mejora 5).
 - Semilla: `año × 10000 + mes × 100 + día`, con la fecha local del dispositivo. El 20-11-2026 es la semilla `20261120`.
-- Siempre son 7 retos del nivel **Difícil** (mejora 28), sin peones y sin tiempo máximo (decidido el 20-11-2026; hasta la versión 1.6 era el nivel Fácil). No usa el nivel, los peones, el número de retos ni el tiempo de los ajustes, para que todos jueguen exactamente lo mismo. Cambia los retos del día respecto a la versión 1.6: los dos dispositivos necesitan la versión 2.0.
+- Siempre es un tablero 3x3 con 5 piezas y sin agujeros (mejora 29), con 7 retos del nivel **Difícil** (mejora 28), sin peones y sin tiempo máximo (decidido el 20-11-2026; hasta la versión 1.6 era el nivel Fácil). No usa el nivel, los peones, el número de retos ni el tiempo de los ajustes, para que todos jueguen exactamente lo mismo. Cambia los retos del día respecto a la versión 1.6: los dos dispositivos necesitan la versión 2.0.
 - Una partida normal nunca usa una semilla con forma de fecha: si el sorteo da una, se sortea otra. Así el reto del día se reconoce por su semilla.
 - «Reto del día» sigue con la partida de hoy si ya está en Mis partidas **y es propia**: la jugó la misma persona (el mismo nombre de «Tu nombre», o ambas sin nombre). Una partida de hoy recibida de otra persona no se abre: empieza una propia.
 - Entra en el menú (26) con el botón «Reto del día». **Hecho** en la versión 1.3 (`DailyChallenge` en `core`; el resumen del reto del día lleva la fecha).
@@ -327,7 +343,7 @@ AMA · Reto del día 20-11-2026 · Maica
 17 de 21 estrellas
 ```
 
-- La primera línea de una partida normal es «AMA · Partida de 7 retos» (con su número de retos).
+- La primera línea de una partida normal es «AMA · Partida de 7 retos» (con su número de retos). En 4x4 es «AMA · Partida 4x4 de 7 retos» (mejora 29).
 - El nombre del jugador sale al final de la primera línea. Es una opción de ajustes (25), «Tu nombre», de 10 caracteres como máximo y vacía por defecto. Sin nombre, la línea no lleva « · nombre».
 - Las estrellas van como texto Unicode, porque las dibuja la aplicación que recibe el mensaje.
 - Android abre el menú Compartir. Escritorio copia el texto al portapapeles y avisa «Copiado. Pégalo en WhatsApp o en el correo». **Hecho** en la versión 1.3 (`ShareText.kt`).
@@ -356,6 +372,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Estadísticas** (decidido el 20-11-2026; **hecho** en la versión 1.4, `Statistics.kt` y `StatsScreen.kt`). Pantalla que se abre desde Mis partidas. Muestra las partidas terminadas, los retos resueltos en el mínimo, las estrellas y las 3 mejores partidas.
 - **Mejores partidas:** solo entran las partidas que cuentan para las medallas por su paquete (mejora 11, `levelPack`). Los demás totales cuentan todas las partidas ganadas.
 - **Retos en el mínimo:** los retos con 3 estrellas (el mínimo de jugadas y ninguna pista, mejora 14).
+- **Una lista por tamaño** (decidido el 29-11-2026, mejora 29): las 3 mejores de 3x3 y las 3 mejores de 4x4, cada lista con su tamaño en el título. Un tamaño sin partidas no muestra su lista. Una línea de una partida con 6 piezas dice «6 piezas», y una con algún peón dice «Peón».
 - **Mejor total** (cambiado el 24-11-2026): primero el nivel más difícil (Experto, Difícil, Normal, Fácil; sin nivel cuenta como Fácil) y, dentro del nivel, el que tiene menos jugadas de más, es decir, el total menos la suma de los mínimos («3 jugadas de más»), porque cada partida tiene un mínimo distinto. Empate: menos pistas y, después, la más antigua. Cada mejor partida muestra el nivel («Experto», «Difícil», «Normal» o «Fácil»; sin nivel, Fácil), la fecha, el total, el mínimo y las jugadas de más (cambiado el 24-11-2026).
 - Las estadísticas van en un fichero aparte (`estadisticas.json`), con un registro por partida terminada, y se actualizan al terminar cada partida. Borrar una partida de Mis partidas no las cambia. Terminar dos veces la misma partida no cuenta dos veces; «Jugar otra vez» crea otra partida y cuenta en los totales, pero no en las medallas ni en las mejores partidas (mejora 11).
 
@@ -388,9 +405,12 @@ AMA · Reto del día 20-11-2026 · Maica
 
     | Pestaña | Título | Ayuda |
     |---|---|---|
+    | Partida | Tablero | Tamaño del tablero. |
+    | Partida (con 3x3) | Piezas | Cuántas piezas. |
+    | Partida (con 4x4) | Agujeros | Casillas que no se usan. |
     | Partida | Dificultad | Para partidas nuevas. |
     | Partida | Personalizado | Elegir retos y tiempo. Sin medallas. |
-    | Partida (con Personalizado) | Retos | Cuántos por partida. |
+    | Partida (con Personalizado y 3x3) | Retos | Cuántos por partida. |
     | Partida (con Personalizado) | Tiempo | Límite en cada reto. |
     | Partida (con Tiempo) | Ritmo | 60 s + 30 s por jugada. Relajado: doble. Difícil: mitad. |
     | Partida | Peones | Salen en partidas nuevas. |
@@ -425,13 +445,25 @@ AMA · Reto del día 20-11-2026 · Maica
 
 - **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo relajado». El lector de pantalla dice el nombre de cada nivel.
 - **Personalizado:** un interruptor deja elegir a mano el número de retos y el tiempo máximo (mejora 2), con los mínimos del nivel elegido. Tope de retos: Fácil 20, Normal 15, Difícil 12, Experto 10, porque con más retos el sorteo falla casi siempre.
-- En Difícil y Experto no salen los conjuntos de piezas QRRBB y KRRBB: con dos torres y dos alfiles ningún tablero está a más de 7–10 jugadas y casi todos los intentos se descartan.
+- En Difícil y Experto no salen los conjuntos de piezas QRRBB y KRRBB (en las letras de §9, `DTTAA` y `RTTAA`): con dos torres y dos alfiles ningún tablero está a más de 7–10 jugadas y casi todos los intentos se descartan.
+- En 4x4 el nivel fija también el número de retos (mejora 29). «Personalizado» solo deja elegir el tiempo máximo.
 - La partida guardada no lleva el nivel: se deduce de sus rangos. El nivel es una regla de la partida y no cambia al abrirla otra persona.
 - Un fichero de ajustes de la versión 1.6 con otro número de retos o con tiempo máximo pasa a Personalizado en nivel Fácil.
 - Con peones el sorteo falla algo más; se mide antes de dar el nivel por bueno.
 
 ### 10.29 Tableros grandes (mejora 29)
-**Tableros grandes** (decidido el 29-11-2026, versión 3.0). Las reglas del tablero 4x4 y de las 6 piezas se escriben aquí en el paso 1 de la 3.0. De momento solo está escrita la espera:
+**Tableros grandes** (decidido el 29-11-2026, versión 3.0).
+- **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas.
+- **Piezas:** 5 en los dos tableros. En 3x3 se puede elegir 6, con la opción de ajustes «Piezas» (5 o 6; 5 por defecto). Mismos máximos por tipo (§2). La opción «Peones» sigue en los dos tableros. Con 4x4 la fila «Piezas» no sale y las partidas tienen 5.
+- **Retos en 4x4:** los fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto. Con «Personalizado» solo se elige el tiempo máximo. Una partida con un tiempo distinto del de su nivel no cuenta para medallas (mejora 11).
+- **Conjuntos en 4x4:** Difícil y Experto excluyen además `RDTCC`, `RDTAC` y `RDTTC` (§2). Alcanzan casi el doble de tableros que los demás y crear la partida tardaba de 2,6 a 3,6 s (medido antes de programar).
+- **Límite:** crear una partida debe tardar menos de 2 s en el móvil.
+- **Agujeros** (§3): de 0 a 2, solo en 4x4. Son una opción de ajustes, «Agujeros» (0 por defecto). Los sortea la semilla, una vez por partida, entre las 16 casillas (§5).
+- **Primer Juego, rangos y orden del sorteo:** §4 y §5.
+- **Tiempo máximo:** un 25 % más en 4x4 (mejora 2). **Medallas y distintivos:** mejora 11. **Mejores partidas:** mejora 21. **Guardado:** §8.
+- **Reto del día** (16): no cambia. Sigue en 3x3, con 5 piezas y sin agujeros, sea cual sea la opción.
+- **Jugar otra vez** y los desafíos usan el tablero, los agujeros y las piezas de la partida original, no los ajustes.
+- Mis partidas, el visor, la comparación y el texto compartido dicen «4x4» en una partida de ese tamaño.
 - **Espera al crear una partida.** Si «Nueva partida» tarda más de 0,3 s, el menú muestra un reloj de arena, sin texto. Si tarda menos, no muestra nada.
 - Mientras se crea la partida, los botones del menú están apagados.
 - Girar el teléfono mientras se crea la partida no la cancela: la creación empieza otra vez y la partida se abre (§8).

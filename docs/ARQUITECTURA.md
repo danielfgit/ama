@@ -413,6 +413,10 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - **`require` para errores de uso.** Un movimiento ilegal es un fallo del programador, no del jugador. La interfaz usará `legalMoves` antes de llamar a `move`.
 - **Pocas dependencias en `core`.** La biblioteca estándar de Kotlin y `kotlinx-serialization-json` (para el guardado). En los tests, `kotlin-test` y JUnit 5.
 
+## 9b. Versión 3.0: tableros grandes (en curso)
+
+Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. Esta sección se completa con cada paso.
+
 ## 10. Lo que falta (según `PLAN.md`)
 - Fase 7 hecha en código el 20-11-2026. Falta probar en escritorio a mano y cargar una partida en otro dispositivo real.
 - Versiones 1.1 a 1.6 hechas el 20-11-2026 (ramas `version-1.1-…` a `version-1.6-medallas-resaltado`). Siguen la 2.0 (peones y multijugador) y la 2.1 (ayuda y tutorial).
