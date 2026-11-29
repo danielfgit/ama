@@ -25,7 +25,11 @@ import androidx.compose.ui.text.style.TextAlign
 import app.zor.ama.core.Medal
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.MedalGroup
+import app.zor.ama.core.MedalMark
 import app.zor.ama.core.MedalTier
+
+/** The distintivos as the cards write them. */
+internal fun markTitles(marks: Map<Medal, List<MedalMark>>): Map<Medal, List<String>> = marks.mapValues { (_, list) -> list.map { it.title } }
 
 /** "3 de 16 medallas" (GUIA.md section 10, improvement 11). */
 internal fun medalCountText(earned: Int, total: Int = Medal.entries.size): String =

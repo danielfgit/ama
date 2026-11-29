@@ -97,6 +97,9 @@ class GameState(
     /** The level of difficulty of the game, deduced from its ranges (GUIA.md section 10, improvement 28). Null if unknown. */
     val level: Difficulty? get() = Difficulty.of(session.game.ranges)
     val challengeCount: Int get() = session.game.challenges.size
+
+    /** The side of the board of the game: 3 or 4 (GUIA.md section 10, improvement 29). */
+    val side: Int get() = session.game.shape.side
     val pieceColor get() = session.game.color
 
     val challenge: Challenge

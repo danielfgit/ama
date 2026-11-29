@@ -104,6 +104,7 @@ fun ReplayScreen(
         stepValue = replayStepValue(shown, lastStep),
         eventText = replayEventText(step.event, steps.getOrNull(shown - 1)?.board),
         message = message,
+        sizeLabel = boardLabel(saved.shape.side),
     )
 
     LaunchedEffect(playing, challenge) {
@@ -159,6 +160,8 @@ private class ReplayView(
     val eventText: String,
     /** A notice for the player (for example, the game could not start again). It takes the place of the event. */
     val message: String? = null,
+    /** "4x4" on the large board, else null. */
+    val sizeLabel: String? = null,
 )
 
 /** What the buttons of the viewer can do and do. */
@@ -189,7 +192,7 @@ private fun ReplayInfo(view: ReplayView, modifier: Modifier = Modifier) {
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Reto", color = p.onCard, fontSize = 18.sp)
+        Text(view.sizeLabel?.let { "Reto · $it" } ?: "Reto", color = p.onCard, fontSize = 18.sp, maxLines = 1)
         Text(view.challengeValue, color = p.onCard, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text("Paso", color = p.onCard, fontSize = 18.sp)
         Text(view.stepValue, color = p.onCard, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)

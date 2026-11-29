@@ -27,6 +27,7 @@ internal fun DrawScope.drawTabIcon(tab: SettingsTab, ink: Color) {
 
 internal fun DrawScope.drawRowIcon(row: SettingsRow, ink: Color) {
     when (row) {
+        SettingsRow.BOARD -> board(ink)
         SettingsRow.PIECES -> pawns(ink)
         SettingsRow.DIFFICULTY -> drawLevelIcon(ink, bars = 4, total = 4)
         SettingsRow.CUSTOM -> sliders(ink)

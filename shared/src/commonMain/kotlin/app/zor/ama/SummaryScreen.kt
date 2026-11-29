@@ -56,6 +56,7 @@ fun SummaryContent(
     notice: String? = null,
     countsForMedals: Boolean = true,
     newMarks: Map<Medal, List<String>> = emptyMap(),
+    side: Int = 3,
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -73,7 +74,8 @@ fun SummaryContent(
             textAlign = TextAlign.Center,
         )
         // A daily challenge has its date; a normal game tells its level (GUIA.md section 10, improvement 28).
-        (dailyLine(dailyDate) ?: challengeLine(challengeFrom) ?: levelLine(level))?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
+        val origin = dailyLine(dailyDate) ?: challengeLine(challengeFrom) ?: levelLine(level)
+        listOfNotNull(origin, boardLabel(side)?.let { "Tablero $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)

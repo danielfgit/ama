@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Settings
 
 /** The three tabs of the settings (GUIA.md section 10, improvement 25). The settings open on the first one. */
@@ -14,6 +15,7 @@ enum class SettingsTab(val title: String) {
  * The order of the entries is the order on the screen.
  */
 internal enum class SettingsRow(val tab: SettingsTab, val title: String, val help: String) {
+    BOARD(SettingsTab.GAME, "Tablero", "Tamaño del tablero."),
     PIECES(SettingsTab.GAME, "Piezas", "Cuántas piezas."),
     DIFFICULTY(SettingsTab.GAME, "Dificultad", "Para partidas nuevas."),
     CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Sin medallas."),
@@ -39,7 +41,10 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
 internal fun settingsRows(tab: SettingsTab, settings: Settings, showVibration: Boolean): List<SettingsRow> =
     SettingsRow.entries.filter { row ->
         row.tab == tab && when (row) {
-            SettingsRow.CHALLENGES, SettingsRow.TIME -> settings.custom
+            // On 4x4 the game has 5 pieces and the level fixes the challenges (improvement 29).
+            SettingsRow.PIECES -> settings.boardSize == BoardShape.SMALL_SIDE
+            SettingsRow.CHALLENGES -> settings.custom && settings.boardSize == BoardShape.SMALL_SIDE
+            SettingsRow.TIME -> settings.custom
             SettingsRow.PACE -> settings.custom && settings.timeLimitOn
             SettingsRow.VIBRATION -> showVibration
             else -> true
