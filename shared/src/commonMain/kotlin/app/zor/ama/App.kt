@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import app.zor.ama.core.BoardTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,7 +87,9 @@ fun App(
             state.received(onHandled = { if (events.received === read) events.received = null }, read = read)
         }
 
-        CompositionLocalProvider(LocalAmaPalette provides palette) {
+        // The theme of the board the player earned (improvement 32). High contrast keeps the usual one.
+        val boardTheme = if (palette.polished) state.stats.journey.themeFor(settings.boardTheme) else BoardTheme.BLUE
+        CompositionLocalProvider(LocalAmaPalette provides palette, LocalBoardTheme provides boardTheme) {
             val current = state.game
             when {
                 state.compare.key != null -> ComparisonRoute(state, palette)
@@ -99,6 +102,7 @@ fun App(
                     Screen.ADVANCED -> AdvancedRoute(state, deviceInfo)
                     Screen.STATS -> StatsRoute(state)
                     Screen.MEDALS -> MedalsRoute(state)
+                    Screen.JOURNEY -> JourneyRoute(state)
                 }
             }
         }

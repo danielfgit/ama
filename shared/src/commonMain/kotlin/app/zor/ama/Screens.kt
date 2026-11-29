@@ -84,6 +84,7 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             onContinue = state::continueGame,
             onLibrary = state::openLibrary,
             onSettings = state::openSettings,
+            onJourney = state::openJourney,
         )
     }
 }
@@ -161,6 +162,17 @@ internal fun AdvancedRoute(state: AppState, info: DeviceInfo) {
 @Composable
 internal fun StatsRoute(state: AppState) {
     StatsScreen(state.stats, onBack = state::backToLibrary, message = state.message)
+}
+
+@Composable
+internal fun JourneyRoute(state: AppState) {
+    JourneyScreen(
+        state.stats.journey,
+        chosen = state.settings.boardTheme,
+        onChoose = { state.changeSettings(state.settings.copy(boardTheme = it)) },
+        onBack = state::backToMenu,
+        message = state.message,
+    )
 }
 
 @Composable
