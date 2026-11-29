@@ -93,10 +93,10 @@ class DesignShots {
 
     /** Draws the main menu, with and without a saved game. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false, highContrast: Boolean = false) {
+    private fun menuShot(file: String, width: Int, height: Int, hasSave: Boolean, lightMode: Boolean = false, highContrast: Boolean = false, creating: Boolean = false) {
         val scene = ImageComposeScene(width, height, Density(3f)) {
             AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) {
-                MenuScreen(hasSave = hasSave, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
+                MenuScreen(hasSave = hasSave, busy = creating, creating = creating, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {})
             } }
         }
         try {
@@ -381,6 +381,11 @@ class DesignShots {
         menuShot("$d-menu.png", 1080, 2340, hasSave = true)
         menuShot("$d-menu-claro.png", 1080, 2340, hasSave = true, lightMode = true)
         menuShot("$d-menu-apaisado.png", 2340, 1080, hasSave = true)
+        // The hourglass while a new game is made (GUIA.md section 10, improvement 29).
+        menuShot("$d-menu-espera.png", 1080, 2340, hasSave = true, creating = true)
+        menuShot("$d-menu-espera-claro.png", 1080, 2340, hasSave = true, lightMode = true, creating = true)
+        menuShot("$d-menu-espera-contraste.png", 1080, 2340, hasSave = true, highContrast = true, creating = true)
+        menuShot("$d-menu-espera-apaisado.png", 2340, 1080, hasSave = true, creating = true)
         settingsShot("$d-ajustes.png", 1080, 2340, all)
         settingsShot("$d-ajustes-claro.png", 1080, 2340, all.copy(lightMode = true))
         libraryShot("$d-mis-partidas.png", 1080, 2340, sampleCards)

@@ -84,7 +84,7 @@ class AppStateTest {
         val s = state(scope = CoroutineScope(manual))
         s.newGame()
         assertTrue(s.busy)
-        assertTrue(s.creatingGame, "the wait text may show while the game is made")
+        assertTrue(s.creatingGame, "the hourglass may show while the game is made")
         manual.runAll()
         assertFalse(s.creatingGame)
         assertFalse(s.busy)

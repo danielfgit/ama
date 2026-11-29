@@ -77,7 +77,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, creating, onNew, onContinue, onDaily, onLibrary, onSettings) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -99,13 +99,16 @@ fun MenuScreen(
                 options(this)
             }
         }
+        // Making a 4x4 game can take up to about 1.6 s on the test phone. The buttons are off meanwhile (busy); this
+        // says why. It sits over the menu, so nothing moves and it shows on a phone turned sideways too.
+        if (rememberDelayed(creating, CREATING_WAIT_MILLIS)) HourglassCard(Modifier.align(Alignment.Center))
     }
 }
 
-/** The wait before "Creando la partida…" appears: a quick game (3x3 takes under 0.3 s) shows nothing. */
+/** The wait before the hourglass appears: a quick game (3x3 takes under 0.3 s) shows nothing. */
 private const val CREATING_WAIT_MILLIS = 300L
 
-/** Shows [active] only after [delayMillis], so a quick action never makes the text flash. The text stays in the layout order. */
+/** Shows [active] only after [delayMillis], so a quick action shows nothing. */
 @Composable
 private fun rememberDelayed(active: Boolean, delayMillis: Long): Boolean {
     var shown by remember { mutableStateOf(false) }
@@ -125,7 +128,6 @@ private fun ColumnScope.MenuOptions(
     hasSave: Boolean,
     busy: Boolean,
     message: String?,
-    creating: Boolean,
     onNew: () -> Unit,
     onContinue: () -> Unit,
     onDaily: () -> Unit,
@@ -149,10 +151,6 @@ private fun ColumnScope.MenuOptions(
     }
     if (message != null) {
         Text(message, color = palette.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
-    }
-    // Making a 4x4 game can take up to about 1.6 s on the test phone. The buttons are off meanwhile (busy); this says why.
-    if (rememberDelayed(creating, CREATING_WAIT_MILLIS)) {
-        Text("Creando la partida…", color = palette.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
     }
     val buttons = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp).padding(bottom = 16.dp)
     if (hasSave) AmaButton("Continuar", onContinue, palette.back, palette.onBack, buttons, enabled = !busy)

@@ -121,8 +121,8 @@ internal class AppState(
     }
 
     /**
-     * True while [newGame] makes a game (GUIA.md section 10, improvement 28 and the 4x4 board). The menu shows a wait
-     * text after a short delay, so a quick game shows nothing.
+     * True while [newGame] makes a game (GUIA.md section 10, improvement 29). The menu shows an
+     * hourglass after a short delay, so a quick game shows nothing.
      */
     var creatingGame by mutableStateOf(false)
         private set
