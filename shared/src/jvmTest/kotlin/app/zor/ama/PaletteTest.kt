@@ -49,7 +49,13 @@ class PaletteTest {
     @Test
     fun everyPieceShowsOnEverySquare() {
         for (color in app.zor.ama.core.PieceColor.entries) {
-            for (square in listOf(BoardColors.LightSquare, BoardColors.DarkSquare)) {
+            // The flat squares and the lit and far corners of the polished squares (DISENO.md section 4: the least
+            // favourable tone of a gradient counts).
+            val squares = listOf(
+                BoardColors.LightSquare, BoardColors.DarkSquare,
+                AmaTokens.IvoryLit, AmaTokens.IvoryEdge, AmaTokens.SquareDarkLit, AmaTokens.SquareDarkEdge,
+            )
+            for (square in squares) {
                 val ratio = maxOf(contrast(BoardColors.piecesOf(color), square), contrast(BoardColors.outlineOf(color), square))
                 assertTrue(ratio >= 3.0, "$color on $square: contrast ${"%.2f".format(ratio)} is under 3")
             }

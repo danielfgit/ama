@@ -35,6 +35,7 @@ Los nombres son los de `DesignTokens.kt`.
 | `NavyRoyal` | `#14246B` | Fondo arriba |
 | `SquareDark` | `#1E2E66` | Casilla oscura |
 | `SquareDarkLit` | `#2B3F86` | Brillo de la casilla oscura |
+| `SquareDarkEdge` | `#172457` | Esquina en sombra de la casilla oscura |
 
 ### Marfil (casillas claras, tarjetas, piezas blancas)
 | Token | Color | Uso |
@@ -42,6 +43,7 @@ Los nombres son los de `DesignTokens.kt`.
 | `IvoryShade` | `#D9C79A` | Sombra del marfil |
 | `Ivory` | `#F3E6C4` | Casilla clara, tarjeta |
 | `IvoryLit` | `#FFF8E7` | Brillo, pieza blanca |
+| `IvoryEdge` | `#E6D5AA` | Esquina en sombra de la casilla clara |
 
 ### Granate (piezas negras)
 | Token | Color | Uso |
@@ -60,7 +62,10 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 
 ## 5. Formas
 - Radios: tablero 10 dp, tarjetas 14 dp, botones de pastilla (mitad del alto).
-- Marco del tablero: 10 dp (activo) y 8 dp (Reto). Oro biselado: filo claro arriba, filo oscuro abajo.
+- Marco del tablero: 8 dp (activo) y 6 dp (Reto). Oro biselado: banda de arriba iluminada, lados en oro medio, banda de abajo en sombra, filo claro por fuera y filo oscuro junto a las casillas. El marco del Reto es un oro más apagado.
+- Casillas: luz suave desde arriba a la izquierda en cada casilla; el marco proyecta sombra en el borde de arriba y en el izquierdo.
+- Sombra bajo el tablero: 10 dp. Halo del tablero activo: anillos cada vez más tenues (el desenfoque no existe en todas las plataformas).
+- Tablero Reto sin resolver: velo azul más ligero (30 %) con viñeta en los bordes.
 - Bordes de tarjeta: 2 dp, oro con degradado.
 - Botones: alto mínimo 64 dp. Al pulsar bajan 2 dp y pierden la sombra.
 
@@ -92,7 +97,7 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 |---|---|---|
 | 0 | Este documento | Hecho |
 | 1 | Tokens (`DesignTokens.kt`) y tipografía (`Typography.kt`) | Hecho |
-| 2 | Tablero como objeto físico | Pendiente |
+| 2 | Tablero como objeto físico (`BoardView.kt`) | Hecho |
 | 3 | Piezas con volumen | Pendiente |
 | 4 | Panel, botones y fondo | Pendiente |
 | 5 | Celebraciones | Pendiente |

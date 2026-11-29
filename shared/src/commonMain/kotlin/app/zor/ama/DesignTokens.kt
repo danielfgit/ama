@@ -25,11 +25,15 @@ object AmaTokens {
     val NavyRoyal = Color(0xFF14246B)
     val SquareDark = Color(0xFF1E2E66)
     val SquareDarkLit = Color(0xFF2B3F86)
+    /** The far corner of a dark square, away from the light. */
+    val SquareDarkEdge = Color(0xFF172457)
 
     // Ivory: light squares, cards, white pieces.
     val IvoryShade = Color(0xFFD9C79A)
     val Ivory = Color(0xFFF3E6C4)
     val IvoryLit = Color(0xFFFFF8E7)
+    /** The far corner of a light square, away from the light. */
+    val IvoryEdge = Color(0xFFE6D5AA)
 
     // Garnet: black pieces.
     val GarnetShade = Color(0xFF5E0F1E)
@@ -39,11 +43,17 @@ object AmaTokens {
     /** Dark ink of the outlines and of the text on ivory. */
     val Ink = Color(0xFF1B2440)
 
+    /** The green of a legal destination, lit (DISENO.md: same meaning colours, better finish). */
+    val TargetLit = Color(0xFF5BD47E)
+
+    /** Shadow of objects on the background. */
+    val Shadow = Color(0xFF000000)
+
     // Shapes (DISENO.md section 5).
     val BoardRadius = 10.dp
     val CardRadius = 14.dp
-    val FrameActiveWidth = 10.dp
-    val FrameIdleWidth = 8.dp
+    val FrameActiveWidth = 8.dp
+    val FrameIdleWidth = 6.dp
     val CardBorderWidth = 2.dp
     val ButtonPressDepth = 2.dp
 

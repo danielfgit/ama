@@ -37,6 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -186,7 +190,13 @@ fun BoardView(
     val draggable = onDragStart != null && onDrop != null
     val fill = BoardColors.piecesOf(pieceColor)
     val outline = BoardColors.outlineOf(pieceColor)
-    val frameWidth = if (highlighted) 6.dp else 3.dp
+    // High contrast keeps the flat board (GUIA.md section 10, improvement 20; DISENO.md section 8).
+    val flat = LocalAmaPalette.current === AmaPalettes.AltoContraste
+    val frameWidth = when {
+        flat -> if (highlighted) 6.dp else 3.dp
+        highlighted -> AmaTokens.FrameActiveWidth
+        else -> AmaTokens.FrameIdleWidth
+    }
     // A piece slides to its square when one piece moved (improvement 9). A drag already moved the piece, so after a
     // drop it does not slide. The board is compared during composition, so the first frame already hides the piece.
     var lastBoard by remember { mutableStateOf(board) }
@@ -239,21 +249,67 @@ fun BoardView(
                     // Inviting (defect D4 of FASE-8b.md): a wider, stronger glow that is also on without animations.
                     val grow = (if (inviting) INVITE_GLOW_GROW else 4.dp).toPx()
                     val strength = if (inviting) 0.6f + 0.4f * pulse else pulse
-                    drawRoundRect(
-                        color = (if (inviting) BoardColors.FrameActive else BoardColors.FrameGlow).copy(alpha = (if (inviting) INVITE_GLOW_ALPHA else FRAME_GLOW_ALPHA) * strength),
-                        topLeft = Offset(-grow, -grow),
-                        size = Size(size.width + 2 * grow, size.height + 2 * grow),
-                        cornerRadius = CornerRadius(12.dp.toPx()),
-                        style = Stroke(width = 2 * grow),
-                    )
+                    val color = if (inviting) BoardColors.FrameActive else BoardColors.FrameGlow
+                    val alpha = (if (inviting) INVITE_GLOW_ALPHA else FRAME_GLOW_ALPHA) * strength
+                    if (flat) {
+                        drawRoundRect(
+                            color = color.copy(alpha = alpha),
+                            topLeft = Offset(-grow, -grow),
+                            size = Size(size.width + 2 * grow, size.height + 2 * grow),
+                            cornerRadius = CornerRadius(12.dp.toPx()),
+                            style = Stroke(width = 2 * grow),
+                        )
+                    } else {
+                        softHalo(color, alpha, grow * HALO_SPREAD, AmaTokens.BoardRadius.toPx())
+                    }
                 }
             }
+            .let { if (flat) it else it.shadow(BOARD_ELEVATION, RoundedCornerShape(AmaTokens.BoardRadius), clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow) }
             .drawWithContent {
                 drawContent()
-                if (dimmed) drawRect(BoardColors.Dim.copy(alpha = RETO_DIM_ALPHA))
+                if (dimmed) {
+                    if (flat) {
+                        drawRect(BoardColors.Dim.copy(alpha = RETO_DIM_ALPHA))
+                    } else {
+                        // A lighter veil with a vignette: the centre of the Reto stays readable, the edges sink.
+                        drawRoundRect(BoardColors.Dim.copy(alpha = RETO_VEIL_ALPHA), cornerRadius = CornerRadius(AmaTokens.BoardRadius.toPx()))
+                        drawRoundRect(
+                            Brush.radialGradient(
+                                0.55f to Color.Transparent,
+                                1f to BoardColors.Dim.copy(alpha = RETO_VIGNETTE_ALPHA),
+                                center = center,
+                                radius = size.minDimension * 0.75f,
+                            ),
+                            cornerRadius = CornerRadius(AmaTokens.BoardRadius.toPx()),
+                        )
+                    }
+                }
             }
-            .border(frameWidth, frameColor, RoundedCornerShape(6.dp))
+            .let {
+                if (flat) {
+                    it.border(frameWidth, frameColor, RoundedCornerShape(6.dp))
+                } else {
+                    it.drawWithCache {
+                        val frame = goldFrame(highlighted, frameWidth.toPx(), AmaTokens.BoardRadius.toPx())
+                        onDrawBehind {
+                            frame(this)
+                            // The breath of the active frame: a glint that comes and goes over the gold.
+                            if (highlighted && pulse > 0f) {
+                                val fw = frameWidth.toPx()
+                                drawRoundRect(
+                                    AmaTokens.GoldGlint.copy(alpha = FRAME_GLINT_ALPHA * pulse),
+                                    topLeft = Offset(fw / 2, fw / 2),
+                                    size = Size(size.width - fw, size.height - fw),
+                                    cornerRadius = CornerRadius(AmaTokens.BoardRadius.toPx() - fw / 2),
+                                    style = Stroke(width = fw * 0.6f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             .padding(frameWidth)
+            .let { if (flat) it else it.drawWithCache { val squares = polishedSquares(selected); onDrawBehind { squares(this) } } }
             .onSizeChanged { gridSize = it }
             .let { inner ->
                 if (!draggable) return@let inner
@@ -297,14 +353,27 @@ fun BoardView(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize()
-                                .background(
+                                .let {
+                                    // The polished board draws its squares in one go (polishedSquares); the flat one per square.
+                                    if (!flat) it else it.background(
+                                        when {
+                                            square == selected -> BoardColors.Selected
+                                            isDarkSquare(square) -> BoardColors.DarkSquare
+                                            else -> BoardColors.LightSquare
+                                        },
+                                    )
+                                }
+                                .let {
                                     when {
-                                        square == selected -> BoardColors.Selected
-                                        isDarkSquare(square) -> BoardColors.DarkSquare
-                                        else -> BoardColors.LightSquare
-                                    },
-                                )
-                                .let { if (square in placed) it.border(PLACED_BORDER, BoardColors.Placed) else it }
+                                        square !in placed -> it
+                                        flat -> it.border(PLACED_BORDER, BoardColors.Placed)
+                                        // A soft green light inside the border.
+                                        else -> it.drawBehind {
+                                            val w = PLACED_BORDER.toPx()
+                                            drawRect(BoardColors.Placed.copy(alpha = 0.35f), topLeft = Offset(w, w), size = Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(width = w))
+                                        }.border(PLACED_BORDER, BoardColors.Placed)
+                                    }
+                                }
                                 .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
                                 .semantics { if (square in targets) contentDescription = "Destino $square" },
                             contentAlignment = Alignment.Center,
@@ -317,7 +386,10 @@ fun BoardView(
                                         .background(BoardColors.TargetRing)
                                         .padding(3.dp)
                                         .clip(CircleShape)
-                                        .background(BoardColors.Target),
+                                        .let {
+                                            if (flat) it.background(BoardColors.Target)
+                                            else it.background(Brush.radialGradient(listOf(AmaTokens.TargetLit, BoardColors.Target), center = Offset(18f, 14f)))
+                                        },
                                 )
                             }
                             val type = board.pieceAt(square).takeIf { square != dragFrom && square != sliding?.to }
@@ -384,5 +456,92 @@ fun BoardView(
                     .size(pieceDp),
             )
         }
+    }
+}
+
+
+/** Elevation of the shadow under a polished board. */
+val BOARD_ELEVATION = 10.dp
+
+/** The polished Reto board: a lighter veil than [RETO_DIM_ALPHA] plus a vignette at the edges. */
+const val RETO_VEIL_ALPHA = 0.30f
+const val RETO_VIGNETTE_ALPHA = 0.40f
+
+/** How strong the glint of the breathing frame gets, and how far the soft halo spreads (times the glow width). */
+const val FRAME_GLINT_ALPHA = 0.45f
+const val HALO_SPREAD = 1.6f
+
+/**
+ * A soft halo around the board: several rings, fainter as they go out, because blur is not available on every
+ * platform. [spread] is how far it goes, [radius] the corner radius of the board.
+ */
+private fun DrawScope.softHalo(color: Color, alpha: Float, spread: Float, radius: Float) {
+    val rings = 5
+    for (i in 0 until rings) {
+        val outer = spread * (i + 1) / rings
+        val ring = spread / rings
+        val g = outer - ring / 2
+        drawRoundRect(
+            color = color.copy(alpha = (alpha * (1f - i / rings.toFloat())).coerceIn(0f, 1f)),
+            topLeft = Offset(-g, -g),
+            size = Size(size.width + 2 * g, size.height + 2 * g),
+            cornerRadius = CornerRadius(radius + g),
+            style = Stroke(width = ring),
+        )
+    }
+}
+
+/**
+ * The polished gold frame (DISENO.md section 5): bevelled metal lit from the top, a bright edge outside and a dark lip
+ * inside where the squares sit. The Reto frame (not [active]) is a darker, quieter gold. [width] is the frame width.
+ */
+private fun androidx.compose.ui.draw.CacheDrawScope.goldFrame(active: Boolean, width: Float, radius: Float): DrawScope.() -> Unit {
+    // Bevel: the top band is lit, the sides are mid gold and the bottom band is in shadow. The stops follow the bands.
+    val top = width / size.height
+    val stops = if (active) {
+        arrayOf(0f to AmaTokens.GoldGlint, top to AmaTokens.GoldBright, 0.5f to AmaTokens.GoldMid, 1f - top to AmaTokens.GoldBase, 1f to AmaTokens.GoldShadow)
+    } else {
+        arrayOf(0f to AmaTokens.GoldMid, top to AmaTokens.GoldBase, 0.5f to AmaTokens.GoldBase, 1f - top to AmaTokens.GoldShadow, 1f to AmaTokens.GoldShadow)
+    }
+    val metal = Brush.verticalGradient(*stops, startY = 0f, endY = size.height)
+    val edge = Brush.verticalGradient(listOf(AmaTokens.GoldGlint.copy(alpha = if (active) 0.9f else 0.5f), Color.Transparent), startY = 0f, endY = size.height * 0.6f)
+    val lip = 1.5f * density
+    return {
+        drawRoundRect(metal, cornerRadius = CornerRadius(radius))
+        drawRoundRect(edge, topLeft = Offset(lip / 2, lip / 2), size = Size(size.width - lip, size.height - lip), cornerRadius = CornerRadius(radius), style = Stroke(width = lip))
+        // The dark lip around the squares.
+        val inset = width - lip / 2
+        drawRect(AmaTokens.GoldShadow, topLeft = Offset(inset, inset), size = Size(size.width - 2 * inset, size.height - 2 * inset), style = Stroke(width = lip))
+    }
+}
+
+/**
+ * The squares of the polished board, all in one drawing (DISENO.md section 9). Each square has a soft light from the
+ * top left; the frame casts a shadow on the top and left edges, so the squares sit lower than the gold. [selected] is
+ * the gold square of the chosen piece.
+ */
+private fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(selected: Square?): DrawScope.() -> Unit {
+    val n = Square.SIZE
+    val cell = size.width / n
+    val squares = buildList {
+        for (displayRow in 0 until n) for (col in 0 until n) {
+            val square = squareAt(displayRow, col)
+            val topLeft = Offset(col * cell, displayRow * cell)
+            val colors = when {
+                square == selected -> listOf(AmaTokens.GoldGlint, AmaTokens.GoldBright, AmaTokens.GoldMid)
+                isDarkSquare(square) -> listOf(AmaTokens.SquareDarkLit, AmaTokens.SquareDark, AmaTokens.SquareDarkEdge)
+                else -> listOf(AmaTokens.IvoryLit, AmaTokens.Ivory, AmaTokens.IvoryEdge)
+            }
+            val brush = Brush.radialGradient(colors, center = topLeft + Offset(cell * 0.3f, cell * 0.25f), radius = cell * 1.1f)
+            add(Triple(topLeft, brush, Size(cell + 0.5f, cell + 0.5f)))
+        }
+    }
+    val depth = 7f * density
+    val topShade = Brush.verticalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.40f), Color.Transparent), startY = 0f, endY = depth)
+    val leftShade = Brush.horizontalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.25f), Color.Transparent), startX = 0f, endX = depth)
+    return {
+        for ((topLeft, brush, side) in squares) drawRect(brush, topLeft = topLeft, size = side)
+        drawRect(topShade, size = Size(size.width, depth))
+        drawRect(leftShade, size = Size(depth, size.height))
     }
 }
