@@ -91,13 +91,13 @@ class BlindAndSoftHintTest {
         val expected = Solver.solve(s.board, s.challenge.target)!!.moves.first().from
         val before = s.board
         assertNull(s.markedSquare)
-        assertEquals(expected, s.softHint())
+        assertTrue(s.softHint())
         assertEquals(before, s.board)
         assertEquals(0, s.moveCounter)
         assertEquals(1, s.hintCount)
         assertEquals(expected, s.markedSquare)
         // Asked again with the mark on: nothing, and no cost.
-        assertNull(s.softHint())
+        assertFalse(s.softHint())
         assertEquals(1, s.hintCount)
         // The full hint moves that piece, and the mark goes away.
         assertEquals(expected, assertNotNull(s.hint()).from)
@@ -148,7 +148,7 @@ class BlindAndSoftHintTest {
         val s = session()
         for (move in Solver.solve(s.board, s.challenge.target)!!.moves) s.play(move.from, move.to)
         assertFalse(s.look())
-        assertNull(s.softHint())
+        assertFalse(s.softHint())
         val solved = s.toSaved()
         for (event in listOf(HistoryEvent.Look, HistoryEvent.SoftHint)) {
             val bad = solved.copy(history = listOf(solved.history.single() + event))

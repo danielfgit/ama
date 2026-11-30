@@ -39,6 +39,28 @@ class StuckNoticeTest {
     }
 
     @Test
+    fun theNoticeWaits20SecondsAfterAPieceIsReleased() {
+        // Review 30-11-2026, I2: a piece chosen at 10 s and released at 25 s; the notice comes at 45 s, not at once.
+        val state = newState()
+        val piece = state.board.occupied.keys.first { state.onDragStart(it) }
+        state.onDrop(null)
+        time += 10.seconds
+        state.onDragStart(piece)
+        time += 15.seconds
+        state.onDrop(null)
+        assertTrue(state.mayGetStuck)
+        time += 1.seconds
+        state.refreshStuckClock()
+        assertFalse(state.stuck)
+        time += 18.seconds
+        state.refreshStuckClock()
+        assertFalse(state.stuck)
+        time += 1.seconds
+        state.refreshStuckClock()
+        assertTrue(state.stuck)
+    }
+
+    @Test
     fun aHintTakesTheNoticeAway() {
         val state = newState()
         time += 30.seconds

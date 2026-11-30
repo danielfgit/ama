@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.zor.ama.core.Prize
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Medal
+import app.zor.ama.core.ClockRule
 import app.zor.ama.core.Settings
 import kotlinx.coroutines.delay
 
@@ -79,15 +80,17 @@ fun GameContent(
                 if (game == null) {
                     AmaButton("Volver", onBack, palette.back, palette.onBack, Modifier.align(Alignment.Center))
                 } else {
-                    // The clock does not run while the explanation is open (GUIA.md section 7): leaving stops it, coming back starts it.
-                    if (!tutorial) ChallengeClock(game)
+                    // GUIA.md section 7 (ClockRule): the explanation removes the clock, so it stops, and closing it starts it again.
+                    // The session ignores the time of a solved challenge, and ChallengeClock follows whether the app is visible.
+                    if (ClockRule.runs(playing = true, visible = true, explaining = tutorial)) ChallengeClock(game)
                     GameTicker(game)
                     // The restart dialog closes when the game cannot restart any more (the time ran out while it was open).
                     LaunchedEffect(game.canRestart) { if (!game.canRestart) askingRestart = false }
                     // The time of a look at the Reto (improvement 30). Here, above the choice of layout, so that resizing
                     // the window does not start it again. The fade of the pieces counts from the same moment.
-                    LaunchedEffect(game, game.lookId) {
-                        if (game.blind) {
+                    // Not while the explanation is open: the Reto it lights stays visible, and closing it starts a new look.
+                    LaunchedEffect(game, game.lookId, tutorial) {
+                        if (game.blind && !tutorial) {
                             game.restartLookTime()
                             delay(game.lookMillis)
                             game.hideReto()

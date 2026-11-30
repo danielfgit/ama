@@ -88,8 +88,8 @@ class CoreTimingTest {
     }
 
     /**
-     * Review 3.0 point 3 and review 3.1 point 8: "Faltan", the soft hint and the viewer run `Solver.solve` on the main
-     * thread, from wherever the player is. The slow case is a board far from the Reto: the deepest level reachable from
+     * Review 3.0 point 3 and review 3.1 point 8: "Faltan", the soft hint mark and the viewer run `Solver.solve` on
+     * Dispatchers.Default (`BackgroundSearch.kt`), and a tap on "Pista" runs it too, from wherever the player is. The slow case is a board far from the Reto: the deepest level reachable from
      * the start of each challenge. The same cases as `PerformanceTest` in core. The limit decided is 50 ms on the phone.
      */
     @Test

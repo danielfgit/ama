@@ -135,8 +135,8 @@ class PerformanceTest {
     }
 
     /**
-     * Review 3.0 point 3 and review 3.1 point 8: "Faltan" and the soft hint run `Solver.solve` on the main thread after
-     * every move, from wherever the player is. The slow case is a board far from the Reto: this takes the boards of the
+     * Review 3.0 point 3 and review 3.1 point 8: "Faltan" and the soft hint mark run `Solver.solve` after every move,
+     * from wherever the player is (on Dispatchers.Default, `BackgroundSearch.kt`), and a tap on "Pista" runs it too. The slow case is a board far from the Reto: this takes the boards of the
      * deepest level reachable from the start of each challenge (4x4, every level, 0 to 2 holes, with and without pawns).
      */
     @Test

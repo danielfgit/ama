@@ -123,6 +123,8 @@ internal class AppState(
     init {
         // The level and the size of the error log are options (GUIA.md section 10, improvement 25).
         log.configure(settings.logLevel, settings.logSizeKb)
+        // A locked variant is saved at its default (improvement 32), also in settings from an older version.
+        if (settings.savedFor(journey) != settings) changeSettings(settings)
     }
 
     /**
@@ -365,7 +367,10 @@ internal class AppState(
         if (!files.send(SaveFormat.encode(g.toSaved()))) g.showError("No se pudo enviar la partida")
     }
 
-    fun changeSettings(changed: app.zor.ama.core.Settings) {
+    fun changeSettings(asked: app.zor.ama.core.Settings) {
+        // A locked variant is saved at its default, so a prize never turns itself on when it is earned (improvement 32).
+        // Turning "Abrir todo" off puts the variants that are still locked back at their defaults.
+        val changed = asked.savedFor(stats.journey.copy(openAll = asked.unlockAll))
         settings = changed
         log.configure(changed.logLevel, changed.logSizeKb)
         // Saved at once (no "Guardar" button). If the file cannot be written, the option still works until the app closes.
