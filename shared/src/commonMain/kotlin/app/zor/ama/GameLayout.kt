@@ -40,7 +40,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameMillis
+import app.zor.ama.core.HintButton
+import app.zor.ama.core.HintFrame
+import app.zor.ama.core.RetoFade
 import app.zor.ama.core.Square
+import app.zor.ama.core.StuckHint
 import kotlinx.coroutines.delay
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -239,12 +243,14 @@ private fun RetoBoard(game: GameState, side: Dp) {
  */
 @Composable
 private fun rememberRetoFade(game: GameState, animations: Boolean): (Square) -> Float {
-    val active = game.blind && !game.locked && animations
-    val elapsed = remember(game, game.lookId) { mutableLongStateOf(0L) }
+    // Not while the explanation is open: the look starts again when it closes.
+    val active = game.blind && !game.locked && animations && LocalTutorialTargets.current == null
+    // From the real time of the look, so a new layout does not draw the faded pieces for one frame.
+    val elapsed = remember(game, game.lookId) { mutableLongStateOf(game.lookElapsedMillis()) }
     LaunchedEffect(game, game.lookId, active) {
         if (!active) return@LaunchedEffect
         val end = game.lookMillis
-        val start = end - RETO_FADE_WINDOW_MILLIS
+        val start = end - RetoFade.WINDOW_MILLIS
         // Wait without frames until the fade starts.
         val wait = start - game.lookElapsedMillis()
         if (wait > 0) delay(wait)
@@ -257,11 +263,11 @@ private fun rememberRetoFade(game: GameState, animations: Boolean): (Square) -> 
     if (!active) return { 1f }
     val board = game.challenge.target
     val lookMillis = game.lookMillis
-    val order = remember(board) { retoFadeOrder(board) }
+    val order = remember(board) { RetoFade.order(board) }
     return remember(order, lookMillis, elapsed) {
         { square ->
             val i = order.indexOf(square)
-            if (i < 0) 1f else retoPieceAlpha(i, order.size, elapsed.longValue, lookMillis)
+            if (i < 0) 1f else RetoFade.alpha(i, order.size, elapsed.longValue, lookMillis)
         }
     }
 }
@@ -326,6 +332,7 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
         settings.showMinimum,
         // The BFS runs only with the option on (GUIA.md section 10, improvement 19).
         rememberMovesLeft(game, settings.showMovesLeft),
+        settings.showMovesLeft,
     )
     // The panel has a fixed height (defect D1 of FASE-8b.md), so its text follows the system font only up to
     // CARDS_MAX_FONT_SCALE. Past that the panel scrolls.
@@ -352,11 +359,19 @@ internal data class StatCard(val label: String, val value: String, val detail: S
  * default, because it gives information), the moves card also shows the minimum of the challenge. A line inside the
  * card, not a card of its own: in portrait the panel beside the small Reto has no room for a third card.
  */
-internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean, movesLeft: Int?): List<StatCard> = listOf(
+internal fun statCards(
+    moves: Int,
+    hints: Int,
+    minMoves: Int,
+    showMinimum: Boolean,
+    movesLeft: Int?,
+    // With the option on and no number yet (the search runs), the line keeps its place with "…".
+    showMovesLeft: Boolean = movesLeft != null,
+): List<StatCard> = listOf(
     StatCard(
         "Movimientos",
         moves.toString(),
-        listOfNotNull(if (showMinimum) "Mínimo: $minMoves" else null, movesLeft?.let { "Faltan: $it" })
+        listOfNotNull(if (showMinimum) "Mínimo: $minMoves" else null, if (showMovesLeft) "Faltan: ${movesLeft ?: "…"}" else null)
             .joinToString("\n").ifEmpty { null },
     ),
     StatCard("Pistas", hints.toString(), inline = true),
@@ -388,9 +403,14 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
         } else {
             AmaButton(
-                hintButtonText(marking), { game.hint(softHint) }, p.hint, p.onHint, it.pulse(game.stuck, animations), enabled = !game.locked, height = height,
-                // A stuck player (improvement 8): "Pista" beats and has a gold frame.
-                frame = if (marking) BoardColors.Marked else if (game.stuck) AmaTokens.GoldBright else null,
+                HintButton.text(marking), { game.hint(softHint) }, p.hint, p.onHint,
+                // A stuck player (improvement 8): "Pista" beats with animations and always has a gold frame.
+                it.pulse(HintButton.pulses(game.stuck, animations), animations), enabled = !game.locked, height = height,
+                frame = when (HintButton.frame(marking, game.stuck)) {
+                    HintFrame.MARKED -> BoardColors.Marked
+                    HintFrame.GOLD -> AmaTokens.GoldBright
+                    HintFrame.NONE -> null
+                },
             )
         }
     }
@@ -410,12 +430,6 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
         }
     }
 }
-
-/** Text of the hint button: "Mover" while a soft hint mark is on, so the player knows a second tap moves the piece. */
-/** The notice for a player who does not move in challenge 1 (GUIA.md section 10, improvement 8). */
-internal const val STUCK_TEXT = "Toque una pieza para moverla"
-
-internal fun hintButtonText(marking: Boolean): String = if (marking) "Mover" else "Pista"
 
 /**
  * Under the boards: the congratulation when the challenge is solved (GUIA.md section 4), or a short notice for an
@@ -437,7 +451,7 @@ private fun MessageArea(game: GameState) {
             game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
             // GUIA.md section 10, improvement 8: a short illegal-tap notice wins, it lasts 1.5 s.
             notice != null || game.stuck -> Text(
-                notice ?: STUCK_TEXT,
+                notice ?: StuckHint.TEXT,
                 color = p.onBack,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,

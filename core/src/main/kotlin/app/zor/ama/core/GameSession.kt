@@ -112,7 +112,7 @@ class GameSession private constructor(private var saved: SavedGame) {
         get() = if (status == GameStatus.PLAYING && marking) nextMove()?.from else null
 
     /** A soft hint is the last event that changed something (a look changes nothing): its mark is on. */
-    private val marking: Boolean get() = events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint
+    val marking: Boolean get() = events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint
 
     /**
      * What [movesLeft] and [markedSquare] need, copied now. It holds no reference to this session, so the search can
@@ -133,11 +133,14 @@ class GameSession private constructor(private var saved: SavedGame) {
     private var solvedFor: Pair<Board, Board>? = null
     private var solvedMove: Move? = null
 
-    /** Marks the piece the hint would move and returns its square. Null if not playing or a piece is already marked. */
-    fun softHint(): Square? {
-        if (status != GameStatus.PLAYING || markedSquare != null) return null
+    /**
+     * Marks the piece the hint would move. False if not playing or a piece is already marked. It runs no BFS: the square
+     * comes from [markedSquare] or [Search.markedSquare], so the screen can search it off the main thread.
+     */
+    fun softHint(): Boolean {
+        if (status != GameStatus.PLAYING || marking) return false
         apply(HistoryEvent.SoftHint, board)
-        return markedSquare
+        return true
     }
 
     /** Makes the next move of a shortest solution from the current board and returns it. Null if not playing. */

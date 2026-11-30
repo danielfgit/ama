@@ -28,32 +28,10 @@ import androidx.compose.ui.unit.sp
 import app.zor.ama.core.Board
 import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.Journey
+import app.zor.ama.core.JourneyText
 import app.zor.ama.core.PieceColor
 import app.zor.ama.core.Prize
 import app.zor.ama.core.Variant
-
-/** "1 estrella", "31 estrellas". */
-internal fun starsText(n: Int): String = if (n == 1) "1 estrella" else "$n estrellas"
-
-/** "Faltan N estrellas" for a locked [prize], or null when it is open (GUIA.md section 10, improvement 32). */
-internal fun lockedText(journey: Journey, prize: Prize): String? = when (val missing = journey.missing(prize)) {
-    0 -> null
-    1 -> "Falta 1 estrella"
-    else -> "Faltan $missing estrellas"
-}
-
-/** The line of a variant: the stars still needed, or where to turn it on. */
-internal fun variantText(journey: Journey, variant: Variant): String = lockedText(journey, variant) ?: "Abierto. Se activa en «Ajustes»."
-
-/** The line of a theme: chosen, ready to choose, or the stars that earn it. */
-internal fun themeText(journey: Journey, theme: BoardTheme, chosen: BoardTheme): String = when {
-    !journey.isOpen(theme) -> "Se gana con ${starsText(theme.stars)}"
-    theme == chosen -> "Elegido"
-    else -> "Sin elegir"
-}
-
-/** The title of a theme in the journey: a locked theme is a surprise and does not say its name. */
-internal fun themeTitle(journey: Journey, theme: BoardTheme): String = if (journey.isOpen(theme)) "Tema ${theme.title}" else "Nuevo tema"
 
 private val SAMPLE = Board.parse("Ta1 Cb2 Rc3")
 
@@ -129,7 +107,7 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
                 drawPath(path, p.cardBorder)
                 drawPath(path, p.onBackground, style = Stroke(width = size.minDimension * 0.07f))
             }
-            Text(starsText(journey.stars), color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(JourneyText.stars(journey.stars), color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             "Cuentan las estrellas de las partidas que cuentan para las medallas.",
@@ -151,8 +129,8 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             ThemeSample(prize)
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(themeTitle(journey, prize), color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                Text(themeText(journey, prize, used), color = p.onCard, fontSize = 18.sp)
+                                Text(JourneyText.themeTitle(journey, prize), color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text(JourneyText.theme(journey, prize, used), color = p.onCard, fontSize = 18.sp)
                             }
                         }
                         if (prize != used) {
@@ -167,8 +145,8 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(themeTitle(journey, prize), color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text(themeText(journey, prize, used), color = p.onBackground, fontSize = 18.sp)
+                            Text(JourneyText.themeTitle(journey, prize), color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(JourneyText.theme(journey, prize, used), color = p.onBackground, fontSize = 18.sp)
                         }
                         Text("–", color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     }
@@ -186,7 +164,7 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(prize.title, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text(variantText(journey, prize), color = ink, fontSize = 18.sp)
+                            Text(JourneyText.variant(journey, prize), color = ink, fontSize = 18.sp)
                         }
                         Text(if (open) "✓" else "–", color = ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     }

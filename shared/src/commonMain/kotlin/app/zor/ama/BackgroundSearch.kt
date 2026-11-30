@@ -15,14 +15,18 @@ import kotlinx.coroutines.withContext
  * on 4x4 it can take 66 ms on the test phone (review 3.0 point 3 and review 3.1 point 8; the limit is 50 ms).
  */
 
-/** "Faltan" for [game], or null with the option off. While a new search runs, the last value stays on screen. */
+/**
+ * "Faltan" for [game], or null with the option off or before the first search of this challenge ends. While a new
+ * search runs, the last value of the same challenge stays on screen; a value of the challenge before never shows.
+ */
 @Composable
 internal fun rememberMovesLeft(game: GameState, enabled: Boolean): Int? {
     val search = game.search
-    val value by produceState<Int?>(null, search, enabled) {
-        value = if (enabled) withContext(Dispatchers.Default) { search.movesLeft() } else null
+    val challenge = game.challengeNumber
+    val value by produceState<Pair<Int, Int?>?>(null, search, enabled) {
+        value = if (enabled) challenge to withContext(Dispatchers.Default) { search.movesLeft() } else null
     }
-    return if (enabled) value else null
+    return if (enabled) value?.takeIf { it.first == challenge }?.second else null
 }
 
 /**

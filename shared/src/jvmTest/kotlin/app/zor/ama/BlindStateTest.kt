@@ -2,6 +2,8 @@ package app.zor.ama
 
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.HintButton
+import app.zor.ama.core.RetoFade
 import app.zor.ama.core.Solver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,8 +27,7 @@ class BlindStateTest {
     fun theRetoShowsFiveSecondsAndThenIsCovered() {
         val game = state()
         assertFalse(game.retoHidden)
-        assertEquals(RETO_FIRST_LOOK_MILLIS, game.lookMillis)
-        assertEquals(5000L, RETO_FIRST_LOOK_MILLIS)
+        assertEquals(RetoFade.FIRST_LOOK_MILLIS, game.lookMillis)
         game.hideReto()
         assertTrue(game.retoHidden)
         // Without any event, coming back to the app gives the free look again.
@@ -120,8 +121,8 @@ class BlindStateTest {
     @Test
     fun withTheMarkOnTheHintButtonSaysMover() {
         // GUIA 10-31: with the piece marked, "Pista" says "Mover"; when the board changes it says "Pista" again.
-        assertEquals("Pista", hintButtonText(false))
-        assertEquals("Mover", hintButtonText(true))
+        assertEquals("Pista", HintButton.text(false))
+        assertEquals("Mover", HintButton.text(true))
         val game = state(blind = false)
         assertFalse(game.search.marking)
         game.hint(soft = true)

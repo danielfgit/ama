@@ -87,13 +87,10 @@ internal fun TutorialOverlay(step: TutorialStep, targets: TutorialTargets, onNex
     // The lit boards in the coordinates of the screen, and the rectangle around them for the bubble.
     val lit = targets.of(step)
     val around = lit.reduceOrNull { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { origin = it.positionInRoot() }
-            // Every touch stops here: the board under the layer does not get it.
-            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
-    ) {
+    Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        // Every touch stops here: the board under the layer does not get it. This layer is a sibling under the bubble,
+        // not its parent: a parent that consumes the moves of a finger would cancel a tap on the button.
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             drawRect(Color.Black.copy(alpha = 0.72f))
             val radius = CornerRadius(16.dp.toPx())

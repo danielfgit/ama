@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.Journey
+import app.zor.ama.core.JourneyText
 import app.zor.ama.core.Settings
 import app.zor.ama.core.TimeLimit
 
@@ -155,7 +156,7 @@ fun SettingsScreen(
                     val open = journey.copy(openAll = journey.openAll || settings.unlockAll)
                     val shown = settings.allowedBy(open)
                     for (row in settingsRows(tab, shown, showVibration)) {
-                        SettingsRowView(row, settings, shown, variantOf(row)?.let { lockedText(open, it) }, onChange, rows)
+                        SettingsRowView(row, settings, shown, variantOf(row)?.let { JourneyText.locked(open, it) }, onChange, rows)
                     }
                     Spacer(Modifier.heightIn(min = 8.dp))
                     AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
@@ -408,7 +409,7 @@ private fun <T> ChoiceRow(
                         .background(if (off) p.disabled else if (chosen) p.back else p.undo)
                         .then(if (chosen) Modifier.border(4.dp, p.onCard, shape) else Modifier)
                         .selectable(selected = chosen, enabled = !off, role = Role.RadioButton, onClick = { onSelect(option) })
-                        .then(if (off) Modifier.semantics { stateDescription = "Bloqueado. $locked" } else Modifier)
+                        .then(if (off) Modifier.semantics { stateDescription = JourneyText.lockedState(locked) } else Modifier)
                         .heightIn(min = 56.dp)
                         .padding(6.dp),
                     contentAlignment = Alignment.Center,
