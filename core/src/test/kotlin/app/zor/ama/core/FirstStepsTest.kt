@@ -47,6 +47,28 @@ class FirstStepsTest {
     }
 
     @Test
+    fun `GUIA 10-8 the 20 s count from the last piece released`() {
+        // A piece chosen at 10 s and released at 25 s: the notice waits until 45 s.
+        assertFalse(StuckHint.show(challengeNumber = 1, noEvents = true, pieceChosen = false, playing = true, elapsedMillis = 26_000, releasedAtMillis = 25_000))
+        assertFalse(StuckHint.show(challengeNumber = 1, noEvents = true, pieceChosen = false, playing = true, elapsedMillis = 44_999, releasedAtMillis = 25_000))
+        assertTrue(StuckHint.show(challengeNumber = 1, noEvents = true, pieceChosen = false, playing = true, elapsedMillis = 45_000, releasedAtMillis = 25_000))
+    }
+
+    @Test
+    fun `GUIA 10-8 the text of the notice`() {
+        assertEquals("Toque una pieza para moverla", StuckHint.TEXT)
+    }
+
+    @Test
+    fun `GUIA 10-8 a stuck player's Pista beats with animations and always has a gold frame`() {
+        assertEquals(HintFrame.GOLD, HintButton.frame(marking = false, stuck = true))
+        assertTrue(HintButton.pulses(stuck = true, animations = true))
+        assertFalse(HintButton.pulses(stuck = true, animations = false))
+        assertFalse(HintButton.pulses(stuck = false, animations = true))
+        assertEquals(HintFrame.NONE, HintButton.frame(marking = false, stuck = false))
+    }
+
+    @Test
     fun `GUIA 10-8 no notice when the challenge is not being played`() {
         assertFalse(StuckHint.show(challengeNumber = 1, noEvents = true, pieceChosen = false, playing = false, elapsedMillis = 60_000))
     }

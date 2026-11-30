@@ -83,6 +83,12 @@ data class Settings(
     }
 
     /**
+     * The settings to save (improvement 32): each variant that [journey] has not opened at its default, so a prize never
+     * turns itself on when it is earned. With "Abrir todo" on, the settings keep what the author chose.
+     */
+    fun savedFor(journey: Journey): Settings = if (unlockAll) this else allowedBy(journey)
+
+    /**
      * The generator config of a new game (improvements 7, 28 and 29): the level, [challengeCount] if [custom], the pawns,
      * the pieces and the board. On 4x4 the level fixes the challenges and the game has 5 pieces.
      */

@@ -83,6 +83,24 @@ class JourneyTest {
     }
 
     @Test
+    fun `GUIA 10-32 the saved settings keep a locked variant at its default`() {
+        assertEquals(Settings(), allOn.savedFor(journey(0)))
+        assertEquals(allOn.copy(holes = 0, pawns = false, blind = false), allOn.savedFor(journey(50)))
+        // With "Abrir todo" on, the settings keep what the author chose.
+        val author = allOn.copy(unlockAll = true)
+        assertEquals(author, author.savedFor(journey(0)))
+    }
+
+    @Test
+    fun `GUIA 10-32 no prize turns itself on`() {
+        // The author turns on "Abrir todo", chooses 4x4 and blind, and turns "Abrir todo" off again.
+        val saved = allOn.copy(unlockAll = true).copy(unlockAll = false).savedFor(journey(0))
+        // Later the player earns every prize: a new game still uses the defaults until the player changes them.
+        assertEquals(Settings(), saved.allowedBy(journey(170)))
+        assertEquals(GeneratorConfig.DEFAULT, saved.allowedBy(journey(170)).newGameConfig())
+    }
+
+    @Test
     fun `GUIA 10-32 helps, look, difficulty and Personalizado are never locked`() {
         val settings = Settings(
             markPlaced = true, showMinimum = true, showMovesLeft = true, softHint = true, lightMode = true, highContrast = true,
