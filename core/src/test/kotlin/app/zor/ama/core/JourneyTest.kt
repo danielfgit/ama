@@ -2,6 +2,8 @@ package app.zor.ama.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** GUIA.md section 10, improvement 32: the journey with prizes. */
 class JourneyTest {
@@ -27,30 +29,113 @@ class JourneyTest {
         assertEquals(0, Statistics().journey.stars)
     }
 
+    private val allOn = Settings(boardSize = 4, pieceCount = 6, holes = 2, pawns = true, blind = true)
+
     @Test
-    fun `GUIA 10-32 the stages open at 0, 50 and 150 stars`() {
-        assertEquals(listOf(0, 50, 150), JourneyStage.entries.map { it.stars })
-        fun open(stars: Int) = JourneyStage.entries.filter { journey(stars).isOpen(it) }.size
-        assertEquals(listOf(1, 1, 2, 2, 3), listOf(0, 49, 50, 149, 150).map(::open))
-        assertEquals(1, journey(49).missing(JourneyStage.LARGE))
-        assertEquals(0, journey(60).missing(JourneyStage.LARGE))
-        assertEquals(90, journey(60).missing(JourneyStage.HOLES))
+    fun `GUIA 10-32 one ladder of prizes, themes and variants`() {
+        assertEquals(
+            listOf(
+                "Azul" to 0, "Madera" to 15, "6 piezas" to 30, "Tablero 4x4" to 50, "Agujeros" to 75, "Mármol" to 100,
+                "Peones" to 130, "A ciegas" to 170, "Acero y bronce" to 220, "Nácar y ébano" to 280,
+            ),
+            Prize.LADDER.map { it.title to it.stars },
+        )
     }
 
     @Test
-    fun `GUIA 10-32 wood from the start, marble at 50 and tiles at 150`() {
-        fun themes(stars: Int) = BoardTheme.entries.filter { journey(stars).isOpen(it) }
-        assertEquals(listOf(BoardTheme.BLUE, BoardTheme.WOOD), themes(0))
-        assertEquals(listOf(BoardTheme.BLUE, BoardTheme.WOOD, BoardTheme.MARBLE), themes(50))
-        assertEquals(BoardTheme.entries.toList(), themes(150))
-        assertEquals(listOf("Azul", "Madera", "Mármol", "Azulejo"), BoardTheme.entries.map { it.title })
+    fun `GUIA 10-32 each prize opens with its stars`() {
+        for (prize in Prize.LADDER.filter { it.stars > 0 }) {
+            assertFalse(journey(prize.stars - 1).isOpen(prize), prize.title)
+            assertTrue(journey(prize.stars).isOpen(prize), prize.title)
+            assertEquals(1, journey(prize.stars - 1).missing(prize), prize.title)
+            assertEquals(0, journey(prize.stars + 5).missing(prize), prize.title)
+        }
+    }
+
+    @Test
+    fun `GUIA 10-32 a game says which prizes its stars earned`() {
+        val stats = Statistics(listOf(record(30), record(19), record(10), record(80, repeated = true), record(21), record(80), record(80)))
+        // The stars that count after each game: 30, 49, 59, 59 (repeated), 80, 160, 240.
+        val earned = stats.records.map { stats.prizesEarnedBy(it.gameId) }
+        assertEquals(
+            listOf(
+                listOf(BoardTheme.WOOD, Variant.SIX_PIECES), emptyList(), listOf(Variant.LARGE_BOARD), emptyList(), listOf(Variant.HOLES),
+                listOf(BoardTheme.MARBLE, Variant.PAWNS), listOf(Variant.BLIND, BoardTheme.STEEL_BRONZE),
+            ),
+            earned,
+        )
+        assertEquals(emptyList(), stats.prizesEarnedBy("unknown"))
+        // A prize open from the start is never new.
+        val first = Statistics(listOf(record(3)))
+        assertEquals(emptyList(), first.prizesEarnedBy(first.records.single().gameId))
+    }
+
+    @Test
+    fun `GUIA 10-32 a locked variant takes its default in a new game`() {
+        val none = allOn.allowedBy(journey(0))
+        assertEquals(Settings(), none)
+        assertEquals(GeneratorConfig.DEFAULT, none.newGameConfig())
+        assertEquals(allOn.copy(boardSize = 3, holes = 0, pawns = false, blind = false), allOn.allowedBy(journey(30)))
+        assertEquals(allOn.copy(holes = 0, pawns = false, blind = false), allOn.allowedBy(journey(50)))
+        assertEquals(allOn.copy(pawns = false, blind = false), allOn.allowedBy(journey(75)))
+        assertEquals(allOn.copy(blind = false), allOn.allowedBy(journey(130)))
+        assertEquals(allOn, allOn.allowedBy(journey(170)))
+    }
+
+    @Test
+    fun `GUIA 10-32 the saved settings keep a locked variant at its default`() {
+        assertEquals(Settings(), allOn.savedFor(journey(0)))
+        assertEquals(allOn.copy(holes = 0, pawns = false, blind = false), allOn.savedFor(journey(50)))
+        // With "Abrir todo" on, the settings keep what the author chose.
+        val author = allOn.copy(unlockAll = true)
+        assertEquals(author, author.savedFor(journey(0)))
+    }
+
+    @Test
+    fun `GUIA 10-32 no prize turns itself on`() {
+        // The author turns on "Abrir todo", chooses 4x4 and blind, and turns "Abrir todo" off again.
+        val saved = allOn.copy(unlockAll = true).copy(unlockAll = false).savedFor(journey(0))
+        // Later the player earns every prize: a new game still uses the defaults until the player changes them.
+        assertEquals(Settings(), saved.allowedBy(journey(170)))
+        assertEquals(GeneratorConfig.DEFAULT, saved.allowedBy(journey(170)).newGameConfig())
+    }
+
+    @Test
+    fun `GUIA 10-32 helps, look, difficulty and Personalizado are never locked`() {
+        val settings = Settings(
+            markPlaced = true, showMinimum = true, showMovesLeft = true, softHint = true, lightMode = true, highContrast = true,
+            difficulty = Difficulty.EXPERT, custom = true, challengeCount = 5, timeLimitOn = true,
+        )
+        assertEquals(settings, settings.allowedBy(journey(0)))
+    }
+
+    @Test
+    fun `GUIA 10-32 Abrir todo opens every prize and changes no star`() {
+        val settings = allOn.copy(unlockAll = true)
+        assertEquals(settings, settings.allowedBy(journey(0)))
+        val open = Journey(0, openAll = true)
+        assertTrue(Prize.LADDER.all { open.isOpen(it) && open.missing(it) == 0 })
+        assertEquals(BoardTheme.NACRE_EBONY, open.themeFor(BoardTheme.NACRE_EBONY))
+        assertEquals(0, open.stars)
+        assertFalse(Settings().unlockAll)
+        assertTrue(SettingsFormat.decode(SettingsFormat.encode(settings)).unlockAll)
+        assertFalse(settings.resetKeepingName().unlockAll)
     }
 
     @Test
     fun `GUIA 10-32 a theme that is not earned is not used`() {
-        assertEquals(BoardTheme.WOOD, journey(0).themeFor(BoardTheme.WOOD))
-        assertEquals(BoardTheme.BLUE, journey(0).themeFor(BoardTheme.TILE))
-        assertEquals(BoardTheme.TILE, journey(150).themeFor(BoardTheme.TILE))
+        assertEquals(BoardTheme.BLUE, journey(14).themeFor(BoardTheme.WOOD))
+        assertEquals(BoardTheme.WOOD, journey(15).themeFor(BoardTheme.WOOD))
+        assertEquals(BoardTheme.BLUE, journey(0).themeFor(BoardTheme.STEEL_BRONZE))
+        assertEquals(BoardTheme.STEEL_BRONZE, journey(220).themeFor(BoardTheme.STEEL_BRONZE))
+        assertEquals(BoardTheme.BLUE, journey(279).themeFor(BoardTheme.NACRE_EBONY))
+        assertEquals(BoardTheme.NACRE_EBONY, journey(280).themeFor(BoardTheme.NACRE_EBONY))
+    }
+
+    @Test
+    fun `GUIA 10-32 with high contrast the board is always the flat blue one`() {
+        for (theme in BoardTheme.entries) assertEquals(BoardTheme.BLUE, journey(280).themeFor(theme, highContrast = true))
+        assertEquals(BoardTheme.NACRE_EBONY, journey(280).themeFor(BoardTheme.NACRE_EBONY, highContrast = false))
     }
 
     @Test
@@ -59,6 +144,8 @@ class JourneyTest {
         assertEquals(BoardTheme.MARBLE, SettingsFormat.decode(SettingsFormat.encode(Settings(boardTheme = BoardTheme.MARBLE))).boardTheme)
         // A theme this version does not know takes the default.
         assertEquals(BoardTheme.BLUE, SettingsFormat.decode("""{"boardTheme": "GOLD"}""").boardTheme)
+        // "Azulejo" was removed in 3.2.3 (GUIA.md section 10, improvement 32): a setting saved with it takes the default.
+        assertEquals(BoardTheme.BLUE, SettingsFormat.decode("""{"boardTheme": "TILE"}""").boardTheme)
         assertEquals(BoardTheme.BLUE, Settings(boardTheme = BoardTheme.WOOD, playerName = "Ana").resetKeepingName().boardTheme)
     }
 }

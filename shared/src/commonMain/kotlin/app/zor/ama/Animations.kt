@@ -2,9 +2,14 @@ package app.zor.ama
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,6 +72,25 @@ fun singleMove(before: Board, after: Board): Slide? {
     }
     if (from == null || to == null || before.pieceAt(from) != after.pieceAt(to)) return null
     return Slide(from, to)
+}
+
+/** Time of one beat of [pulse]: it grows and comes back. */
+const val PULSE_MILLIS = 700
+
+/**
+ * A button that beats while [active], to show where to tap (GUIA.md section 10, improvement 8). Only with [enabled]
+ * (Animaciones); without it nothing moves.
+ */
+@Composable
+fun Modifier.pulse(active: Boolean, enabled: Boolean): Modifier {
+    if (!active || !enabled) return this
+    val beat by rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 1f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    return graphicsLayer { scaleX = beat; scaleY = beat }
 }
 
 /** Fades and grows the content in from 0 when [key] changes (and at the start). Nothing moves when not [enabled]. */

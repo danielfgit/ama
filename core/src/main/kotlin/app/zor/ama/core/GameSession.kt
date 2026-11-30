@@ -6,7 +6,8 @@ package app.zor.ama.core
  * much time passed with [addTime].
  *
  * The state is a [SavedGame]. Every change builds a new one, so it checks its own rules and [toSaved] never differs
- * from what is on the screen. Only [hint] runs the solver (a BFS over at most a few thousand boards).
+ * from what is on the screen. [hint], [softHint], [markedSquare] and [movesLeft] run the solver: a BFS that visits
+ * a few thousand boards on 3x3 and many more on 4x4 (`PerformanceTest` measures solving from far 4x4 boards).
  */
 class GameSession private constructor(private var saved: SavedGame) {
     val game: Game = saved.toGame()
@@ -108,11 +109,16 @@ class GameSession private constructor(private var saved: SavedGame) {
      * the board. It comes from the history, so it stays when the game is opened again.
      */
     val markedSquare: Square?
-        get() = if (status == GameStatus.PLAYING && events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint) {
-            nextMove()?.from
-        } else {
-            null
-        }
+        get() = if (status == GameStatus.PLAYING && marking) nextMove()?.from else null
+
+    /** A soft hint is the last event that changed something (a look changes nothing): its mark is on. */
+    val marking: Boolean get() = events.lastOrNull { it != HistoryEvent.Look } == HistoryEvent.SoftHint
+
+    /**
+     * What [movesLeft] and [markedSquare] need, copied now. It holds no reference to this session, so the search can
+     * run on another thread while the player goes on (review 3.0 point 3: up to 66 ms on the test phone on 4x4).
+     */
+    fun search(): Search = Search(board, challenge.target, status == GameStatus.PLAYING, marking)
 
     /** The first move of a shortest solution from here. The last one is kept: the board and the Reto often repeat. */
     private fun nextMove(): Move? {
@@ -127,11 +133,14 @@ class GameSession private constructor(private var saved: SavedGame) {
     private var solvedFor: Pair<Board, Board>? = null
     private var solvedMove: Move? = null
 
-    /** Marks the piece the hint would move and returns its square. Null if not playing or a piece is already marked. */
-    fun softHint(): Square? {
-        if (status != GameStatus.PLAYING || markedSquare != null) return null
+    /**
+     * Marks the piece the hint would move. False if not playing or a piece is already marked. It runs no BFS: the square
+     * comes from [markedSquare] or [Search.markedSquare], so the screen can search it off the main thread.
+     */
+    fun softHint(): Boolean {
+        if (status != GameStatus.PLAYING || marking) return false
         apply(HistoryEvent.SoftHint, board)
-        return markedSquare
+        return true
     }
 
     /** Makes the next move of a shortest solution from the current board and returns it. Null if not playing. */
@@ -146,8 +155,7 @@ class GameSession private constructor(private var saved: SavedGame) {
      * Moves left from the current Juego to the Reto (GUIA.md section 10, improvement 19): the length of a shortest
      * solution, 0 when the challenge is solved or the game is finished. It changes nothing in the game.
      */
-    fun movesLeft(): Int =
-        if (status != GameStatus.PLAYING) 0 else Solver.solve(board, challenge.target)?.moves?.size ?: 0
+    fun movesLeft(): Int = search().movesLeft()
 
     /** Goes on to the next challenge. Only when the current one is solved. The new events list starts empty. */
     fun next(): Boolean {
@@ -204,4 +212,16 @@ class GameSession private constructor(private var saved: SavedGame) {
             return GameSession(saved)
         }
     }
+}
+
+/**
+ * A copy of the game for one search (see [GameSession.search]): the Juego, the Reto, whether the challenge is being
+ * played and whether a soft hint mark is on. Immutable, so it is safe on any thread. Equal copies give equal results.
+ */
+data class Search(val board: Board, val target: Board, val playing: Boolean, val marking: Boolean) {
+    /** "Faltan" (GUIA.md section 10, improvement 19): the length of a shortest solution, 0 when not playing. */
+    fun movesLeft(): Int = if (!playing) 0 else Solver.solve(board, target)?.moves?.size ?: 0
+
+    /** The square of the piece a soft hint marks (improvement 31), or null. */
+    fun markedSquare(): Square? = if (playing && marking) Solver.solve(board, target)?.moves?.firstOrNull()?.from else null
 }

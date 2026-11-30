@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,14 +31,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.Square
-import app.zor.ama.core.Solver
 import app.zor.ama.core.Board
 import app.zor.ama.core.HistoryEvent
 import app.zor.ama.core.PieceColor
@@ -68,6 +76,9 @@ internal fun replayEventText(event: HistoryEvent?, before: Board?): String = whe
  */
 internal fun viewerCoversReto(saved: SavedGame, challenge: Int): Boolean =
     saved.blind && saved.status == GameStatus.PLAYING && challenge == saved.currentChallenge - 1
+
+/** The text on the covered Reto of the viewer (GUIA.md section 10, improvement 30). */
+internal const val RETO_COVERED_TEXT = "Reto tapado"
 
 /** "2 / 7" for the challenge with 0-based [index]. */
 internal fun replayChallengeValue(index: Int, count: Int): String = "${index + 1} / $count"
@@ -109,6 +120,7 @@ fun ReplayScreen(
     val step = steps[shown]
     val view = ReplayView(
         reto = saved.challenges[challenge].target.let { if (viewerCoversReto(saved, challenge)) Board.of(emptyMap(), it.shape) else it },
+        retoCovered = viewerCoversReto(saved, challenge),
         juego = step.board,
         color = saved.color,
         animations = animations,
@@ -118,11 +130,7 @@ fun ReplayScreen(
         message = message,
         sizeLabel = boardLabel(saved.shape.side),
         // A soft hint changes nothing on the board: the step shows the piece it marked (improvement 31).
-        marked = if (step.event == HistoryEvent.SoftHint) {
-            remember(saved, challenge, shown) { Solver.solve(step.board, saved.challenges[challenge].target)?.moves?.firstOrNull()?.from }
-        } else {
-            null
-        },
+        marked = rememberReplayMark(step.board, saved.challenges[challenge].target, step.event == HistoryEvent.SoftHint),
     )
 
     LaunchedEffect(playing, challenge) {
@@ -167,6 +175,40 @@ fun ReplayScreen(
     }
 }
 
+/**
+ * The Reto of the viewer. Covered, it looks like the covered Reto of the game (the empty board under the veil) with
+ * the text [RETO_COVERED_TEXT] instead of "Mirar" (GUIA.md section 10, improvement 30).
+ */
+@Composable
+private fun ReplayReto(view: ReplayView, side: Dp) {
+    if (!view.retoCovered) {
+        BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
+        return
+    }
+    val p = LocalAmaPalette.current
+    // The text follows the size of the board, not the font size of the phone: the small Reto of a narrow screen is
+    // under 100 dp wide, and a large font would cut "tapado" in two.
+    val textSize = with(LocalDensity.current) { minOf(side * 0.15f, 20.dp).toSp() }
+    Box(
+        modifier = Modifier.size(side).clearAndSetSemantics { contentDescription = RETO_COVERED_TEXT },
+        contentAlignment = Alignment.Center,
+    ) {
+        BoardView(board = view.reto, pieceColor = view.color, dimmed = true, animations = false, modifier = Modifier.fillMaxSize())
+        Text(
+            RETO_COVERED_TEXT,
+            color = p.onCard,
+            fontSize = textSize,
+            lineHeight = textSize * 1.15f,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(4.dp)
+                .background(p.card, RoundedCornerShape(10.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+        )
+    }
+}
+
 /** What the viewer shows now. */
 private class ReplayView(
     val reto: Board,
@@ -182,6 +224,8 @@ private class ReplayView(
     val sizeLabel: String? = null,
     /** The piece a soft hint marked at this step, else null. */
     val marked: Square? = null,
+    /** The Reto is covered ([viewerCoversReto]): [reto] is the empty board. */
+    val retoCovered: Boolean = false,
 )
 
 /** What the buttons of the viewer can do and do. */
@@ -204,20 +248,55 @@ private class ReplayActions(
 
 /** The challenge and the step, in a card like the ones of the game screen: a small label and a big value each. */
 @Composable
-private fun ReplayInfo(view: ReplayView, modifier: Modifier = Modifier) {
+private fun ReplayInfo(view: ReplayView, modifier: Modifier = Modifier, height: Dp? = null) {
     val p = LocalAmaPalette.current
+    val label = view.sizeLabel?.let { "Reto · $it" } ?: "Reto"
+    if (height != null) {
+        // As high as the Reto beside it: with a large font the four lines shrink, so the Juego below keeps its room.
+        Column(
+            modifier = modifier
+                .height(height)
+                .amaCard(p, RoundedCornerShape(16.dp))
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // One text for the four lines, so the whole block shrinks together to the height of the card.
+            val text = buildAnnotatedString {
+                withStyle(SpanStyle(fontSize = 0.7.em)) { append(label) }
+                append("\n")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(view.challengeValue) }
+                append("\n")
+                withStyle(SpanStyle(fontSize = 0.7.em)) { append("Paso") }
+                append("\n")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(view.stepValue) }
+            }
+            Text(
+                text,
+                Modifier.fillMaxSize().wrapContentHeight(),
+                color = p.onCard,
+                textAlign = TextAlign.Center,
+                lineHeight = 1.2.em,
+                maxLines = 4,
+                autoSize = INFO_SIZE,
+            )
+        }
+        return
+    }
     Column(
         modifier = modifier
             .amaCard(p, RoundedCornerShape(16.dp))
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(view.sizeLabel?.let { "Reto · $it" } ?: "Reto", color = p.onCard, fontSize = 18.sp, maxLines = 1)
+        Text(label, color = p.onCard, fontSize = 18.sp, maxLines = 1)
         Text(view.challengeValue, color = p.onCard, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text("Paso", color = p.onCard, fontSize = 18.sp)
         Text(view.stepValue, color = p.onCard, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
+
+/** The size of the values of the card beside the Reto; the labels are 0.7 of it (18 sp beside 26 sp at most). */
+private val INFO_SIZE = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 26.sp)
 
 /** The line under the boards: what the player did at this step. */
 @Composable
@@ -308,19 +387,29 @@ private fun ReplayPortrait(view: ReplayView, a: ReplayActions) {
     ) {
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val gap = 12.dp
-            val juego = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE))
-            val reto = minOf(juego * RETO_SCALE, maxWidth * 0.48f)
-            val rowWidth = maxOf(juego, reto + gap + 120.dp).coerceAtMost(maxWidth)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
+            // The size the Juego would have if the card were not taller than the Reto: it only sets the Reto and the row.
+            val planned = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE))
+            val reto = minOf(planned * RETO_SCALE, maxWidth * 0.48f)
+            val rowWidth = maxOf(planned, reto + gap + 120.dp).coerceAtMost(maxWidth)
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
                 Row(
                     modifier = Modifier.width(rowWidth),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(reto))
-                    ReplayInfo(view, Modifier.weight(1f))
+                    ReplayReto(view, reto)
+                    ReplayInfo(view, Modifier.weight(1f), height = reto)
                 }
-                BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(juego))
+                // The Juego takes the space left under the row. With a large font the card is taller than the Reto,
+                // so the Juego gets smaller instead of going under the card or under the event (review 3.x, viewer).
+                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val juego = minOf(maxWidth, maxHeight)
+                    BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(juego))
+                }
             }
         }
         ReplayEvent(view)
@@ -337,7 +426,7 @@ private fun ReplayLandscape(view: ReplayView, a: ReplayActions) {
                 val gap = 16.dp
                 val side = minOf((maxWidth - gap) / 2, maxHeight)
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                    BoardView(board = view.reto, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
+                    ReplayReto(view, side)
                     BoardView(board = view.juego, marked = view.marked, pieceColor = view.color, animations = view.animations, modifier = Modifier.size(side))
                 }
             }

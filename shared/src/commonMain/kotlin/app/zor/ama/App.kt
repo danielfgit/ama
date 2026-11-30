@@ -88,7 +88,7 @@ fun App(
         }
 
         // The theme of the board the player earned (improvement 32). High contrast keeps the usual one.
-        val boardTheme = if (palette.polished) state.stats.journey.themeFor(settings.boardTheme) else BoardTheme.BLUE
+        val boardTheme = state.journey.themeFor(settings.boardTheme, settings.highContrast)
         CompositionLocalProvider(LocalAmaPalette provides palette, LocalBoardTheme provides boardTheme) {
             val current = state.game
             when {

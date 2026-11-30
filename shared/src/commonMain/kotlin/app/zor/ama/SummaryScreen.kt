@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.Prize
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameSummary
@@ -57,6 +58,7 @@ fun SummaryContent(
     countsForMedals: Boolean = true,
     newMarks: Map<Medal, List<String>> = emptyMap(),
     side: Int = 3,
+    newPrizes: List<Prize> = emptyList(),
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
@@ -125,6 +127,8 @@ fun SummaryContent(
         // A distintivo added to a medal that was already earned. A new medal shows its own above.
         val markedOnly = newMarks.filter { (medal, marks) -> marks.isNotEmpty() && newMedals.none { it.medal == medal } }
         if (markedOnly.isNotEmpty()) NewMarks(markedOnly, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+        // The prizes its stars earned (improvement 32).
+        if (newPrizes.isNotEmpty()) NewPrizes(newPrizes, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         // A Personalizado or repeated game gives no medals: say it, so the player knows why (improvement 11).
         if (!countsForMedals && summary.finished) {
             Text("Esta partida no cuenta para las medallas.", color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)

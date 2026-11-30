@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial o modo demo · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -103,7 +103,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
 - **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
 - **Devolver la pieza a mano es deshacer** (v1). Si el jugador mueve la misma pieza desde la casilla de destino de la última jugada aplicada hasta su casilla de origen, esa jugada cuenta como deshacer: se registra como deshacer y tiene el mismo efecto en el contador. Así, quien no usa el botón Deshacer no paga más. Ejemplo: `a1-c2` y después `c2-a1` deja el contador como estaba. Si la última jugada aplicada vino de una pista, devolverla a mano no cambia el contador, igual que el botón.
-- **Rehacer** (mejora 22, §10; decidido el 20-11-2026): vuelve a aplicar la última jugada deshecha. Es un evento propio del historial (`>`). Solo se puede justo después de deshacer: una jugada, una pista o un reinicio nuevos lo anulan, y también la anulan los reinicios (tras reiniciar no hay nada que rehacer). Varios deshacer seguidos se rehacen de uno en uno, la última deshecha primero. Contador: rehacer una jugada del jugador **suma** 1; rehacer una pista **no cambia** el contador (ni el de pistas), igual que deshacerla. Devolver a mano la pieza de una jugada rehecha es deshacer, como con cualquier última jugada aplicada.
+- **Rehacer** (mejora 22, §10; decidido el 20-11-2026): vuelve a aplicar la última jugada deshecha. Es un evento propio del historial (`>`). Solo se puede justo después de deshacer: una jugada, una pista o un reinicio nuevos lo anulan, y también la anulan los reinicios (tras reiniciar no hay nada que rehacer). «Mirar» (`?`) y la pista suave (`~`) no lo anulan, porque no cambian el tablero (mejoras 30 y 31). Varios deshacer seguidos se rehacen de uno en uno, la última deshecha primero. Contador: rehacer una jugada del jugador **suma** 1; rehacer una pista **no cambia** el contador (ni el de pistas), igual que deshacerla. Devolver a mano la pieza de una jugada rehecha es deshacer, como con cualquier última jugada aplicada.
 - **Con el reto resuelto** (esperando "Siguiente"), la partida terminada o la partida perdida por tiempo no se puede jugar, deshacer, rehacer, reiniciar ni pedir pista. Solo queda pulsar "Siguiente", si hay más retos, o pulsar el aviso de partida terminada o perdida para abrir el resumen.
 - **Pista** (v1): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
 - **La pista es determinista:** si hay varias jugadas óptimas, se elige siempre la misma. Es la primera que encuentra el BFS, que recorre las jugadas en un orden fijo. Desde el mismo tablero y con el mismo Reto, la pista es siempre la misma, en cualquier dispositivo.
@@ -118,7 +118,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - **Estrellas por reto** (mejora 14, §10).
 - **Mejor y peor reto** (decidido el 20-11-2026, versión 1.6). La tabla del resumen marca una fila como «Mejor» y otra como «Peor». Se ordenan los retos resueltos por jugadas de más (movimientos − mínimo) y, a igual valor, por pistas. Mejor = el menor; peor = el mayor; empate: el primero. No se marca nada con menos de 2 retos resueltos, si todos valen lo mismo o si la partida se perdió por tiempo. La marca lleva la palabra, además del color. No se marca una jugada suelta: con el solver cada jugada cambia la distancia al reto en +1, 0 o −1 y habría muchos empates. **Hecho** en la versión 1.6 (`Highlights.kt`): borde y fondo de color con las palabras «Mejor reto» y «Peor reto».
 - Se registra el tiempo por reto aunque no haya límite.
-- **Cuándo corre el reloj:** solo con el reto en juego y la aplicación visible en pantalla. Se para con el reto resuelto, con la partida terminada y con la aplicación en segundo plano o cerrada. Al cargar una partida guardada, el reloj sigue desde el tiempo guardado.
+- **Cuándo corre el reloj:** solo con el reto en juego y la aplicación visible en pantalla. Se para con el reto resuelto, con la partida terminada, con la aplicación en segundo plano o cerrada y mientras se ve la explicación de primeros pasos (§10, mejora 8). Al cargar una partida guardada, el reloj sigue desde el tiempo guardado.
 
 ## 8. Guardar y salir
 - **Guardado automático** (versión 1.4, mejora 24, §10): la aplicación guarda sola cada partida. No hay botón «Guardar» ni pregunta al salir. Las partidas guardadas están en «Mis partidas» (mejora 3, §10).
@@ -240,11 +240,19 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - La partida tiene las piezas de §2 (5, o 6 en 3x3 con la mejora 29). El peón solo añade un tipo más al sorteo de piezas.
 - No necesita una regla como la del caballo en `b2`: en vertical siempre tiene una casilla vecina. Solo otra pieza puede bloquearla, y ese bloqueo se puede deshacer.
 - Con la variante activada, las partidas guardadas sin peones se siguen cargando igual (§8).
-- Es una opción de ajustes (25), «Peones», **desactivada** por defecto (decidido el 20-11-2026). Solo afecta a las partidas nuevas. El reto del día no lleva peones.
+- Es una opción de ajustes (25), «Peones», **desactivada** por defecto (decidido el 20-11-2026). Se gana en el Viaje (32). Solo afecta a las partidas nuevas. El reto del día no lleva peones.
 - La versión del generador no cambia: sin peones, la misma semilla da la misma partida.
 
-### 10.8 Tutorial o modo demo (mejora 8)
+### 10.8 Tutorial y primeros pasos (mejora 8)
 Hacer un tutorial o modo demo.
+- **Primeros pasos** (decidido el 30-11-2026, versión 3.2.4). Casi nadie sabía qué hacer en la pantalla de juego: los tableros no tienen texto y nada dice que el Reto es el modelo. Se adelanta esta parte; el resto del tutorial sigue en la 3.4.
+- **Explicación en 3 pasos.** Sale al abrir la primera partida en este aparato, en el reto 1 sin ningún evento. Una capa oscura deja ver solo lo que se explica, con un globo de texto grande y un botón. Los pasos, uno cada vez:
+  1. Ilumina el Reto: «Este es el modelo. No se toca.» Botón «Siguiente».
+  2. Ilumina el Juego: «Este es su tablero. Toque una pieza y después una casilla marcada.» Botón «Siguiente».
+  3. Ilumina los dos: «Deje su tablero igual que el modelo, con los menos movimientos posibles.» Botón «¡A jugar!».
+- Se ve una sola vez: al pulsar «¡A jugar!» se guarda en los ajustes. La fila «Explicación» de Ajustes › Ayudas la vuelve a activar para la próxima partida. «Restablecer ajustes» no la cambia.
+- Mientras se ve, el reloj no corre (§7) y el tablero no se puede tocar. No suma jugadas ni deja nada en el historial. Al girar el móvil sigue en el mismo paso. No sale al ver la repetición de una partida ni al comparar dos.
+- **Aviso si se atasca.** En el reto 1, si pasan 20 s de reloj sin ningún evento y sin ninguna pieza elegida, la zona de mensajes dice «Toque una pieza para moverla» y el botón «Pista» late y lleva un marco dorado (sin animaciones, solo el marco). Los 20 s cuentan desde que se suelta la última pieza elegida (decidido el 30-11-2026, versión 3.2.5). Se quita al elegir una pieza o con el primer evento (también «Pista»). No cuenta como pista.
 
 ### 10.9 Sonido y animaciones (mejora 9)
 **Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
@@ -354,7 +362,7 @@ AMA · Reto del día 20-11-2026 · Maica
 ### 10.18 Reiniciar el reto (mejora 18)
 **Reiniciar el reto** (decidido el 20-11-2026). Devuelve el tablero de Juego al inicio del reto en curso.
 - Reiniciar es un evento propio del historial, como deshacer. No borra las jugadas anteriores. Se guarda como `!` (§9).
-- Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas usadas en él, también las que se deshicieron (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6).
+- Contador de jugadas: las jugadas del jugador aplicadas desde el inicio del reto se restan, como si se hubieran deshecho una a una. Las jugadas de pista no cambian el contador. Tras reiniciar, el contador del reto vale las pistas usadas en él, también las que se deshicieron (sin pistas, 0). Así pedir una pista y reiniciar sigue costando 1, como con deshacer (§6). Las miradas (`?`, mejora 30) también se quedan: cada una sigue costando 1. Una pista suave (`~`, mejora 31) no suma al contador, ni antes ni después de reiniciar, pero sí al contador de pistas.
 - El contador de pistas no baja, igual que con deshacer (§6).
 - Las estrellas (14) no cambian: salen del contador y de las pistas.
 - El reloj no se para ni se reinicia.
@@ -401,7 +409,7 @@ AMA · Reto del día 20-11-2026 · Maica
   - **Niveles:** ERROR (por defecto: fallos de guardado y de lectura, ficheros que no se abren, una excepción no controlada, el arranque), INFO (además: medalla ganada, desafío enviado y desafío recibido) y DEBUG (además: partida ganada o perdida, con su semilla, nivel, retos, jugadas, mínimo, pistas y tiempo).
   - **Qué no lleva:** el nombre del jugador ni el de quien desafía, el texto de las partidas, las jugadas, los nombres de ficheros ni las rutas. De una excepción solo guarda la clase y la traza, nunca su mensaje.
   - **El registro no añade permisos:** ni de Android ni de red. Se escribe en las carpetas que la app ya usa y no sale del dispositivo salvo con «Enviar registro», que usa el menú Compartir (Android) o el diálogo de guardar (escritorio) de «Enviar partida».
-  - **Pantalla avanzada:** un doble toque (doble clic) en el título «Ajustes» la abre. No tiene botón en el menú, porque es para el autor y no para los padres. Tiene: nivel del registro, tamaño del registro, ver las últimas 100 líneas, enviar el registro, borrar el registro (con confirmación), datos técnicos (versión de la app, sistema, dispositivo y carpeta de datos) y restablecer los ajustes (con confirmación; conserva el nombre y no toca partidas, estadísticas ni registro).
+  - **Pantalla avanzada:** un doble toque (doble clic) en el título «Ajustes» la abre. No tiene botón en el menú, porque es para el autor y no para los padres. Tiene: nivel del registro, tamaño del registro, ver las últimas 100 líneas, enviar el registro, borrar el registro (con confirmación), datos técnicos (versión de la app, sistema, dispositivo y carpeta de datos), «Abrir todo» (32) y restablecer los ajustes (con confirmación; conserva el nombre y no toca partidas, estadísticas ni registro).
   - **Enviar registro** (movido aquí el 29-11-2026; antes estaba al final de Ajustes): botón de la pantalla avanzada, con una línea que dice «Para pedir ayuda si algo falla. No lleva su nombre ni sus partidas.» El autor explica el doble toque cuando pide el registro.
 - **Pestañas** (decidido el 29-11-2026, fase 8d). Había demasiadas opciones en una sola lista y costaba encontrar una. Ahora hay tres pestañas grandes, con icono y palabra, y solo se ven las opciones de la elegida. Ajustes se abre siempre en «Partida». Al volver de la pantalla avanzada o al girar el móvil se conserva la pestaña.
   - Cada fila tiene un icono, un título corto y una línea de ayuda. Los iconos se dibujan en código (como los de la mejora 22), sin emojis. Las filas, en este orden:
@@ -412,7 +420,7 @@ AMA · Reto del día 20-11-2026 · Maica
     | Partida (con 3x3) | Piezas | Cuántas piezas. |
     | Partida (con 4x4) | Agujeros | Casillas que no se usan. |
     | Partida | Dificultad | Para partidas nuevas. |
-    | Partida | Personalizado | Elegir retos y tiempo. Sin medallas. (En 4x4: «Elegir el tiempo. Sin medallas.») |
+    | Partida | Personalizado | Elegir retos y tiempo. Si cambian, sin medallas. (En 4x4: «Elegir el tiempo. Si cambia, sin medallas.») |
     | Partida (con Personalizado y 3x3) | Retos | Cuántos por partida. |
     | Partida (con Personalizado) | Tiempo | Límite en cada reto. |
     | Partida (con Tiempo) | Ritmo | 60 s + 30 s por jugada. Relajado: doble. Difícil: mitad. |
@@ -423,6 +431,7 @@ AMA · Reto del día 20-11-2026 · Maica
     | Ayudas | Mínimo | Jugadas mínimas del reto. |
     | Ayudas | Faltan | Jugadas para resolver. |
     | Ayudas | Pista suave | Primero señala la pieza. |
+    | Ayudas | Explicación | Sale en la próxima partida. |
     | Aspecto | Sonido | Efectos y canción. |
     | Aspecto | Animaciones | Piezas y celebraciones. |
     | Aspecto (solo si el dispositivo vibra) | Vibración | Vibra al mover. |
@@ -450,7 +459,7 @@ AMA · Reto del día 20-11-2026 · Maica
 
 - **Tiempo de los niveles** (cambiado el 29-11-2026, tras las pruebas de la 3.x): hasta entonces Normal no tenía tiempo, Difícil era relajado y Experto normal. La fórmula del tiempo (mejora 2) no cambia. En 4x4 se añade el 25 %. Una partida guardada conserva el tiempo con el que empezó.
 
-- **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo relajado». El lector de pantalla dice el nombre de cada nivel.
+- **Botones del nivel** (21-11-2026): en Ajustes los cuatro niveles son botones de color, de verde (Fácil) a rojo (Experto), con 1 a 4 barras como icono, porque los nombres se cortaban en 360 dp. El nivel elegido lleva un borde claro y la línea de debajo dice su nombre, los retos y el tiempo: «Difícil: 10 retos · tiempo normal». El lector de pantalla dice el nombre de cada nivel.
 - **Personalizado:** un interruptor deja elegir a mano el número de retos y el tiempo máximo (mejora 2), con los mínimos del nivel elegido. Tope de retos: Fácil 20, Normal 15, Difícil 12, Experto 10, porque con más retos el sorteo falla casi siempre.
 - En Difícil y Experto no salen los conjuntos de piezas QRRBB y KRRBB (en las letras de §9, `DTTAA` y `RTTAA`): con dos torres y dos alfiles ningún tablero está a más de 7–10 jugadas y casi todos los intentos se descartan.
 - En 4x4 el nivel fija también el número de retos (mejora 29). «Personalizado» solo deja elegir el tiempo máximo.
@@ -460,7 +469,7 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.29 Tableros grandes (mejora 29)
 **Tableros grandes** (decidido el 29-11-2026, versión 3.0).
-- **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas.
+- **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas. El 4x4, las 6 piezas y los agujeros se ganan en el Viaje (32).
 - **Piezas:** 5 en los dos tableros. En 3x3 se puede elegir 6, con la opción de ajustes «Piezas» (5 o 6; 5 por defecto). Mismos máximos por tipo (§2). La opción «Peones» sigue en los dos tableros. Con 4x4 la fila «Piezas» no sale y las partidas tienen 5.
 - **Retos en 4x4:** los fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto. Con «Personalizado» solo se elige el tiempo máximo. Una partida con un tiempo distinto del de su nivel no cuenta para medallas (mejora 11).
 - **Conjuntos en 4x4:** Difícil y Experto excluyen además `RDTCC`, `RDTAC` y `RDTTC` (§2). Alcanzan casi el doble de tableros que los demás y crear la partida tardaba de 2,6 a 3,6 s (medido antes de programar).
@@ -483,49 +492,57 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.30 Reto a ciegas (mejora 30)
 **Reto a ciegas** (decidido el 29-11-2026, versión 3.1).
-- Opción de ajustes (25), «A ciegas», **desactivada** por defecto. Es una regla de la partida: se copia al guardado al empezar (campo `blind`, §8). «Jugar otra vez» y los desafíos la conservan. El reto del día nunca es a ciegas.
+- Opción de ajustes (25), «A ciegas», **desactivada** por defecto. Se gana en el Viaje (32). Es una regla de la partida: se copia al guardado al empezar (campo `blind`, §8). «Jugar otra vez» y los desafíos la conservan. El reto del día nunca es a ciegas.
 - Al empezar cada reto, el Reto se ve **5 s** y después se tapa. El tablero tapado se ve vacío (con sus agujeros) y lleva el botón **«Mirar»**.
 - «Mirar» enseña el Reto **3 s** y **suma 1 jugada** (evento `?`). Mientras el Reto se ve, el botón no está.
+- Al final de cada vista (los 5 s y los 3 s), las piezas del Reto **se apagan una tras otra**, en orden de lectura: la fila de arriba primero, de izquierda a derecha. Cada pieza se apaga en 0,4 s. El apagado empieza 1,2 s antes de tapar el Reto y acaba justo al taparlo. Por eso las primeras piezas se ven un poco menos. Con «Animaciones» desactivadas (9), el Reto se tapa de golpe (decidido el 30-11-2026).
 - Una mirada no se puede deshacer ni rehacer, y reiniciar el reto no la quita del contador, como una pista. No es una pista: no cambia el contador de pistas.
-- Los 5 s gratis se repiten si el jugador vuelve a un reto sin ningún evento (al abrir la partida, al girar el móvil o al volver a la aplicación). Con algún evento, el Reto aparece tapado.
+- Los 5 s gratis se repiten si el jugador vuelve a un reto sin ningún evento (al abrir la partida, al girar el móvil o al volver a la aplicación). Con algún evento, el Reto aparece tapado. Por eso girar el móvil durante «Mirar» corta la mirada, y la jugada pagada no se devuelve (decidido el 29-11-2026).
 - Con el reto resuelto, la partida terminada o perdida, el Reto se ve siempre.
 - Los segundos no se guardan. El reloj del tiempo máximo corre igual.
 - Las ayudas (15, 1, 19) siguen funcionando. Medallas y estadísticas cuentan igual.
-- El visor de jugadas dice «Mirar» en ese paso. En una partida a ciegas sin terminar, el visor **no enseña el Reto del reto en curso** (sale tapado): si no, se podría mirar gratis. Los retos ya resueltos y las partidas terminadas o perdidas se ven enteros. Mis partidas dice «A ciegas».
+- El visor de jugadas dice «Mirar» en ese paso. En una partida a ciegas sin terminar, el visor **no enseña el Reto del reto en curso**: si no, se podría mirar gratis. El Reto lleva el mismo velo que en la partida, sin «Mirar», y el texto «Reto tapado», que también dice el lector de pantalla (decidido el 29-11-2026). Los retos ya resueltos y las partidas terminadas o perdidas se ven enteros. Mis partidas dice «A ciegas».
 
 ### 10.31 Pista suave (mejora 31)
 **Pista suave** (decidido el 29-11-2026, versión 3.1).
 - Opción de ajustes (25), «Pista suave», **desactivada** por defecto. Cambia lo que hace el botón «Pista»; no es una regla de la partida.
 - Con la opción, «Pista» **señala** la pieza que la pista movería (§6) y no mueve nada. Con la pieza ya señalada, «Pista» hace la jugada como una pista normal. Así el jugador nunca se queda atascado.
+- Con la pieza señalada, el botón «Pista» dice **«Mover»** y lleva un marco naranja, como la pieza. Así el jugador sabe que puede pulsar otra vez. Cuando el tablero cambia, vuelve a decir «Pista» (decidido el 29-11-2026).
 - La pista suave **suma 1 al contador de pistas** y 0 a las jugadas (evento `~`). Por eso el reto tiene 2 estrellas como máximo (14) y la partida no es perfecta (11).
 - La señal dura hasta que el tablero cambia. Se conserva al cerrar y abrir la partida: sale del historial.
 - No se puede deshacer ni rehacer, y no anula un rehacer pendiente, porque no cambia el tablero.
 - El visor de jugadas dice «Pista suave» y señala la pieza.
 
 ### 10.32 Viaje con premios (mejora 32)
-**Viaje con premios** (decidido el 29-11-2026, versión 3.2).
-- Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas, las etapas y los temas de tablero.
+**Viaje con premios** (decidido el 29-11-2026, versión 3.2; desbloqueos en la 3.2.2; temas nuevos en la 3.2.3).
+- Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas y una sola escalera con todos los premios.
 - **Estrellas del viaje:** la suma de las estrellas (14) de las partidas que cuentan para las medallas (11): ganadas, de un paquete de nivel o reto del día, y no repetidas. Se calculan desde las estadísticas (21), como las medallas. No hay fichero nuevo, y borrar una partida no las quita.
-- **Etapas**, en orden:
+- **Premios** (decidido el 29-11-2026). Son temas de tablero y variantes del juego:
 
-  | Etapa | Nombre | Se abre con |
+  | Estrellas | Premio | Tipo |
   |---|---|---|
-  | 1 | Tablero 3x3 | 0 estrellas |
-  | 2 | Tablero 4x4 | 50 estrellas |
-  | 3 | 4x4 con agujeros | 150 estrellas |
+  | 0 | Tema «Azul» y tablero 3x3 con 5 piezas | Desde el inicio |
+  | 15 | Tema «Madera» | Tema |
+  | 30 | 6 piezas (29) | Variante |
+  | 50 | Tablero 4x4 (29) | Variante |
+  | 75 | Agujeros (29) | Variante |
+  | 100 | Tema «Mármol» | Tema |
+  | 130 | Peones (7) | Variante |
+  | 170 | A ciegas (30) | Variante |
+  | 220 | Tema «Acero y bronce» | Tema |
+  | 280 | Tema «Nácar y ébano» | Tema |
 
-  Las etapas **no bloquean** ningún tablero: todos se pueden elegir siempre en Ajustes. Una etapa cerrada dice cuántas estrellas faltan.
-- **Premios:** temas de tablero. Cambian los colores y el dibujo de las casillas. El marco, las piezas y las marcas no cambian.
-
-  | Tema | Se gana con |
-  |---|---|
-  | Azul (el de siempre) | 0 estrellas |
-  | Madera | 0 estrellas |
-  | Mármol | 50 estrellas |
-  | Azulejo | 150 estrellas |
-
+  Los números se revisan al probarlo con partidas reales. Sustituyen a las etapas de la versión 3.2, que no bloqueaban nada.
+  «Acero y bronce» sustituye a «Azulejo», y «Nácar y ébano» es nuevo (decidido el 30-11-2026). «Acero y bronce» tiene casillas claras de acero cepillado y oscuras de bronce. «Nácar y ébano» tiene casillas claras de nácar con un brillo irisado y oscuras de ébano con veta.
+- **Variante cerrada.** No se puede elegir en Ajustes. Su opción se ve apagada y dice «Faltan N estrellas». El lector de pantalla dice que está bloqueada y cuántas estrellas faltan. Si los ajustes piden una variante cerrada, la partida nueva usa el valor por defecto, como con un tema no ganado. Los ajustes guardados también toman ese valor por defecto al abrir la aplicación y al desactivar «Abrir todo». Así una variante nunca se activa sola al ganar su premio (decidido el 30-11-2026, versión 3.2.5).
+- **Nunca se bloquean:** las ayudas (1, 15, 19, 31), el aspecto, el sonido y la accesibilidad (9, 13, 20), la dificultad y «Personalizado» (28), y el reto del día (16).
+- **Partidas que ya existen.** Continuar, abrir una partida, «Jugar otra vez» y los desafíos usan la configuración de la partida, también con variantes cerradas.
+- **«Abrir todo»** (para el autor). Es una opción de la pantalla avanzada (25), **desactivada** por defecto. Abre todas las variantes y todos los temas. No cambia las estrellas, ni las medallas, ni los avisos. «Restablecer ajustes» la desactiva. Al desactivarla, las variantes que siguen cerradas vuelven a su valor por defecto en los ajustes guardados.
+- **Premios de color:** los temas de tablero cambian los colores y el dibujo de las casillas. El marco, las piezas y las marcas no cambian. Excepción (decidido el 29-11-2026): en los temas distintos de Azul, la marca de piezas en su sitio (15) lleva además una línea oscura por dentro, porque el verde se ve mal sobre el mármol verde o la madera clara.
 - El tema se elige en la pantalla «Viaje» y se guarda en los ajustes (25). «Restablecer ajustes» vuelve a «Azul». Un tema no ganado no se puede elegir; si los ajustes lo piden, se usa «Azul».
+- **Tema cerrado** (decidido el 30-11-2026). En «Viaje», un tema no ganado es una sorpresa: su fila dice solo «Nuevo tema» y «Se gana con N estrellas». No enseña el nombre del tema ni la muestra del tablero. Se ve apagada, como una variante cerrada. El lector de pantalla lee los mismos dos textos. Con «Abrir todo» se ven todos los temas con su nombre.
 - Con «Alto contraste» (20) el tablero es siempre el «Azul» plano.
+- **Aviso de premio nuevo** (decidido el 29-11-2026). Si las estrellas de una partida ganan uno o más premios, el resumen final lo avisa. El aviso dice «¡Premio nuevo!» (o «¡Premios nuevos!»). De un tema muestra una muestra del tablero y su nombre, y dice «Se elige en «Viaje».». De una variante muestra su nombre y dice «Se activa en «Ajustes».». Ningún premio se elige ni se activa solo. El resumen de esa partida repite el aviso al abrirse otra vez, como el de las medallas. Con «Alto contraste», la muestra es el «Azul» plano.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

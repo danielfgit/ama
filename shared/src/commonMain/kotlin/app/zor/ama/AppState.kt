@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.Journey
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SavedGame
@@ -116,9 +117,14 @@ internal class AppState(
     var stats by mutableStateOf(StatsFormat.decode(log.attempt(LogEvent.READ_STATS) { statsStore.load() } ?: ""))
         private set
 
+    /** The journey of the player, with "Abrir todo" (GUIA.md section 10, improvement 32). */
+    val journey: Journey get() = stats.journey.copy(openAll = settings.unlockAll)
+
     init {
         // The level and the size of the error log are options (GUIA.md section 10, improvement 25).
         log.configure(settings.logLevel, settings.logSizeKb)
+        // A locked variant is saved at its default (improvement 32), also in settings from an older version.
+        if (settings.savedFor(journey) != settings) changeSettings(settings)
     }
 
     /**
@@ -361,7 +367,10 @@ internal class AppState(
         if (!files.send(SaveFormat.encode(g.toSaved()))) g.showError("No se pudo enviar la partida")
     }
 
-    fun changeSettings(changed: app.zor.ama.core.Settings) {
+    fun changeSettings(asked: app.zor.ama.core.Settings) {
+        // A locked variant is saved at its default, so a prize never turns itself on when it is earned (improvement 32).
+        // Turning "Abrir todo" off puts the variants that are still locked back at their defaults.
+        val changed = asked.savedFor(stats.journey.copy(openAll = asked.unlockAll))
         settings = changed
         log.configure(changed.logLevel, changed.logSizeKb)
         // Saved at once (no "Guardar" button). If the file cannot be written, the option still works until the app closes.
@@ -513,10 +522,12 @@ internal class AppState(
         message = null
         // The options of a new game (GUIA.md section 10, improvements 2 and 28): the level, the number of
         // challenges and the time limit.
-        val config = settings.newGameConfig()
-        val timeLimit = settings.newGameTimeLimit()
+        // A variant the journey has not opened takes its default (improvement 32).
+        val options = settings.allowedBy(journey)
+        val config = options.newGameConfig()
+        val timeLimit = options.newGameTimeLimit()
         val player = playerNameOf(settings)
-        val blind = settings.blind
+        val blind = options.blind
         launchWork(creating = true) {
             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
             val created = withContext(background) {

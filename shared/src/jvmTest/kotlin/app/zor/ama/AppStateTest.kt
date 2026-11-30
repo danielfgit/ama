@@ -326,6 +326,57 @@ class AppStateTest {
     }
 
     @Test
+    fun aNewGameUsesNoLockedVariant() {
+        // GUIA.md section 10, improvement 32: the new game takes the default, and so do the saved settings.
+        val s = state()
+        val chosen = s.settings.copy(boardSize = 4, holes = 2, pawns = true, blind = true)
+        s.changeSettings(chosen)
+        s.newGame()
+        val locked = assertNotNull(s.game)
+        assertEquals(3, locked.side)
+        assertFalse(locked.blind)
+        assertEquals(Settings(), s.settings)
+        s.closeGame()
+        s.changeSettings(chosen.copy(unlockAll = true))
+        s.newGame()
+        val open = assertNotNull(s.game)
+        assertEquals(4, open.side)
+        assertTrue(open.blind)
+    }
+
+    @Test
+    fun turningAbrirTodoOffSavesTheLockedVariantsAtTheirDefaults() {
+        // GUIA.md section 10, improvement 32: "Ningún premio se elige ni se activa solo".
+        val s = state()
+        s.changeSettings(Settings(unlockAll = true, boardSize = 4, blind = true, lightMode = true))
+        assertEquals(4, s.settings.boardSize)
+        s.changeSettings(s.settings.copy(unlockAll = false))
+        assertEquals(Settings(lightMode = true), s.settings)
+        assertEquals(Settings(lightMode = true), SettingsFormat.decode(settingsStore.load()!!))
+    }
+
+    @Test
+    fun settingsOfAnOlderVersionWithALockedVariantAreSavedAtTheDefault() {
+        // GUIA.md section 10, improvement 32: settings saved before the journey locked the variants.
+        settingsStore.save(SettingsFormat.encode(Settings(boardSize = 4, pawns = true, playerName = "Ana")))
+        val s = state()
+        assertEquals(Settings(playerName = "Ana"), s.settings)
+        assertEquals(Settings(playerName = "Ana"), SettingsFormat.decode(settingsStore.load()!!))
+    }
+
+    @Test
+    fun theDailyGameIsNeverBlind() {
+        // GUIA.md section 10, improvement 30: "El reto del día nunca es a ciegas", even with the option on.
+        val s = state()
+        s.changeSettings(s.settings.copy(blind = true, unlockAll = true))
+        s.daily()
+        assertFalse(assertNotNull(s.game).blind)
+        s.closeGame()
+        s.newGame()
+        assertTrue(assertNotNull(s.game).blind)
+    }
+
+    @Test
     fun theDailyGameIsTheSameAsTheOneInTheLibrary() {
         val s = state()
         s.daily()

@@ -38,6 +38,14 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.withFrameMillis
+import app.zor.ama.core.HintButton
+import app.zor.ama.core.HintFrame
+import app.zor.ama.core.RetoFade
+import app.zor.ama.core.Square
+import app.zor.ama.core.StuckHint
+import kotlinx.coroutines.delay
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -215,21 +223,60 @@ private fun RetoBoard(game: GameState, side: Dp) {
         CoveredReto(game, side)
         return
     }
+    val pieceAlpha = rememberRetoFade(game, animations)
     BoardView(
         board = game.challenge.target,
         pieceColor = game.pieceColor,
         dimmed = !game.locked,
         animations = animations,
+        pieceAlpha = pieceAlpha,
         // A new challenge: the Reto board appears (improvement 9).
-        modifier = Modifier.appear(game.challengeNumber, animations).size(side),
+        modifier = Modifier.appear(game.challengeNumber, animations).size(side).tutorialTarget { reto = it },
     )
+}
+
+/**
+ * The fade of the pieces at the end of a look of a blind game (GUIA.md section 10, improvement 30). The time comes
+ * from [GameState.lookElapsedMillis], so a new layout (turning the phone, resizing the window) does not start it
+ * again. The frame loop stops when the fade is over. Without animations, or with the challenge solved, every piece
+ * stays visible until the Reto is covered.
+ */
+@Composable
+private fun rememberRetoFade(game: GameState, animations: Boolean): (Square) -> Float {
+    // Not while the explanation is open: the look starts again when it closes.
+    val active = game.blind && !game.locked && animations && LocalTutorialTargets.current == null
+    // From the real time of the look, so a new layout does not draw the faded pieces for one frame.
+    val elapsed = remember(game, game.lookId) { mutableLongStateOf(game.lookElapsedMillis()) }
+    LaunchedEffect(game, game.lookId, active) {
+        if (!active) return@LaunchedEffect
+        val end = game.lookMillis
+        val start = end - RetoFade.WINDOW_MILLIS
+        // Wait without frames until the fade starts.
+        val wait = start - game.lookElapsedMillis()
+        if (wait > 0) delay(wait)
+        while (true) {
+            withFrameMillis { }
+            elapsed.longValue = game.lookElapsedMillis()
+            if (elapsed.longValue >= end) break
+        }
+    }
+    if (!active) return { 1f }
+    val board = game.challenge.target
+    val lookMillis = game.lookMillis
+    val order = remember(board) { RetoFade.order(board) }
+    return remember(order, lookMillis, elapsed) {
+        { square ->
+            val i = order.indexOf(square)
+            if (i < 0) 1f else RetoFade.alpha(i, order.size, elapsed.longValue, lookMillis)
+        }
+    }
 }
 
 /** The covered Reto of a blind game: an empty board (with its holes) and the button "Mirar" on it. */
 @Composable
 private fun CoveredReto(game: GameState, side: Dp) {
     val p = LocalAmaPalette.current
-    Box(modifier = Modifier.size(side), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(side).tutorialTarget { reto = it }, contentAlignment = Alignment.Center) {
         BoardView(
             board = Board.of(emptyMap(), game.challenge.target.shape),
             pieceColor = game.pieceColor,
@@ -249,10 +296,10 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         pieceColor = game.pieceColor,
         highlighted = !game.locked,
         // Before the first move of the game the frame glows more, so a new player sees where to tap (defect D4).
-        inviting = !game.locked && game.challengeNumber == 1 && game.moveCounter == 0,
+        inviting = !game.locked && game.challengeNumber == 1 && game.untouched,
         selected = game.selected,
         targets = game.targets,
-        marked = game.markedSquare,
+        marked = rememberMarkedSquare(game),
         // Improvement 15 (GUIA.md section 10): only while playing; a solved board has every piece in place.
         placed = if (LocalSettings.current.markPlaced && !game.locked) game.board.placedSquares(game.challenge.target) else emptySet(),
         onSquareTap = if (game.locked) null else game::onTap,
@@ -269,7 +316,8 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         modifier = Modifier
             .appear(game.challengeNumber, animations)
             .pop(game.solved, if (game.finished) POP_FINISHED else POP_SOLVED, animations)
-            .size(side),
+            .size(side)
+            .tutorialTarget { juego = it },
     )
 }
 
@@ -283,7 +331,8 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
         game.challenge.minMoves,
         settings.showMinimum,
         // The BFS runs only with the option on (GUIA.md section 10, improvement 19).
-        if (settings.showMovesLeft) game.movesLeft else null,
+        rememberMovesLeft(game, settings.showMovesLeft),
+        settings.showMovesLeft,
     )
     // The panel has a fixed height (defect D1 of FASE-8b.md), so its text follows the system font only up to
     // CARDS_MAX_FONT_SCALE. Past that the panel scrolls.
@@ -310,11 +359,19 @@ internal data class StatCard(val label: String, val value: String, val detail: S
  * default, because it gives information), the moves card also shows the minimum of the challenge. A line inside the
  * card, not a card of its own: in portrait the panel beside the small Reto has no room for a third card.
  */
-internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boolean, movesLeft: Int?): List<StatCard> = listOf(
+internal fun statCards(
+    moves: Int,
+    hints: Int,
+    minMoves: Int,
+    showMinimum: Boolean,
+    movesLeft: Int?,
+    // With the option on and no number yet (the search runs), the line keeps its place with "…".
+    showMovesLeft: Boolean = movesLeft != null,
+): List<StatCard> = listOf(
     StatCard(
         "Movimientos",
         moves.toString(),
-        listOfNotNull(if (showMinimum) "Mínimo: $minMoves" else null, movesLeft?.let { "Faltan: $it" })
+        listOfNotNull(if (showMinimum) "Mínimo: $minMoves" else null, if (showMovesLeft) "Faltan: ${movesLeft ?: "…"}" else null)
             .joinToString("\n").ifEmpty { null },
     ),
     StatCard("Pistas", hints.toString(), inline = true),
@@ -331,6 +388,10 @@ internal fun statCards(moves: Int, hints: Int, minMoves: Int, showMinimum: Boole
 private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val p = LocalAmaPalette.current
     val softHint = LocalSettings.current.softHint
+    val animations = LocalSettings.current.animations
+    // A soft hint mark is on (improvement 31): "Pista" will move the marked piece. It comes from the history, no search.
+    val search = game.search
+    val marking = softHint && search.playing && search.marking
     val undo: @Composable (Modifier) -> Unit = {
         AmaIconButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height, icon = { drawUndoIcon(it) })
     }
@@ -341,7 +402,16 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
         if (game.canNext) {
             AmaButton("Siguiente", game::next, p.back, p.onBack, it, height = height)
         } else {
-            AmaButton("Pista", { game.hint(softHint) }, p.hint, p.onHint, it, enabled = !game.locked, height = height)
+            AmaButton(
+                HintButton.text(marking), { game.hint(softHint) }, p.hint, p.onHint,
+                // A stuck player (improvement 8): "Pista" beats with animations and always has a gold frame.
+                it.pulse(HintButton.pulses(game.stuck, animations), animations), enabled = !game.locked, height = height,
+                frame = when (HintButton.frame(marking, game.stuck)) {
+                    HintFrame.MARKED -> BoardColors.Marked
+                    HintFrame.GOLD -> AmaTokens.GoldBright
+                    HintFrame.NONE -> null
+                },
+            )
         }
     }
     if (vertical) {
@@ -379,8 +449,9 @@ private fun MessageArea(game: GameState) {
             )
             game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!", onClick = game::openSummary)
             game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
-            notice != null -> Text(
-                notice,
+            // GUIA.md section 10, improvement 8: a short illegal-tap notice wins, it lasts 1.5 s.
+            notice != null || game.stuck -> Text(
+                notice ?: StuckHint.TEXT,
                 color = p.onBack,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,

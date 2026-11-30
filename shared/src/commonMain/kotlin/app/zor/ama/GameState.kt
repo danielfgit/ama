@@ -11,17 +11,18 @@ import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.HistoryEvent
+import app.zor.ama.core.Search
 import app.zor.ama.core.GameStatus
 import app.zor.ama.core.GameSummary
 import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Square
+import app.zor.ama.core.RetoFade
+import app.zor.ama.core.StuckHint
 import app.zor.ama.core.stars
+import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
-
-/** How long the Reto of a blind game shows at the start of a challenge, and after "Mirar" (improvement 30). */
-internal const val RETO_FIRST_LOOK_MILLIS = 5000L
-internal const val RETO_LOOK_MILLIS = 3000L
 
 /**
  * Makes a [GameSession] observable by Compose and holds the selection of the piece. It has no game rules: legality,
@@ -72,9 +73,21 @@ class GameState(
     var slowSlide by mutableStateOf(false)
         private set
 
-    /** Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. */
-    var selected by mutableStateOf<Square?>(null)
-        private set
+    private var selectedSquare by mutableStateOf<Square?>(null)
+
+    /**
+     * Selected piece and its destinations. Always cleared when the board changes or the challenge is solved. Releasing
+     * the piece starts the 20 s of the stuck notice again (GUIA.md section 10, improvement 8).
+     */
+    var selected: Square?
+        get() = selectedSquare
+        private set(value) {
+            if (selectedSquare != null && value == null) {
+                releasedAtMillis = challengeClockMillis()
+                stuckTimeUp = false
+            }
+            selectedSquare = value
+        }
     var targets by mutableStateOf(emptySet<Square>())
         private set
 
@@ -114,6 +127,38 @@ class GameState(
         get() { version; return session.status }
     val moveCounter: Int
         get() { version; return session.moveCounter }
+
+    /** No piece has moved in this challenge yet. A look ("Mirar") or a soft hint moves nothing, so it stays true. */
+    val untouched: Boolean
+        get() { version; return session.events.none { it is HistoryEvent.Play } }
+    /** The challenge has no event yet, not even a look or a soft hint. */
+    val noEvents: Boolean
+        get() { version; return session.events.isEmpty() }
+
+    /** The time of the clock in this challenge when the last chosen piece was released (GUIA.md section 10, improvement 8). */
+    private var releasedAtMillis = 0L
+
+    /**
+     * The 20 s of the stuck notice are over. [refreshStuckClock] writes it twice a second, but Compose only draws again
+     * when the value changes.
+     */
+    private var stuckTimeUp by mutableStateOf(false)
+
+    /** The notice "Toque una pieza para moverla" can come: challenge 1 being played, no event and no piece chosen. */
+    val mayGetStuck: Boolean
+        get() = StuckHint.show(challengeNumber, noEvents, selected != null, !locked, StuckHint.STUCK_MILLIS)
+
+    /** The notice "Toque una pieza para moverla" shows (GUIA.md section 10, improvement 8). */
+    val stuck: Boolean
+        get() = stuckTimeUp && mayGetStuck
+
+    /** Reads the time of the clock in this challenge for [stuck]. The screen calls it while [mayGetStuck]. */
+    fun refreshStuckClock() {
+        stuckTimeUp = StuckHint.show(challengeNumber, noEvents, selected != null, !locked, challengeClockMillis(), releasedAtMillis)
+    }
+
+    private fun challengeClockMillis(): Long = session.elapsedMillis.last() + clock.pendingMillis()
+
     val canUndo: Boolean
         get() { version; return session.canUndo }
     val canRestart: Boolean
@@ -129,7 +174,17 @@ class GameState(
     val summary: GameSummary
         get() { version; flushClock(); return session.summary }
 
-    /** Moves left to the Reto (GUIA.md section 10, improvement 19). The BFS runs once per change of the game. */
+    /**
+     * A copy of the game for "Faltan" and the soft hint mark. The screen runs it off the main thread
+     * ([rememberMovesLeft], [rememberMarkedSquare]); it changes with every change of the game.
+     */
+    val search: Search
+        get() { version; return session.search() }
+
+    /**
+     * Moves left to the Reto (GUIA.md section 10, improvement 19), searched now on the calling thread. The BFS runs once
+     * per change of the game. The screen uses [rememberMovesLeft] instead.
+     */
     val movesLeft: Int
         get() {
             val current = version
@@ -185,8 +240,22 @@ class GameState(
     /** Changes with every look, so the screen starts its timer again; [lookMillis] is how long this one lasts. */
     var lookId by mutableIntStateOf(0)
         private set
-    var lookMillis = RETO_FIRST_LOOK_MILLIS
+    var lookMillis = RetoFade.FIRST_LOOK_MILLIS
         private set
+
+    /** When the current look started, so the pieces of the Reto fade out at its end (improvement 30). */
+    private var lookStart: ComparableTimeMark = timeSource.markNow()
+
+    /**
+     * The screen starts the timer of the look: the fade starts counting from the same moment, so the last piece fades
+     * out just when the Reto is covered.
+     */
+    internal fun restartLookTime() {
+        lookStart = timeSource.markNow()
+    }
+
+    /** Milliseconds since the current look started. The screen reads it on every frame of the fade. */
+    fun lookElapsedMillis(): Long = lookStart.elapsedNow().inWholeMilliseconds
 
     /** The Reto is covered now. A solved challenge and a game that is over always show it. */
     val retoHidden: Boolean get() = blind && !locked && !retoShown
@@ -194,6 +263,7 @@ class GameState(
     private fun showReto(millis: Long) {
         if (!blind) return
         lookMillis = millis
+        lookStart = timeSource.markNow()
         retoShown = true
         lookId++
     }
@@ -209,11 +279,11 @@ class GameState(
         flushAndCheck()
         if (session.look()) {
             changed()
-            showReto(RETO_LOOK_MILLIS)
+            showReto(RetoFade.LOOK_MILLIS)
         }
     }
 
-    /** The square a soft hint marks (improvement 31), or null. It runs the BFS once per change of the game. */
+    /** The square a soft hint marks (improvement 31), or null, searched now. The screen uses [rememberMarkedSquare]. */
     val markedSquare: Square?
         get() {
             val current = version
@@ -314,8 +384,9 @@ class GameState(
      */
     fun hint(soft: Boolean = false) {
         flushAndCheck()
-        if (soft && markedSquare == null) {
-            if (session.softHint() != null) changed()
+        // The soft hint only writes its event: the mark is searched off the main thread (rememberMarkedSquare).
+        if (soft && !session.marking) {
+            if (session.softHint()) changed()
         } else if (session.hint() != null) {
             played(slow = true)
         }
@@ -327,7 +398,7 @@ class GameState(
         if (session.next()) {
             clock.resetTicTac()
             changed()
-            showReto(RETO_FIRST_LOOK_MILLIS)
+            showReto(RetoFade.FIRST_LOOK_MILLIS)
         }
     }
 
@@ -338,7 +409,7 @@ class GameState(
     fun startClock() {
         clock.start()
         // The free look again while the challenge has no event: opening the game or coming back to the app.
-        if (session.events.isEmpty()) showReto(RETO_FIRST_LOOK_MILLIS)
+        if (session.events.isEmpty()) showReto(RetoFade.FIRST_LOOK_MILLIS)
     }
 
     /**

@@ -27,6 +27,8 @@ internal fun HourglassCard(modifier: Modifier = Modifier) {
     val p = LocalAmaPalette.current
     Box(
         modifier = modifier
+            // The words are read by the live region around the card (MenuScreen): TalkBack announces a change inside a
+            // region that already exists, not a region that appears with its text.
             .semantics(mergeDescendants = true) { contentDescription = "Creando la partida" }
             .amaCard(p, RoundedCornerShape(14.dp))
             .padding(28.dp),

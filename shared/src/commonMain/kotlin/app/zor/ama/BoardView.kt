@@ -170,7 +170,8 @@ fun isDarkSquare(square: Square): Boolean = (square.col + square.row) % 2 == 0
 /**
  * The board, 3x3 or 4x4 like [board]. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
  * does not distract. [dimmed] puts a navy veil over the board (the Reto). The squares in [placed] get a green border:
- * their piece is already in place (GUIA.md section 10, improvement 15).
+ * their piece is already in place (GUIA.md section 10, improvement 15). [pieceAlpha] gives the alpha of the piece on
+ * a square; it is read in the drawing layer, so a fade does not compose the board again (improvement 30).
  *
  * With [onDragStart] and [onDrop] a piece can be dragged (GUIA.md section 6). [onDragStart] says if the piece under
  * the finger can move. While it moves, the piece follows the finger and its square shows empty. [onDrop] gets the
@@ -194,6 +195,7 @@ fun BoardView(
     animations: Boolean = true,
     slideMillis: Int = SLIDE_MILLIS,
     celebration: Celebration = Celebration.NONE,
+    pieceAlpha: (Square) -> Float = { 1f },
 ) {
     // Squares on each side of this board.
     val n = board.shape.side
@@ -460,6 +462,7 @@ fun BoardView(
                                     modifier = Modifier
                                         .fillMaxSize(PIECE_SIZE_FRACTION)
                                         .graphicsLayer {
+                                            alpha = pieceAlpha(square)
                                             val p = celebrateProgress.value
                                             when (celebration) {
                                                 Celebration.SOLVED -> translationY = -size.height * HOP_HEIGHT * sin(PI.toFloat() * p)
@@ -642,13 +645,17 @@ fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, theme: Board
     val depth = 7f * density
     val topShade = Brush.verticalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.40f), Color.Transparent), startY = 0f, endY = depth)
     val leftShade = Brush.horizontalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.25f), Color.Transparent), startX = 0f, endX = depth)
+    // The theme drawing of each square, built here in the cache, not in every frame (review 3.2, point 18).
+    val patterns = squares.mapIndexed { i, (topLeft, _, _) ->
+        val col = i % n
+        val displayRow = i / n
+        if (isSelected(displayRow, col)) null else squarePattern(theme, topLeft, cell, variant = displayRow * n + col, dark = (col + n - 1 - displayRow) % 2 == 0)
+    }
     return {
         for ((i, square) in squares.withIndex()) {
             val (topLeft, brush, side) = square
             drawRect(brush, topLeft = topLeft, size = side)
-            val col = i % n
-            val displayRow = i / n
-            if (!isSelected(displayRow, col)) squarePattern(theme, topLeft, cell, variant = displayRow * 3 + col, dark = (col + n - 1 - displayRow) % 2 == 0)
+            patterns[i]?.invoke(this)
         }
         drawRect(topShade, size = Size(size.width, depth))
         drawRect(leftShade, size = Size(depth, size.height))

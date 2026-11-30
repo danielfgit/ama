@@ -52,16 +52,41 @@ data class Settings(
     val softHint: Boolean = false,
     /** Improvement 32: the theme of the board, chosen on the journey. */
     val boardTheme: BoardTheme = BoardTheme.BLUE,
+    /** Improvement 32: "Abrir todo", every prize of the journey is open. For the author. Off by default. */
+    val unlockAll: Boolean = false,
     /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
     val logSizeKb: Int = 200,
+    /** Improvement 8: the explanation in 3 steps was seen. It shows in the next game while this is false. */
+    val tutorialSeen: Boolean = false,
 ) {
     /**
      * "Restablecer ajustes" (improvement 25): every option takes its default. The name stays: it identifies the player in
-     * the challenges and in the daily challenge.
+     * the challenges and in the daily challenge. The explanation seen (improvement 8) stays too: it is not an option.
      */
-    fun resetKeepingName(): Settings = Settings(playerName = playerName)
+    fun resetKeepingName(): Settings = Settings(playerName = playerName, tutorialSeen = tutorialSeen)
+
+    /**
+     * These settings with each variant that [journey] has not opened at its default (improvement 32). A new game uses
+     * this copy; the saved settings do not change.
+     */
+    fun allowedBy(journey: Journey): Settings {
+        fun open(variant: Variant) = unlockAll || journey.isOpen(variant)
+        return copy(
+            pieceCount = if (open(Variant.SIX_PIECES)) pieceCount else Board.DEFAULT_PIECES,
+            boardSize = if (open(Variant.LARGE_BOARD)) boardSize else BoardShape.SMALL_SIDE,
+            holes = if (open(Variant.HOLES)) holes else 0,
+            pawns = pawns && open(Variant.PAWNS),
+            blind = blind && open(Variant.BLIND),
+        )
+    }
+
+    /**
+     * The settings to save (improvement 32): each variant that [journey] has not opened at its default, so a prize never
+     * turns itself on when it is earned. With "Abrir todo" on, the settings keep what the author chose.
+     */
+    fun savedFor(journey: Journey): Settings = if (unlockAll) this else allowedBy(journey)
 
     /**
      * The generator config of a new game (improvements 7, 28 and 29): the level, [challengeCount] if [custom], the pawns,

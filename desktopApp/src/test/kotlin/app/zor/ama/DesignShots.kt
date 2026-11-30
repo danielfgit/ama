@@ -5,11 +5,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import app.zor.ama.core.BoardShape
+import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Medal
+import app.zor.ama.core.Journey
+import app.zor.ama.core.Prize
+import app.zor.ama.core.Variant
 import app.zor.ama.core.MedalTier
 import app.zor.ama.core.SavedGame
 import app.zor.ama.core.Settings
@@ -49,13 +53,16 @@ class DesignShots {
         session: GameSession = GameSession.start(GameGenerator.generate(seed)),
         newMedals: List<EarnedMedal> = emptyList(),
         newMarks: Map<Medal, List<String>> = emptyMap(),
+        newPrizes: List<Prize> = emptyList(),
+        theme: BoardTheme = BoardTheme.BLUE,
+        tutorialStep: Int? = null,
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks) } }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -408,6 +415,57 @@ class DesignShots {
         menuShot("$d-menu-contraste.png", 1080, 2340, hasSave = true, highContrast = true)
     }
 
+    /** Draws the journey screen of [journey]. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun journeyShot(file: String, width: Int, height: Int, journey: Journey, chosen: BoardTheme, lightMode: Boolean = false) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) {
+                JourneyScreen(journey, chosen, onChoose = {}, onBack = {})
+            } }
+        }
+        try {
+            scene.render(0)
+            // The fonts are resources: give them time to load.
+            Thread.sleep(300)
+            scene.render(50_000_000L)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("../tmp/$file").apply { parentFile.mkdirs() }.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** Version 3.2.3: every board theme in the game screen, and the whole journey. Writes `tmp/temas-app/`. */
+    @Test
+    fun writeThemeShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        for (theme in BoardTheme.entries) {
+            val name = theme.name.lowercase()
+            shot("temas-app/$name.png", 1080, 2340, Settings(markPlaced = true), theme = theme) { playFirstMove(it); selectFirstPiece(it) }
+            shot("temas-app/$name-claro.png", 1080, 2340, Settings(lightMode = true, markPlaced = true), theme = theme) { playFirstMove(it); selectFirstPiece(it) }
+        }
+        journeyShot("temas-app/viaje.png", 1080, 6000, Journey(280), BoardTheme.NACRE_EBONY)
+        journeyShot("temas-app/viaje-claro.png", 1080, 6000, Journey(230), BoardTheme.STEEL_BRONZE, lightMode = true)
+        // Locked themes say only "Nuevo tema" and the stars, without name or sample.
+        journeyShot("temas-app/viaje-cerrados.png", 1080, 6000, Journey(20), BoardTheme.WOOD)
+        journeyShot("temas-app/viaje-cerrados-claro.png", 1080, 6000, Journey(20), BoardTheme.WOOD, lightMode = true)
+    }
+
+/** Version 3.2.4: the three steps of the explanation and the notice of a stuck player. Writes `tmp/primeros-pasos/`. */
+    @Test
+    fun writeFirstStepsShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        for (step in 0..2) {
+            shot("primeros-pasos/paso-${step + 1}.png", 1080, 2340, tutorialStep = step) {}
+            shot("primeros-pasos/paso-${step + 1}-claro.png", 1080, 2340, Settings(lightMode = true), tutorialStep = step) {}
+            shot("primeros-pasos/paso-${step + 1}-apaisado.png", 2340, 1080, tutorialStep = step) {}
+        }
+        // 25 s of clock in challenge 1 without moving.
+        val stuck = { GameSession.start(GameGenerator.generate(1L)).also { it.addTime(25_000) } }
+        shot("primeros-pasos/atascado.png", 1080, 2340, session = stuck()) { it.refreshStuckClock() }
+        shot("primeros-pasos/atascado-claro.png", 1080, 2340, Settings(lightMode = true), session = stuck()) { it.refreshStuckClock() }
+    }
+
     /** The three tabs of the settings: narrow, in the three palettes, and on its side. */
     @Test
     fun writeSettingsShots() {
@@ -496,6 +554,10 @@ class DesignShots {
         medalsShot("claro-medallas.png", 1080, 2340, someMedals, lightMode = true)
         medalsShot("contraste-medallas.png", 1080, 2340, someMedals, highContrast = true)
         shot("resumen-medallas.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER), EarnedMedal(Medal.GAMES_1, MedalTier.BRONZE))) { finish(it); it.openSummary() }
+        // Improvement 32: the notice of new prizes, in the three palettes. Tall: the whole summary in one shot.
+        for ((name, look) in listOf("" to Settings(), "-claro" to Settings(lightMode = true), "-contraste" to Settings(highContrast = true))) {
+            shot("resumen-premios$name.png", 1080, 3200, look, newPrizes = listOf(BoardTheme.MARBLE, Variant.PAWNS)) { finish(it); it.openSummary() }
+        }
         // Version 1.3: the start of the daily challenge of 20-11-2026 (compare with the emulator).
         shot("reto-del-dia-inicio.png", 1080, 2340, seed = 20261120L) { }
         // Version 1.3: the summary of the daily challenge, with "Compartir resultado".

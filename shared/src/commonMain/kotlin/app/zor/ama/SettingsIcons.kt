@@ -38,6 +38,7 @@ internal fun DrawScope.drawRowIcon(row: SettingsRow, ink: Color) {
         SettingsRow.PAWNS -> pawn(ink)
         SettingsRow.BLIND -> closedEye(ink)
         SettingsRow.SOFT_HINT -> target(ink)
+        SettingsRow.EXPLANATION -> speechBubble(ink)
         SettingsRow.NAME -> person(ink)
         SettingsRow.MARK_PLACED -> tickedSquare(ink)
         SettingsRow.MINIMUM -> flag(ink)
@@ -166,6 +167,13 @@ private fun DrawScope.target(ink: Color) {
     ring(ink, 0.5f, 0.5f, 0.42f)
     ring(ink, 0.5f, 0.5f, 0.22f)
     dot(ink, 0.5f, 0.5f, 0.08f)
+}
+
+/** A speech bubble with three dots: the explanation of the first game (improvement 8). */
+private fun DrawScope.speechBubble(ink: Color) {
+    box(ink, 0.08f, 0.1f, 0.84f, 0.6f)
+    drawPath(shape(0.26f, 0.68f, 0.26f, 0.92f, 0.5f, 0.68f, close = true), ink)
+    for (x in listOf(0.32f, 0.5f, 0.68f)) dot(ink, x, 0.4f, 0.06f)
 }
 
 private fun DrawScope.person(ink: Color) {

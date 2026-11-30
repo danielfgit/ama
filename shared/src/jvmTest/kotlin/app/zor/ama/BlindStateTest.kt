@@ -2,6 +2,8 @@ package app.zor.ama
 
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
+import app.zor.ama.core.HintButton
+import app.zor.ama.core.RetoFade
 import app.zor.ama.core.Solver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,13 +27,26 @@ class BlindStateTest {
     fun theRetoShowsFiveSecondsAndThenIsCovered() {
         val game = state()
         assertFalse(game.retoHidden)
-        assertEquals(RETO_FIRST_LOOK_MILLIS, game.lookMillis)
-        assertEquals(5000L, RETO_FIRST_LOOK_MILLIS)
+        assertEquals(RetoFade.FIRST_LOOK_MILLIS, game.lookMillis)
         game.hideReto()
         assertTrue(game.retoHidden)
         // Without any event, coming back to the app gives the free look again.
         game.startClock()
         assertFalse(game.retoHidden)
+    }
+
+    @Test
+    fun aLookKeepsTheInvitingGlowUntilThePieceMoves() {
+        // Defect D4: the Juego glows until the first move. "Mirar" adds 1 move but moves nothing.
+        val game = state()
+        game.hideReto()
+        game.look()
+        assertEquals(1, game.moveCounter)
+        assertTrue(game.untouched)
+        val move = Solver.solve(game.board, game.challenge.target)!!.moves.first()
+        game.onTap(move.from)
+        game.onTap(move.to)
+        assertFalse(game.untouched)
     }
 
     @Test
@@ -75,6 +90,8 @@ class BlindStateTest {
         assertFalse(viewerCoversReto(saved, 0))
         assertTrue(viewerCoversReto(saved, 1))
         assertFalse(viewerCoversReto(state(blind = false).toSaved(), 0))
+        // The covered Reto says so, on the screen and to the screen reader (GUIA.md section 10, improvement 30).
+        assertEquals("Reto tapado", RETO_COVERED_TEXT)
     }
 
     @Test
@@ -99,6 +116,25 @@ class BlindStateTest {
         assertEquals(1, game.moveCounter)
         assertEquals(2, game.hintCount)
         assertNull(game.board.pieceAt(marked))
+    }
+
+    @Test
+    fun withTheMarkOnTheHintButtonSaysMover() {
+        // GUIA 10-31: with the piece marked, "Pista" says "Mover"; when the board changes it says "Pista" again.
+        assertEquals("Pista", HintButton.text(false))
+        assertEquals("Mover", HintButton.text(true))
+        val game = state(blind = false)
+        assertFalse(game.search.marking)
+        game.hint(soft = true)
+        assertTrue(game.search.marking)
+        game.hint(soft = true)
+        assertFalse(game.search.marking)
+        game.hint(soft = true)
+        assertTrue(game.search.marking)
+        val move = Solver.solve(game.board, game.challenge.target)!!.moves.first()
+        game.onTap(move.from)
+        game.onTap(move.to)
+        assertFalse(game.search.marking)
     }
 
     @Test

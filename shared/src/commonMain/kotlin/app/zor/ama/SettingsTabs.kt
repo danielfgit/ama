@@ -2,6 +2,7 @@ package app.zor.ama
 
 import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Settings
+import app.zor.ama.core.Variant
 
 /** The three tabs of the settings (GUIA.md section 10, improvement 25). The settings open on the first one. */
 enum class SettingsTab(val title: String) {
@@ -19,7 +20,7 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
     PIECES(SettingsTab.GAME, "Piezas", "Cuántas piezas."),
     HOLES(SettingsTab.GAME, "Agujeros", "Casillas que no se usan."),
     DIFFICULTY(SettingsTab.GAME, "Dificultad", "Para partidas nuevas."),
-    CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Sin medallas."),
+    CUSTOM(SettingsTab.GAME, "Personalizado", "Elegir retos y tiempo. Si cambian, sin medallas."),
     CHALLENGES(SettingsTab.GAME, "Retos", "Cuántos por partida."),
     TIME(SettingsTab.GAME, "Tiempo", "Límite en cada reto."),
     PACE(SettingsTab.GAME, "Ritmo", "60 s + 30 s por jugada. Relajado: doble. Difícil: mitad."),
@@ -30,6 +31,7 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
     MINIMUM(SettingsTab.HELP, "Mínimo", "Jugadas mínimas del reto."),
     MOVES_LEFT(SettingsTab.HELP, "Faltan", "Jugadas para resolver."),
     SOFT_HINT(SettingsTab.HELP, "Pista suave", "Primero señala la pieza."),
+    EXPLANATION(SettingsTab.HELP, "Explicación", "Sale en la próxima partida."),
     SOUND(SettingsTab.LOOK, "Sonido", "Efectos y canción."),
     ANIMATIONS(SettingsTab.LOOK, "Animaciones", "Piezas y celebraciones."),
     VIBRATION(SettingsTab.LOOK, "Vibración", "Vibra al mover."),
@@ -37,9 +39,19 @@ internal enum class SettingsRow(val tab: SettingsTab, val title: String, val hel
     HIGH_CONTRAST(SettingsTab.LOOK, "Alto contraste", "Manda sobre el modo claro."),
 }
 
+/** The variant that [row] turns on, or null. Such a row is locked until the journey opens it (improvement 32). */
+internal fun variantOf(row: SettingsRow): Variant? = when (row) {
+    SettingsRow.BOARD -> Variant.LARGE_BOARD
+    SettingsRow.PIECES -> Variant.SIX_PIECES
+    SettingsRow.HOLES -> Variant.HOLES
+    SettingsRow.PAWNS -> Variant.PAWNS
+    SettingsRow.BLIND -> Variant.BLIND
+    else -> null
+}
+
 /** The help line of [row] with these [settings]: on 4x4 Personalizado only chooses the time (improvement 29). */
 internal fun rowHelp(row: SettingsRow, settings: Settings): String =
-    if (row == SettingsRow.CUSTOM && settings.boardSize == BoardShape.LARGE_SIDE) "Elegir el tiempo. Sin medallas." else row.help
+    if (row == SettingsRow.CUSTOM && settings.boardSize == BoardShape.LARGE_SIDE) "Elegir el tiempo. Si cambia, sin medallas." else row.help
 
 /**
  * The rows that [tab] shows with these [settings]. The options by hand only show with Personalizado, and vibration only

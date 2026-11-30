@@ -2,11 +2,15 @@ package app.zor.ama
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import app.zor.ama.core.BoardTheme
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** The board theme of the screens (GUIA.md section 10, improvement 32). [App] provides the one the player earned. */
 val LocalBoardTheme = staticCompositionLocalOf { BoardTheme.BLUE }
@@ -30,32 +34,41 @@ internal fun squareLook(theme: BoardTheme): SquareLook = when (theme) {
         listOf(Color(0xFFFAF9F6), Color(0xFFE8E5DD), Color(0xFFD3CFC4)),
         listOf(Color(0xFF6E8F84), Color(0xFF4E6E64), Color(0xFF385249)),
     )
-    BoardTheme.TILE -> SquareLook(
-        listOf(Color(0xFFFFFFFF), Color(0xFFF2F0E6), Color(0xFFDEDBCB)),
-        listOf(Color(0xFF3D86C6), Color(0xFF22649F), Color(0xFF164A7A)),
+    BoardTheme.STEEL_BRONZE -> SquareLook(
+        listOf(Color(0xFFEEF1F4), Color(0xFFD3D8DE), Color(0xFFB4BBC4)),
+        listOf(Color(0xFFA8723C), Color(0xFF8C5A2B), Color(0xFF5E3A18)),
+    )
+    BoardTheme.NACRE_EBONY -> SquareLook(
+        listOf(Color(0xFFFFFDF8), Color(0xFFF2EEE6), Color(0xFFDDD7CC)),
+        listOf(Color(0xFF4E3A2F), Color(0xFF3A2A22), Color(0xFF261A15)),
     )
 }
 
 /**
  * The drawing on top of one square of a theme, so the themes differ in more than colour: grain on wood, veins on
- * marble, a painted motif on tiles. [at] is the top left corner and [cell] the side. [variant] is the place of the
- * square, so neighbours do not look the same. The usual theme has none.
+ * marble, brushed lines on metal, a soft rainbow on nacre and grain on ebony. [at] is the top left corner and [cell] the side. [variant] is the place of the
+ * square, so neighbours do not look the same. The usual theme has none (null).
+ *
+ * It builds the paths now and returns only the painting: the caller keeps it in the cache of `drawWithCache`, so a frame
+ * of an animation creates no `Path` (review 3.2, point 18).
  */
-internal fun DrawScope.squarePattern(theme: BoardTheme, at: Offset, cell: Float, variant: Int, dark: Boolean) {
+internal fun squarePattern(theme: BoardTheme, at: Offset, cell: Float, variant: Int, dark: Boolean): (DrawScope.() -> Unit)? {
     fun p(x: Float, y: Float) = Offset(at.x + cell * x, at.y + cell * y)
-    when (theme) {
-        BoardTheme.BLUE -> Unit
+    return when (theme) {
+        BoardTheme.BLUE -> null
         BoardTheme.WOOD -> {
             val ink = if (dark) Color(0x40200C00) else Color(0x38804A12)
-            for (i in 0..3) {
+            val stroke = Stroke(width = cell * 0.018f)
+            val grain = (0..3).map { i ->
                 val y = 0.14f + 0.24f * i + 0.03f * ((variant + i) % 3)
                 val bend = 0.07f * (((variant + 2 * i) % 3) - 1)
-                val path = Path().apply {
+                Path().apply {
                     moveTo(p(0f, y).x, p(0f, y).y)
                     quadraticTo(p(0.5f, y + bend).x, p(0.5f, y + bend).y, p(1f, y).x, p(1f, y).y)
                 }
-                drawPath(path, ink, style = Stroke(width = cell * 0.018f))
             }
+            val draw: DrawScope.() -> Unit = { for (path in grain) drawPath(path, ink, style = stroke) }
+            draw
         }
         BoardTheme.MARBLE -> {
             val ink = if (dark) Color(0x45E8F4EE) else Color(0x40706A5C)
@@ -64,25 +77,82 @@ internal fun DrawScope.squarePattern(theme: BoardTheme, at: Offset, cell: Float,
                 moveTo(p(shift, 0f).x, p(shift, 0f).y)
                 cubicTo(p(shift + 0.3f, 0.3f).x, p(shift + 0.3f, 0.3f).y, p(0.2f, 0.6f).x, p(0.2f, 0.6f).y, p(1f - shift, 1f).x, p(1f - shift, 1f).y)
             }
-            drawPath(vein, ink, style = Stroke(width = cell * 0.022f))
-            drawLine(ink, p(0f, 0.3f + shift / 2), p(0.35f, 0.5f + shift / 3), strokeWidth = cell * 0.01f)
-        }
-        BoardTheme.TILE -> {
-            val ink = if (dark) Color(0x55FFFFFF) else Color(0x5522649F)
-            // A quarter circle in each corner: four tiles together make a ring.
-            val r = cell * 0.2f
-            for ((x, y) in listOf(0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f)) {
-                val centre = p(x, y)
-                val start = when {
-                    x == 0f && y == 0f -> 0f
-                    x == 1f && y == 0f -> 90f
-                    x == 1f && y == 1f -> 180f
-                    else -> 270f
-                }
-                drawArc(ink, start, 90f, useCenter = false, topLeft = Offset(centre.x - r, centre.y - r),
-                    size = androidx.compose.ui.geometry.Size(2 * r, 2 * r), style = Stroke(width = cell * 0.035f))
+            val stroke = Stroke(width = cell * 0.022f)
+            val from = p(0f, 0.3f + shift / 2)
+            val to = p(0.35f, 0.5f + shift / 3)
+            val draw: DrawScope.() -> Unit = {
+                drawPath(vein, ink, style = stroke)
+                drawLine(ink, from, to, strokeWidth = cell * 0.01f)
             }
-            drawRect(Color(0x40000000), topLeft = at, size = androidx.compose.ui.geometry.Size(cell, cell), style = Stroke(width = cell * 0.015f))
+            draw
+        }
+        BoardTheme.STEEL_BRONZE -> {
+            // Brushed metal: fine horizontal lines, some lit and some dark. Bronze has warm lines and a little patina.
+            val lit = Path()
+            val shade = Path()
+            for (i in 0 until 60) {
+                val y = noise(variant, i, 0)
+                val from = -0.3f + 0.9f * noise(variant, i, 1)
+                val to = (from + 0.3f + 0.7f * noise(variant, i, 2)).coerceAtMost(1f)
+                val path = if (noise(variant, i, 3) < 0.5f) lit else shade
+                path.moveTo(p(from.coerceAtLeast(0f), y).x, p(0f, y).y)
+                path.lineTo(p(to, y).x, p(0f, y).y)
+            }
+            val litInk = if (dark) Color(0x40FFE6AA) else Color(0x48FFFFFF)
+            val shadeInk = if (dark) Color(0x42281400) else Color(0x30000000)
+            val stroke = Stroke(width = cell * 0.005f)
+            val patina = if (dark) (0 until 3).map { i -> p(noise(variant, i, 4), noise(variant, i, 5)) to cell * (0.05f + 0.06f * noise(variant, i, 6)) } else emptyList()
+            val patinaInk = Color(0x1A468C78)
+            val draw: DrawScope.() -> Unit = {
+                drawPath(lit, litInk, style = stroke)
+                drawPath(shade, shadeInk, style = stroke)
+                for ((centre, r) in patina) drawCircle(patinaInk, r, centre)
+            }
+            draw
+        }
+        BoardTheme.NACRE_EBONY -> if (dark) {
+            // Ebony: thin dark grain that waves a little.
+            val grain = Path()
+            for (i in 0 until 9) {
+                val y = 0.05f + 0.11f * i + 0.03f * noise(variant, i, 0)
+                val wave = 0.05f * (noise(variant, i, 1) - 0.5f)
+                for (k in 0..20) {
+                    val x = k / 20f
+                    val at = p(x, y + wave * sin(x * 2 * PI.toFloat()))
+                    if (k == 0) grain.moveTo(at.x, at.y) else grain.lineTo(at.x, at.y)
+                }
+            }
+            val ink = Color(0x46000000)
+            val stroke = Stroke(width = cell * 0.009f)
+            val draw: DrawScope.() -> Unit = { drawPath(grain, ink, style = stroke) }
+            draw
+        } else {
+            // Nacre: soft diagonal bands of pink, blue and green that repeat, a little shifted on each square.
+            val shift = 0.15f * (variant % 3)
+            val rainbow = Brush.linearGradient(
+                listOf(
+                    Color(0x46FFBED2), Color(0x00FFFAEB), Color(0x46AACDFF), Color(0x3CBEF0D7), Color(0x00FFFAEB),
+                    Color(0x3CFFC8E1), Color(0x46FFBED2),
+                ),
+                start = p(shift, shift),
+                end = p(shift + 0.6f, shift + 0.6f),
+                tileMode = TileMode.Repeated,
+            )
+            val square = androidx.compose.ui.geometry.Size(cell, cell)
+            val draw: DrawScope.() -> Unit = { drawRect(rainbow, topLeft = at, size = square) }
+            draw
         }
     }
+}
+
+/**
+ * A number from 0 to 1 that depends only on the square [variant], the line [i] and the use [k]: the same square always
+ * gets the same drawing, on every platform.
+ */
+private fun noise(variant: Int, i: Int, k: Int): Float {
+    var h = variant * 73856093 xor (i + 1) * 19349663 xor (k + 7) * 83492791
+    h = h xor (h ushr 13)
+    h *= 0x5bd1e995
+    h = h xor (h ushr 15)
+    return (h and 0xFFFF) / 65536f
 }
