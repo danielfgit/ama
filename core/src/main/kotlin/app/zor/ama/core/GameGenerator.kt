@@ -57,9 +57,10 @@ object GameGenerator {
             val j = random.nextInt(i + 1)
             squares[i] = squares[j].also { squares[j] = squares[i] }
         }
-        // A piece with no move on the empty board never moves (GUIA.md section 4): discard this attempt, the caller draws another.
-        if (pieces.indices.any { shape.isStuck(pieces[it], squares[it]) }) return null
-        var current = Board.of(pieces.indices.associate { squares[it] to pieces[it] }, shape)
+        val first = pieces.indices.associate { squares[it] to pieces[it] }
+        // A piece, or a group of pieces, that never moves (GUIA.md section 4): discard this attempt, the caller draws another.
+        if (shape.hasFrozenGroup(first)) return null
+        var current = Board.of(first, shape)
         // The first board counts as used: no target repeats it (GUIA.md section 4).
         val used = LongSet().apply { add(current.code) }
         val challenges = ArrayList<Challenge>()

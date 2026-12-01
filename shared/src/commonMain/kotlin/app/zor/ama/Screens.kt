@@ -66,6 +66,7 @@ internal fun GameRoute(
         newMedals = state.stats.medalTiers.let { tiers -> state.stats.medalsEarnedBy(game.id).sortedBy { it.ordinal }.map { EarnedMedal(it, tiers.getValue(it)) } },
         // A new medal shows every mark it has; an older one, the marks this game added.
         newMarks = markTitles(state.stats.medalMarksEarnedBy(game.id)),
+        marksOfOlderMedals = markTitles(state.stats.medalMarksOfOlderMedalsEarnedBy(game.id)),
         newPrizes = state.stats.prizesEarnedBy(game.id),
         showTutorial = !settings.tutorialSeen,
         onTutorialDone = { state.changeSettings(state.settings.copy(tutorialSeen = true)) },

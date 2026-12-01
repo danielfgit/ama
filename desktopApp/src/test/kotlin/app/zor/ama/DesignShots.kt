@@ -53,6 +53,7 @@ class DesignShots {
         session: GameSession = GameSession.start(GameGenerator.generate(seed)),
         newMedals: List<EarnedMedal> = emptyList(),
         newMarks: Map<Medal, List<String>> = emptyMap(),
+        marksOfOlderMedals: Map<Medal, List<String>> = emptyMap(),
         newPrizes: List<Prize> = emptyList(),
         theme: BoardTheme = BoardTheme.BLUE,
         tutorialStep: Int? = null,
@@ -62,7 +63,7 @@ class DesignShots {
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
+        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, marksOfOlderMedals = marksOfOlderMedals, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -410,7 +411,7 @@ class DesignShots {
         replayShot("$d-visor.png", 1080, 2340, viewed, challenge = 0, step = 1)
         shot("$d-resumen.png", 1080, 2340, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER))) { finish(it); it.openSummary() }
         // A new medal with its distintivo and distintivos added to an earned medal, with sample data. Tall: all in one shot.
-        shot("$d-resumen-distintivos.png", 1080, 3200, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER)), newMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("4x4", "Peón"))) { finish(it); it.openSummary() }
+        shot("$d-resumen-distintivos.png", 1080, 3200, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER)), newMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4")), marksOfOlderMedals = mapOf(Medal.PERFECT_HARD to listOf("4x4", "Peón"))) { finish(it); it.openSummary() }
         shot("$d-resumen-claro.png", 1080, 2340, Settings(lightMode = true)) { finish(it); it.openSummary() }
         menuShot("$d-menu-contraste.png", 1080, 2340, hasSave = true, highContrast = true)
     }

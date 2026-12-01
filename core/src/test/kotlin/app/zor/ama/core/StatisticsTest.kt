@@ -246,8 +246,8 @@ class StatisticsTest {
         assertEquals(stats, StatsFormat.decode(StatsFormat.encode(stats)))
     }
 
-    private fun levelPackOf(config: GeneratorConfig, timeLimit: TimeLimit?, seed: Long = 1L): Boolean? {
-        val s = GameSession.start(GameGenerator.generate(seed, config), timeLimit)
+    private fun levelPackOf(config: GeneratorConfig, timeLimit: TimeLimit?, seed: Long = 1L, custom: Boolean = false): Boolean? {
+        val s = GameSession.start(GameGenerator.generate(seed, config), timeLimit, custom = custom)
         s.solveByHand()
         return assertNotNull(StatsRecord.of("p-$seed", s.toSaved(), 5_000L)).levelPack
     }
@@ -267,6 +267,27 @@ class StatisticsTest {
     }
 
     @Test
+    fun `GUIA 10-11 a game made with Personalizado never counts, not even with the challenges and the time of its level`() {
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null, custom = true))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.NORMAL, 7), TimeLimit.RELAXED, custom = true))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.NORMAL, custom = true))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null, custom = false))
+    }
+
+    @Test
+    fun `GUIA 8 the custom field is saved only when it is true and a game played again keeps it`() {
+        val custom = GameSession.start(GameGenerator.generate(1L), custom = true).toSaved()
+        val text = SaveFormat.encode(custom)
+        assertTrue("\"custom\":true" in text, text)
+        assertEquals(custom, SaveFormat.decode(text))
+        assertTrue(custom.restarted().custom)
+        assertTrue(custom.asChallenge("Maica").custom)
+        val plain = SaveFormat.encode(GameSession.start(GameGenerator.generate(1L)).toSaved())
+        assertTrue("custom" !in plain, plain)
+        assertFalse(SaveFormat.decode(plain).custom, "a save without the field is not custom")
+    }
+
+    @Test
     fun `GUIA 10-11 and 21 a daily challenge counts for the ranking`() {
         val date = DayDate(2026, 11, 20)
         val s = GameSession.start(DailyChallenge.game(date))
@@ -282,6 +303,22 @@ class StatisticsTest {
         val best = Statistics(listOf(custom, old, pack)).best(3)
         assertEquals(listOf("pack", "old"), best.map { it.gameId })
         assertEquals(3, Statistics(listOf(custom, old, pack)).gamesFinished)
+    }
+
+    @Test
+    fun `GUIA 10-16 and 10-29 a date seed counts as the daily challenge only on 3x3 with 5 pieces and no pawn`() {
+        val date = DayDate(2026, 11, 24)
+        val seed = DailyChallenge.seed(date)
+        val daily = GeneratorConfig.forLevel(Difficulty.HARD, 7)
+        assertEquals(true, levelPackOf(daily, null, seed))
+        // The same seed and ranges with no time limit, on another board or with another set of pieces: not the daily one.
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 7, side = BoardShape.LARGE_SIDE), null, seed), "4x4")
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 7, pieceCount = 6), null, seed), "6 pieces")
+        // The option of pawns does not make the game different if no pawn is drawn, so look for a date that has one.
+        val withPawns = GeneratorConfig.forLevel(Difficulty.HARD, 7, pieceTypes = GeneratorConfig.WITH_PAWNS)
+        val pawnSeed = (1..28).map { DailyChallenge.seed(DayDate(2026, 11, it)) }
+            .first { PieceType.PAWN in GameGenerator.generate(it, withPawns).challenges.first().start.occupied.values }
+        assertEquals(false, levelPackOf(withPawns, null, pawnSeed), "pawns")
     }
 
     @Test

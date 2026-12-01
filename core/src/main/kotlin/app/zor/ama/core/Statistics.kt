@@ -33,8 +33,8 @@ data class StatsRecord(
      */
     val dailyOnDay: Boolean? = null,
     /**
-     * The game is a level package (the challenges and the time of Fácil, Normal, Difícil or Experto) or a daily
-     * challenge. Only those count for the medals and the best games (GUIA.md section 10, improvements 11 and 21).
+     * The game is a level package (the challenges and the time of Fácil, Normal, Difícil or Experto, made without
+     * Personalizado) or a daily challenge. Only those count for the medals and the best games (GUIA.md section 10, improvements 11 and 21).
      * Null when it is not known: a record before version 2.1.2 counts. Optional.
      */
     val levelPack: Boolean? = null,
@@ -69,10 +69,12 @@ data class StatsRecord(
     companion object {
         /**
          * True for a daily challenge (a date seed with the daily setup), or a game with the challenges and the time of one
-         * level (a level package). A date seed with another setup is not a daily challenge.
+         * level (a level package). A game made with Personalizado is never one, whatever its values. A date seed with another setup is not a daily challenge.
          */
         private fun isLevelPack(saved: SavedGame): Boolean =
-            if (DailyChallenge.dateOf(saved.seed) != null) {
+            if (saved.custom) {
+                false
+            } else if (DailyChallenge.dateOf(saved.seed) != null) {
                 DailyChallenge.isDailySetup(saved.ranges, saved.timeLimit) && saved.shape == BoardShape.SMALL &&
                     saved.firstBoard.occupied.size == Board.DEFAULT_PIECES && PieceType.PAWN !in saved.firstBoard.occupied.values
             } else {
@@ -198,6 +200,15 @@ data class Statistics(val records: List<StatsRecord> = emptyList()) {
         return medalMarksOf(records.take(i + 1))
             .mapValues { (medal, marks) -> marks - before[medal].orEmpty().toSet() }
             .filterValues { it.isNotEmpty() }
+    }
+
+    /**
+     * The distintivos that the game [gameId] added to medals that were already earned. A medal that the game earned shows
+     * its own marks in its own notice, so it is not here (GUIA.md section 10, improvement 11).
+     */
+    fun medalMarksOfOlderMedalsEarnedBy(gameId: String): Map<Medal, List<MedalMark>> {
+        val newMedals = medalsEarnedBy(gameId)
+        return medalMarksEarnedBy(gameId).filterKeys { it !in newMedals }
     }
 
     companion object {

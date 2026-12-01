@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -118,7 +121,10 @@ internal fun TutorialOverlay(step: TutorialStep, targets: TutorialTargets, onNex
                     // TalkBack reads each new step by itself.
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                AmaButton(step.button, onNext, p.hint, p.onHint, Modifier.fillMaxWidth())
+                // The keyboard starts here: Enter goes to the next step, and Tab has nowhere else to go.
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(step) { runCatching { focus.requestFocus() } }
+                AmaButton(step.button, onNext, p.hint, p.onHint, Modifier.fillMaxWidth().focusRequester(focus))
             }
         }
     }

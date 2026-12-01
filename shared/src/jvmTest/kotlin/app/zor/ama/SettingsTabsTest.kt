@@ -27,9 +27,9 @@ class SettingsTabsTest {
 
     @Test
     fun personalizadoSaysWhenItLosesTheMedals() {
-        // GUIA.md section 10, improvement 25: Personalizado with the values of the level still gives medals.
-        assertEquals("Elegir retos y tiempo. Si cambian, sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings()))
-        assertEquals("Elegir el tiempo. Si cambia, sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings(boardSize = BoardShape.LARGE_SIDE)))
+        // GUIA.md section 10, improvements 11 and 25: a game made with Personalizado never gives medals.
+        assertEquals("Elegir retos y tiempo. Sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings()))
+        assertEquals("Elegir el tiempo. Sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings(boardSize = BoardShape.LARGE_SIDE)))
     }
 
     // ---- The chosen tab ----

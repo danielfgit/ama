@@ -309,6 +309,7 @@ No existen jaque, turnos ni "rey en peligro" (`GUIA.md` apartado 3). Por eso el 
 Las dos familias comparten una estructura: el **rayo**.
 
 - Un **rayo** es la lista ordenada de casillas que se alcanzan desde un origen en una dirección. Va de la casilla más cercana a la más lejana.
+- `BoardShape.hasFrozenGroup(piezas)` dice si alguna pieza, o un grupo de piezas, no podría moverse en toda la partida. El generador lo usa para descartar el primer Juego (`GUIA.md` §4).
 - La **tabla de rayos** es `BoardShape.rays[tipo de pieza][casilla de origen]`. Da la lista de rayos de esa pieza en esa casilla, en un orden fijo de direcciones.
 - Cada `BoardShape` calcula la suya una sola vez: 6 tipos por 16 índices. Solo contiene casillas de esa forma (sin agujeros ni casillas fuera del 3x3). Un rayo vacío se descarta.
 
@@ -373,6 +374,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 | `timeLimit` | Opcional (1.5): `RELAXED`, `NORMAL` o `HARD`. Sin él, la partida no tiene tiempo máximo. Un valor que no se conoce se ignora. |
 | `player`, `challengeFrom` | Opcionales (2.1): nombre del jugador y de quien envió la partida como desafío, de 1 a 20 caracteres. |
 | `blind` | Opcional (3.1): `true` en una partida a ciegas. Solo una partida con él puede tener eventos `?`. |
+| `custom` | Opcional (3.2.6): `true` en una partida creada con «Personalizado». No cuenta para las medallas (`StatsRecord.levelPack`). |
 | `outcome` | Opcional (1.5): `"lost-by-time"` en una partida perdida. Exige `timeLimit`, el tiempo del reto actual igual a su máximo y el tablero fuera del objetivo. Un valor que no se conoce se ignora. |
 
 **Lectura (`decode`).** Primero se lee `formatVersion`. Si existe y no vale 1, se lanza `SaveException`. Si falta, se acepta. Cualquier otro error de formato también se convierte en `SaveException`.

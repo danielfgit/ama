@@ -45,6 +45,23 @@ class MedalsTest {
     }
 
     @Test
+    fun `GUIA 10-11 a new medal shows its marks in its own notice and not again in the notice of marks`() {
+        // The first perfect game on 4x4 earns the medal and its mark at once: only the medal notice shows it.
+        val first = record(level = Difficulty.HARD).copy(boardSize = 4)
+        val s1 = stats(first)
+        assertEquals(setOf(Medal.PERFECT_HARD), s1.medalsEarnedBy(first.gameId).intersect(setOf(Medal.PERFECT_HARD)))
+        assertEquals(mapOf(Medal.PERFECT_HARD to listOf(MedalMark.LARGE)), s1.medalMarksEarnedBy(first.gameId))
+        assertEquals(emptyMap(), s1.medalMarksOfOlderMedalsEarnedBy(first.gameId))
+        // A later game adds a mark to a medal that was already earned: the notice of marks shows it.
+        val plain = record(level = Difficulty.HARD)
+        val large = record(level = Difficulty.HARD).copy(boardSize = 4, pawns = true)
+        val s2 = stats(plain, large)
+        assertEquals(mapOf(Medal.PERFECT_HARD to listOf(MedalMark.LARGE, MedalMark.PAWN)), s2.medalMarksOfOlderMedalsEarnedBy(large.gameId))
+        assertEquals(emptyMap(), s2.medalMarksOfOlderMedalsEarnedBy(plain.gameId))
+        assertEquals(emptyMap(), s2.medalMarksOfOlderMedalsEarnedBy("no-such-game"))
+    }
+
+    @Test
     fun `GUIA 10-11 marks only come from games that earn the medal`() {
         val large = record(level = Difficulty.EASY).copy(boardSize = 4)
         // Not perfect, with a hint, lost, repeated or from before version 3.0: no mark.

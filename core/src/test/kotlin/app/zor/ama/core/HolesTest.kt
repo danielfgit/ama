@@ -2,6 +2,7 @@ package app.zor.ama.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
@@ -72,5 +73,58 @@ class HolesTest {
         for (wrong in listOf("$occupied", "a1 a1", "z9", "a1 a2 a3", "")) assertFailsWith<SaveException>(wrong) { SaveFormat.decode(with(wrong)) }
         // Holes need the 4x4 board.
         assertFailsWith<SaveException> { SaveFormat.decode(text.replace("\"size\":\"4x4\",", "").replace(",\"size\":\"4x4\"", "")) }
+    }
+
+    /** The first Juego of [seed] as the generator draws it. */
+    private fun firstBoard(seed: Long, config: GeneratorConfig): Pair<BoardShape, Map<Square, PieceType>> {
+        val game = GameGenerator.generate(seed, config)
+        return game.shape to game.challenges.first().start.occupied
+    }
+
+    @Test
+    fun `GUIA 4 two pieces that block each other for the whole game are a stuck first Juego`() {
+        // Hole on b3: the pawn on b1 can only go to b2 and the pawn on b2 only to b1.
+        val s = shape("b3")
+        assertTrue(s.hasFrozenGroup(Board.parse("Pb1 Pb2", s).occupied))
+        // Each pawn alone has a move on the empty board, so the old rule did not see the pair.
+        assertTrue(Board.parse("Pb1 Pb2", s).occupied.all { (square, type) -> !s.isStuck(type, square) })
+        // A third piece that can move does not free them.
+        assertTrue(s.hasFrozenGroup(Board.parse("Pb1 Pb2 Td1", s).occupied))
+        // Without the hole the pawn on b2 can go to b3.
+        assertFalse(BoardShape.LARGE.hasFrozenGroup(Board.parse("Pb1 Pb2", BoardShape.LARGE).occupied))
+        // The old case: a piece with no move on the empty board (a knight on b2 of a 3x3 board).
+        assertTrue(BoardShape.SMALL.hasFrozenGroup(Board.parse("Cb2 Ta1").occupied))
+        // A blocked piece whose blocker can move is not stuck: the rook on a1 waits for the pawn on a2 to leave.
+        assertFalse(BoardShape.LARGE.hasFrozenGroup(Board.parse("Ta1 Pa2 Pb1", BoardShape.LARGE).occupied))
+    }
+
+    @Test
+    fun `GUIA 4 the seeds that drew two pieces blocking each other draw another first Juego`() {
+        // Found with a model of the generator in the review of 1-12-2026 (finding 2).
+        val cases = listOf(
+            135L to Settings(boardSize = 4, holes = 1, pawns = true).newGameConfig(),
+            14507L to Settings(boardSize = 4, holes = 2).newGameConfig(),
+        )
+        for ((seed, config) in cases) {
+            val (shape, first) = firstBoard(seed, config)
+            assertFalse(shape.hasFrozenGroup(first), "seed $seed: $first")
+        }
+    }
+
+    @Test
+    fun `GUIA 4 no first Juego of any board has a piece stuck for the whole game`() {
+        val configs = listOf(
+            GeneratorConfig.DEFAULT,
+            Settings(pawns = true).newGameConfig(),
+            Settings(pieceCount = 6, pawns = true).newGameConfig(),
+            Settings(boardSize = 4).newGameConfig(),
+            Settings(boardSize = 4, pawns = true).newGameConfig(),
+            Settings(boardSize = 4, holes = 1, pawns = true).newGameConfig(),
+            Settings(boardSize = 4, holes = 2, pawns = true).newGameConfig(),
+        )
+        for (config in configs) for (seed in 1L..150L) {
+            val (shape, first) = firstBoard(seed, config)
+            assertFalse(shape.hasFrozenGroup(first), "seed $seed, holes ${config.holeCount}: $first")
+        }
     }
 }

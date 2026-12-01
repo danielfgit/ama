@@ -39,6 +39,25 @@ class BoardShape private constructor(val side: Int, val holes: Set<Square>) {
     internal fun isStuck(type: PieceType, square: Square): Boolean = rays[type.ordinal][square.index].isEmpty()
 
     /**
+     * True if some piece of [occupied] could never move in the whole game (GUIA.md section 4, first board): a piece with
+     * no move on the empty board, or one whose every move starts on a square held by another such piece (two pawns that
+     * block each other beside a hole). Moves can be undone, so the first board is enough to check.
+     */
+    internal fun hasFrozenGroup(occupied: Map<Square, PieceType>): Boolean {
+        val taken = occupied.keys.mapTo(HashSet()) { it.index }
+        fun raysOf(index: Int, type: PieceType) = rays[type.ordinal][index].filter { it.isNotEmpty() }
+        // Start with the pieces that cannot move now: every ray starts on an occupied square (or there are no rays).
+        val frozen = HashSet<Int>()
+        for ((square, type) in occupied) if (raysOf(square.index, type).all { it[0] in taken }) frozen += square.index
+        // A blocked piece with a blocker that is not frozen can move once that one leaves: it is not frozen either.
+        do {
+            val free = occupied.filter { (square, type) -> square.index in frozen && raysOf(square.index, type).any { it[0] !in frozen } }
+            for (square in free.keys) frozen -= square.index
+        } while (free.isNotEmpty())
+        return frozen.isNotEmpty()
+    }
+
+    /**
      * Calls [action] with the code of every board one legal move away from [code]. The order is that of
      * [Board.successors]. The search uses it, so it builds no objects.
      */

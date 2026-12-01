@@ -10,6 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 /** GUIA.md section 8: turning the phone loses nothing. */
 class RestoreTest {
@@ -67,6 +69,27 @@ class RestoreTest {
         assertEquals("p-1-1111", restored.id, "the same file keeps being the game")
         assertEquals(game.toSaved(), restored.toSaved())
         assertEquals(2, restored.hintCount)
+    }
+
+    @Test
+    fun theStuckNoticeKeepsCountingFromTheLastReleaseWhenThePhoneTurns() {
+        // GUIA.md section 10, improvement 8, and review of 1-12-2026, finding 5: the 20 s count from the last release.
+        val time = TestTimeSource()
+        val game = GameState(GameSession.start(GameGenerator.generate(1L)), id = "p-1-1111", timeSource = time).also { it.startClock() }
+        time += 24.seconds
+        val piece = game.board.occupied.keys.first { game.onDragStart(it) }
+        game.onDrop(null)
+        time += 1.seconds
+        val restored = roundTrip(game)!!
+        restored.refreshStuckClock()
+        assertTrue(restored.mayGetStuck)
+        assertFalse(restored.stuck, "released 1 s ago, not 25 s ago")
+        // A piece in the hand when the phone turns counts as released then.
+        assertTrue(game.onDragStart(piece))
+        time += 5.seconds
+        val inHand = roundTrip(game)!!
+        inHand.refreshStuckClock()
+        assertFalse(inHand.stuck)
     }
 
     @Test

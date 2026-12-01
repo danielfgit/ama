@@ -57,6 +57,7 @@ fun SummaryContent(
     notice: String? = null,
     countsForMedals: Boolean = true,
     newMarks: Map<Medal, List<String>> = emptyMap(),
+    marksOfOlderMedals: Map<Medal, List<String>> = emptyMap(),
     side: Int = 3,
     newPrizes: List<Prize> = emptyList(),
 ) {
@@ -125,8 +126,7 @@ fun SummaryContent(
         // The medals this game earned (GUIA.md section 10, improvement 11).
         if (newMedals.isNotEmpty()) NewMedals(newMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth(), newMarks)
         // A distintivo added to a medal that was already earned. A new medal shows its own above.
-        val markedOnly = newMarks.filter { (medal, marks) -> marks.isNotEmpty() && newMedals.none { it.medal == medal } }
-        if (markedOnly.isNotEmpty()) NewMarks(markedOnly, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+        if (marksOfOlderMedals.isNotEmpty()) NewMarks(marksOfOlderMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         // The prizes its stars earned (improvement 32).
         if (newPrizes.isNotEmpty()) NewPrizes(newPrizes, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         // A Personalizado or repeated game gives no medals: say it, so the player knows why (improvement 11).

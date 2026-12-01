@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ fun GameContent(
     onChallenge: (() -> Unit)? = null,
     onCompare: (() -> Unit)? = null,
     newMarks: Map<Medal, List<String>> = emptyMap(),
+    marksOfOlderMedals: Map<Medal, List<String>> = emptyMap(),
     newPrizes: List<Prize> = emptyList(),
     showTutorial: Boolean = false,
     onTutorialDone: () -> Unit = {},
@@ -74,8 +76,9 @@ fun GameContent(
                     .safeDrawingPadding()
                     .fillMaxSize()
                     .padding(16.dp)
-                    // TalkBack reads only the explanation while it is open.
-                    .then(if (tutorial) Modifier.clearAndSetSemantics {} else Modifier),
+                    // TalkBack reads only the explanation while it is open, and the keyboard cannot reach the game under it
+                    // (Tab and Enter would play a move: review of 1-12-2026, finding 6).
+                    .then(if (tutorial) Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier),
             ) {
                 if (game == null) {
                     AmaButton("Volver", onBack, palette.back, palette.onBack, Modifier.align(Alignment.Center))
@@ -125,6 +128,7 @@ fun GameContent(
                                 onAgain = onAgain,
                                 newMedals = newMedals,
                                 newMarks = newMarks,
+                                marksOfOlderMedals = marksOfOlderMedals,
                                 newPrizes = newPrizes,
                                 countsForMedals = countsForMedals,
                                 onChallenge = onChallenge,

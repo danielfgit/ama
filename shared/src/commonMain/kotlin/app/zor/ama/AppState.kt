@@ -113,8 +113,17 @@ internal class AppState(
     var settings by mutableStateOf(SettingsFormat.decode(log.attempt(LogEvent.READ_SETTINGS) { settingsStore.load() } ?: ""))
         private set
 
+    /**
+     * The text of the statistics file: empty if there is no file, null if reading it failed (an I/O error, a file locked
+     * by another program). A failed read says nothing about the stars of the player.
+     */
+    private val statsText: String? = log.attempt(LogEvent.READ_STATS) { statsStore.load() ?: "" }
+
+    /** The statistics could not be read: the journey is unknown, so no saved setting is put back at its default. */
+    private val statsUnreadable: Boolean = statsText == null
+
     /** The statistics of the finished games (improvement 21). A missing or broken file gives none. */
-    var stats by mutableStateOf(StatsFormat.decode(log.attempt(LogEvent.READ_STATS) { statsStore.load() } ?: ""))
+    var stats by mutableStateOf(StatsFormat.decode(statsText ?: ""))
         private set
 
     /** The journey of the player, with "Abrir todo" (GUIA.md section 10, improvement 32). */
@@ -123,8 +132,9 @@ internal class AppState(
     init {
         // The level and the size of the error log are options (GUIA.md section 10, improvement 25).
         log.configure(settings.logLevel, settings.logSizeKb)
-        // A locked variant is saved at its default (improvement 32), also in settings from an older version.
-        if (settings.savedFor(journey) != settings) changeSettings(settings)
+        // A locked variant is saved at its default (improvement 32), also in settings from an older version. Not when the
+        // statistics could not be read: with 0 stars every choice of the player would be erased (review of 1-12-2026).
+        if (!statsUnreadable && settings.savedFor(journey) != settings) changeSettings(settings)
     }
 
     /**
@@ -147,6 +157,9 @@ internal class AppState(
 
     /** The game that "Jugar otra vez" is making in the viewer. Leaving the viewer cancels it, so no game appears out of nowhere. */
     private var viewerAgain: Job? = null
+
+    /** The game that "Jugar otra vez" is making. Leaving the game screen cancels it, so no game opens over the menu. */
+    private var gameAgain: Job? = null
 
     /**
      * Runs [block] as the only operation of the app: the newest operation wins. A running one is cancelled, so its
@@ -231,7 +244,7 @@ internal class AppState(
         message = null
         // The settings are state of Compose: they are read here, on the main thread.
         val player = playerNameOf(settings)
-        return launchWork { makeAgain(saved, from, tell, player) }
+        return launchWork { makeAgain(saved, from, tell, player) }.also { gameAgain = it }
     }
 
     /** The work of [startAgain], to run inside an operation. */
@@ -357,7 +370,16 @@ internal class AppState(
 
     // ---- Navigation and actions of the screens. ----
 
-    fun closeGame() { game = null }
+    fun closeGame() {
+        // A game that was being made for "Jugar otra vez" is dropped: the player left. Another operation is not ours.
+        gameAgain?.takeIf { it === work }?.let {
+            it.cancel()
+            work = null
+            busy = false
+        }
+        gameAgain = null
+        game = null
+    }
 
     fun closeComparison() = compare.close()
 
@@ -370,7 +392,7 @@ internal class AppState(
     fun changeSettings(asked: app.zor.ama.core.Settings) {
         // A locked variant is saved at its default, so a prize never turns itself on when it is earned (improvement 32).
         // Turning "Abrir todo" off puts the variants that are still locked back at their defaults.
-        val changed = asked.savedFor(stats.journey.copy(openAll = asked.unlockAll))
+        val changed = if (statsUnreadable) asked else asked.savedFor(stats.journey.copy(openAll = asked.unlockAll))
         settings = changed
         log.configure(changed.logLevel, changed.logSizeKb)
         // Saved at once (no "Guardar" button). If the file cannot be written, the option still works until the app closes.
@@ -528,12 +550,13 @@ internal class AppState(
         val timeLimit = options.newGameTimeLimit()
         val player = playerNameOf(settings)
         val blind = options.blind
+        val custom = options.custom
         launchWork(creating = true) {
             // Generating blocks the thread (about 150 ms on a phone; a hard level needs more attempts).
             val created = withContext(background) {
                 log.attempt(LogEvent.NEW_GAME) {
                     val generated = GameGenerator.generate(DailyChallenge.randomSeed(), config)
-                    GameState(GameSession.start(generated, timeLimit, player, blind), id = newGameId())
+                    GameState(GameSession.start(generated, timeLimit, player, blind, custom), id = newGameId())
                 }
             }
             if (created != null) game = created else message = "No se pudo crear la partida"
@@ -600,9 +623,11 @@ private fun gameToTexts(game: GameState?): List<String> =
     }
 
 /** The game of [gameToTexts], or null if the texts are not a game that opens. */
-private fun gameFromTexts(texts: List<String>): GameState? {
+private fun gameFromTexts(texts: List<String>, stuckReleasedAtMillis: Long? = null): GameState? {
     val game = if (texts.size >= 2 && texts[0].isNotEmpty()) openSave(texts[1], texts[0], onDisk = texts.getOrNull(3) == ON_DISK) else null
     if (game != null && texts.getOrNull(2) == SUMMARY_OPEN) game.openSummary()
+    // The 20 s of the stuck notice count from the last release, also after turning the phone (GUIA.md section 10, improvement 8).
+    if (game != null && stuckReleasedAtMillis != null) game.restoreStuckRelease(stuckReleasedAtMillis)
     return game
 }
 
@@ -614,12 +639,16 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
     save = { state ->
         val restored = state.toRestored()
         val game = gameToTexts(restored.game).ifEmpty { listOf("", "", "", "") }
-        game + listOf(restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty(), restored.settingsTab.name, restored.creatingGame.toString())
+        game + listOf(
+            restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty(), restored.settingsTab.name, restored.creatingGame.toString(),
+            // After the others, so the indexes of the older texts do not change.
+            (restored.game?.stuckReleasedAtMillis ?: 0L).toString(),
+        )
     },
     restore = { texts ->
         create(
             Restored(
-                game = gameFromTexts(texts.take(4)),
+                game = gameFromTexts(texts.take(4), texts.getOrNull(9)?.toLongOrNull()),
                 screen = texts.getOrNull(4)?.let { name -> Screen.entries.firstOrNull { it.name == name } } ?: Screen.MENU,
                 replayId = texts.getOrNull(5)?.takeIf { it.isNotEmpty() },
                 compareKey = texts.getOrNull(6)?.takeIf { it.isNotEmpty() },
