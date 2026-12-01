@@ -157,6 +157,18 @@ class GameState(
         stuckTimeUp = StuckHint.show(challengeNumber, noEvents, selected != null, !locked, challengeClockMillis(), releasedAtMillis)
     }
 
+    /**
+     * The time of the clock in this challenge from which the 20 s of the stuck notice count. A piece in the hand counts
+     * as released now. The screen keeps it when the phone turns (see [restoreStuckRelease]).
+     */
+    val stuckReleasedAtMillis: Long
+        get() = if (selectedSquare != null) challengeClockMillis() else releasedAtMillis
+
+    /** Gives back the time of [stuckReleasedAtMillis] to a game that was built again from its save text. */
+    fun restoreStuckRelease(millis: Long) {
+        releasedAtMillis = millis.coerceIn(0L, challengeClockMillis())
+    }
+
     private fun challengeClockMillis(): Long = session.elapsedMillis.last() + clock.pendingMillis()
 
     val canUndo: Boolean

@@ -49,6 +49,13 @@ class AppStateTest {
         override fun delete() = Unit
     }
 
+    /** A statistics file that exists but cannot be read now (an I/O error, a file locked by another program). */
+    private class UnreadableTextStore : TextStore {
+        override fun load(): String? = throw java.io.IOException("locked")
+        override fun save(text: String) = Unit
+        override fun delete() = Unit
+    }
+
     private class FailingLibrary(private val inner: GameLibrary = MemoryGameLibrary()) : GameLibrary by inner {
         override fun save(id: String, text: String) = throw java.io.IOException("disk full")
     }
@@ -89,6 +96,17 @@ class AppStateTest {
         assertFalse(s.creatingGame)
         assertFalse(s.busy)
         assertNotNull(s.game)
+    }
+
+    @Test
+    fun aGameMadeWithPersonalizadoOnIsSavedAsCustom() {
+        // GUIA.md section 10, improvement 11: such a game never counts for the medals, even with the values of its level.
+        settingsStore.save(SettingsFormat.encode(Settings(custom = true)))
+        val on = state().also { it.newGame() }
+        assertTrue(on.game!!.toSaved().custom)
+        settingsStore.save(SettingsFormat.encode(Settings(custom = false)))
+        val off = state().also { it.newGame() }
+        assertFalse(off.game!!.toSaved().custom)
     }
 
     @Test
@@ -362,6 +380,51 @@ class AppStateTest {
         val s = state()
         assertEquals(Settings(playerName = "Ana"), s.settings)
         assertEquals(Settings(playerName = "Ana"), SettingsFormat.decode(settingsStore.load()!!))
+    }
+
+    @Test
+    fun anUnreadableStatsFileDoesNotEraseTheChosenVariants() {
+        // Review of 1-12-2026, finding 7: a read that fails gives 0 stars, which is not the journey of the player.
+        val chosen = Settings(boardSize = 4, holes = 2, playerName = "Ana")
+        settingsStore.save(SettingsFormat.encode(chosen))
+        val before = settingsStore.load()
+        val s = state(stats = UnreadableTextStore())
+        assertEquals(chosen, s.settings)
+        assertEquals(before, settingsStore.load(), "the settings file is not written at the start")
+        // A change in the same session does not erase them either.
+        s.changeSettings(s.settings.copy(lightMode = true))
+        assertEquals(chosen.copy(lightMode = true), SettingsFormat.decode(settingsStore.load()!!))
+    }
+
+    @Test
+    fun aMissingStatsFileStillSavesTheLockedVariantsAtTheirDefaults() {
+        // GUIA.md section 10, improvement 32: no file is no stars, not an error.
+        settingsStore.save(SettingsFormat.encode(Settings(boardSize = 4, holes = 2)))
+        assertNull(statsStore.load())
+        assertEquals(Settings(), state().settings)
+    }
+
+    @Test
+    fun leavingTheGameWhileItIsPlayedAgainDoesNotOpenAnotherGame() {
+        // Review of 1-12-2026, finding 3: "Jugar otra vez" and then "Volver" before the new game is ready.
+        val manual = ManualDispatcher()
+        val s = state(restored = Restored(game = newGame()), scope = CoroutineScope(manual), background = manual)
+        s.startAgain(assertNotNull(s.game).toSaved())
+        assertTrue(s.busy)
+        s.closeGame()
+        manual.runAll()
+        assertNull(s.game, "no game comes out of nowhere over the menu")
+        assertFalse(s.busy)
+    }
+
+    @Test
+    fun aGamePlayedAgainOpensWhenThePlayerStays() {
+        val manual = ManualDispatcher()
+        val s = state(restored = Restored(game = newGame()), scope = CoroutineScope(manual), background = manual)
+        s.startAgain(assertNotNull(s.game).toSaved())
+        manual.runAll()
+        assertNotNull(s.game)
+        assertFalse(s.busy)
     }
 
     @Test

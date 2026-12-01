@@ -219,10 +219,15 @@ private fun TimePill(game: GameState, modifier: Modifier = Modifier) {
 @Composable
 private fun RetoBoard(game: GameState, side: Dp) {
     val animations = LocalSettings.current.animations
-    if (game.retoHidden) {
-        CoveredReto(game, side)
-        return
+    // A new challenge: the Reto board appears (improvement 9). The box stays while the Reto is covered and uncovered,
+    // so each «Mirar» does not fade in again and loses no time of the look (review of 1-12-2026, finding 1).
+    Box(Modifier.appear(game.challengeNumber, animations).size(side)) {
+        if (game.retoHidden) CoveredReto(game) else UncoveredReto(game, animations)
     }
+}
+
+@Composable
+private fun UncoveredReto(game: GameState, animations: Boolean) {
     val pieceAlpha = rememberRetoFade(game, animations)
     BoardView(
         board = game.challenge.target,
@@ -230,8 +235,7 @@ private fun RetoBoard(game: GameState, side: Dp) {
         dimmed = !game.locked,
         animations = animations,
         pieceAlpha = pieceAlpha,
-        // A new challenge: the Reto board appears (improvement 9).
-        modifier = Modifier.appear(game.challengeNumber, animations).size(side).tutorialTarget { reto = it },
+        modifier = Modifier.fillMaxSize().tutorialTarget { reto = it },
     )
 }
 
@@ -244,7 +248,7 @@ private fun RetoBoard(game: GameState, side: Dp) {
 @Composable
 private fun rememberRetoFade(game: GameState, animations: Boolean): (Square) -> Float {
     // Not while the explanation is open: the look starts again when it closes.
-    val active = game.blind && !game.locked && animations && LocalTutorialTargets.current == null
+    val active = RetoFade.fades(game.blind, game.locked, animations, explanationOpen = LocalTutorialTargets.current != null)
     // From the real time of the look, so a new layout does not draw the faded pieces for one frame.
     val elapsed = remember(game, game.lookId) { mutableLongStateOf(game.lookElapsedMillis()) }
     LaunchedEffect(game, game.lookId, active) {
@@ -274,9 +278,9 @@ private fun rememberRetoFade(game: GameState, animations: Boolean): (Square) -> 
 
 /** The covered Reto of a blind game: an empty board (with its holes) and the button "Mirar" on it. */
 @Composable
-private fun CoveredReto(game: GameState, side: Dp) {
+private fun CoveredReto(game: GameState) {
     val p = LocalAmaPalette.current
-    Box(modifier = Modifier.size(side).tutorialTarget { reto = it }, contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().tutorialTarget { reto = it }, contentAlignment = Alignment.Center) {
         BoardView(
             board = Board.of(emptyMap(), game.challenge.target.shape),
             pieceColor = game.pieceColor,
@@ -391,7 +395,8 @@ private fun Controls(game: GameState, vertical: Boolean, height: Dp) {
     val animations = LocalSettings.current.animations
     // A soft hint mark is on (improvement 31): "Pista" will move the marked piece. It comes from the history, no search.
     val search = game.search
-    val marking = softHint && search.playing && search.marking
+    // Not tied to the option: the mark is drawn from the history, so the button must agree with it (GUIA.md improvement 31).
+    val marking = search.playing && search.marking
     val undo: @Composable (Modifier) -> Unit = {
         AmaIconButton("Deshacer", game::undo, p.undo, p.onUndo, it, enabled = game.canUndo, height = height, icon = { drawUndoIcon(it) })
     }

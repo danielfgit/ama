@@ -148,7 +148,8 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
                             Text(JourneyText.themeTitle(journey, prize), color = p.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             Text(JourneyText.theme(journey, prize, used), color = p.onBackground, fontSize = 18.sp)
                         }
-                        Text("–", color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                        // The line above already says "Se gana con…": the screen reader does not read the sign.
+                        Text("–", color = p.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
                 is Variant -> {
@@ -166,7 +167,8 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
                             Text(prize.title, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             Text(JourneyText.variant(journey, prize), color = ink, fontSize = 18.sp)
                         }
-                        Text(if (open) "✓" else "–", color = ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                        // The line above says "Abierto" or "Bloqueado": the screen reader does not read the sign.
+                        Text(if (open) "✓" else "–", color = ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
             }
