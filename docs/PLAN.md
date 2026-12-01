@@ -239,5 +239,5 @@ Rama `version-2.1-desafio`, desde el último commit de la 2.0. Multijugador (5) 
 - **Listo cuando:** una persona nueva aprende a jugar sin ayuda.
 
 ### Versiones 3.x — Tableros grandes, jugabilidad y sorpresas
-La 3.0, la 3.1 y la 3.2 están hechas (29-11-2026); la 3.2.1 a la 3.2.4 también (30-11-2026), y la 3.2.5 también (30-11-2026). El detalle y los pasos están en `PLAN-VERSIONES-3.md`. El estado, en `SEGUIMIENTO.md`.
-- 3.0 tableros grandes (29), 3.1 jugabilidad (30, 31), 3.2 viaje con premios (32), 3.2.1 correcciones de las revisiones, 3.2.2 desbloqueos (32), 3.2.3 temas de lujo (32), 3.2.4 primeros pasos (8, adelantada), 3.2.5 correcciones de la revisión del 30-11-2026, 3.3 sorpresas (33, 34, 35), 3.4 ayuda y tutorial (antes 2.2).
+La 3.0, la 3.1 y la 3.2 están hechas (29-11-2026); la 3.2.1 a la 3.2.4 también (30-11-2026), y la 3.2.5 también (30-11-2026); la 3.2.6 está hecha en el código (1-12-2026). El detalle y los pasos están en `PLAN-VERSIONES-3.md`. El estado, en `SEGUIMIENTO.md`.
+- 3.0 tableros grandes (29), 3.1 jugabilidad (30, 31), 3.2 viaje con premios (32), 3.2.1 correcciones de las revisiones, 3.2.2 desbloqueos (32), 3.2.3 temas de lujo (32), 3.2.4 primeros pasos (8, adelantada), 3.2.5 correcciones de la revisión del 30-11-2026, 3.2.6 correcciones de la revisión de `develop` contra `main`, 3.3 sorpresas (33, 34, 35), 3.4 ayuda y tutorial (antes 2.2).
