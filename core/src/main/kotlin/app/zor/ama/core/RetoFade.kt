@@ -15,6 +15,14 @@ object RetoFade {
     const val WINDOW_MILLIS = 1200L
     const val PIECE_MILLIS = 400L
 
+    /**
+     * The pieces fade out at the end of a look: only in a blind game, with the game being played, with "Animaciones" on and
+     * with no explanation open. Without animations the Reto is covered at once (GUIA.md section 10, improvement 30).
+     * [locked] is true when the challenge is solved or the game is over.
+     */
+    fun fades(blind: Boolean, locked: Boolean, animations: Boolean, explanationOpen: Boolean): Boolean =
+        blind && !locked && animations && !explanationOpen
+
     /** The squares with a piece in reading order, as the player sees the board: the top row first, from left to right. */
     fun order(board: Board): List<Square> =
         board.occupied.keys.sortedWith(compareByDescending<Square> { it.row }.thenBy { it.col })

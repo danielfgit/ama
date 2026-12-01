@@ -101,6 +101,24 @@ class JourneyTest {
     }
 
     @Test
+    fun `GUIA 10-32 a locked theme is saved as Azul and never turns itself on`() {
+        val chosen = Settings(boardTheme = BoardTheme.NACRE_EBONY)
+        // 15 stars open Madera only: the saved theme goes back to Azul, and a new game uses it too.
+        assertEquals(BoardTheme.BLUE, chosen.savedFor(journey(15)).boardTheme)
+        assertEquals(BoardTheme.WOOD, Settings(boardTheme = BoardTheme.WOOD).savedFor(journey(15)).boardTheme)
+        assertEquals(BoardTheme.BLUE, chosen.allowedBy(journey(279)).boardTheme)
+        assertEquals(BoardTheme.NACRE_EBONY, chosen.savedFor(journey(280)).boardTheme)
+        // The author turns on "Abrir todo", chooses the theme, and turns "Abrir todo" off again.
+        val author = chosen.copy(unlockAll = true)
+        assertEquals(BoardTheme.NACRE_EBONY, author.savedFor(journey(0)).boardTheme)
+        val saved = author.copy(unlockAll = false).savedFor(journey(0))
+        assertEquals(BoardTheme.BLUE, saved.boardTheme)
+        // Later the player earns every prize: the theme is still Azul until the player chooses it.
+        assertEquals(BoardTheme.BLUE, saved.allowedBy(journey(280)).boardTheme)
+        assertEquals(BoardTheme.BLUE, journey(280).themeFor(saved.boardTheme))
+    }
+
+    @Test
     fun `GUIA 10-32 helps, look, difficulty and Personalizado are never locked`() {
         val settings = Settings(
             markPlaced = true, showMinimum = true, showMovesLeft = true, softHint = true, lightMode = true, highContrast = true,

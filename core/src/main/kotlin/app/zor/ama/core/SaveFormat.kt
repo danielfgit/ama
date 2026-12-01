@@ -54,6 +54,8 @@ object SaveFormat {
         val holes: String? = null,
         // Optional (version 3.1): true in a blind game.
         val blind: Boolean? = null,
+        // Optional (version 3.2.6): true in a game made with Personalizado.
+        val custom: Boolean? = null,
     )
 
     fun encode(saved: SavedGame): String = json.encodeToString(
@@ -77,6 +79,7 @@ object SaveFormat {
             challengeFrom = saved.challengeFrom,
             size = saved.shape.takeIf { it.side == BoardShape.LARGE_SIDE }?.toString(),
             blind = if (saved.blind) true else null,
+            custom = if (saved.custom) true else null,
             holes = saved.shape.holes.sortedBy { it.index }.joinToString(" ").takeIf { it.isNotEmpty() },
         ),
     )
@@ -154,6 +157,7 @@ object SaveFormat {
                 player = dto.player?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
                 challengeFrom = dto.challengeFrom?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
                 blind = dto.blind == true,
+                custom = dto.custom == true,
             )
         } catch (e: SaveException) {
             throw e

@@ -2,6 +2,7 @@ package app.zor.ama.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** GUIA.md section 10, improvement 30: the pieces of the Reto fade out one after another at the end of each look. */
@@ -12,6 +13,16 @@ class RetoFadeTest {
     fun `GUIA 10-30 the first look lasts 5 s and every other look 3 s`() {
         assertEquals(5000L, RetoFade.FIRST_LOOK_MILLIS)
         assertEquals(3000L, RetoFade.LOOK_MILLIS)
+    }
+
+    @Test
+    fun `GUIA 10-30 without Animaciones the Reto is covered at once, with no fade`() {
+        assertTrue(RetoFade.fades(blind = true, locked = false, animations = true, explanationOpen = false))
+        assertFalse(RetoFade.fades(blind = true, locked = false, animations = false, explanationOpen = false))
+        // No fade either in a game that is not blind, with the game over or the challenge solved, or under the explanation.
+        assertFalse(RetoFade.fades(blind = false, locked = false, animations = true, explanationOpen = false))
+        assertFalse(RetoFade.fades(blind = true, locked = true, animations = true, explanationOpen = false))
+        assertFalse(RetoFade.fades(blind = true, locked = false, animations = true, explanationOpen = true))
     }
 
     @Test

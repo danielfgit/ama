@@ -68,12 +68,13 @@ data class Settings(
     fun resetKeepingName(): Settings = Settings(playerName = playerName, tutorialSeen = tutorialSeen)
 
     /**
-     * These settings with each variant that [journey] has not opened at its default (improvement 32). A new game uses
-     * this copy; the saved settings do not change.
+     * These settings with each variant and the board theme that [journey] has not opened at their default
+     * (improvement 32). A new game uses this copy; [savedFor] gives the settings to save.
      */
     fun allowedBy(journey: Journey): Settings {
         fun open(variant: Variant) = unlockAll || journey.isOpen(variant)
         return copy(
+            boardTheme = if (unlockAll || journey.isOpen(boardTheme)) boardTheme else BoardTheme.BLUE,
             pieceCount = if (open(Variant.SIX_PIECES)) pieceCount else Board.DEFAULT_PIECES,
             boardSize = if (open(Variant.LARGE_BOARD)) boardSize else BoardShape.SMALL_SIDE,
             holes = if (open(Variant.HOLES)) holes else 0,
@@ -83,8 +84,8 @@ data class Settings(
     }
 
     /**
-     * The settings to save (improvement 32): each variant that [journey] has not opened at its default, so a prize never
-     * turns itself on when it is earned. With "Abrir todo" on, the settings keep what the author chose.
+     * The settings to save (improvement 32): each variant and the board theme that [journey] has not opened at their
+     * default, so a prize never turns itself on when it is earned. With "Abrir todo" on, the settings keep what the author chose.
      */
     fun savedFor(journey: Journey): Settings = if (unlockAll) this else allowedBy(journey)
 

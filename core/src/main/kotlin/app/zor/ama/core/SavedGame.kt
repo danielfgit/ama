@@ -178,6 +178,11 @@ data class SavedGame(
     val challengeFrom: String? = null,
     /** The Reto is covered after a few seconds (improvement 30). A rule of the game, like the time limit. */
     val blind: Boolean = false,
+    /**
+     * The game was made with Personalizado on. Such a game never counts for the medals nor for the best games, even
+     * with the challenges and the time of its level (GUIA.md section 10, improvement 11). False in a save without it.
+     */
+    val custom: Boolean = false,
 ) {
     init {
         for ((label, name) in listOf("player" to player, "challengeFrom" to challengeFrom)) {
@@ -285,7 +290,7 @@ data class SavedGame(
          * A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null.
          * [player] is the name of who plays, cleaned like a name of the settings: an empty one is no name.
          */
-        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null, blind: Boolean = false): SavedGame = SavedGame(
+        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null, blind: Boolean = false, custom: Boolean = false): SavedGame = SavedGame(
             generatorVersion = GameGenerator.VERSION,
             seed = game.seed,
             ranges = game.ranges,
@@ -300,6 +305,7 @@ data class SavedGame(
             timeLimit = timeLimit,
             player = player?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
             blind = blind,
+            custom = custom,
         )
     }
 }
