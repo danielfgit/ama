@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas · 10.36 Piezas rivales
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -101,6 +101,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 ## 6. Interacción
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
+- **Soltar una pieza encima de otra** (decidido el 1-12-2026, versión 3.4). Si el jugador arrastra una pieza y la suelta en una casilla ocupada, el aviso breve dice «Las piezas no se comen. Elija una casilla libre.» (§3: no hay capturas). Tocar otra pieza con una pieza elegida no cambia: si esa pieza se puede mover, pasa a ser la elegida; si no, el aviso dice «Esa casilla no vale».
 - **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
 - **Devolver la pieza a mano es deshacer** (v1). Si el jugador mueve la misma pieza desde la casilla de destino de la última jugada aplicada hasta su casilla de origen, esa jugada cuenta como deshacer: se registra como deshacer y tiene el mismo efecto en el contador. Así, quien no usa el botón Deshacer no paga más. Ejemplo: `a1-c2` y después `c2-a1` deja el contador como estaba. Si la última jugada aplicada vino de una pista, devolverla a mano no cambia el contador, igual que el botón.
 - **Rehacer** (mejora 22, §10; decidido el 20-11-2026): vuelve a aplicar la última jugada deshecha. Es un evento propio del historial (`>`). Solo se puede justo después de deshacer: una jugada, una pista o un reinicio nuevos lo anulan, y también la anulan los reinicios (tras reiniciar no hay nada que rehacer). «Mirar» (`?`) y la pista suave (`~`) no lo anulan, porque no cambian el tablero (mejoras 30 y 31). Varios deshacer seguidos se rehacen de uno en uno, la última deshecha primero. Contador: rehacer una jugada del jugador **suma** 1; rehacer una pista **no cambia** el contador (ni el de pistas), igual que deshacerla. Devolver a mano la pieza de una jugada rehecha es deshacer, como con cualquier última jugada aplicada.
@@ -245,11 +246,11 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - La versión del generador no cambia: sin peones, la misma semilla da la misma partida.
 
 ### 10.8 Tutorial y primeros pasos (mejora 8)
-Hacer un tutorial o modo demo.
-- **Primeros pasos** (decidido el 30-11-2026, versión 3.2.4). Casi nadie sabía qué hacer en la pantalla de juego: los tableros no tienen texto y nada dice que el Reto es el modelo. Se adelanta esta parte; el resto del tutorial sigue en la 3.4.
+Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con los padres (fase 8), si hace falta (decidido el 1-12-2026).
+- **Primeros pasos** (decidido el 30-11-2026, versión 3.2.4). Casi nadie sabía qué hacer en la pantalla de juego: los tableros no tienen texto y nada dice que el Reto es el modelo. Se adelanta esta parte. La ayuda (27) llega en la 3.4.
 - **Explicación en 3 pasos.** Sale al abrir la primera partida en este aparato, en el reto 1 sin ningún evento. Una capa oscura deja ver solo lo que se explica, con un globo de texto grande y un botón. Los pasos, uno cada vez:
   1. Ilumina el Reto: «Este es el modelo. No se toca.» Botón «Siguiente».
-  2. Ilumina el Juego: «Este es su tablero. Toque una pieza y después una casilla marcada.» Botón «Siguiente».
+  2. Ilumina el Juego: «Este es su tablero. Toque una pieza y después una casilla marcada. Las piezas no se comen: todas son del mismo equipo.» Botón «Siguiente». La última frase se añade en la versión 3.4 (decidido el 1-12-2026).
   3. Ilumina los dos: «Deje su tablero igual que el modelo, con los menos movimientos posibles.» Botón «¡A jugar!».
 - Se ve una sola vez: al pulsar «¡A jugar!» se guarda en los ajustes. La fila «Explicación» de Ajustes › Ayudas la vuelve a activar para la próxima partida. «Restablecer ajustes» no la cambia.
 - Mientras se ve, el reloj no corre (§7) y el tablero no se puede tocar. No suma jugadas ni deja nada en el historial. Al girar el móvil sigue en el mismo paso. No sale al ver la repetición de una partida ni al comparar dos.
@@ -443,10 +444,32 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Hecho** en la versión 1.1 (`SettingsScreen.kt`, `Settings` en `core`): una fila grande por opción, que se toca entera, y cada cambio se guarda en el momento. Ficheros: `ajustes.json` junto a `partida.json` (Android: archivos privados; escritorio: la misma carpeta que la partida).
 
 ### 10.26 Menú principal (mejora 26)
-**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas (versión 1.4: Continuar, Reto del día, Nueva partida, Mis partidas y Ajustes; «Abrir partida» y «Estadísticas» pasan a Mis partidas), y con la 16 añade Reto del día (**hecho** en la versión 1.3, entre Continuar y Nueva partida), y con la 27 añade Ayuda. Con la 32 añade «Viaje», entre «Mis partidas» y «Ajustes». Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
+**Menú principal** (propuesta del 20-11-2026). La pantalla de inicio con: Continuar (si hay partida guardada), Nueva partida y Ajustes. Con la mejora 3 añade Mis partidas (versión 1.4: Continuar, Reto del día, Nueva partida, Mis partidas y Ajustes; «Abrir partida» y «Estadísticas» pasan a Mis partidas), y con la 16 añade Reto del día (**hecho** en la versión 1.3, entre Continuar y Nueva partida), y con la 27 añade «Ayuda», bajo «Ajustes» y del mismo tamaño (versión 3.4). Con la 32 añade «Viaje», entre «Mis partidas» y «Ajustes». Lleva la dedicatoria (23). **En parte hecho** en la versión 1.1 (`MenuScreen.kt`): imagen, dedicatoria y los botones Continuar (si hay partida guardada), Nueva partida y Abrir partida (§8). En apaisado, la imagen va a la izquierda y los botones a la derecha. El botón Ajustes llegó con la pantalla de ajustes (25). **Hecho** en la versión 1.1.
 
 ### 10.27 Ayuda y acerca de (mejora 27)
-**Ayuda y acerca de** (propuesta del 20-11-2026). Pantalla con las reglas del juego (el texto de las instrucciones para el usuario, que sale de esta guía), la versión de la aplicación (`ama.version`) y los créditos. Aporta poco, así que queda para después de las demás mejoras (decidido el 20-11-2026). Es el paso previo al tutorial (8).
+**Ayuda y acerca de** (propuesta del 20-11-2026; contenido decidido el 1-12-2026, versión 3.4). Lo que más preguntan quienes prueban el juego es cómo se come una pieza: las piezas no se comen. También cuestan el peón y los agujeros.
+- **Cómo se abre.** Botón «Ayuda» en el menú (26), bajo «Ajustes» y del mismo tamaño. No hay acceso desde la pantalla de juego. «Volver» y Atrás vuelven al menú.
+- La pantalla se desplaza, en vertical y en apaisado. Cada sección tiene un título que el lector de pantalla anuncia como encabezado. Las secciones, en este orden:
+  1. **Las piezas no se comen** (destacada, con un marco). «Todas las piezas son del mismo equipo. No se puede mover a una casilla ocupada. Una pieza tampoco salta por encima de otra, salvo el caballo.» Ejemplo: torre en `a1` y alfil en `b1` (3x3): la torre solo puede ir a `a2` y `a3`.
+  2. **El objetivo.** «Hay dos tableros. El Reto es el modelo y no se toca. El Juego es su tablero. Deje el Juego igual que el Reto, con los menos movimientos posibles. Dos piezas iguales valen igual: da lo mismo cuál de las dos torres va a cada casilla.»
+  3. **Cómo se mueve cada pieza.** Un mini tablero 3x3 por pieza, con la pieza y las casillas a las que puede ir marcadas, y una frase:
+     - Rey en `b2`: «El rey se mueve una casilla en cualquier dirección.» Marca las 8 casillas.
+     - Dama en `a1`: «La dama se mueve en línea recta o en diagonal, tantas casillas como quiera.» Marca `a2`, `a3`, `b1`, `c1`, `b2` y `c3`.
+     - Torre en `a1`: «La torre se mueve en línea recta, tantas casillas como quiera.» Marca `a2`, `a3`, `b1` y `c1`.
+     - Alfil en `b2`: «El alfil se mueve en diagonal, tantas casillas como quiera.» Marca `a1`, `c1`, `a3` y `c3`.
+     - Caballo en `a1`: «El caballo salta en forma de L: dos casillas en una dirección y una de lado. Salta por encima de las piezas. En el centro del tablero 3x3 no se puede mover.» Marca `b3` y `c2`.
+     - Peón en `b2`: «El peón se mueve una casilla hacia arriba o hacia abajo. Solo sale con la opción «Peones».» Marca `b1` y `b3`.
+  4. **Tableros 4x4 y agujeros.** «En 4x4 puede haber agujeros: casillas que no existen. Ninguna pieza se para en un agujero. La dama, la torre y el alfil no lo cruzan. El caballo salta por encima.» Dos mini tableros 4x4 con un agujero en `b2`: torre en `b4` (marca `a4`, `c4`, `d4` y `b3`; no llega a `b1`) y caballo en `b1` (marca `a3`, `c3` y `d2`).
+  5. **Ayudas en la partida** (§6, §7 y mejoras 14, 30 y 31).
+     - «Pista: el juego hace por usted una jugada de la mejor solución. Cuenta como una jugada.»
+     - «Pista suave (opción de Ajustes): primero señala la pieza. Pulse otra vez y la mueve.»
+     - «Mirar (solo en una partida a ciegas): enseña el Reto 3 segundos. Suma 1 jugada.»
+     - «Deshacer: vuelve atrás la última jugada y la resta. Una pista deshecha sigue contando.»
+     - «Estrellas de cada reto: 3 con el mínimo de jugadas, 2 con hasta 2 de más y 1 con más. Con alguna pista, 2 como máximo.»
+  6. Botón **«Ver los primeros pasos otra vez»**. Vuelve a activar la explicación de primeros pasos (8), como la fila «Explicación» de Ajustes. Debajo, mientras está activada, dice «Saldrán en la próxima partida».
+  7. **Acerca de.** «AMA · Ajedrez Maestro y Aprendiz», «Versión» con el valor de `ama.version`, la dedicatoria (23) si existe y «Letras: Nunito y Playfair Display, con licencia SIL Open Font License 1.1.» (`docs/licencias/`). No hay más créditos.
+- **Los mini tableros salen de las reglas** (`HelpExamples` en `core`), no se dibujan a mano: las casillas marcadas son las jugadas legales de la pieza. Se dibujan con el tema de tablero del jugador (32) y no se pueden tocar. El lector de pantalla lee cada uno como una frase, por ejemplo «Torre en a1. Puede ir a a2, a3, b1 y c1.».
+- El modo demo (8) queda para después de la prueba con los padres (fase 8), si hace falta.
 
 ### 10.28 Dificultad (mejora 28)
 **Dificultad** (decidido el 20-11-2026). Opción de ajustes (25) para las partidas nuevas, porque el juego era demasiado fácil para los padres. Cada nivel es un paquete:
@@ -580,6 +603,9 @@ AMA · Reto del día 20-11-2026 · Maica
 - Si el fichero no se puede leer, no hay sorpresa y el menú sigue igual.
 - El reto con forma de corazón queda fuera (decidido el 1-12-2026).
 
+### 10.36 Piezas rivales (mejora 36)
+**Piezas rivales** (idea del 1-12-2026, sin versión). 1 o 2 piezas de otro color que sí se pueden capturar y dan más puntos. **Abierta:** cambia §3 (hoy no hay capturas), el generador (§5), el BFS y la puntuación (§7). Se estudia después de la entrega a los padres.
+
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.
 El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
@@ -613,6 +639,7 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 | 25 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. Se hace como «desafío» sin perfiles (versión 2.1). |
 | — | 28. Dificultad | Pedida por el autor tras jugar la 1.6. Versión 2.0, con los peones. |
 | — | 33, 34 y 35. Sorpresas | Versión 3.3. El regalo personal: carta, puzle con fotos y fechas. El contenido personal queda fuera del repositorio. |
+| — | 36. Piezas rivales | Idea sin versión. Se estudia después de la entrega a los padres. |
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
