@@ -1,0 +1,5 @@
+# Fechas de la sorpresa del menú (GUIA.md §10, mejora 35).
+# Una línea por fecha: "dd-mm Texto de la felicitación". Las líneas que empiezan por "#" no cuentan.
+01-01 ¡Feliz año nuevo!
+14-02 ¡Feliz día de los enamorados!
+25-12 ¡Feliz Navidad!
