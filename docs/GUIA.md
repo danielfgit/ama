@@ -574,7 +574,7 @@ AMA · Reto del día 20-11-2026 · Maica
 ### 10.35 Sorpresa en fechas (mejora 35)
 **Sorpresa en fechas** (decidido el 21-11-2026; reglas del 1-12-2026, versión 3.3).
 - Las fechas están en el fichero `fechas.txt` del contenido personal (33). Una línea por fecha: día y mes (`dd-mm`), un espacio y el texto de la felicitación. Por ejemplo: `25-12 ¡Feliz Navidad!`.
-- Las líneas vacías y las que empiezan por `#` no cuentan. Una línea mal escrita (una fecha que no existe, o sin texto) se ignora. El 29-02 vale: solo sale en los años bisiestos.
+- Las líneas vacías y las que empiezan por `#` no cuentan. El día y el mes pueden tener una o dos cifras (`5-1`). Una línea mal escrita (una fecha que no existe, o sin texto) se ignora. El 29-02 vale: solo sale en los años bisiestos.
 - Si la fecha de hoy (la fecha local del aparato, como en el reto del día, 16) está en el fichero, el menú muestra el texto encima de la dedicatoria. Si la fecha está en varias líneas, muestra todos sus textos, uno debajo de otro, en el orden del fichero.
 - Al abrir la aplicación, cae confeti sobre el menú una vez (2 s). Girar el móvil o volver al menú no lo repite. Con Animaciones desactivadas (9), solo se ve el texto.
 - Si el fichero no se puede leer, no hay sorpresa y el menú sigue igual.
