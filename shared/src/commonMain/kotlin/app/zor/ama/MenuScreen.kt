@@ -7,6 +7,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,6 +25,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
@@ -58,6 +64,11 @@ fun MenuScreen(
     onSettings: () -> Unit,
     creating: Boolean = false,
     onJourney: () -> Unit = {},
+    onSecretTap: () -> Unit = {},
+    greetings: List<String> = emptyList(),
+    confetti: Boolean = false,
+    animations: Boolean = true,
+    onConfettiDone: () -> Unit = {},
 ) {
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
@@ -71,7 +82,8 @@ fun MenuScreen(
                 painter = appPicture(),
                 contentDescription = "Ajedrez Maestro y Aprendiz",
                 contentScale = ContentScale.Fit,
-                modifier = modifier.padding(24.dp).widthIn(max = 480.dp).let {
+                // Without a dedication, the taps of the secret corner go to the picture (improvement 33).
+                modifier = modifier.secretTaps(DEDICATION.isBlank(), onSecretTap).padding(24.dp).widthIn(max = 480.dp).let {
                     // The picture in a gold frame with a shadow, like the boards (DISENO.md, step 6). It is square.
                     if (!palette.polished) it
                     else it.aspectRatio(1f, matchHeightConstraintsFirst = true)
@@ -82,7 +94,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap, greetings) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -115,8 +127,40 @@ fun MenuScreen(
         Box(Modifier.align(Alignment.Center).semantics { liveRegion = LiveRegionMode.Polite }) {
             if (rememberDelayed(creating, CREATING_WAIT_MILLIS)) HourglassCard()
         }
+        GreetingConfetti(confetti, animations, onConfettiDone, Modifier.matchParentSize())
     }
 }
+
+/**
+ * The confetti of a greeting (GUIA.md section 10, improvement 35): it falls once over the whole menu. It only draws, so
+ * the taps reach the buttons under it. With Animaciones off there is none, and [onDone] is called at once.
+ */
+@Composable
+private fun GreetingConfetti(active: Boolean, animations: Boolean, onDone: () -> Unit, modifier: Modifier) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        // Also when the player leaves the menu before it ends: coming back does not repeat it.
+        try {
+            if (animations) {
+                progress.snapTo(0f)
+                // After the menu has appeared (improvement 9), so the confetti is seen whole.
+                delay(APPEAR_MILLIS.toLong())
+                progress.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing))
+            }
+        } finally {
+            onDone()
+        }
+    }
+    if (active && animations) Canvas(modifier) { drawConfetti(progress.value) }
+}
+
+/**
+ * Sends each tap to [onTap] when [active] (GUIA.md section 10, improvement 33). A plain pointer input, not `clickable`:
+ * no ripple, no sound and no role or label for the screen reader. It is a secret.
+ */
+private fun Modifier.secretTaps(active: Boolean, onTap: () -> Unit): Modifier =
+    if (!active) this else pointerInput(onTap) { detectTapGestures { onTap() } }
 
 /** The wait before the hourglass appears: a quick game (3x3 takes under 0.3 s) shows nothing. */
 private const val CREATING_WAIT_MILLIS = 300L
@@ -147,8 +191,21 @@ private fun ColumnScope.MenuOptions(
     onLibrary: () -> Unit,
     onSettings: () -> Unit,
     onJourney: () -> Unit,
+    onSecretTap: () -> Unit,
+    greetings: List<String>,
 ) {
     val palette = LocalAmaPalette.current
+    // The greetings of today (improvement 35), over the dedication.
+    for (greeting in greetings) {
+        Text(
+            greeting,
+            color = palette.bannerTitle,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        )
+    }
     // DEDICATION is generated from local.properties (shared/build.gradle.kts). Empty: no dedication line.
     if (DEDICATION.isNotBlank()) {
         Text(
@@ -160,7 +217,7 @@ private fun ColumnScope.MenuOptions(
             fontWeight = FontWeight.Bold,
             fontStyle = FontStyle.Italic,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp).secretTaps(true, onSecretTap),
         )
     }
     if (message != null) {

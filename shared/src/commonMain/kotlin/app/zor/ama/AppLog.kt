@@ -58,6 +58,7 @@ object LogEvent {
     const val SEND_LOG = "send-log"
     const val NEW_GAME = "new-game"
     const val MIGRATE = "migrate"
+    const val READ_PERSONAL = "read-personal"
 
     // INFO: something happened.
     const val MEDAL = "medal"

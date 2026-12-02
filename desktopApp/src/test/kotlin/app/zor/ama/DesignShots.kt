@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import app.zor.ama.core.PieceColor
 import app.zor.ama.core.PieceType
 import org.jetbrains.skia.EncodedImageFormat
+import androidx.compose.ui.graphics.toComposeImageBitmap
 
 /**
  * Design tool, not a test of the game: draws the game screen in several states and writes PNG files to `tmp/`.
@@ -414,6 +415,68 @@ class DesignShots {
         shot("$d-resumen-distintivos.png", 1080, 3200, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER)), newMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4")), marksOfOlderMedals = mapOf(Medal.PERFECT_HARD to listOf("4x4", "Peón"))) { finish(it); it.openSummary() }
         shot("$d-resumen-claro.png", 1080, 2340, Settings(lightMode = true)) { finish(it); it.openSummary() }
         menuShot("$d-menu-contraste.png", 1080, 2340, hasSave = true, highContrast = true)
+    }
+
+    /** Draws [content] with the palette of [lightMode] and writes it to `tmp/[file]`. Waits for the fonts and the photos. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun screenShot(file: String, width: Int, height: Int, lightMode: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
+        val scene = ImageComposeScene(width, height, Density(3f)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) { content() } }
+        }
+        try {
+            scene.render(0)
+            Thread.sleep(300)
+            scene.render(50_000_000L)
+            Thread.sleep(500)
+            scene.render(100_000_000L)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            val out = File("../tmp/$file")
+            out.parentFile.mkdirs()
+            out.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** A photo of the example content (personal-ejemplo/), as the app reads it. */
+    private fun examplePhoto(name: String): PhotoState = runCatching {
+        PhotoState.Ready(org.jetbrains.skia.Image.makeFromEncoded(File("../personal-ejemplo/fotos/$name").readBytes()).toComposeImageBitmap())
+    }.getOrElse { PhotoState.Failed }
+
+    /**
+     * The secret corner (GUIA.md section 10, improvements 33 and 34) with the example content: the corner, the letter,
+     * the choice of photo and the puzzle. Writes PNG files to `tmp/sorpresas/`.
+     */
+    @Test
+    fun writeSecretShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        val d = "sorpresas"
+        val photos = listOf("atardecer.jpg", "jardin.jpg")
+        val letter = LetterState.Ready(
+            app.zor.ama.core.SecretLetter.parse(File("../personal-ejemplo/carta.txt").readText(), photos),
+        )
+        val load: suspend (String) -> PhotoState = { examplePhoto(it) }
+        screenShot("$d/rincon.png", 1080, 2340) { SecretScreen(null, false, {}, {}, {}) }
+        screenShot("$d/rincon-claro.png", 1080, 2340, lightMode = true) { SecretScreen("No hay fotos para el puzle", false, {}, {}, {}) }
+        screenShot("$d/carta.png", 1080, 2340) { LetterScreen(letter, load, {}) }
+        screenShot("$d/carta-claro.png", 1080, 2340, lightMode = true) { LetterScreen(letter, load, {}) }
+        screenShot("$d/carta-fallo.png", 1080, 2340) { LetterScreen(LetterState.Failed, load, {}) }
+        screenShot("$d/elegir-foto.png", 1080, 2340) { PhotoPickScreen(photos, load, {}, {}) }
+        var puzzle = app.zor.ama.core.SlidingPuzzle.shuffled(1L)
+        repeat(3) { puzzle = puzzle.move(puzzle.hint()!!) }
+        val shown = puzzle
+        screenShot("$d/puzle.png", 1080, 2340) { PuzzleScreen("atardecer.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
+        screenShot("$d/puzle-claro.png", 1080, 2340, lightMode = true) { PuzzleScreen("jardin.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
+        screenShot("$d/puzle-apaisado.png", 2340, 1080) { PuzzleScreen("atardecer.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
+        screenShot("$d/puzle-resuelto.png", 1080, 2340) { PuzzleScreen("atardecer.jpg", app.zor.ama.core.SlidingPuzzle.SOLVED, 24, false, false, load, {}, {}, {}, {}, {}) }
+        // The menu on a date of fechas.txt (improvement 35), without confetti (the scene does not run the animation clock).
+        screenShot("$d/menu-felicitacion.png", 1080, 2340) {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
+        screenShot("$d/menu-felicitacion-apaisado.png", 2340, 1080) {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
+        screenShot("$d/puzle-sin-foto.png", 1080, 2340) { PuzzleScreen("rota.jpg", shown, 0, false, false, load, {}, {}, {}, {}, {}) }
     }
 
     /** Draws the journey screen of [journey]. */

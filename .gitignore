@@ -36,3 +36,6 @@ captures/
 
 # Mis Ficheros temporales de agentes
 notas/
+
+# Contenido personal del Rincón secreto (GUIA.md §10, mejoras 33 a 35). Nunca entra en Git.
+personal/

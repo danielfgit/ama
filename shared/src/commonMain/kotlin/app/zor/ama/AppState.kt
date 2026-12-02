@@ -5,13 +5,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.DayDate
+import app.zor.ama.core.SurpriseDates
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.Journey
 import app.zor.ama.core.SaveException
 import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.SavedGame
+import app.zor.ama.core.SecretTaps
 import app.zor.ama.core.SettingsFormat
+import app.zor.ama.core.SlidingPuzzle
 import app.zor.ama.core.summary
 import app.zor.ama.core.StatsFormat
 import app.zor.ama.core.StatsRecord
@@ -22,9 +26,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
+import kotlin.random.Random
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY }
+internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY, SECRET, LETTER, PUZZLE_PICK, PUZZLE }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -52,7 +57,8 @@ internal fun readReceived(
 
 /**
  * The part of [AppState] that survives turning the phone: the open game, the screen, the game being viewed, the
- * two games being compared, the tab of the settings and whether a new game was being made.
+ * two games being compared, the tab of the settings, whether a new game was being made, and the open puzzle of the
+ * secret corner (GUIA.md section 10, improvement 34) with its photo and its moves.
  */
 internal class Restored(
     val game: GameState? = null,
@@ -61,6 +67,10 @@ internal class Restored(
     val compareKey: String? = null,
     val settingsTab: SettingsTab = SettingsTab.GAME,
     val creatingGame: Boolean = false,
+    val puzzlePhoto: String? = null,
+    val puzzle: SlidingPuzzle? = null,
+    val puzzleMoves: Int = 0,
+    val surpriseShown: Boolean = false,
 )
 
 /**
@@ -84,6 +94,7 @@ internal class AppState(
     private val background: CoroutineContext = Dispatchers.Default,
     initial: Restored = Restored(),
     private val log: AppLog = NoAppLog,
+    personal: PersonalFiles = NoPersonalFiles,
 ) {
     var game by mutableStateOf(initial.game)
         private set
@@ -108,6 +119,25 @@ internal class AppState(
 
     /** The two games being compared (improvement 5). */
     val compare = ComparisonState(library, background, initial.compareKey)
+
+    /** The letter, the photos and the puzzle of the secret corner (improvements 33 and 34). */
+    val secret = SecretState(personal, background, log, initial.puzzlePhoto, initial.puzzle, initial.puzzleMoves)
+
+    /** The taps on the dedication (improvement 33). Only in memory: turning the phone or leaving the menu forgets them. */
+    private val secretTaps = SecretTaps()
+
+    /** The greetings of today from fechas.txt (improvement 35), shown in the menu. Empty on any other day. */
+    var greetings by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** True while the menu must let the confetti of a greeting fall (improvement 35). Once per start of the app. */
+    var greetingConfetti by mutableStateOf(false)
+        private set
+
+    /** The confetti of this start of the app already fell (or there was none): turning the phone does not repeat it. */
+    private var surpriseShown = initial.surpriseShown
+
+    private val personalFiles = personal
 
     /** A missing or broken settings file gives the defaults (SettingsFormat never fails). */
     var settings by mutableStateOf(SettingsFormat.decode(log.attempt(LogEvent.READ_SETTINGS) { settingsStore.load() } ?: ""))
@@ -135,6 +165,8 @@ internal class AppState(
         // A locked variant is saved at its default (improvement 32), also in settings from an older version. Not when the
         // statistics could not be read: with 0 stars every choice of the player would be erased (review of 1-12-2026).
         if (!statsUnreadable && settings.savedFor(journey) != settings) changeSettings(settings)
+        // A puzzle screen with no puzzle to show (a text kept by an older version) goes back to the corner.
+        if (screen == Screen.PUZZLE && secret.puzzle == null) screen = Screen.SECRET
     }
 
     /**
@@ -189,7 +221,7 @@ internal class AppState(
     }
 
     /** What to keep when the phone turns. */
-    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab, creatingGame)
+    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab, creatingGame, secret.photo, secret.puzzle, secret.moves, surpriseShown)
 
     /** A new game that was being made when the phone turned. [resumeCreation] makes it. */
     private var pendingCreation = initial.creatingGame
@@ -409,6 +441,67 @@ internal class AppState(
     private fun go(to: Screen) {
         message = null
         screen = to
+        secretTaps.reset()
+    }
+
+    // ---- The secret corner (GUIA.md section 10, improvements 33 and 34). Nothing of it is saved or counted. ----
+
+    /**
+     * Reads fechas.txt away from the main thread and keeps the greetings of [day] (GUIA.md section 10, improvement 35).
+     * The first time in this start of the app, a greeting also brings confetti. A file that cannot be read gives no surprise.
+     */
+    suspend fun loadSurprise(day: DayDate?) {
+        val texts = if (day == null) emptyList() else withContext(background) {
+            try {
+                SurpriseDates.parse(personalFiles.read(PersonalPaths.DATES).decodeToString()).forDay(day)
+            } catch (e: Exception) {
+                log.error(LogEvent.READ_PERSONAL, e)
+                emptyList()
+            }
+        }
+        greetings = texts
+        if (!surpriseShown && texts.isNotEmpty()) greetingConfetti = true
+        surpriseShown = true
+    }
+
+    /** The confetti of the greeting has fallen (or Animaciones is off). */
+    fun greetingConfettiDone() {
+        greetingConfetti = false
+    }
+
+    /** A tap on the dedication of the menu (or on its picture). The 7th tap in a row opens the secret corner. */
+    fun secretTap(nowMillis: Long = nowMillis()) {
+        if (screen == Screen.MENU && game == null && secretTaps.tap(nowMillis)) go(Screen.SECRET)
+    }
+
+    fun openLetter() = go(Screen.LETTER)
+
+    /** "Puzle": the photos to choose from, the puzzle itself with only one photo, or a notice with none. */
+    fun openPuzzle() {
+        message = null
+        launchWork {
+            val photos = secret.loadPhotos()
+            when (photos.size) {
+                0 -> message = "No hay fotos para el puzle"
+                1 -> choosePhoto(photos.single())
+                else -> go(Screen.PUZZLE_PICK)
+            }
+        }
+    }
+
+    /** Opens the puzzle of the photo [name], with a new shuffle. */
+    fun choosePhoto(name: String, seed: Long = Random.nextLong()) {
+        secret.startPuzzle(name, seed)
+        go(Screen.PUZZLE)
+    }
+
+    /** "Desordenar": another shuffle of the same photo. */
+    fun shufflePuzzle(seed: Long = Random.nextLong()) = secret.shuffle(seed)
+
+    /** "Volver" in the letter, the choice of photo or the puzzle: back to the corner. The puzzle is forgotten. */
+    fun backToSecret() {
+        secret.closePuzzle()
+        go(Screen.SECRET)
     }
 
     fun leaveSettings() = go(Screen.MENU)
@@ -643,6 +736,8 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
             restored.screen.name, restored.replayId.orEmpty(), restored.compareKey.orEmpty(), restored.settingsTab.name, restored.creatingGame.toString(),
             // After the others, so the indexes of the older texts do not change.
             (restored.game?.stuckReleasedAtMillis ?: 0L).toString(),
+            restored.puzzlePhoto.orEmpty(), restored.puzzle?.encode().orEmpty(), restored.puzzleMoves.toString(),
+            restored.surpriseShown.toString(),
         )
     },
     restore = { texts ->
@@ -654,6 +749,10 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
                 compareKey = texts.getOrNull(6)?.takeIf { it.isNotEmpty() },
                 settingsTab = SettingsTab.entries.firstOrNull { it.name == texts.getOrNull(7) } ?: SettingsTab.GAME,
                 creatingGame = texts.getOrNull(8).toBoolean(),
+                puzzlePhoto = texts.getOrNull(10)?.takeIf { it.isNotEmpty() },
+                puzzle = texts.getOrNull(11)?.let(SlidingPuzzle::decode),
+                puzzleMoves = texts.getOrNull(12)?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                surpriseShown = texts.getOrNull(13).toBoolean(),
             ),
         )
     },

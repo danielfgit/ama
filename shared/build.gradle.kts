@@ -35,6 +35,57 @@ val generateDedication = tasks.register("generateDedication") {
     }
 }
 
+// The personal content of the secret corner (GUIA.md section 10, improvements 33 to 35): the letter, the photos, the
+// dates and the song. It lives in personal/, which Git ignores, so the public repository has no names or photos in
+// it. Without personal/, the build uses personal-ejemplo/, which is in Git. Format: personal-ejemplo/LEEME.md.
+val personalSource: Directory = rootProject.layout.projectDirectory.dir("personal")
+    .takeIf { it.asFile.isDirectory } ?: rootProject.layout.projectDirectory.dir("personal-ejemplo")
+
+// Compose resources come from one directory, so this task joins src/commonMain/composeResources and the personal
+// content there. Compose resources cannot list a directory, so it also writes files/personal/fotos.txt, the list of
+// the photos. It never prints a file name.
+val preparePersonal = tasks.register<Sync>("preparePersonal") {
+    val outputDir = layout.buildDirectory.dir("generated/ama/composeResources")
+    // The Compose task that copies the resources to the Android assets never removes a file that is gone (a photo taken
+    // out of personal/ would stay in the APK). Deleting its output makes it copy everything again, only when this changes.
+    val androidAssets = layout.buildDirectory.dir("generated/assets/copyAndroidMainComposeResourcesToAndroidAssets")
+    into(outputDir)
+    // The personal song (if any) replaces the provisional one, files/presentacion.wav (improvement 9).
+    val song = personalSource.file("cancion.wav").asFile.isFile
+    from(layout.projectDirectory.dir("src/commonMain/composeResources")) {
+        if (song) exclude("files/presentacion.wav")
+    }
+    if (song) {
+        from(personalSource) {
+            include("cancion.wav")
+            rename { "presentacion.wav" }
+            into("files")
+        }
+    }
+    from(personalSource) {
+        include("carta.txt", "fechas.txt")
+        into("files/personal")
+    }
+    from(personalSource.dir("fotos")) {
+        include("*.jpg", "*.jpeg", "*.png")
+        isCaseSensitive = false
+        into("files/personal/fotos")
+    }
+    doLast {
+        androidAssets.get().asFile.deleteRecursively()
+        val root = outputDir.get().asFile
+        val photos = root.resolve("files/personal/fotos").listFiles()?.filter { it.isFile }?.map { it.name }?.sorted().orEmpty()
+        val personal = root.resolve("files/personal").apply { mkdirs() }
+        personal.resolve("fotos.txt").writeText(photos.joinToString("") { "$it\n" }, Charsets.UTF_8)
+        // The dates are optional: without them there is no surprise, and nothing to report in the log.
+        personal.resolve("fechas.txt").takeUnless { it.exists() }?.writeText("", Charsets.UTF_8)
+    }
+}
+
+compose.resources {
+    customDirectory("commonMain", preparePersonal.map { layout.buildDirectory.dir("generated/ama/composeResources").get() })
+}
+
 kotlin {
     jvm()
     android {
@@ -77,6 +128,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(project.dependencies.platform(libs.junit.bom))
+            // Skia for this machine, so the tests can decode the photos of the secret corner (improvement 33).
+            implementation(compose.desktop.currentOs)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)

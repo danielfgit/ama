@@ -89,6 +89,11 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             onLibrary = state::openLibrary,
             onSettings = state::openSettings,
             onJourney = state::openJourney,
+            onSecretTap = { state.secretTap() },
+            greetings = state.greetings,
+            confetti = state.greetingConfetti && state.screen == Screen.MENU,
+            animations = settings.animations,
+            onConfettiDone = state::greetingConfettiDone,
         )
     }
 }
@@ -177,6 +182,51 @@ internal fun JourneyRoute(state: AppState) {
         onChoose = { state.changeSettings(state.settings.copy(boardTheme = it)) },
         onBack = state::backToMenu,
         message = state.message,
+    )
+}
+
+@Composable
+internal fun SecretRoute(state: AppState) {
+    SecretScreen(state.message, state.busy, onLetter = state::openLetter, onPuzzle = state::openPuzzle, onBack = state::backToMenu)
+}
+
+@Composable
+internal fun LetterRoute(state: AppState) {
+    LaunchedEffect(Unit) { state.secret.loadLetter() }
+    LetterScreen(state.secret.letter, loadPhoto = state.secret::loadPhoto, onBack = state::backToSecret)
+}
+
+@Composable
+internal fun PhotoPickRoute(state: AppState) {
+    LaunchedEffect(Unit) { state.secret.loadPhotos() }
+    PhotoPickScreen(state.secret.photos, loadPhoto = state.secret::loadPhoto, onChoose = { state.choosePhoto(it) }, onBack = state::backToSecret)
+}
+
+@Composable
+internal fun PuzzleRoute(state: AppState, palette: AmaPalette, settings: Settings, sounds: SoundPlayer) {
+    val secret = state.secret
+    // The table of the hints is built in the background, so the first «Pista» does not wait (improvement 34).
+    LaunchedEffect(Unit) { secret.prepareHints() }
+    val photo = secret.photo
+    val puzzle = secret.puzzle
+    if (photo == null || puzzle == null) {
+        Loading(palette, state::backToSecret)
+        return
+    }
+    val soundOn by rememberUpdatedState(settings.sound)
+    val play = { sound: Sound -> if (soundOn) sounds.play(sound) }
+    PuzzleScreen(
+        photoName = photo,
+        puzzle = puzzle,
+        moves = secret.moves,
+        justSolved = secret.justSolved,
+        animations = settings.animations,
+        loadPhoto = secret::loadPhoto,
+        onTap = { tile -> if (secret.tap(tile)) play(if (secret.justSolved) Sound.FINISHED else Sound.MOVE) },
+        onHint = { if (secret.hint()) play(if (secret.justSolved) Sound.FINISHED else Sound.MOVE) },
+        onShuffle = { state.shufflePuzzle() },
+        onCelebrated = secret::celebrated,
+        onBack = state::backToSecret,
     )
 }
 
