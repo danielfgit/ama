@@ -144,6 +144,8 @@ private fun GreetingConfetti(active: Boolean, animations: Boolean, onDone: () ->
         try {
             if (animations) {
                 progress.snapTo(0f)
+                // After the menu has appeared (improvement 9), so the confetti is seen whole.
+                delay(APPEAR_MILLIS.toLong())
                 progress.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing))
             }
         } finally {

@@ -46,6 +46,9 @@ val personalSource: Directory = rootProject.layout.projectDirectory.dir("persona
 // the photos. It never prints a file name.
 val preparePersonal = tasks.register<Sync>("preparePersonal") {
     val outputDir = layout.buildDirectory.dir("generated/ama/composeResources")
+    // The Compose task that copies the resources to the Android assets never removes a file that is gone (a photo taken
+    // out of personal/ would stay in the APK). Deleting its output makes it copy everything again, only when this changes.
+    val androidAssets = layout.buildDirectory.dir("generated/assets/copyAndroidMainComposeResourcesToAndroidAssets")
     into(outputDir)
     // The personal song (if any) replaces the provisional one, files/presentacion.wav (improvement 9).
     val song = personalSource.file("cancion.wav").asFile.isFile
@@ -69,6 +72,7 @@ val preparePersonal = tasks.register<Sync>("preparePersonal") {
         into("files/personal/fotos")
     }
     doLast {
+        androidAssets.get().asFile.deleteRecursively()
         val root = outputDir.get().asFile
         val photos = root.resolve("files/personal/fotos").listFiles()?.filter { it.isFile }?.map { it.name }?.sorted().orEmpty()
         val personal = root.resolve("files/personal").apply { mkdirs() }
