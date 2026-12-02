@@ -57,13 +57,14 @@ fun App(
     haptics: Haptics = NoHaptics,
     log: AppLog = NoAppLog,
     deviceInfo: DeviceInfo = DeviceInfo("-", "-", "-", "-"),
+    personal: PersonalFiles = ResourcePersonalFiles,
 ) {
     // The fonts of the design (docs/DISENO.md section 6) for the whole app.
     AmaTheme {
         val scope = rememberCoroutineScope()
         val state = rememberSaveable(
-            saver = appStateSaver { AppState(library, legacyStore, settingsStore, statsStore, files, scope, initial = it, log = log) },
-        ) { AppState(library, legacyStore, settingsStore, statsStore, files, scope, log = log) }
+            saver = appStateSaver { AppState(library, legacyStore, settingsStore, statsStore, files, scope, initial = it, log = log, personal = personal) },
+        ) { AppState(library, legacyStore, settingsStore, statsStore, files, scope, log = log, personal = personal) }
         val settings = state.settings
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode, settings.highContrast)
@@ -103,6 +104,10 @@ fun App(
                     Screen.STATS -> StatsRoute(state)
                     Screen.MEDALS -> MedalsRoute(state)
                     Screen.JOURNEY -> JourneyRoute(state)
+                    Screen.SECRET -> SecretRoute(state)
+                    Screen.LETTER -> LetterRoute(state)
+                    Screen.PUZZLE_PICK -> PhotoPickRoute(state)
+                    Screen.PUZZLE -> PuzzleRoute(state, palette, settings, sounds)
                 }
             }
         }

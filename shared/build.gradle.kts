@@ -122,6 +122,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(project.dependencies.platform(libs.junit.bom))
+            // Skia for this machine, so the tests can decode the photos of the secret corner (improvement 33).
+            implementation(compose.desktop.currentOs)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)

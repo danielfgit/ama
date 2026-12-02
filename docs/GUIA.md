@@ -567,7 +567,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Desorden.** Se parte de la solución y se hacen 60 movimientos al azar con una semilla (`SeededRandom`). Un movimiento nunca deshace el anterior. Si después el puzle está resuelto, se sigue moviendo hasta que no lo esté. Así siempre tiene solución y nunca empieza resuelto. La misma semilla da el mismo desorden. Cada desorden usa una semilla nueva.
 - **Pista.** El botón «Pista» hace la jugada que deja el puzle más cerca de la solución. La distancia sale de un BFS sobre los 181.440 estados que se pueden alcanzar. Si hay varias, mueve la ficha de la casilla con el índice más bajo (en orden de lectura: la fila de arriba primero, de izquierda a derecha). Cuenta como un movimiento.
 - **Desordenar.** El botón «Desordenar» hace un desorden nuevo y pone el contador a 0.
-- La pantalla enseña el contador «Movimientos: N» y la foto entera en pequeño, como modelo.
+- La pantalla enseña el contador «Movimientos: N» y la foto entera en pequeño, como modelo. Si la foto no se puede leer, cada ficha lleva su número y la pantalla dice «La foto no se puede abrir».
 - **Resuelto.** El puzle dice «¡Puzle resuelto!», la ficha que falta ocupa el hueco y la foto se ve entera. Cae confeti (con Animaciones, 9) y suena el sonido de partida terminada (con Sonido). Las fichas ya no se mueven y «Pista» queda apagado. «Desordenar» empieza otro.
 - Girar el móvil conserva el puzle y el contador. Salir del puzle lo olvida: no se guarda. No cuenta para estadísticas, medallas ni Viaje.
 

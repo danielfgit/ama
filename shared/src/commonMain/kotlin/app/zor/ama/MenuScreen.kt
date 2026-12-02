@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
@@ -58,6 +60,7 @@ fun MenuScreen(
     onSettings: () -> Unit,
     creating: Boolean = false,
     onJourney: () -> Unit = {},
+    onSecretTap: () -> Unit = {},
 ) {
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
@@ -71,7 +74,8 @@ fun MenuScreen(
                 painter = appPicture(),
                 contentDescription = "Ajedrez Maestro y Aprendiz",
                 contentScale = ContentScale.Fit,
-                modifier = modifier.padding(24.dp).widthIn(max = 480.dp).let {
+                // Without a dedication, the taps of the secret corner go to the picture (improvement 33).
+                modifier = modifier.secretTaps(DEDICATION.isBlank(), onSecretTap).padding(24.dp).widthIn(max = 480.dp).let {
                     // The picture in a gold frame with a shadow, like the boards (DISENO.md, step 6). It is square.
                     if (!palette.polished) it
                     else it.aspectRatio(1f, matchHeightConstraintsFirst = true)
@@ -82,7 +86,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -118,6 +122,13 @@ fun MenuScreen(
     }
 }
 
+/**
+ * Sends each tap to [onTap] when [active] (GUIA.md section 10, improvement 33). A plain pointer input, not `clickable`:
+ * no ripple, no sound and no role or label for the screen reader. It is a secret.
+ */
+private fun Modifier.secretTaps(active: Boolean, onTap: () -> Unit): Modifier =
+    if (!active) this else pointerInput(onTap) { detectTapGestures { onTap() } }
+
 /** The wait before the hourglass appears: a quick game (3x3 takes under 0.3 s) shows nothing. */
 private const val CREATING_WAIT_MILLIS = 300L
 
@@ -147,6 +158,7 @@ private fun ColumnScope.MenuOptions(
     onLibrary: () -> Unit,
     onSettings: () -> Unit,
     onJourney: () -> Unit,
+    onSecretTap: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
     // DEDICATION is generated from local.properties (shared/build.gradle.kts). Empty: no dedication line.
@@ -160,7 +172,7 @@ private fun ColumnScope.MenuOptions(
             fontWeight = FontWeight.Bold,
             fontStyle = FontStyle.Italic,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp).secretTaps(true, onSecretTap),
         )
     }
     if (message != null) {
