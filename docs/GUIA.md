@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -259,7 +259,7 @@ Hacer un tutorial o modo demo.
 **Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
 - Los sonidos se generan en código (tonos sintetizados), sin ficheros. La única excepción es la canción de la pantalla de presentación.
 - Sonidos: al mover (también al deshacer y con la pista), de casilla ilegal (junto al aviso breve), de reto resuelto, de reto resuelto con 3 estrellas (más bonito, mejora 14) y de partida terminada (el más vistoso).
-- Canción: suena entera y en bucle en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. La aporta el autor (la de su padre).
+- Canción: suena entera y en bucle en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. La aporta el autor (la de su padre). Desde la 3.3, la canción definitiva es `cancion.wav` del contenido personal (33); sin ella suena la provisional.
 - Animaciones: al arrancar, al empezar cada reto, al resolver un reto y al terminar la partida. La pieza se desliza hasta su destino al tocar, al deshacer y con la pista; al arrastrar no, porque ya sigue al dedo.
 - Dos opciones de ajustes (25): **Sonido** (todos los sonidos y la canción) y **Animaciones** (todas, también el deslizamiento). Las dos están **activadas** por defecto. Con una desactivada no queda nada de lo suyo: las animaciones cambian al instante.
 
@@ -392,7 +392,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Rehacer.** Vuelve a aplicar la jugada deshecha. Prioridad baja. Regla en §6. **Hecho** en la versión 1.5: botón «Rehacer» entre «Deshacer» y «Pista». **Iconos** (21-11-2026): en la pantalla de juego «Deshacer» y «Rehacer» son iconos dibujados en código (flecha que gira a la izquierda y la misma a la derecha), porque el texto se cortaba en un móvil de 360 dp. Un icono apagado se ve gris, como un botón de texto apagado. El lector de pantalla dice «Deshacer» y «Rehacer». «Pista» y «Siguiente» siguen con texto y ocupan el doble de ancho que un icono, en el sitio de «Pista». En apaisado, los dos iconos van en una fila y «Pista» o «Siguiente» debajo.
 
 ### 10.23 Dedicatoria (mejora 23)
-**Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`). Desde la 2.1.9 el texto sale de `ama.dedication` en `local.properties`, que Git no guarda: el código público no lleva nombres. Sin ese valor, o vacío, el menú no muestra la línea de la dedicatoria.
+**Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`). Desde la 2.1.9 el texto sale de `ama.dedication` en `local.properties`, que Git no guarda: el código público no lleva nombres. Sin ese valor, o vacío, el menú no muestra la línea de la dedicatoria. Siete toques en ella abren el Rincón secreto (33).
 
 ### 10.24 Guardado automático (mejora 24)
 **Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera de la v1 (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
@@ -545,6 +545,41 @@ AMA · Reto del día 20-11-2026 · Maica
 - Con «Alto contraste» (20) el tablero es siempre el «Azul» plano.
 - **Aviso de premio nuevo** (decidido el 29-11-2026). Si las estrellas de una partida ganan uno o más premios, el resumen final lo avisa. El aviso dice «¡Premio nuevo!» (o «¡Premios nuevos!»). De un tema muestra una muestra del tablero y su nombre, y dice «Se elige en «Viaje».». De una variante muestra su nombre y dice «Se activa en «Ajustes».». Ningún premio se elige ni se activa solo. El resumen de esa partida repite el aviso al abrirse otra vez, como el de las medallas. Con «Alto contraste», la muestra es el «Azul» plano.
 
+### 10.33 Rincón secreto y carta (mejora 33)
+**Rincón secreto y carta** (decidido el 21-11-2026; reglas del 1-12-2026, versión 3.3).
+- **Cómo se abre.** 7 toques seguidos en la dedicatoria del menú (23) abren la pantalla «Rincón secreto». Entre dos toques pasan como mucho 2 s. Si pasan más, la cuenta empieza otra vez desde ese toque.
+- Sin dedicatoria, los toques van a la imagen del menú.
+- El contador vive en memoria: no se guarda. Salir del menú o girar el móvil lo pone a cero.
+- Nada avisa antes de abrir: ni un dibujo, ni un sonido, ni una vibración. El lector de pantalla no presenta la dedicatoria como un botón. Es un secreto.
+- **Rincón secreto.** Título «Rincón secreto» y dos botones grandes: «Carta» y «Puzle» (34). «Volver» y Atrás vuelven al menú. Desde la carta y el puzle, «Volver» y Atrás vuelven al Rincón.
+- **Carta.** Un texto del autor con fotos, que se desplaza. Una línea en blanco separa dos párrafos.
+- Un párrafo que solo dice `[foto: nombre.jpg]` pone esa foto en ese sitio. Si la carta tiene alguno, solo salen las fotos nombradas así. Un nombre que no es una foto no se ve.
+- Sin ninguno, salen todas las fotos, en orden alfabético, repartidas por igual entre los párrafos: la foto número *j* (de 1 a *F*) va detrás del párrafo número *j* × *P* ÷ (*F* + 1), redondeado hacia abajo y como mínimo 1 (*P* párrafos y *F* fotos). Con 6 párrafos y 2 fotos, detrás del 2 y del 4.
+- **Contenido personal.** La carta, las fotos, las fechas (35) y la canción (9) no están en el repositorio. Están en la carpeta `personal/`, que Git ignora. Sin ella, la aplicación lleva un contenido de ejemplo, sin nombres reales (`personal-ejemplo/`). El formato está en `personal-ejemplo/LEEME.md`.
+- **Errores.** Si la carta no se puede leer o está vacía, la pantalla dice «La carta no se puede abrir». Una foto que no se puede leer no se ve. El registro de errores (25) solo apunta el código del fallo, nunca un nombre de fichero ni un texto de la carta.
+- El Rincón no cuenta para nada: ni estadísticas (21), ni medallas (11), ni Viaje (32).
+
+### 10.34 Puzle deslizante (mejora 34)
+**Puzle deslizante** (decidido el 21-11-2026; reglas del 1-12-2026, versión 3.3).
+- Una foto cortada en 3x3: 8 fichas y un hueco abajo a la derecha. Se usa el cuadrado del centro de la foto.
+- **Foto.** Sirven todas las fotos del contenido personal (33). El jugador elige una entre sus miniaturas. Con una sola foto, el puzle se abre directamente. Sin fotos, el Rincón dice «No hay fotos para el puzle».
+- **Mover.** Tocar una ficha junto al hueco (arriba, abajo, a la izquierda o a la derecha) la pasa al hueco. Tocar otra ficha no hace nada.
+- **Desorden.** Se parte de la solución y se hacen 60 movimientos al azar con una semilla (`SeededRandom`). Un movimiento nunca deshace el anterior. Si después el puzle está resuelto, se sigue moviendo hasta que no lo esté. Así siempre tiene solución y nunca empieza resuelto. La misma semilla da el mismo desorden. Cada desorden usa una semilla nueva.
+- **Pista.** El botón «Pista» hace la jugada que deja el puzle más cerca de la solución. La distancia sale de un BFS sobre los 181.440 estados que se pueden alcanzar. Si hay varias, mueve la ficha de la casilla con el índice más bajo (en orden de lectura: la fila de arriba primero, de izquierda a derecha). Cuenta como un movimiento.
+- **Desordenar.** El botón «Desordenar» hace un desorden nuevo y pone el contador a 0.
+- La pantalla enseña el contador «Movimientos: N» y la foto entera en pequeño, como modelo.
+- **Resuelto.** El puzle dice «¡Puzle resuelto!», la ficha que falta ocupa el hueco y la foto se ve entera. Cae confeti (con Animaciones, 9) y suena el sonido de partida terminada (con Sonido). Las fichas ya no se mueven y «Pista» queda apagado. «Desordenar» empieza otro.
+- Girar el móvil conserva el puzle y el contador. Salir del puzle lo olvida: no se guarda. No cuenta para estadísticas, medallas ni Viaje.
+
+### 10.35 Sorpresa en fechas (mejora 35)
+**Sorpresa en fechas** (decidido el 21-11-2026; reglas del 1-12-2026, versión 3.3).
+- Las fechas están en el fichero `fechas.txt` del contenido personal (33). Una línea por fecha: día y mes (`dd-mm`), un espacio y el texto de la felicitación. Por ejemplo: `25-12 ¡Feliz Navidad!`.
+- Las líneas vacías y las que empiezan por `#` no cuentan. Una línea mal escrita (una fecha que no existe, o sin texto) se ignora. El 29-02 vale: solo sale en los años bisiestos.
+- Si la fecha de hoy (la fecha local del aparato, como en el reto del día, 16) está en el fichero, el menú muestra el texto encima de la dedicatoria. Si la fecha está en varias líneas, muestra todos sus textos, uno debajo de otro, en el orden del fichero.
+- Al abrir la aplicación, cae confeti sobre el menú una vez (2 s). Girar el móvil o volver al menú no lo repite. Con Animaciones desactivadas (9), solo se ve el texto.
+- Si el fichero no se puede leer, no hay sorpresa y el menú sigue igual.
+- El reto con forma de corazón queda fuera (decidido el 1-12-2026).
+
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.
 El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
@@ -577,6 +612,7 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 | 24 | 7. Peones | Cambia el `core`: generador, guardado y dibujo. Es independiente, pero grande. |
 | 25 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. Se hace como «desafío» sin perfiles (versión 2.1). |
 | — | 28. Dificultad | Pedida por el autor tras jugar la 1.6. Versión 2.0, con los peones. |
+| — | 33, 34 y 35. Sorpresas | Versión 3.3. El regalo personal: carta, puzle con fotos y fechas. El contenido personal queda fuera del repositorio. |
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.
