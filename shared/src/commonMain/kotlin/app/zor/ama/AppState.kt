@@ -29,7 +29,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY, SECRET, LETTER, PUZZLE_PICK, PUZZLE }
+internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY, SECRET, LETTER, PUZZLE_PICK, PUZZLE, HELP }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -562,6 +562,15 @@ internal class AppState(
     fun openMedals() = go(Screen.MEDALS)
 
     fun openJourney() = go(Screen.JOURNEY)
+
+    /** "Ayuda" in the menu (GUIA.md section 10, improvements 26 and 27). "Volver" and Back go to the menu. */
+    fun openHelp() = go(Screen.HELP)
+
+    /**
+     * "Ver los primeros pasos otra vez" in the help (improvement 27): the explanation of the first steps (8) comes in the
+     * next game, as with the row «Explicación» of the settings.
+     */
+    fun showFirstStepsAgain() = changeSettings(settings.copy(tutorialSeen = false))
 
     fun openFile() { message = null; files.open() }
 

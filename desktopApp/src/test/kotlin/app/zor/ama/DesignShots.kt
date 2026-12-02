@@ -58,13 +58,14 @@ class DesignShots {
         newPrizes: List<Prize> = emptyList(),
         theme: BoardTheme = BoardTheme.BLUE,
         tutorialStep: Int? = null,
+        fontScale: Float = 1f,
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, marksOfOlderMedals = marksOfOlderMedals, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
+        val scene = ImageComposeScene(width, height, Density(3f, fontScale)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, marksOfOlderMedals = marksOfOlderMedals, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -419,9 +420,17 @@ class DesignShots {
 
     /** Draws [content] with the palette of [lightMode] and writes it to `tmp/[file]`. Waits for the fonts and the photos. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun screenShot(file: String, width: Int, height: Int, lightMode: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
-        val scene = ImageComposeScene(width, height, Density(3f)) {
-            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode)) { content() } }
+    private fun screenShot(
+        file: String,
+        width: Int,
+        height: Int,
+        lightMode: Boolean = false,
+        highContrast: Boolean = false,
+        fontScale: Float = 1f,
+        content: @androidx.compose.runtime.Composable () -> Unit,
+    ) {
+        val scene = ImageComposeScene(width, height, Density(3f, fontScale)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) { content() } }
         }
         try {
             scene.render(0)
@@ -513,6 +522,37 @@ class DesignShots {
         // Locked themes say only "Nuevo tema" and the stars, without name or sample.
         journeyShot("temas-app/viaje-cerrados.png", 1080, 6000, Journey(20), BoardTheme.WOOD)
         journeyShot("temas-app/viaje-cerrados-claro.png", 1080, 6000, Journey(20), BoardTheme.WOOD, lightMode = true)
+    }
+
+/**
+     * Version 3.4: the help screen (GUIA.md section 10, improvement 27), the menu with «Ayuda», and the second step of the
+     * first steps with its new sentence, also with the font at 2.0. Writes PNG files to `tmp/ayuda/`.
+     */
+    @Test
+    fun writeHelpShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        val d = "ayuda"
+        val help = @androidx.compose.runtime.Composable { firstSteps: Boolean ->
+            HelpScreen(appVersion = "3.4.0", dedication = "Para mis padres", firstStepsOn = firstSteps, onFirstStepsAgain = {}, onBack = {})
+        }
+        // Tall pictures: the whole screen in one shot. The scene is as tall as the content, so nothing scrolls.
+        screenShot("$d/ayuda.png", 1080, 13000) { help(false) }
+        screenShot("$d/ayuda-claro.png", 1080, 13000, lightMode = true) { help(true) }
+        screenShot("$d/ayuda-contraste.png", 1080, 13000, highContrast = true) { help(true) }
+        screenShot("$d/ayuda-apaisado.png", 2340, 8000) { help(false) }
+        screenShot("$d/ayuda-letra-2.png", 1080, 22000, fontScale = 2f) { help(true) }
+        // What a phone shows first.
+        screenShot("$d/ayuda-pantalla.png", 1080, 2340) { help(false) }
+        val menu = @androidx.compose.runtime.Composable {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, onHelp = {})
+        }
+        screenShot("$d/menu.png", 1080, 2340) { menu() }
+        screenShot("$d/menu-apaisado.png", 2340, 1080) { menu() }
+        screenShot("$d/menu-letra-2.png", 1080, 2340, fontScale = 2f) { menu() }
+        screenShot("$d/menu-apaisado-letra-2.png", 2340, 1080, fontScale = 2f) { menu() }
+        shot("$d/primeros-pasos-2.png", 1080, 2340, tutorialStep = 1) {}
+        shot("$d/primeros-pasos-2-letra-2.png", 1080, 2340, tutorialStep = 1, fontScale = 2f) {}
+        shot("$d/primeros-pasos-2-apaisado-letra-2.png", 2340, 1080, tutorialStep = 1, fontScale = 2f) {}
     }
 
 /** Version 3.2.4: the three steps of the explanation and the notice of a stuck player. Writes `tmp/primeros-pasos/`. */

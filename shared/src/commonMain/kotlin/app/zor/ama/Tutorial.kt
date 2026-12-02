@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,13 +45,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /** The three steps of the explanation of the first game (GUIA.md section 10, improvement 8), in order. */
 internal enum class TutorialStep(val text: String, val button: String) {
     RETO("Este es el modelo. No se toca.", "Siguiente"),
-    JUEGO("Este es su tablero. Toque una pieza y después una casilla marcada.", "Siguiente"),
+    JUEGO("Este es su tablero. Toque una pieza y después una casilla marcada. Las piezas no se comen: todas son del mismo equipo.", "Siguiente"),
     BOTH("Deje su tablero igual que el modelo, con los menos movimientos posibles.", "¡A jugar!"),
 }
 
@@ -115,11 +117,14 @@ internal fun TutorialOverlay(step: TutorialStep, targets: TutorialTargets, onNex
                 Text(
                     step.text,
                     color = p.onCard,
-                    fontSize = 24.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
-                    // TalkBack reads each new step by itself.
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    // 24 sp, smaller only when the bubble would cover the lit board (a long step with the font at 2.0).
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 24.sp),
+                    // Relative, so the lines get closer when the text shrinks.
+                    lineHeight = 1.25.em,
+                    // TalkBack reads each new step by itself. The button keeps its height: the text takes what is left.
+                    modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 // The keyboard starts here: Enter goes to the next step, and Tab has nowhere else to go.
                 val focus = remember { FocusRequester() }
@@ -151,7 +156,10 @@ private fun BubbleBeside(hole: Rect?, modifier: Modifier, content: @Composable (
         )
         // The space where the bubble is least squeezed: the one with the largest smaller side.
         val space = spaces.maxBy { minOf(it.width, it.height * 1.5f) }
-        val box = Constraints(maxWidth = space.width.coerceAtLeast(1f).roundToInt(), maxHeight = Constraints.Infinity)
+        // The bubble fits in the space, so it does not cover the lit board; the text shrinks if it must. A space that is
+        // too short (under a third of the screen) lets the bubble grow over the board rather than cut the text.
+        val tall = space.height.coerceAtLeast(h / 3f).coerceAtMost(h.toFloat())
+        val box = Constraints(maxWidth = space.width.coerceAtLeast(1f).roundToInt(), maxHeight = tall.roundToInt())
         val placeable = measurables.first().measure(box)
         layout(w, h) {
             val x = space.left + (space.width - placeable.width) / 2

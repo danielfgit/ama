@@ -67,6 +67,7 @@ import app.zor.ama.core.Board
 import app.zor.ama.core.BoardShape
 import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.PieceColor
+import app.zor.ama.core.PieceType
 import app.zor.ama.core.Square
 
 object BoardColors {
@@ -163,6 +164,23 @@ fun squareAtPosition(position: Offset, size: IntSize, n: Int = BoardShape.SMALL_
     val displayRow = (position.y * n / size.height).toInt()
     return squareAt(displayRow, col, n)
 }
+
+/** The Spanish name of a piece, in lower case: «rey», «dama», «torre», «alfil», «caballo» or «peón». */
+internal fun pieceName(type: PieceType): String = when (type) {
+    PieceType.KING -> "rey"
+    PieceType.QUEEN -> "dama"
+    PieceType.ROOK -> "torre"
+    PieceType.BISHOP -> "alfil"
+    PieceType.KNIGHT -> "caballo"
+    PieceType.PAWN -> "peón"
+}
+
+/**
+ * What the screen reader says for a piece on the board, for example «Torre en a1» or «Torre en a1, en su sitio» with
+ * the mark of improvement 15. The name is in Spanish, never the name of [PieceType].
+ */
+internal fun pieceDescription(type: PieceType, square: Square, placed: Boolean): String =
+    pieceName(type).replaceFirstChar { it.uppercase() } + " en $square" + if (placed) ", en su sitio" else ""
 
 /** A square is dark when column + row is even (a1 is dark, as on a real board). */
 fun isDarkSquare(square: Square): Boolean = (square.col + square.row) % 2 == 0
@@ -458,7 +476,7 @@ fun BoardView(
                                 val order = (displayRow * n + col) / (n * n - 1f)
                                 Image(
                                     painter = rememberVectorPainter(picture),
-                                    contentDescription = "$type en $square" + if (square in placed) ", en su sitio" else "",
+                                    contentDescription = pieceDescription(type, square, square in placed),
                                     modifier = Modifier
                                         .fillMaxSize(PIECE_SIZE_FRACTION)
                                         .graphicsLayer {

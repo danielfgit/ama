@@ -89,6 +89,7 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             onLibrary = state::openLibrary,
             onSettings = state::openSettings,
             onJourney = state::openJourney,
+            onHelp = state::openHelp,
             onSecretTap = { state.secretTap() },
             greetings = state.greetings,
             confetti = state.greetingConfetti && state.screen == Screen.MENU,
@@ -180,6 +181,18 @@ internal fun JourneyRoute(state: AppState) {
         state.journey,
         chosen = state.settings.boardTheme,
         onChoose = { state.changeSettings(state.settings.copy(boardTheme = it)) },
+        onBack = state::backToMenu,
+        message = state.message,
+    )
+}
+
+@Composable
+internal fun HelpRoute(state: AppState, info: DeviceInfo) {
+    HelpScreen(
+        appVersion = info.appVersion,
+        dedication = DEDICATION,
+        firstStepsOn = !state.settings.tutorialSeen,
+        onFirstStepsAgain = state::showFirstStepsAgain,
         onBack = state::backToMenu,
         message = state.message,
     )
