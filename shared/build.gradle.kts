@@ -71,8 +71,10 @@ val preparePersonal = tasks.register<Sync>("preparePersonal") {
     doLast {
         val root = outputDir.get().asFile
         val photos = root.resolve("files/personal/fotos").listFiles()?.filter { it.isFile }?.map { it.name }?.sorted().orEmpty()
-        root.resolve("files/personal").apply { mkdirs() }.resolve("fotos.txt")
-            .writeText(photos.joinToString("") { "$it\n" }, Charsets.UTF_8)
+        val personal = root.resolve("files/personal").apply { mkdirs() }
+        personal.resolve("fotos.txt").writeText(photos.joinToString("") { "$it\n" }, Charsets.UTF_8)
+        // The dates are optional: without them there is no surprise, and nothing to report in the log.
+        personal.resolve("fechas.txt").takeUnless { it.exists() }?.writeText("", Charsets.UTF_8)
     }
 }
 

@@ -74,6 +74,8 @@ fun App(
         MenuMusic(sounds, enabled = settings.sound && state.game == null)
 
         LaunchedEffect(Unit) { state.migrate() }
+        // The greeting of today, if fechas.txt has one (GUIA.md section 10, improvement 35).
+        LaunchedEffect(Unit) { state.loadSurprise(runCatching { today() }.getOrNull()) }
         // Before the received file, which is a newer operation and wins.
         LaunchedEffect(Unit) { state.resumeCreation() }
         LaunchedEffect(events.exitRequested) {

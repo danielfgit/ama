@@ -469,6 +469,13 @@ class DesignShots {
         screenShot("$d/puzle-claro.png", 1080, 2340, lightMode = true) { PuzzleScreen("jardin.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
         screenShot("$d/puzle-apaisado.png", 2340, 1080) { PuzzleScreen("atardecer.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
         screenShot("$d/puzle-resuelto.png", 1080, 2340) { PuzzleScreen("atardecer.jpg", app.zor.ama.core.SlidingPuzzle.SOLVED, 24, false, false, load, {}, {}, {}, {}, {}) }
+        // The menu on a date of fechas.txt (improvement 35), without confetti (the scene does not run the animation clock).
+        screenShot("$d/menu-felicitacion.png", 1080, 2340) {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
+        screenShot("$d/menu-felicitacion-apaisado.png", 2340, 1080) {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
         screenShot("$d/puzle-sin-foto.png", 1080, 2340) { PuzzleScreen("rota.jpg", shown, 0, false, false, load, {}, {}, {}, {}, {}) }
     }
 

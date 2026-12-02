@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import app.zor.ama.core.DailyChallenge
+import app.zor.ama.core.DayDate
+import app.zor.ama.core.SurpriseDates
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.Journey
@@ -68,6 +70,7 @@ internal class Restored(
     val puzzlePhoto: String? = null,
     val puzzle: SlidingPuzzle? = null,
     val puzzleMoves: Int = 0,
+    val surpriseShown: Boolean = false,
 )
 
 /**
@@ -122,6 +125,19 @@ internal class AppState(
 
     /** The taps on the dedication (improvement 33). Only in memory: turning the phone or leaving the menu forgets them. */
     private val secretTaps = SecretTaps()
+
+    /** The greetings of today from fechas.txt (improvement 35), shown in the menu. Empty on any other day. */
+    var greetings by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** True while the menu must let the confetti of a greeting fall (improvement 35). Once per start of the app. */
+    var greetingConfetti by mutableStateOf(false)
+        private set
+
+    /** The confetti of this start of the app already fell (or there was none): turning the phone does not repeat it. */
+    private var surpriseShown = initial.surpriseShown
+
+    private val personalFiles = personal
 
     /** A missing or broken settings file gives the defaults (SettingsFormat never fails). */
     var settings by mutableStateOf(SettingsFormat.decode(log.attempt(LogEvent.READ_SETTINGS) { settingsStore.load() } ?: ""))
@@ -205,7 +221,7 @@ internal class AppState(
     }
 
     /** What to keep when the phone turns. */
-    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab, creatingGame, secret.photo, secret.puzzle, secret.moves)
+    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab, creatingGame, secret.photo, secret.puzzle, secret.moves, surpriseShown)
 
     /** A new game that was being made when the phone turned. [resumeCreation] makes it. */
     private var pendingCreation = initial.creatingGame
@@ -429,6 +445,29 @@ internal class AppState(
     }
 
     // ---- The secret corner (GUIA.md section 10, improvements 33 and 34). Nothing of it is saved or counted. ----
+
+    /**
+     * Reads fechas.txt away from the main thread and keeps the greetings of [day] (GUIA.md section 10, improvement 35).
+     * The first time in this start of the app, a greeting also brings confetti. A file that cannot be read gives no surprise.
+     */
+    suspend fun loadSurprise(day: DayDate?) {
+        val texts = if (day == null) emptyList() else withContext(background) {
+            try {
+                SurpriseDates.parse(personalFiles.read(PersonalPaths.DATES).decodeToString()).forDay(day)
+            } catch (e: Exception) {
+                log.error(LogEvent.READ_PERSONAL, e)
+                emptyList()
+            }
+        }
+        greetings = texts
+        if (!surpriseShown && texts.isNotEmpty()) greetingConfetti = true
+        surpriseShown = true
+    }
+
+    /** The confetti of the greeting has fallen (or Animaciones is off). */
+    fun greetingConfettiDone() {
+        greetingConfetti = false
+    }
 
     /** A tap on the dedication of the menu (or on its picture). The 7th tap in a row opens the secret corner. */
     fun secretTap(nowMillis: Long = nowMillis()) {
@@ -698,6 +737,7 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
             // After the others, so the indexes of the older texts do not change.
             (restored.game?.stuckReleasedAtMillis ?: 0L).toString(),
             restored.puzzlePhoto.orEmpty(), restored.puzzle?.encode().orEmpty(), restored.puzzleMoves.toString(),
+            restored.surpriseShown.toString(),
         )
     },
     restore = { texts ->
@@ -712,6 +752,7 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
                 puzzlePhoto = texts.getOrNull(10)?.takeIf { it.isNotEmpty() },
                 puzzle = texts.getOrNull(11)?.let(SlidingPuzzle::decode),
                 puzzleMoves = texts.getOrNull(12)?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                surpriseShown = texts.getOrNull(13).toBoolean(),
             ),
         )
     },

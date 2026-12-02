@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import androidx.compose.runtime.saveable.SaverScope
+import app.zor.ama.core.DayDate
 import app.zor.ama.core.LetterPart
 import app.zor.ama.core.LogLevel
 import app.zor.ama.core.SlidingPuzzle
@@ -245,6 +246,50 @@ class SecretStateTest {
         while (!s.secret.puzzle!!.isSolved) s.secret.hint()
         assertTrue(library.list().isEmpty())
         assertNull(stats.load())
+    }
+
+    private fun dates(text: String?) = FakePersonal(if (text == null) emptyMap() else mapOf("fechas.txt" to text.encodeToByteArray()))
+
+    @Test
+    fun `GUIA 10-35 on a date of the file the menu shows its greetings and the confetti falls once`() = runBlocking {
+        val s = state(dates("# Fechas\n02-12 ¡Feliz cumpleaños!\n25-12 ¡Feliz Navidad!\n02-12 Segundo texto"))
+        s.loadSurprise(DayDate(2026, 12, 2))
+        assertEquals(listOf("¡Feliz cumpleaños!", "Segundo texto"), s.greetings)
+        assertTrue(s.greetingConfetti)
+        s.greetingConfettiDone()
+        assertFalse(s.greetingConfetti)
+        s.loadSurprise(DayDate(2026, 12, 2))
+        assertFalse(s.greetingConfetti, "only once per start of the app")
+        assertEquals(2, s.greetings.size)
+    }
+
+    @Test
+    fun `GUIA 10-35 turning the phone keeps the greeting but not the confetti`() = runBlocking {
+        val files = dates("02-12 ¡Hola!")
+        val old = state(files)
+        old.loadSurprise(DayDate(2026, 12, 2))
+        val saver = appStateSaver { state(files, restored = it) }
+        val back = saver.restore(with(saver) { SaverScope { true }.save(old) }!!)!!
+        back.loadSurprise(DayDate(2026, 12, 2))
+        assertEquals(listOf("¡Hola!"), back.greetings)
+        assertFalse(back.greetingConfetti)
+    }
+
+    @Test
+    fun `GUIA 10-35 another day, no file or no date gives no surprise`() = runBlocking {
+        val other = state(dates("25-12 ¡Feliz Navidad!"))
+        other.loadSurprise(DayDate(2026, 12, 2))
+        assertEquals(emptyList(), other.greetings)
+        assertFalse(other.greetingConfetti)
+        val log = RecordingLog()
+        val missing = state(dates(null), log = log)
+        missing.loadSurprise(DayDate(2026, 12, 25))
+        assertEquals(emptyList(), missing.greetings)
+        assertEquals(listOf(LogEvent.READ_PERSONAL), log.errors)
+        assertFalse(log.read().contains("fechas"))
+        val noDay = state(dates("02-12 ¡Hola!"))
+        noDay.loadSurprise(null)
+        assertEquals(emptyList(), noDay.greetings)
     }
 
     private fun turn(old: AppState): AppState {
