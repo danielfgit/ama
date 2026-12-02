@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -271,7 +272,8 @@ val FRAME_BORDER = 4.dp
 
 /**
  * Big button for elderly players: at least [height] high (64 dp by default), text of 22 sp. A disabled button is plain
- * grey. [fontSize] and [horizontalPadding] let three buttons share a row of a narrow phone.
+ * grey. [fontSize] and [horizontalPadding] let three buttons share a row of a narrow phone. With [wrap] a long text goes on
+ * several lines instead of shrinking (the help, GUIA.md section 10, improvement 27).
  */
 @Composable
 fun AmaButton(
@@ -285,6 +287,7 @@ fun AmaButton(
     fontSize: TextUnit = 22.sp,
     horizontalPadding: Dp = 12.dp,
     frame: Color? = null,
+    wrap: Boolean = false,
 ) {
     val p = LocalAmaPalette.current
     val interaction = remember { MutableInteractionSource() }
@@ -306,13 +309,18 @@ fun AmaButton(
             disabledContentColor = p.onDisabled,
         ),
     ) {
-        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut (phase 8b).
-        Text(
-            text,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = fontSize * 0.5f, maxFontSize = fontSize),
-        )
+        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut (phase 8b). A long text with
+        // [wrap] goes on several lines instead, at its size.
+        if (wrap) {
+            Text(text, fontWeight = FontWeight.SemiBold, fontSize = fontSize, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
+        } else {
+            Text(
+                text,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = fontSize * 0.5f, maxFontSize = fontSize),
+            )
+        }
     }
 }
 

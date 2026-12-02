@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The main menu (GUIA.md section 10, improvement 26): the app picture, the dedication (23) and the buttons.
- * "Continuar" only with a saved game (section 8). "Reto del día" (16) starts the game of the day. "Mis partidas" (3) opens the saved games. "Ajustes" opens the settings (25). Portrait: everything in one column. Landscape: the picture on the
+ * "Continuar" only with a saved game (section 8). "Reto del día" (16) starts the game of the day. "Mis partidas" (3) opens the saved games. "Ajustes" opens the settings (25) and "Ayuda" the help (27). Portrait: everything in one column. Landscape: the picture on the
  * left, the dedication and the buttons on the right, so the picture does not shrink.
  */
 @Composable
@@ -69,6 +69,7 @@ fun MenuScreen(
     confetti: Boolean = false,
     animations: Boolean = true,
     onConfettiDone: () -> Unit = {},
+    onHelp: () -> Unit = {},
 ) {
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
@@ -94,7 +95,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap, greetings) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap, greetings, onHelp) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -193,6 +194,7 @@ private fun ColumnScope.MenuOptions(
     onJourney: () -> Unit,
     onSecretTap: () -> Unit,
     greetings: List<String>,
+    onHelp: () -> Unit,
 ) {
     val palette = LocalAmaPalette.current
     // The greetings of today (improvement 35), over the dedication.
@@ -239,4 +241,6 @@ private fun ColumnScope.MenuOptions(
     // The journey with prizes (improvement 32).
     AmaButton("Viaje", onJourney, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
     AmaButton("Ajustes", onSettings, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
+    // The rules of the game and the version (improvement 27), under the settings and as small.
+    AmaButton("Ayuda", onHelp, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
 }

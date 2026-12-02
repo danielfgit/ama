@@ -24,6 +24,9 @@ import app.zor.ama.core.stars
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
 
+/** The notice when a dragged piece is let go on another piece (GUIA.md section 6, version 3.4). */
+internal const val PIECES_DO_NOT_CAPTURE = "Las piezas no se comen. Elija una casilla libre."
+
 /**
  * Makes a [GameSession] observable by Compose and holds the selection of the piece. It has no game rules: legality,
  * counter, undo and "solved" come from [GameSession]. Every change bumps [version], so each getter that reads it
@@ -364,7 +367,8 @@ class GameState(
                 if (session.play(from, square)) played() else changed()
             }
             else -> {
-                illegal("Esa casilla no vale")
+                // There are no captures (GUIA.md sections 3 and 6): the notice says so when the piece lands on another.
+                illegal(if (board.pieceAt(square) != null) PIECES_DO_NOT_CAPTURE else "Esa casilla no vale")
                 clearSelection()
             }
         }

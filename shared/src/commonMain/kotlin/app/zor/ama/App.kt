@@ -110,6 +110,7 @@ fun App(
                     Screen.LETTER -> LetterRoute(state)
                     Screen.PUZZLE_PICK -> PhotoPickRoute(state)
                     Screen.PUZZLE -> PuzzleRoute(state, palette, settings, sounds)
+                    Screen.HELP -> HelpRoute(state, deviceInfo)
                 }
             }
         }

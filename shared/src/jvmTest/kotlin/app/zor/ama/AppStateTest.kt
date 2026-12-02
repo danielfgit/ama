@@ -86,6 +86,38 @@ class AppStateTest {
     }
 
     @Test
+    fun theHelpOpensFromTheMenuAndGoesBackToIt() {
+        // GUIA.md section 10, improvements 26 and 27.
+        val app = state()
+        app.openHelp()
+        assertEquals(Screen.HELP, app.screen)
+        app.backToMenu()
+        assertEquals(Screen.MENU, app.screen)
+    }
+
+    @Test
+    fun theHelpSurvivesTurningThePhone() {
+        val app = state()
+        app.openHelp()
+        val saver = appStateSaver { state(restored = it) }
+        val texts = with(saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(app) }!!
+        val again = saver.restore(texts)!!
+        assertEquals(Screen.HELP, again.screen)
+    }
+
+    @Test
+    fun theFirstStepsCanBeSeenAgainFromTheHelp() {
+        // GUIA.md section 10, improvements 8 and 27: like the row «Explicación» of the settings.
+        settingsStore.save(SettingsFormat.encode(Settings(tutorialSeen = true)))
+        val app = state()
+        app.openHelp()
+        app.showFirstStepsAgain()
+        assertFalse(app.settings.tutorialSeen)
+        assertFalse(SettingsFormat.decode(settingsStore.load()!!).tutorialSeen)
+        assertEquals(Screen.HELP, app.screen)
+    }
+
+    @Test
     fun theMenuKnowsWhileANewGameIsBeingMade() {
         val manual = ManualDispatcher()
         val s = state(scope = CoroutineScope(manual))
