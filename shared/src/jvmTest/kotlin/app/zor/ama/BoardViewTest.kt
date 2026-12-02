@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import app.zor.ama.core.PieceColor
+import app.zor.ama.core.PieceType
 import app.zor.ama.core.Square
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,6 +16,17 @@ import androidx.compose.ui.graphics.luminance
 
 /** GUIA.md section 1: a1 is at the bottom left, row 3 at the top. */
 class BoardViewTest {
+    @Test
+    fun theScreenReaderSaysTheSpanishNameOfThePiece() {
+        // GUIA.md section 10, improvement 20: the pieces are read in Spanish, never by their internal name.
+        assertEquals("Rey en b2", pieceDescription(PieceType.KING, Square.parse("b2"), placed = false))
+        assertEquals("Caballo en a1, en su sitio", pieceDescription(PieceType.KNIGHT, Square.parse("a1"), placed = true))
+        assertEquals(
+            listOf("Rey", "Dama", "Torre", "Alfil", "Caballo", "Peón"),
+            PieceType.entries.map { pieceDescription(it, Square.parse("a1"), placed = false).substringBefore(" en ") },
+        )
+    }
+
     @Test
     fun topScreenRowIsRow3AndBottomIsRow1() {
         assertEquals(Square.parse("a3"), squareAt(displayRow = 0, col = 0))

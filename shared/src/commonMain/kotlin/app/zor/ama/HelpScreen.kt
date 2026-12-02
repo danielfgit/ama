@@ -61,15 +61,6 @@ internal object HelpText {
         "Estrellas de cada reto" to "3 con el mínimo de jugadas, 2 con hasta 2 de más y 1 con más. Con alguna pista, 2 como máximo.",
     )
 
-    private fun name(type: PieceType): String = when (type) {
-        PieceType.KING -> "rey"
-        PieceType.QUEEN -> "dama"
-        PieceType.ROOK -> "torre"
-        PieceType.BISHOP -> "alfil"
-        PieceType.KNIGHT -> "caballo"
-        PieceType.PAWN -> "peón"
-    }
-
     private fun article(type: PieceType): String = if (type == PieceType.QUEEN || type == PieceType.ROOK) "la" else "el"
 
     /** "a2, a3, b1 y c1": the squares in reading order of the notation, column first. */
@@ -88,9 +79,9 @@ internal object HelpText {
         val parts = mutableListOf<String>()
         if (shape.side != 3) parts += "Tablero $shape."
         if (shape.holes.isNotEmpty()) parts += (if (shape.holes.size == 1) "Agujero en " else "Agujeros en ") + list(shape.holes) + "."
-        val pieces = board.occupied.entries.sortedBy { if (it.key == example.piece) 0 else 1 }.joinToString(", ") { "${name(it.value)} en ${it.key}" }
+        val pieces = board.occupied.entries.sortedBy { if (it.key == example.piece) 0 else 1 }.joinToString(", ") { "${pieceName(it.value)} en ${it.key}" }
         parts += pieces.replaceFirstChar { it.uppercase() } + "."
-        parts += "${article(example.type).replaceFirstChar { it.uppercase() }} ${name(example.type)} puede ir a ${list(example.targets)}."
+        parts += "${article(example.type).replaceFirstChar { it.uppercase() }} ${pieceName(example.type)} puede ir a ${list(example.targets)}."
         return parts.joinToString(" ")
     }
 }
