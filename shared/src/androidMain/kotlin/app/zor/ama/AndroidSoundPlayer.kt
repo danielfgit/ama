@@ -51,7 +51,7 @@ class AndroidSoundPlayer(private val context: Context) : SoundPlayer {
         }
     }
 
-    override fun startMusic(wav: ByteArray) {
+    override fun startMusic(wav: ByteArray, loop: Boolean) {
         if (released || music != null) return
         try {
             val file = File(context.cacheDir, "presentacion.wav")
@@ -62,7 +62,7 @@ class AndroidSoundPlayer(private val context: Context) : SoundPlayer {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
             )
             player.setDataSource(file.path)
-            player.isLooping = true
+            player.isLooping = loop
             player.prepare()
             player.start()
             music = player

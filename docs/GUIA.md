@@ -260,7 +260,7 @@ Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con
 **Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
 - Los sonidos se generan en código (tonos sintetizados), sin ficheros. La única excepción es la canción de la pantalla de presentación.
 - Sonidos: al mover (también al deshacer y con la pista), de casilla ilegal (junto al aviso breve), de reto resuelto, de reto resuelto con 3 estrellas (más bonito, mejora 14) y de partida terminada (el más vistoso).
-- Canción: suena entera y en bucle en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. La aporta el autor (la de su padre). Desde la 3.3, la canción definitiva es `cancion.wav` del contenido personal (33); sin ella suena la provisional.
+- Canción: suena entera en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. Criterio: con `ama.dedication` (la versión personal) suena una sola vez; sin él, en bucle (decidido el 20-12-2026). La aporta el autor (la de su padre). Desde la 3.3, la canción definitiva es `cancion.wav` del contenido personal (33); sin ella suena la provisional.
 - Animaciones: al arrancar, al empezar cada reto, al resolver un reto y al terminar la partida. La pieza se desliza hasta su destino al tocar, al deshacer y con la pista; al arrastrar no, porque ya sigue al dedo.
 - Dos opciones de ajustes (25): **Sonido** (todos los sonidos y la canción) y **Animaciones** (todas, también el deslizamiento). Las dos están **activadas** por defecto. Con una desactivada no queda nada de lo suyo: las animaciones cambian al instante.
 
