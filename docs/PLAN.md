@@ -138,7 +138,14 @@ Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el auto
 - **Versión de la entrega: 3.5.0** (decidido el 20-12-2026). El orden de la entrega está en `PLAN-GITHUB-ACTIONS.md` §9.4.
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
-## Fase 11 — Instrucciones para el usuario
+## Fase 11 — Plan del TFM
+Trabajo de fin de máster sobre AMA. Plan vivo fuera de Git: `notas/PLAN-TFM.md` (git-ignorado). No es un plan de Fundae.
+- Decisiones previas, repositorio, CI, publicación, contar la evolución del proyecto, material multimedia y entrega.
+- Depende de la fase 10 y de que `develop` se una a `main` después de probar el regalo.
+- **Entrega prevista:** 23-02-2027.
+- **Listo cuando:** la entrega está enviada y la checklist de `notas/RESUMEN-TFM.md` §10 está completa.
+
+## Fase 12 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas, en un lenguaje sencillo y letra grande.
 
 ## Versiones después de la 1.0

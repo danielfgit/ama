@@ -32,7 +32,7 @@ Una sesión de preguntas no toca código.
 - **Tests primero en `core`.** Cada regla de `GUIA.md` tiene un test que la cita.
 - **Test dorado.** La partida de la semilla 1 no puede cambiar sin querer.
 - **Interfaz.** `PaletteTest` comprueba el contraste WCAG de cada paleta. `DesignShots` (en `desktopApp`) dibuja las pantallas en PNG, sin ejecutar la aplicación.
-- **Móvil real.** El emulador no basta: cada móvil real encontró algo distinto.
+- **Móvil real.** El emulador no basta: cada móvil real encontró algo distinto. Antes de cambiar los ajustes del móvil, se copian los datos de la app. Al terminar, se restauran.
 - **Verificación independiente.** Un algoritmo crítico se comprueba con otro, escrito sin ver el código (`tools/solver-check/`).
 
 ## 5. Revisiones de código
@@ -71,6 +71,7 @@ Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 | `docs/GUIA.md` | Reglas del juego. **Manda sobre el código.** |
 | `docs/ARQUITECTURA.md` | Módulos, paquetes, clases y decisiones técnicas medidas. |
 | `docs/TECNOLOGIA.md` | Stack, versiones fijadas, JDK y bytecode. |
+| `docs/WORKFLOWS.md` | Los workflows de GitHub Actions. |
 | `docs/DISENO.md` | Diseño visual. |
 | `docs/PLAN.md` | Hoja de ruta: fases y versiones. |
 | `docs/METODOLOGIA.md` | Normas de método. |
