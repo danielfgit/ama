@@ -6,6 +6,8 @@ Juego de puzles de ajedrez en un tablero de 3x3 o de 4x4, para Android, Windows 
 - [Reglas del juego](docs/GUIA.md)
 - [Tecnología y versiones](docs/TECNOLOGIA.md)
 - [Plan de construcción](docs/PLAN.md)
+- [Workflows de GitHub Actions](docs/WORKFLOWS.md): qué hace cada uno, para qué y cuándo se ejecuta
+- [Plan de GitHub Actions](docs/PLAN-GITHUB-ACTIONS.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Seguimiento del plan](docs/SEGUIMIENTO.md)
 - [Glosario](docs/GLOSARIO.md)
@@ -14,6 +16,7 @@ Juego de puzles de ajedrez en un tablero de 3x3 o de 4x4, para Android, Windows 
 
 ## Estructura
 - `docs/`: documentación del proyecto.
+- `.github/workflows/`: `ci.yml`, `installers.yml`, `preview.yml` y `release.yml` (ver [WORKFLOWS.md](docs/WORKFLOWS.md)).
 - `tools/solver-check/`: verificación independiente del solver (no forma parte del juego).
 - `tools/board-probe/`: sonda de los tableros 4x4 para el estudio de la versión 3 (no forma parte del juego).
 - `docs/revisiones/`: informes de las revisiones de código.
