@@ -30,7 +30,7 @@ compose.desktop {
         mainClass = "app.zor.ama.MainKt"
 
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Deb)
+            targetFormats(TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Dmg)
             packageName = "app.zor.ama"
             packageVersion = providers.gradleProperty("ama.version").get()
             // Generated from the app picture (shared composeResources/drawable/presentation.png).
@@ -42,6 +42,9 @@ compose.desktop {
                 upgradeUuid = "5c3c8411-b8b3-48fe-84fd-fdd92a8c783b"
             }
             linux { iconFile.set(project.file("icons/ama.png")) }
+            // The .icns is not in Git: iconutil exists only on macOS, so the installers workflow generates it from
+            // ama.png before packageDmg. Setting the property does not need the file: other tasks do not read it.
+            macOS { iconFile.set(project.file("icons/ama.icns")) }
         }
     }
 }
