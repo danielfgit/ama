@@ -105,6 +105,11 @@ private fun ImageBitmap.centreSquare(): Pair<IntOffset, Int> {
     return IntOffset((width - side) / 2, (height - side) / 2) to side
 }
 
+/** With a dedication the corner has its own labels (GUIA.md section 10, improvement 33). */
+private val PERSONAL_LABELS = DEDICATION.isNotBlank()
+private val LETTER_LABEL = if (PERSONAL_LABELS) "Mensaje" else "Carta"
+private val VIDEO_LABEL = if (PERSONAL_LABELS) "Mi pequeño homenaje" else "Vídeo"
+
 /** The secret corner (improvement 33): «Carta», «Puzle» and «Volver». */
 @Composable
 fun SecretScreen(
@@ -133,9 +138,16 @@ fun SecretScreen(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        AmaButton("Carta", onLetter, p.hint, p.onHint, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
-        AmaButton("Puzle", onPuzzle, p.undo, p.onUndo, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
-        if (showVideo) AmaButton("Vídeo", onVideo, p.card, p.onCard, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+        // With high contrast (not polished) the plain buttons: the ornaments would get in the way.
+        if (PERSONAL_LABELS && p.polished) {
+            SealedLetterButton(LETTER_LABEL, onLetter, enabled = !busy)
+            OrnateButton("Puzle", onPuzzle, Velvet.Emerald, enabled = !busy)
+            if (showVideo) OrnateButton(VIDEO_LABEL, onVideo, Velvet.Plum, enabled = !busy)
+        } else {
+            AmaButton(LETTER_LABEL, onLetter, p.hint, p.onHint, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+            AmaButton("Puzle", onPuzzle, p.undo, p.onUndo, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+            if (showVideo) AmaButton(VIDEO_LABEL, onVideo, p.card, p.onCard, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+        }
         AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS)
     }
 }
@@ -172,7 +184,7 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
         verticalArrangement = Arrangement.spacedBy(18.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        item { SecretTitle("Carta") }
+        if (!PERSONAL_LABELS) item { SecretTitle(LETTER_LABEL) }
         when (letter) {
             LetterState.Loading -> Unit
             LetterState.Failed -> item {
@@ -205,7 +217,7 @@ fun VideoScreen(video: VideoState, onFailed: () -> Unit, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SecretTitle("Vídeo")
+        SecretTitle(VIDEO_LABEL)
         when (video) {
             is VideoState.Ready -> PersonalVideo(video.bytes, onFailed, Modifier.fillMaxWidth().weight(1f))
             VideoState.Absent, VideoState.Failed -> Text(

@@ -576,7 +576,8 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Halo** (decidido el 20-12-2026). Sin tocar, no se ve nada. Cada toque enciende más un halo dorado detrás de la dedicatoria (o de la imagen), que además crece un poco. El halo está completo en el toque 6; el 7 abre el Rincón. Si pasan más de 2 s sin tocar, el halo se apaga. Se ve todo el año. Sin Animaciones (9), cambia sin transición.
 - No hay sonido ni vibración. El lector de pantalla no presenta la dedicatoria como un botón.
 - **Rincón secreto.** Título «Rincón secreto» y dos botones grandes: «Carta» y «Puzle» (34). «Volver» y Atrás vuelven al menú. Desde la carta y el puzle, «Volver» y Atrás vuelven al Rincón.
-- **Carta.** Un texto del autor con fotos, que se desplaza. Una línea en blanco separa dos párrafos.
+- **Carta.** Un texto del autor con fotos, que se desplaza. La pantalla tiene el título «Carta». Una línea en blanco separa dos párrafos.
+- **Textos con dedicatoria** (decidido el 20-12-2026). Si `ama.dedication` (23) tiene un valor, el botón «Carta» dice «Mensaje» y la pantalla de la carta no tiene título. El botón «Vídeo» (37) y el título de su pantalla dicen «Mi pequeño homenaje». En el resto de este documento, «Carta» y «Vídeo» nombran esos botones. Además, los botones del Rincón son de estilo rococó. El de «Mensaje» es un sobre lacrado, con un caballo en el sello y sin texto (el lector de pantalla dice «Mensaje»). «Puzle» y «Mi pequeño homenaje» son de terciopelo, con doble marco dorado, volutas y letra con adornos. «Volver» no cambia. Con alto contraste son los botones normales.
 - Un párrafo que solo dice `[foto: nombre.jpg]` pone esa foto en ese sitio. Si la carta tiene alguno, solo salen las fotos nombradas así. Un nombre que no es una foto no se ve.
 - Sin ninguno, salen todas las fotos, en orden alfabético, repartidas por igual entre los párrafos: la foto número *j* (de 1 a *F*) va detrás del párrafo número *j* × *P* ÷ (*F* + 1), redondeado hacia abajo y como mínimo 1 (*P* párrafos y *F* fotos). Con 6 párrafos y 2 fotos, detrás del 2 y del 4.
 - **Contenido personal.** La carta, las fotos, las fechas (35) y la canción (9) no están en el repositorio. Están en la carpeta `personal/`, que Git ignora. Sin ella, la aplicación lleva un contenido de ejemplo, sin nombres reales (`personal-ejemplo/`). El formato está en `personal-ejemplo/LEEME.md`.
@@ -609,7 +610,7 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.37 Vídeo en el Rincón secreto (mejora 37)
 **Vídeo en el Rincón secreto** (decidido el 20-12-2026; versión 3.5).
-- **Botón.** El Rincón secreto (33) tiene un tercer botón grande, «Vídeo», junto a «Carta» y «Puzle». Sin el fichero `personal/video.mp4`, el botón no sale.
+- **Botón.** El Rincón secreto (33) tiene un tercer botón grande, «Vídeo», junto a «Carta» y «Puzle». Con dedicatoria cambian los textos (33). Sin el fichero `personal/video.mp4`, el botón no sale.
 - **Reproducción.** El vídeo se reproduce dentro de la aplicación, sin programas ni dependencias nuevas. La música del menú para mientras suena el vídeo. «Volver» y Atrás vuelven al Rincón. Al tocar el vídeo salen los controles (pausa y barra de tiempo).
 - **Contenido.** El vídeo es `personal/video.mp4` (H.264 y AAC; recomendado 720p). Dura 1 minuto. `preparePersonal` lo copia junto al resto del contenido personal (33).
 - **Escritorio.** De momento, el botón no sale en escritorio.
