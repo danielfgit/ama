@@ -34,7 +34,7 @@ jobs:
 
   build:
     needs: check
-    uses: ./.github/workflows/instaladores.yml
+    uses: ./.github/workflows/installers.yml
     with:
       retention_days: 1
 

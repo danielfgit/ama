@@ -1,0 +1,127 @@
+# AMA — Workflows de GitHub Actions
+
+Este documento describe los cuatro workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
+Para el plan y las decisiones, ver [PLAN-GITHUB-ACTIONS.md](PLAN-GITHUB-ACTIONS.md). Para entender la herramienta, ver [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md).
+
+Reglas comunes a todos:
+- No usan secrets, ni claves de firma, ni `personal/`. Compilan con `personal-ejemplo/` y sin dedicatoria.
+- Solo usan acciones de `actions/*` y `gradle/*`, fijadas por SHA, con la versión en un comentario. La Release usa `gh`.
+- Leen `ama.version` de `gradle.properties`. Nunca escriben una versión.
+- Sirven solo para tests e instaladores de demostración. Primero se compila y se prueba en local.
+- Permisos de solo lectura. Solo los jobs que publican tienen `contents: write`.
+- No se ejecutan en ramas de trabajo, en cada commit ni en pull requests.
+- El APK y el instalador de los padres se compilan en local. Nunca en GitHub.
+
+## Resumen
+
+| Workflow | Para qué | Cuándo se ejecuta | Qué produce |
+|---|---|---|---|
+| `ci.yml` | Comprobar que el código pasa los tests | Push a `develop` o `main` que cambia código | Nada (solo un verde o un rojo) |
+| `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` sin firmar |
+| `preview.yml` | Dar los instaladores a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
+| `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
+
+`preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y publican lo que sale.
+
+```
+push a develop/main (código) ──► ci.yml
+push a main (gradle.properties) ─┐
+Run workflow (a mano) ───────────┼──► installers.yml ──► artifacts
+preview.yml (a mano) ──► installers.yml ──► pre-release "preview"
+release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrador
+```
+
+## 1. `ci.yml` — Tests
+
+**Qué hace.** Ejecuta `./gradlew test` en Linux (`ubuntu-24.04`, JDK 25). Son los tests de `core` y de `shared`, incluidos los de Android que corren en la JVM. Dura unos 3 o 4 minutos.
+
+**Para qué.** Es una máquina limpia que repite lo que el autor ya probó en local. Detecta fallos que dependen de tu equipo.
+
+**Cuándo se ejecuta.** En un push a `develop` o a `main`, **solo si cambia código**: `core/`, `shared/`, `desktopApp/`, `androidApp/`, `build-logic/`, `gradle/`, `personal-ejemplo/`, los `*.kts`, `gradlew`, `gradle.properties` o `.github/`. Un push que solo cambia documentos no ejecuta nada.
+
+**Detalles.**
+- Un push nuevo en la misma rama cancela la ejecución anterior (`concurrency`).
+- Si falla, sube el informe de tests como artifact durante 7 días.
+- No ejecuta `:core:performanceTest` ni los tests de dispositivo.
+
+## 2. `installers.yml` — Instaladores de demostración
+
+**Qué hace.** Tiene dos tipos de job:
+- `installer`: una matriz con Linux (`.deb`), Windows (`.msi`) y macOS (`.dmg`, solo Apple Silicon). En cada sistema pasa los tests de `shared` y `desktopApp`, construye el instalador, lo comprueba y lo sube como artifact.
+- `apk`: pasa los tests Android de `shared`, construye el APK de demostración y lo sube sin firmar.
+
+**Para qué.** Tener instaladores de los tres sistemas sin depender de las máquinas del autor. Es la única forma de generar el de macOS. Son **demostraciones**: sin datos personales y sin dedicatoria.
+
+**Cuándo se ejecuta.**
+1. Push a `main` que cambia `gradle.properties` (la versión cambió: hay un entregable nuevo).
+2. A mano, con «Run workflow». Solo aparece cuando el fichero está en `main`. Guarda los artifacts 30 días.
+3. Cuando lo llaman `preview.yml` o `release.yml`. Guardan los artifacts 1 día.
+4. Un push en otro caso (por ejemplo, un push de código a `develop`) **no** lo ejecuta.
+
+**Qué comprueba.**
+- `.deb`: la versión del paquete y el lanzador.
+- `.msi`: la versión en el nombre y un tamaño mínimo de 30 MB.
+- `.dmg`: lo monta, lee la versión del `Info.plist` y mira la firma (`jpackage` ya firma «ad hoc»).
+- `.apk`: el paquete `app.zor.ama.demo`, la etiqueta «AMA demo» y que no tiene firma.
+
+**Qué produce.** Artifacts `ama-demo-<versión>-<sistema>-<arquitectura>` y `ama-demo-<versión>-android-unsigned`. Por defecto caducan a los 7 días. Duran unos 5 minutos.
+
+**Detalles.**
+- El APK no se instala: hay que firmarlo en local, con una clave distinta de la de los padres (`TECNOLOGIA.md`).
+- El MSI y el DMG se generan, pero el MSI no se ha probado en un Windows real y el DMG no lo ha probado nadie con un Mac.
+
+## 3. `preview.yml` — Vista previa pública
+
+**Qué hace.** Llama a `installers.yml`, junta los ficheros, crea `SHA256SUMS.txt` y publica una **pre-release** con la etiqueta `preview`. Cada ejecución borra la anterior y la crea otra vez en el commit actual, así que solo hay una. Antes de publicar comprueba que no existe `personal/`.
+
+**Para qué.** Un artifact exige cuenta de GitHub. La pre-release es pública: sirve para que una persona sin cuenta, por ejemplo quien valide el Mac, descargue los instaladores.
+
+**Cuándo se ejecuta.** Solo a mano, con «Run workflow». Solo aparece cuando el fichero está en `main`.
+
+**Qué produce.** La pre-release «Demostración de AMA (vista previa)», con el `.msi`, el `.dmg`, el `.deb`, el `.apk` y `SHA256SUMS.txt`. El texto avisa: sin datos personales, sin firmar, solo para pruebas.
+
+**Detalles.**
+- No es una versión del proyecto. La etiqueta `preview` se mueve.
+- Los ficheros son públicos mientras exista la pre-release. Se borra desde la web de GitHub (la Release y luego la etiqueta).
+- El APK de la pre-release no está firmado: nadie puede instalarlo tal cual.
+
+## 4. `release.yml` — Release de una versión
+
+**Qué hace.** Tiene tres jobs:
+1. `check`: comprueba que la etiqueta, sin la `v`, es igual a `ama.version` de `gradle.properties`. Si no, falla en segundos y no construye nada.
+2. `build`: llama a `installers.yml`.
+3. `draft`: descarga los artifacts, comprueba que no existe `personal/`, crea `SHA256SUMS.txt` y crea una **Release en borrador** con notas generadas.
+
+**Para qué.** Dejar una página de versión con los instaladores de demostración y sus sumas, lista para que el autor la revise.
+
+**Cuándo se ejecuta.** Al subir una etiqueta que cumpla `vX.Y.Z`, por ejemplo `v3.5.0`. Se sube con `git push origin v3.5.0`: un push de rama no sube las etiquetas.
+
+**Qué produce.** Una Release **en borrador**. No es pública hasta que el autor pulsa «Publish» en GitHub.
+
+**Qué implica.**
+- Deja una etiqueta pública en el repositorio.
+- Desde la entrega a los padres, `ama.version` no se baja y hay que proteger instalaciones y partidas guardadas (`AGENTS.md`).
+- No incluye el APK ni el instalador de los padres, que se compilan en local.
+- Publicarla no avisa a nadie ni instala nada.
+
+**Orden de la entrega de la 3.5.0:** `PLAN-GITHUB-ACTIONS.md` §9.4.
+
+## 5. `dependabot.yml`
+
+No es un workflow. Cada semana propone subir las versiones de las acciones (y su SHA) como pull requests a `develop`.
+
+## Cómo lanzar uno a mano
+
+| Quiero… | Hago… |
+|---|---|
+| Instaladores de demostración | Pestaña Actions → `installers` → Run workflow (solo si está en `main`) |
+| Una vista previa pública | Pestaña Actions → `preview` → Run workflow (solo si está en `main`) |
+| Una Release en borrador | `git tag v3.5.0` sobre `main` y `git push origin v3.5.0` |
+| Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
+
+## Estado (20-12-2026)
+
+- `ci.yml`: probado en `develop`, en verde.
+- `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.
+- `preview.yml`: probado, con descarga sin sesión y sumas correctas.
+- `release.yml`: probada la prueba negativa (una etiqueta que no es la versión falla en `check`). La prueba con una etiqueta correcta es la entrega.

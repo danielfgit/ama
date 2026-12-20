@@ -1,5 +1,5 @@
 # Demo installers, built without personal/ and without the dedication. See docs/PLAN-GITHUB-ACTIONS.md.
-name: instaladores
+name: installers
 
 on:
   push:

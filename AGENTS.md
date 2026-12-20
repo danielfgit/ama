@@ -15,6 +15,7 @@ Read only what the task needs:
 - **Code review:** the diff, the rules that it cites, and section 5 of `docs/METODOLOGIA.md`.
 - **User interface:** also the sections of `docs/DISENO.md` that apply. It fixes contrast, sizes, colours and movement.
 - **Build or dependencies:** `docs/TECNOLOGIA.md`.
+- **CI, installers or release:** `docs/WORKFLOWS.md`.
 - **New phase or version:** `docs/PLAN.md` and `docs/METODOLOGIA.md`. Work one phase or one version step at a time.
 
 ### How to read
@@ -44,10 +45,10 @@ Read only what the task needs:
 - The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, no real names). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
 
 ### Versions, releases and CI
-- The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module.
+- The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module or in a workflow.
 - Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 10) and we must protect installations and saved games. Until then: no git tags for milestones (the only exceptions are the moving `preview` tag of the demo pre-release, and `vX.Y.Z` in phase 10; a test tag `vX.Y.Z` is allowed only to test `release.yml`, and the author deletes it at once), and never lower `ama.version` (a phone may refuse a lower number).
-- CI: GitHub Actions only for tests and installers on merges to `develop` and `main`. Build and test locally first. The APK and the installers for the parents are built and signed locally. CI also builds an unsigned demo APK (`./gradlew :androidApp:assembleDemo`, `applicationId` `app.zor.ama.demo`, no signing key).
-- Workflows are in `.github/workflows/`: `ci.yml` (tests), `instaladores.yml` (demo installers and the unsigned demo APK), `vista-previa.yml` (public pre-release `preview`, run by hand) and `release.yml` (draft Release when a tag `vX.Y.Z` equal to `ama.version` is pushed). Releases are made with `gh`. Pin every action by commit SHA with a version comment, and use only `actions/*` and `gradle/*`. Workflows read `ama.version` and never write a version. They have no secrets, no signing keys and no personal content.
+- Build and test locally first. The APK and the installers for the parents are built and signed locally, never in GitHub Actions.
+- Workflows have no secrets, no signing keys and no personal content. The other workflow rules are in `docs/WORKFLOWS.md`.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
