@@ -6,7 +6,6 @@ on:
     branches:
       - develop
       - main
-      - 'ci/**' # TEMPORARY: remove before merging this branch (plan 4.5).
     # Allow list: a new file outside these paths runs nothing.
     paths:
       - 'core/**'

@@ -5,11 +5,9 @@ on:
   push:
     branches:
       - main
-      - 'ci/**' # TEMPORARY: remove before merging this branch (plan 4.5).
     # A change of gradle.properties (the app version) means a new deliverable.
     paths:
       - 'gradle.properties'
-      - '.github/workflows/instaladores.yml' # TEMPORARY: remove with 'ci/**'.
   workflow_dispatch:
     inputs:
       retention_days:
