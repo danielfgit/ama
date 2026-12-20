@@ -93,6 +93,13 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Demonstration APK for GitHub Actions (docs/PLAN-GITHUB-ACTIONS.md, step 4). It is the release build with another
+        // applicationId and label, so it lives next to the parents' app. It has no signingConfig: it is built unsigned.
+        create("demo") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".demo"
+            matchingFallbacks += "release"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -106,5 +113,5 @@ android {
 
 // Every task of a build variant may read the generated icon, so each one runs after prepareIcon. It has no inputs of its own.
 tasks.configureEach {
-    if (name != prepareIcon.name && (name.contains("Debug") || name.contains("Release"))) dependsOn(prepareIcon)
+    if (name != prepareIcon.name && (name.contains("Debug") || name.contains("Release") || name.contains("Demo"))) dependsOn(prepareIcon)
 }

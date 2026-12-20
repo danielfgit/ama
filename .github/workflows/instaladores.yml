@@ -112,3 +112,58 @@ jobs:
           path: ${{ matrix.files }}
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days || 7 }}
+
+  # Demonstration APK, unsigned. The parents' APK is built and signed locally. No secrets, no signing key.
+  apk:
+    name: apk (android)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.4'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+
+      # compileSdk 37 may be missing on the runner image.
+      - name: Install the Android SDK platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+
+      - name: Read the app version
+        id: version
+        run: echo "value=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      # The Android unit tests of shared run on the JVM: no emulator, and they are cheap.
+      # The core tests already run in ci.yml, and the desktop tests in the installer jobs.
+      - name: Test
+        run: ./gradlew :shared:testAndroidHostTest
+
+      - name: Build the demo APK
+        run: ./gradlew :androidApp:assembleDemo
+
+      - name: Check the APK
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          apk=$(ls androidApp/build/outputs/apk/demo/*-unsigned.apk)
+          "$aapt2" dump badging "$apk" > badging.txt
+          grep "^package:" badging.txt
+          grep -q "^package: name='app.zor.ama.demo' .*versionName='$VERSION'" badging.txt
+          grep -q "^application-label:'AMA demo'" badging.txt
+          # The APK must have no signature.
+          if unzip -l "$apk" | grep -q 'META-INF/.*\.\(RSA\|DSA\|EC\)$'; then echo "The APK is signed"; exit 1; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ama-demo-${{ steps.version.outputs.value }}-android-unsigned
+          path: androidApp/build/outputs/apk/demo/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 7 }}

@@ -46,7 +46,7 @@ Read only what the task needs:
 ### Versions, releases and CI
 - The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module.
 - Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 8) and we must protect installations and saved games. Until then: no git tags for milestones (the only exceptions are the moving `preview` tag of the demo pre-release, and `vX.Y.Z` in phase 8), and never lower `ama.version` (a phone may refuse a lower number).
-- CI: GitHub Actions only for tests and installers on merges to `develop` and `main`. Build and test locally first. The APK and the installers for the parents are built locally.
+- CI: GitHub Actions only for tests and installers on merges to `develop` and `main`. Build and test locally first. The APK and the installers for the parents are built and signed locally. CI also builds an unsigned demo APK (`./gradlew :androidApp:assembleDemo`, `applicationId` `app.zor.ama.demo`, no signing key).
 - Workflows are in `.github/workflows/`: `ci.yml` (tests) and `instaladores.yml` (demo installers). Pin every action by commit SHA with a version comment, and use only `actions/*` and `gradle/*`. Workflows read `ama.version` and never write a version. They have no secrets, no signing keys and no personal content.
 
 ## Architecture rules
