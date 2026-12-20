@@ -20,10 +20,8 @@ keystore.properties
 # Ficheros temporales de agentes
 tmp/
 
-# Claude Code: ajustes locales, worktrees y bloqueos (las skills de .claude/skills/ quedan fuera de este patrón)
-.claude/settings.local.json
-.claude/worktrees/
-.claude/scheduled_tasks.lock
+# Claude Code: toda la carpeta (ajustes locales, skills, worktrees y bloqueos)
+.claude/
 
 # Sistema
 .DS_Store
