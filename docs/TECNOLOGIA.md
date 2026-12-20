@@ -8,10 +8,11 @@ Kotlin Multiplatform + Compose Multiplatform.
 | Android | Móvil de los padres (Android 15) | APK, enviado por WhatsApp |
 | Windows | PC de los padres | Instalador MSI |
 | Linux | Desarrollo | `./gradlew :desktopApp:run` |
+| macOS | Demostración, sin probar por el autor | DMG generado solo en GitHub Actions (pendiente) |
 
 ## Por qué
 - Un solo código para los tres destinos, con Kotlin e IntelliJ, que ya conoces.
-- Sin CI ni servidores: todo se compila en local.
+- Sin servidores. Se compila y se prueba en local. GitHub Actions solo repite los tests y genera instaladores de demostración (`PLAN-GITHUB-ACTIONS.md`).
 - Compose unifica ratón y dedo.
 - Las piezas son vectores dibujados en código (`PieceIcons`), no símbolos Unicode ni imágenes. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Un vector admite cualquier tamaño y cualquier color de partida, y los gráficos se pueden mejorar sin tocar la lógica.
 
@@ -84,7 +85,8 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
   - Android 15 puede usar páginas de memoria de 16 KB. El proyecto no lleva código nativo propio, así que no debería afectar.
 - Comprobar con el móvil real de los padres (o un emulador con API 35) antes de dar el APK por bueno.
 
-## Compilación (todo local)
+## Compilación (local; demostración en GitHub Actions)
+- **GitHub Actions:** `ci.yml` ejecuta los tests en Linux al fusionar en `develop` o `main`. `instaladores.yml` genera el `.deb` de demostración (sin `personal/` y sin dedicatoria). El APK y los instaladores de los padres se compilan en local.
 - Linux: desarrollo y pruebas con `./gradlew :desktopApp:run` y `./gradlew test`.
 - Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
 - Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.

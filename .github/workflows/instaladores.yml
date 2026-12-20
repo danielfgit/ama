@@ -1,0 +1,90 @@
+# Demo installers, built without personal/ and without the dedication. See docs/PLAN-GITHUB-ACTIONS.md.
+name: instaladores
+
+on:
+  push:
+    branches:
+      - main
+    # A change of gradle.properties (the app version) means a new deliverable.
+    paths:
+      - 'gradle.properties'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Days to keep the installers
+        type: number
+        default: 30
+  workflow_call:
+    inputs:
+      retention_days:
+        description: Days to keep the installers
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: installer (${{ matrix.system }}-${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            system: linux
+            arch: x64
+            task: packageDeb
+            files: desktopApp/build/compose/binaries/main/deb/*.deb
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.4'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Open-source cache. The default ("enhanced") is proprietary and has its own terms of use.
+          cache-provider: basic
+
+      # compileSdk 37 may be missing on the runner image.
+      - name: Install the Android SDK platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+
+      - name: Read the app version
+        id: version
+        # ama.version in gradle.properties is the only place with the version.
+        run: echo "value=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      - name: Test on this system
+        run: ./gradlew :shared:jvmTest :desktopApp:test
+
+      - name: Build the installer
+        run: ./gradlew :desktopApp:${{ matrix.task }}
+
+      - name: Check the Linux package
+        if: matrix.system == 'linux'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          deb=$(ls desktopApp/build/compose/binaries/main/deb/*.deb)
+          dpkg-deb --info "$deb"
+          test "$(dpkg-deb --field "$deb" Version)" = "$VERSION"
+          dpkg-deb --contents "$deb" > contents.txt
+          grep -q '/bin/app\.zor\.ama$' contents.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ama-demo-${{ steps.version.outputs.value }}-${{ matrix.system }}-${{ matrix.arch }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 7 }}
