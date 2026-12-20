@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas · 10.36 Piezas rivales
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas · 10.36 Piezas rivales · 10.37 Vídeo en el Rincón secreto
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -606,6 +606,15 @@ AMA · Reto del día 20-11-2026 · Maica
 ### 10.36 Piezas rivales (mejora 36)
 **Piezas rivales** (idea del 1-12-2026, sin versión). 1 o 2 piezas de otro color que sí se pueden capturar y dan más puntos. **Abierta:** cambia §3 (hoy no hay capturas), el generador (§5), el BFS y la puntuación (§7). Se estudia después de la entrega a los padres.
 
+### 10.37 Vídeo en el Rincón secreto (mejora 37)
+**Vídeo en el Rincón secreto** (decidido el 20-12-2026; versión 3.5).
+- **Botón.** El Rincón secreto (33) tiene un tercer botón grande, «Vídeo», junto a «Carta» y «Puzle». Sin el fichero `personal/video.mp4`, el botón no sale.
+- **Reproducción.** El vídeo se reproduce dentro de la aplicación, sin programas ni dependencias nuevas. La música del menú para mientras suena el vídeo. «Volver» y Atrás vuelven al Rincón. Al tocar el vídeo salen los controles (pausa y barra de tiempo).
+- **Contenido.** El vídeo es `personal/video.mp4` (H.264 y AAC; recomendado 720p). Dura 1 minuto. `preparePersonal` lo copia junto al resto del contenido personal (33).
+- **Escritorio.** De momento, el botón no sale en escritorio.
+- **Errores.** Si el vídeo no se puede abrir, la pantalla dice «El vídeo no se puede abrir». El registro de errores (25) solo apunta el código del fallo, nunca un nombre de fichero.
+- El vídeo no cuenta para nada: ni estadísticas (21), ni medallas (11), ni Viaje (32).
+
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.
 El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
@@ -640,6 +649,7 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 | — | 28. Dificultad | Pedida por el autor tras jugar la 1.6. Versión 2.0, con los peones. |
 | — | 33, 34 y 35. Sorpresas | Versión 3.3. El regalo personal: carta, puzle con fotos y fechas. El contenido personal queda fuera del repositorio. |
 | — | 36. Piezas rivales | Idea sin versión. Se estudia después de la entrega a los padres. |
+| — | 37. Vídeo en el Rincón | Versión 3.5. Botón en el Rincón secreto (33). Sin `personal/video.mp4` no sale. |
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.

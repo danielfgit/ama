@@ -107,7 +107,15 @@ private fun ImageBitmap.centreSquare(): Pair<IntOffset, Int> {
 
 /** The secret corner (improvement 33): «Carta», «Puzle» and «Volver». */
 @Composable
-fun SecretScreen(message: String?, busy: Boolean, onLetter: () -> Unit, onPuzzle: () -> Unit, onBack: () -> Unit) {
+fun SecretScreen(
+    message: String?,
+    busy: Boolean,
+    showVideo: Boolean,
+    onLetter: () -> Unit,
+    onPuzzle: () -> Unit,
+    onVideo: () -> Unit,
+    onBack: () -> Unit,
+) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -127,6 +135,7 @@ fun SecretScreen(message: String?, busy: Boolean, onLetter: () -> Unit, onPuzzle
         }
         AmaButton("Carta", onLetter, p.hint, p.onHint, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
         AmaButton("Puzle", onPuzzle, p.undo, p.onUndo, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+        if (showVideo) AmaButton("Vídeo", onVideo, p.card, p.onCard, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
         AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS)
     }
 }
@@ -183,6 +192,31 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
             }
         }
         item { AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS.padding(top = 8.dp)) }
+    }
+}
+
+/** The personal video (GUIA.md section 10, improvement 37). It plays inside the app; «Volver» goes back to the corner. */
+@Composable
+fun VideoScreen(video: VideoState, onFailed: () -> Unit, onBack: () -> Unit) {
+    val p = LocalAmaPalette.current
+    PlatformBackHandler(enabled = true, onBack = onBack)
+    Column(
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SecretTitle("Vídeo")
+        when (video) {
+            is VideoState.Ready -> PersonalVideo(video.bytes, onFailed, Modifier.fillMaxWidth().weight(1f))
+            VideoState.Absent, VideoState.Failed -> Text(
+                "El vídeo no se puede abrir",
+                color = p.onBackground,
+                fontSize = 22.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS)
     }
 }
 

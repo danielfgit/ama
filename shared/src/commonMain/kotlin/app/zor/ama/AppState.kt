@@ -29,7 +29,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY, SECRET, LETTER, PUZZLE_PICK, PUZZLE, HELP }
+internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY, SECRET, LETTER, PUZZLE_PICK, PUZZLE, HELP, VIDEO }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -475,6 +475,9 @@ internal class AppState(
     }
 
     fun openLetter() = go(Screen.LETTER)
+
+    /** "Vídeo": the personal video, if the corner has one (GUIA.md section 10, improvement 37). */
+    fun openVideo() = go(Screen.VIDEO)
 
     /** "Puzle": the photos to choose from, the puzzle itself with only one photo, or a notice with none. */
     fun openPuzzle() {

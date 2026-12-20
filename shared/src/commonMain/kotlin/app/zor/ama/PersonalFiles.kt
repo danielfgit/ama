@@ -27,6 +27,7 @@ internal object PersonalPaths {
     const val LETTER = "carta.txt"
     const val PHOTOS = "fotos.txt"
     const val DATES = "fechas.txt"
+    const val VIDEO = "video.mp4"
 
     fun photo(name: String) = "fotos/$name"
 }

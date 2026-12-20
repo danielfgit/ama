@@ -63,7 +63,7 @@ val preparePersonal = tasks.register<Sync>("preparePersonal") {
         }
     }
     from(personalSource) {
-        include("carta.txt", "fechas.txt")
+        include("carta.txt", "fechas.txt", "video.mp4")
         into("files/personal")
     }
     from(personalSource.dir("fotos")) {
