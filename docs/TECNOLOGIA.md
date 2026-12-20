@@ -86,7 +86,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - Comprobar con el móvil real de los padres (o un emulador con API 35) antes de dar el APK por bueno.
 
 ## Compilación (local; demostración en GitHub Actions)
-- **GitHub Actions:** `ci.yml` ejecuta los tests en Linux al fusionar en `develop` o `main`. `instaladores.yml` genera el `.deb` de demostración (sin `personal/` y sin dedicatoria). El APK y los instaladores de los padres se compilan en local.
+- **GitHub Actions:** `ci.yml` ejecuta los tests en Linux al fusionar en `develop` o `main`. `instaladores.yml` genera el `.deb` y el `.msi` de demostración (sin `personal/` y sin dedicatoria). El APK y los instaladores de los padres se compilan en local.
 - Linux: desarrollo y pruebas con `./gradlew :desktopApp:run` y `./gradlew test`.
 - Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
 - Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.
