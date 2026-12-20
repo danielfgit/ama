@@ -131,11 +131,10 @@ Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el auto
 - **Listo cuando:** `./gradlew test` pasa y las tres pestañas se ven sin cortes en un móvil de 360 dp, en vertical y apaisado.
 
 ## Fase 10 — Entrega a los padres
-**Reestructurado el 20-12-2026** (antes fase 8, «Empaquetado y prueba con los padres»). Los instaladores de demostración, la vista previa y la Release en borrador se adelantaron a GitHub Actions (`PLAN-GITHUB-ACTIONS.md`, pasos 4 y 5). Aquí queda lo que no se puede delegar:
+**Reestructurado el 20-12-2026** (antes fase 8, «Empaquetado y prueba con los padres»). Los instaladores de demostración, la vista previa y la Release en borrador se adelantaron a GitHub Actions (`PLAN-GITHUB-ACTIONS.md`, pasos 4 y 5). La etiqueta `vX.Y.Z` y la Release son del plan de CI. Aquí queda lo que no se puede delegar:
 - APK firmado en local con la clave de los padres (nunca en GitHub).
 - MSI en el PC Windows.
 - Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
-- Etiqueta `vX.Y.Z` y Release en borrador (`release.yml`) con esa entrega.
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
 ## Fase 11 — Instrucciones para el usuario
