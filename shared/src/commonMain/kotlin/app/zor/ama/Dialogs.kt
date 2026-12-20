@@ -49,7 +49,7 @@ internal fun ChoiceDialog(
                     if (!p.polished) it.background(p.banner, RoundedCornerShape(20.dp)).border(2.dp, p.cardBorder, RoundedCornerShape(20.dp))
                     else it.background(Brush.verticalGradient(listOf(bannerTop(p), p.banner)), RoundedCornerShape(20.dp)).border(2.5.dp, goldBorderBrush(p), RoundedCornerShape(20.dp))
                 }
-                .verticalScroll(rememberScrollState())
+                .amaVerticalScroll(takeFocus = false)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),

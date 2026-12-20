@@ -48,7 +48,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .amaVerticalScroll()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),

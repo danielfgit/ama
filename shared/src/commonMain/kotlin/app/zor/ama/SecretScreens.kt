@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -127,7 +128,7 @@ fun SecretScreen(
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
-        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().amaVerticalScroll().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
@@ -181,8 +182,10 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     // The photos are only read while they are on the screen (a lazy list), so a long letter does not fill the memory.
+    val listState = rememberLazyListState()
     LazyColumn(
-        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize(),
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().amaLazyScroll(listState),
+        state = listState,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -455,7 +458,7 @@ fun PuzzleScreen(
             Row(modifier = Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 board(Modifier.fillMaxHeight())
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f).fillMaxHeight().amaVerticalScroll(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 ) {
@@ -469,7 +472,7 @@ fun PuzzleScreen(
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                modifier = Modifier.fillMaxSize().amaVerticalScroll().padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

@@ -91,7 +91,7 @@ fun JourneyScreen(journey: Journey, chosen: BoardTheme, onChoose: (BoardTheme) -
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .amaVerticalScroll()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),

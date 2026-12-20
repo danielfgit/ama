@@ -110,7 +110,7 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RetoBoard(game, reto)
-                    StatCards(game, pairInRow = false, modifier = Modifier.weight(1f).heightIn(max = topRow).verticalScroll(rememberScrollState()))
+                    StatCards(game, pairInRow = false, modifier = Modifier.weight(1f).heightIn(max = topRow).amaVerticalScroll(takeFocus = false))
                 }
                 Box(modifier = Modifier.fillMaxWidth().height(juego), contentAlignment = Alignment.Center) {
                     JuegoBoard(game, juego)
@@ -146,7 +146,7 @@ internal fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)
             MessageArea(game)
         }
         Column(
-            modifier = Modifier.width(200.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier.width(200.dp).fillMaxSize().amaVerticalScroll(takeFocus = false),
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             TopRow(game, onAgain)

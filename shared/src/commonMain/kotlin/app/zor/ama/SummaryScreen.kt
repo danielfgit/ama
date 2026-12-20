@@ -64,7 +64,7 @@ fun SummaryContent(
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().amaVerticalScroll(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
