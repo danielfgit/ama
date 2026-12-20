@@ -318,6 +318,8 @@ class SecretStateTest {
     @Test
     fun videoIsReadOnlyWhenThePhoneCanPlayIt() = runBlocking {
         val withVideo = state(FakePersonal(mapOf("video.mp4" to byteArrayOf(1, 2, 3)))).secret
+        // Before it is read the video is Loading, so turning the phone on the video screen shows no error.
+        assertIs<VideoState.Loading>(withVideo.video)
         withVideo.checkVideo(supported = true)
         assertIs<VideoState.Ready>(withVideo.video)
 

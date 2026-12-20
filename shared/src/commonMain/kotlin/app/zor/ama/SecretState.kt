@@ -21,8 +21,11 @@ sealed interface LetterState {
     data object Failed : LetterState
 }
 
-/** The personal video (GUIA.md section 10, improvement 37): none, ready to play, or unable to play. */
+/** The personal video (GUIA.md section 10, improvement 37): not read yet, none, ready to play, or unable to play. */
 sealed interface VideoState {
+    /** Not read yet ([SecretState.checkVideo]): no button, and the video screen shows no error. */
+    data object Loading : VideoState
+
     /** No video in personal/, or it cannot be read: the corner has no «Vídeo» button. */
     data object Absent : VideoState
 
@@ -77,7 +80,7 @@ internal class SecretState(
         private set
 
     /** The personal video, read once by [checkVideo]. */
-    var video by mutableStateOf<VideoState>(VideoState.Absent)
+    var video by mutableStateOf<VideoState>(VideoState.Loading)
         private set
 
     /**
@@ -85,7 +88,11 @@ internal class SecretState(
      * [VideoState.Absent]: no button and no log, as with a missing song.
      */
     suspend fun checkVideo(supported: Boolean = canPlayVideo) {
-        if (!supported || video !is VideoState.Absent) return
+        if (video !is VideoState.Loading) return
+        if (!supported) {
+            video = VideoState.Absent
+            return
+        }
         video = withContext<VideoState>(background) {
             try {
                 VideoState.Ready(files.read(PersonalPaths.VIDEO))

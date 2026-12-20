@@ -20,6 +20,7 @@ dependencies {
 
 // The Android launcher icon (GUIA §10, improvement 38). icon-default/ holds the normal foreground layer for each density.
 // If personal/imagen.png exists, this task draws the personal picture instead, 108 dp per layer, with the picture at 90 %.
+// The picture keeps its proportions: it fits inside that square, centred.
 // The result goes to build/generated/ama/icon, which is a resource folder of the app, so there is never a duplicate.
 // The file name is never printed.
 val personalPicture = rootProject.layout.projectDirectory.file("personal/imagen.png").asFile
@@ -48,11 +49,13 @@ val prepareIcon = tasks.register("prepareIcon") {
         for ((density, size) in densities) {
             val canvas = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
             val g = canvas.createGraphics()
-            val inner = (size * 0.9).toInt()
-            val offset = (size - inner) / 2
+            val inner = size * 0.9
+            val scale = minOf(inner / picture.width, inner / picture.height)
+            val w = (picture.width * scale).toInt()
+            val h = (picture.height * scale).toInt()
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
             g.composite = AlphaComposite.Src
-            g.drawImage(picture, offset, offset, inner, inner, null)
+            g.drawImage(picture, (size - w) / 2, (size - h) / 2, w, h, null)
             g.dispose()
             val dir = out.resolve("mipmap-$density").apply { mkdirs() }
             ImageIO.write(canvas, "png", dir.resolve("ic_launcher_foreground.png"))

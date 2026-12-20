@@ -106,7 +106,7 @@ fun MenuScreen(
                 contentDescription = "Ajedrez Maestro y Aprendiz",
                 contentScale = ContentScale.Fit,
                 // Without a dedication, the taps of the secret corner go to the picture (improvement 33).
-                modifier = modifier.secretTaps(DEDICATION.isBlank(), onSecretTap).secretHalo { if (DEDICATION.isBlank()) halo else 0f }.padding(24.dp).widthIn(max = 480.dp).let {
+                modifier = modifier.secretTaps(!PERSONAL_BUILD, onSecretTap).secretHalo { if (PERSONAL_BUILD) 0f else halo }.padding(24.dp).widthIn(max = 480.dp).let {
                     // The picture in a gold frame with a shadow, like the boards (DISENO.md, step 6). It is square.
                     if (!palette.polished) it
                     else it.aspectRatio(1f, matchHeightConstraintsFirst = true)
@@ -261,7 +261,7 @@ private fun ColumnScope.MenuOptions(
         )
     }
     // DEDICATION is generated from local.properties (shared/build.gradle.kts). Empty: no dedication line.
-    if (DEDICATION.isNotBlank()) {
+    if (PERSONAL_BUILD) {
         Text(
             DEDICATION,
             // The classic serif in gold, like the titles (DISENO.md, step 6).

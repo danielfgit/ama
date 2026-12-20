@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -105,12 +106,14 @@ private fun ImageBitmap.centreSquare(): Pair<IntOffset, Int> {
     return IntOffset((width - side) / 2, (height - side) / 2) to side
 }
 
-/** With a dedication the corner has its own labels (GUIA.md section 10, improvement 33). */
-private val PERSONAL_LABELS = DEDICATION.isNotBlank()
-private val LETTER_LABEL = if (PERSONAL_LABELS) "Mensaje" else "Carta"
-private val VIDEO_LABEL = if (PERSONAL_LABELS) "Mi pequeño homenaje" else "Vídeo"
+/** The personal build ([PERSONAL_BUILD]) gives the corner its own labels (GUIA.md section 10, improvement 33). */
+private val LETTER_LABEL = if (PERSONAL_BUILD) "Mensaje" else "Carta"
+private val VIDEO_LABEL = if (PERSONAL_BUILD) "Mi pequeño homenaje" else "Vídeo"
 
-/** The secret corner (improvement 33): «Carta», «Puzle» and «Volver». */
+/**
+ * The secret corner (improvements 33 and 37): «Carta», «Puzle», «Vídeo» (only with a video) and «Volver». In the personal
+ * build the labels change ([LETTER_LABEL], [VIDEO_LABEL]) and, unless high contrast is on, the buttons are rococo.
+ */
 @Composable
 fun SecretScreen(
     message: String?,
@@ -139,7 +142,7 @@ fun SecretScreen(
             )
         }
         // With high contrast (not polished) the plain buttons: the ornaments would get in the way.
-        if (PERSONAL_LABELS && p.polished) {
+        if (PERSONAL_BUILD && p.polished) {
             SealedLetterButton(LETTER_LABEL, onLetter, enabled = !busy)
             OrnateButton("Puzle", onPuzzle, Velvet.Emerald, enabled = !busy)
             if (showVideo) OrnateButton(VIDEO_LABEL, onVideo, Velvet.Plum, enabled = !busy)
@@ -184,7 +187,7 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
         verticalArrangement = Arrangement.spacedBy(18.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        if (!PERSONAL_LABELS) item { SecretTitle(LETTER_LABEL) }
+        if (!PERSONAL_BUILD) item { SecretTitle(LETTER_LABEL) }
         when (letter) {
             LetterState.Loading -> Unit
             LetterState.Failed -> item {
@@ -220,6 +223,8 @@ fun VideoScreen(video: VideoState, onFailed: () -> Unit, onBack: () -> Unit) {
         SecretTitle(VIDEO_LABEL)
         when (video) {
             is VideoState.Ready -> PersonalVideo(video.bytes, onFailed, Modifier.fillMaxWidth().weight(1f))
+            // Still being read (for example after turning the phone): nothing yet, never the error.
+            VideoState.Loading -> Spacer(Modifier.weight(1f))
             VideoState.Absent, VideoState.Failed -> Text(
                 "El vídeo no se puede abrir",
                 color = p.onBackground,

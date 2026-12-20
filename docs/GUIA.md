@@ -260,7 +260,7 @@ Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con
 **Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
 - Los sonidos se generan en código (tonos sintetizados), sin ficheros. La única excepción es la canción de la pantalla de presentación.
 - Sonidos: al mover (también al deshacer y con la pista), de casilla ilegal (junto al aviso breve), de reto resuelto, de reto resuelto con 3 estrellas (más bonito, mejora 14) y de partida terminada (el más vistoso).
-- Canción: suena entera en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. Criterio: con `ama.dedication` (la versión personal) suena una sola vez; sin él, en bucle (decidido el 20-12-2026). La aporta el autor (la de su padre). Desde la 3.3, la canción definitiva es `cancion.wav` del contenido personal (33); sin ella suena la provisional.
+- Canción: suena entera en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. Criterio: con `ama.dedication` (la versión personal) suena una sola vez por arranque; sin él, en bucle (decidido el 20-12-2026). Una vez por arranque: suena la primera vez que puede sonar y cuenta como sonada desde que empieza. Volver al menú, girar el móvil, pasar a segundo plano o activar otra vez Sonido no la repiten. La carpeta del contenido personal no decide nada: siempre hay una, aunque sea la de ejemplo. La aporta el autor (la de su padre). Desde la 3.3, la canción definitiva es `cancion.wav` del contenido personal (33); sin ella suena la provisional.
 - Animaciones: al arrancar, al empezar cada reto, al resolver un reto y al terminar la partida. La pieza se desliza hasta su destino al tocar, al deshacer y con la pista; al arrastrar no, porque ya sigue al dedo.
 - Dos opciones de ajustes (25): **Sonido** (todos los sonidos y la canción) y **Animaciones** (todas, también el deslizamiento). Las dos están **activadas** por defecto. Con una desactivada no queda nada de lo suyo: las animaciones cambian al instante.
 
@@ -621,7 +621,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Imagen personal como icono y pantalla principal** (decidido el 20-12-2026; versión 3.5).
 - **Fichero.** La imagen es `personal/imagen.png`, que Git ignora. Sin ella, la aplicación usa la imagen y el icono de siempre.
 - **Pantalla principal.** La imagen sustituye a la del menú principal, la que sale en la pantalla de presentación (`presentation.png`).
-- **Icono de Android.** La compilación genera el icono adaptativo desde la misma imagen, en cada densidad (108 dp de capa, con la imagen al 90 %). El fondo sigue siendo el azul marino de `ama_navy`.
+- **Icono de Android.** La compilación genera el icono adaptativo desde la misma imagen, en cada densidad (108 dp de capa, con la imagen al 90 % y sin deformar: una imagen que no es cuadrada se centra). El fondo sigue siendo el azul marino de `ama_navy`.
 - **Escritorio.** Fuera de esta versión. El icono de escritorio no cambia.
 - **Sin nombres en Git.** La imagen tiene los nombres de la familia. Nunca entra en Git, ni en `personal-ejemplo/`, ni en los recursos de `commonMain`.
 - **Errores.** Si la imagen no se puede leer, la compilación falla con un aviso sin nombre de fichero.

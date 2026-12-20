@@ -207,7 +207,7 @@ internal fun SecretRoute(state: AppState) {
     SecretScreen(
         state.message,
         state.busy,
-        showVideo = state.secret.video !is VideoState.Absent,
+        showVideo = state.secret.video.let { it is VideoState.Ready || it is VideoState.Failed },
         onLetter = state::openLetter,
         onPuzzle = state::openPuzzle,
         onVideo = state::openVideo,
