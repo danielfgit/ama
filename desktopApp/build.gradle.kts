@@ -31,20 +31,30 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Dmg)
-            packageName = "app.zor.ama"
+            // The name people see (GUIA.md section 10, improvement 39). The internal identity stays app.zor.ama.
+            packageName = "AMA"
+            description = "Ajedrez Maestro y Aprendiz"
             packageVersion = providers.gradleProperty("ama.version").get()
             // Generated from the app picture (shared composeResources/drawable/presentation.png).
             windows {
                 iconFile.set(project.file("icons/ama.ico"))
                 menu = true
+                menuGroup = "AMA"
                 shortcut = true
                 // Identifies the product for MSI upgrades. Never change it.
                 upgradeUuid = "5c3c8411-b8b3-48fe-84fd-fdd92a8c783b"
             }
-            linux { iconFile.set(project.file("icons/ama.png")) }
+            // The .deb package name must be lower case.
+            linux {
+                packageName = "ama"
+                iconFile.set(project.file("icons/ama.png"))
+            }
             // The .icns is not in Git: iconutil exists only on macOS, so the installers workflow generates it from
             // ama.png before packageDmg. Setting the property does not need the file: other tasks do not read it.
-            macOS { iconFile.set(project.file("icons/ama.icns")) }
+            macOS {
+                bundleID = "app.zor.ama"
+                iconFile.set(project.file("icons/ama.icns"))
+            }
         }
     }
 }

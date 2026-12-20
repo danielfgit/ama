@@ -74,7 +74,7 @@ internal fun GameRoute(
 }
 
 @Composable
-internal fun MenuRoute(state: AppState, settings: Settings) {
+internal fun MenuRoute(state: AppState, settings: Settings, info: DeviceInfo) {
     LaunchedEffect(state.libraryState.version) { state.libraryState.refreshContinue() }
     // The presentation appears when the app starts and each time the player comes back (improvement 9).
     Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
@@ -97,6 +97,7 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             confetti = state.greetingConfetti && state.screen == Screen.MENU,
             animations = settings.animations,
             onConfettiDone = state::greetingConfettiDone,
+            appVersion = info.appVersion,
         )
     }
 }

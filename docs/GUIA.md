@@ -5,7 +5,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas · 10.36 Piezas rivales · 10.37 Vídeo en el Rincón secreto · 10.38 Imagen personal
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas · 10.36 Piezas rivales · 10.37 Vídeo en el Rincón secreto · 10.38 Imagen personal · 10.39 Escritorio y versión visible
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
@@ -625,6 +625,16 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Escritorio.** Fuera de esta versión. El icono de escritorio no cambia.
 - **Sin nombres en Git.** La imagen tiene los nombres de la familia. Nunca entra en Git, ni en `personal-ejemplo/`, ni en los recursos de `commonMain`.
 - **Errores.** Si la imagen no se puede leer, la compilación falla con un aviso sin nombre de fichero.
+
+### 10.39 Escritorio y versión visible (mejora 39)
+**Escritorio y versión visible** (decidido el 21-12-2026; versión 3.5.1).
+- **Título de la ventana.** «AMA: Ajedrez Maestro y Aprendiz — » y la versión (en desarrollo, «desarrollo»). Si `ama.title.names` existe en `local.properties` (git-ignorado), el título es «AMA: Ajedrez » seguido de esos nombres, y la versión. Los nombres nunca se escriben en el repositorio.
+- **Instalador de escritorio.** Se llama «AMA» (el paquete de Linux, «ama»). La identidad interna `app.zor.ama` y el `upgradeUuid` no cambian.
+- **Versión en el menú.** Una línea pequeña al final del menú: «Versión X.Y.Z». Sale en Android y en escritorio.
+- **Ventana.** Tamaño inicial de 1100 x 800 dp como mucho (el 90 % de la pantalla si es menor), centrada. Tiene un tamaño mínimo para que el menú no se corte.
+- **Tecla Esc (escritorio).** Hace lo mismo que el botón Atrás de Android. En el menú no hace nada y nunca cierra la aplicación.
+- **Teclas de desplazamiento (escritorio).** Flechas arriba y abajo, Re Pág, Av Pág, Inicio y Fin desplazan las pantallas con barra. Cada pantalla que se desplaza muestra una barra visible a la derecha. En Android no hay barra.
+- **Flechas y selección (escritorio).** Las flechas mueven el foco entre botones; Intro y Espacio pulsan. En el tablero, las flechas mueven un cursor de casilla; Intro o Espacio hacen lo mismo que tocar esa casilla (`GameState.onTap`). El cursor solo se ve después de usar una flecha.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

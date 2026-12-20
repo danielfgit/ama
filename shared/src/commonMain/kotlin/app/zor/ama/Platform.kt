@@ -11,7 +11,7 @@ expect val canPlayVideo: Boolean
 @Composable
 expect fun PersonalVideo(bytes: ByteArray, onError: () -> Unit, modifier: Modifier)
 
-/** The Android back button or gesture calls [onBack] while [enabled]. Desktop has no back button: it does nothing. */
+/** The Android back button or gesture calls [onBack] while [enabled]. On desktop the Esc key calls it (GUIA.md section 10, improvement 39). */
 @Composable
 expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
 

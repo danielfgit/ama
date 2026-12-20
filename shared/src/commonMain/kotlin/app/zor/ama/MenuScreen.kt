@@ -50,6 +50,8 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -80,6 +82,7 @@ fun MenuScreen(
     onHelp: () -> Unit = {},
     secretTapCount: Int = 0,
     onSecretTapsExpired: () -> Unit = {},
+    appVersion: String = "",
 ) {
     // A pause longer than the one allowed between two taps turns the halo off.
     LaunchedEffect(secretTapCount) {
@@ -109,7 +112,7 @@ fun MenuScreen(
                 modifier = modifier.secretTaps(!PERSONAL_BUILD, onSecretTap).secretHalo { if (PERSONAL_BUILD) 0f else halo }.padding(24.dp).widthIn(max = 480.dp).let {
                     // The picture in a gold frame with a shadow, like the boards (DISENO.md, step 6). It is square.
                     if (!palette.polished) it
-                    else it.aspectRatio(1f, matchHeightConstraintsFirst = true)
+                    else it.fitSquare()
                         .shadow(10.dp, RoundedCornerShape(24.dp), clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)
                         .clip(RoundedCornerShape(24.dp))
                         .border(3.dp, goldBorderBrush(palette), RoundedCornerShape(24.dp))
@@ -117,7 +120,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap, { halo }, greetings, onHelp) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap, { halo }, greetings, onHelp, appVersion) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -231,6 +234,16 @@ private fun rememberDelayed(active: Boolean, delayMillis: Long): Boolean {
     return active && shown
 }
 
+/**
+ * A square as large as the space allows, in width and in height. `aspectRatio` with the height first made the picture wider
+ * than its half of a wide window, and the left edge was cut (GUIA.md section 10, improvement 39).
+ */
+private fun Modifier.fitSquare(): Modifier = layout { measurable, constraints ->
+    val side = minOf(constraints.maxWidth, constraints.maxHeight)
+    val placeable = measurable.measure(Constraints.fixed(side, side))
+    layout(side, side) { placeable.place(0, 0) }
+}
+
 /** The dedication, the message (if any) and the buttons, one under the other. */
 @Composable
 private fun ColumnScope.MenuOptions(
@@ -247,6 +260,7 @@ private fun ColumnScope.MenuOptions(
     halo: () -> Float,
     greetings: List<String>,
     onHelp: () -> Unit,
+    appVersion: String,
 ) {
     val palette = LocalAmaPalette.current
     // The greetings of today (improvement 35), over the dedication.
@@ -297,4 +311,14 @@ private fun ColumnScope.MenuOptions(
     AmaButton("Ajustes", onSettings, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
     // The rules of the game and the version (improvement 27), under the settings and as small.
     AmaButton("Ayuda", onHelp, palette.card, palette.onCard, buttons, enabled = !busy, height = 52.dp)
+    // The version, small and quiet (GUIA.md section 10, improvement 39).
+    if (appVersion.isNotBlank()) {
+        Text(
+            "Versión $appVersion",
+            color = palette.onBackground.copy(alpha = 0.7f),
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+    }
 }
