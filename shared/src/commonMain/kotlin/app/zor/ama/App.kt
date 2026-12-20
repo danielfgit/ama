@@ -71,7 +71,7 @@ fun App(
         // High contrast is black, so the icons of the status bar are light (improvement 20).
         LaunchedEffect(settings.lightMode, settings.highContrast) { onLightModeChange(isLightBackground(settings.lightMode, settings.highContrast)) }
         // The song plays in the menu and the settings, not in a game, and only with Sound on.
-        MenuMusic(sounds, enabled = settings.sound && state.game == null)
+        MenuMusic(sounds, enabled = settings.sound && state.game == null && state.screen != Screen.VIDEO)
 
         LaunchedEffect(Unit) { state.migrate() }
         // The greeting of today, if fechas.txt has one (GUIA.md section 10, improvement 35).
@@ -111,6 +111,7 @@ fun App(
                     Screen.PUZZLE_PICK -> PhotoPickRoute(state)
                     Screen.PUZZLE -> PuzzleRoute(state, palette, settings, sounds)
                     Screen.HELP -> HelpRoute(state, deviceInfo)
+                    Screen.VIDEO -> VideoRoute(state)
                 }
             }
         }

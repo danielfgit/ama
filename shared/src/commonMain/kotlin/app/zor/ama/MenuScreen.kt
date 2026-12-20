@@ -11,6 +11,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import app.zor.ama.core.SecretTaps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -70,7 +78,21 @@ fun MenuScreen(
     animations: Boolean = true,
     onConfettiDone: () -> Unit = {},
     onHelp: () -> Unit = {},
+    secretTapCount: Int = 0,
+    onSecretTapsExpired: () -> Unit = {},
 ) {
+    // A pause longer than the one allowed between two taps turns the halo off.
+    LaunchedEffect(secretTapCount) {
+        if (secretTapCount > 0) {
+            delay(SecretTaps.MAX_GAP_MILLIS)
+            onSecretTapsExpired()
+        }
+    }
+    // The halo grows with each tap and is full one tap before the corner opens.
+    val halo by animateFloatAsState(
+        secretTapCount / (SecretTaps.TAPS - 1f),
+        if (animations) tween(HALO_MILLIS) else snap(),
+    )
     val palette = LocalAmaPalette.current
     BoxWithConstraints(
         modifier = Modifier
@@ -84,7 +106,7 @@ fun MenuScreen(
                 contentDescription = "Ajedrez Maestro y Aprendiz",
                 contentScale = ContentScale.Fit,
                 // Without a dedication, the taps of the secret corner go to the picture (improvement 33).
-                modifier = modifier.secretTaps(DEDICATION.isBlank(), onSecretTap).padding(24.dp).widthIn(max = 480.dp).let {
+                modifier = modifier.secretTaps(!PERSONAL_BUILD, onSecretTap).secretHalo { if (PERSONAL_BUILD) 0f else halo }.padding(24.dp).widthIn(max = 480.dp).let {
                     // The picture in a gold frame with a shadow, like the boards (DISENO.md, step 6). It is square.
                     if (!palette.polished) it
                     else it.aspectRatio(1f, matchHeightConstraintsFirst = true)
@@ -95,7 +117,7 @@ fun MenuScreen(
             )
         }
         val options = @Composable { scope: ColumnScope ->
-            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap, greetings, onHelp) }
+            with(scope) { MenuOptions(hasSave, busy, message, onNew, onContinue, onDaily, onLibrary, onSettings, onJourney, onSecretTap, { halo }, greetings, onHelp) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -163,6 +185,35 @@ private fun GreetingConfetti(active: Boolean, animations: Boolean, onDone: () ->
 private fun Modifier.secretTaps(active: Boolean, onTap: () -> Unit): Modifier =
     if (!active) this else pointerInput(onTap) { detectTapGestures { onTap() } }
 
+/**
+ * The hint of the secret corner (improvement 33): a golden light behind what is tapped, which also grows a little.
+ * [level] goes from 0 (nothing to see) to 1. It only draws: the screen reader gets nothing.
+ */
+private fun Modifier.secretHalo(level: () -> Float): Modifier =
+    graphicsLayer {
+        scaleX = 1f + HALO_GROWTH * level()
+        scaleY = scaleX
+    }.drawBehind {
+        val value = level()
+        if (value <= 0f) return@drawBehind
+        // A circle flattened to the shape of the text, a bit larger than it.
+        val radius = size.width * 0.6f
+        scale(1f, (size.height / (2 * radius)).coerceAtMost(1f)) {
+            drawCircle(
+                Brush.radialGradient(
+                    0f to AmaTokens.GoldMid.copy(alpha = 0.75f * value),
+                    0.6f to AmaTokens.GoldMid.copy(alpha = 0.45f * value),
+                    1f to Color.Transparent,
+                    radius = radius,
+                ),
+                radius,
+            )
+        }
+    }
+
+private const val HALO_MILLIS = 150
+private const val HALO_GROWTH = 0.06f
+
 /** The wait before the hourglass appears: a quick game (3x3 takes under 0.3 s) shows nothing. */
 private const val CREATING_WAIT_MILLIS = 300L
 
@@ -193,6 +244,7 @@ private fun ColumnScope.MenuOptions(
     onSettings: () -> Unit,
     onJourney: () -> Unit,
     onSecretTap: () -> Unit,
+    halo: () -> Float,
     greetings: List<String>,
     onHelp: () -> Unit,
 ) {
@@ -209,7 +261,7 @@ private fun ColumnScope.MenuOptions(
         )
     }
     // DEDICATION is generated from local.properties (shared/build.gradle.kts). Empty: no dedication line.
-    if (DEDICATION.isNotBlank()) {
+    if (PERSONAL_BUILD) {
         Text(
             DEDICATION,
             // The classic serif in gold, like the titles (DISENO.md, step 6).
@@ -219,7 +271,9 @@ private fun ColumnScope.MenuOptions(
             fontWeight = FontWeight.Bold,
             fontStyle = FontStyle.Italic,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp).secretTaps(true, onSecretTap),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).secretTaps(true, onSecretTap).secretHalo(halo)
+                // Room for the halo inside its own bounds: the column scrolls, so it cuts what goes outside.
+                .padding(vertical = 10.dp),
         )
     }
     if (message != null) {

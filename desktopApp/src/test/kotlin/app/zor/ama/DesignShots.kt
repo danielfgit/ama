@@ -465,8 +465,8 @@ class DesignShots {
             app.zor.ama.core.SecretLetter.parse(File("../personal-ejemplo/carta.txt").readText(), photos),
         )
         val load: suspend (String) -> PhotoState = { examplePhoto(it) }
-        screenShot("$d/rincon.png", 1080, 2340) { SecretScreen(null, false, {}, {}, {}) }
-        screenShot("$d/rincon-claro.png", 1080, 2340, lightMode = true) { SecretScreen("No hay fotos para el puzle", false, {}, {}, {}) }
+        screenShot("$d/rincon.png", 1080, 2340) { SecretScreen(null, false, showVideo = true, onLetter = {}, onPuzzle = {}, onVideo = {}, onBack = {}) }
+        screenShot("$d/rincon-claro.png", 1080, 2340, lightMode = true) { SecretScreen("No hay fotos para el puzle", false, showVideo = true, onLetter = {}, onPuzzle = {}, onVideo = {}, onBack = {}) }
         screenShot("$d/carta.png", 1080, 2340) { LetterScreen(letter, load, {}) }
         screenShot("$d/carta-claro.png", 1080, 2340, lightMode = true) { LetterScreen(letter, load, {}) }
         screenShot("$d/carta-fallo.png", 1080, 2340) { LetterScreen(LetterState.Failed, load, {}) }
@@ -484,6 +484,12 @@ class DesignShots {
         }
         screenShot("$d/menu-felicitacion-apaisado.png", 2340, 1080) {
             MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
+        // The halo of the secret corner after some taps (improvement 33).
+        for ((name, taps, light) in listOf(Triple("halo-2", 2, false), Triple("halo-6", 6, false), Triple("halo-6-claro", 6, true))) {
+            screenShot("$d/menu-$name.png", 1080, 2340, lightMode = light) {
+                MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, animations = false, secretTapCount = taps)
+            }
         }
         screenShot("$d/puzle-sin-foto.png", 1080, 2340) { PuzzleScreen("rota.jpg", shown, 0, false, false, load, {}, {}, {}, {}, {}) }
     }

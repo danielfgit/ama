@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -105,9 +106,24 @@ private fun ImageBitmap.centreSquare(): Pair<IntOffset, Int> {
     return IntOffset((width - side) / 2, (height - side) / 2) to side
 }
 
-/** The secret corner (improvement 33): «Carta», «Puzle» and «Volver». */
+/** The personal build ([PERSONAL_BUILD]) gives the corner its own labels (GUIA.md section 10, improvement 33). */
+private val LETTER_LABEL = if (PERSONAL_BUILD) "Mensaje" else "Carta"
+private val VIDEO_LABEL = if (PERSONAL_BUILD) "Mi pequeño homenaje" else "Vídeo"
+
+/**
+ * The secret corner (improvements 33 and 37): «Carta», «Puzle», «Vídeo» (only with a video) and «Volver». In the personal
+ * build the labels change ([LETTER_LABEL], [VIDEO_LABEL]) and, unless high contrast is on, the buttons are rococo.
+ */
 @Composable
-fun SecretScreen(message: String?, busy: Boolean, onLetter: () -> Unit, onPuzzle: () -> Unit, onBack: () -> Unit) {
+fun SecretScreen(
+    message: String?,
+    busy: Boolean,
+    showVideo: Boolean,
+    onLetter: () -> Unit,
+    onPuzzle: () -> Unit,
+    onVideo: () -> Unit,
+    onBack: () -> Unit,
+) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
@@ -125,8 +141,16 @@ fun SecretScreen(message: String?, busy: Boolean, onLetter: () -> Unit, onPuzzle
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        AmaButton("Carta", onLetter, p.hint, p.onHint, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
-        AmaButton("Puzle", onPuzzle, p.undo, p.onUndo, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+        // With high contrast (not polished) the plain buttons: the ornaments would get in the way.
+        if (PERSONAL_BUILD && p.polished) {
+            SealedLetterButton(LETTER_LABEL, onLetter, enabled = !busy)
+            OrnateButton("Puzle", onPuzzle, Velvet.Emerald, enabled = !busy)
+            if (showVideo) OrnateButton(VIDEO_LABEL, onVideo, Velvet.Plum, enabled = !busy)
+        } else {
+            AmaButton(LETTER_LABEL, onLetter, p.hint, p.onHint, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+            AmaButton("Puzle", onPuzzle, p.undo, p.onUndo, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+            if (showVideo) AmaButton(VIDEO_LABEL, onVideo, p.card, p.onCard, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+        }
         AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS)
     }
 }
@@ -163,7 +187,7 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
         verticalArrangement = Arrangement.spacedBy(18.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        item { SecretTitle("Carta") }
+        if (!PERSONAL_BUILD) item { SecretTitle(LETTER_LABEL) }
         when (letter) {
             LetterState.Loading -> Unit
             LetterState.Failed -> item {
@@ -183,6 +207,33 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
             }
         }
         item { AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS.padding(top = 8.dp)) }
+    }
+}
+
+/** The personal video (GUIA.md section 10, improvement 37). It plays inside the app; «Volver» goes back to the corner. */
+@Composable
+fun VideoScreen(video: VideoState, onFailed: () -> Unit, onBack: () -> Unit) {
+    val p = LocalAmaPalette.current
+    PlatformBackHandler(enabled = true, onBack = onBack)
+    Column(
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SecretTitle(VIDEO_LABEL)
+        when (video) {
+            is VideoState.Ready -> PersonalVideo(video.bytes, onFailed, Modifier.fillMaxWidth().weight(1f))
+            // Still being read (for example after turning the phone): nothing yet, never the error.
+            VideoState.Loading -> Spacer(Modifier.weight(1f))
+            VideoState.Absent, VideoState.Failed -> Text(
+                "El vídeo no se puede abrir",
+                color = p.onBackground,
+                fontSize = 22.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS)
     }
 }
 

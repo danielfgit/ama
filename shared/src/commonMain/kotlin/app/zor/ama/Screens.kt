@@ -91,6 +91,8 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             onJourney = state::openJourney,
             onHelp = state::openHelp,
             onSecretTap = { state.secretTap() },
+            secretTapCount = state.secretTapCount,
+            onSecretTapsExpired = state::secretTapsExpired,
             greetings = state.greetings,
             confetti = state.greetingConfetti && state.screen == Screen.MENU,
             animations = settings.animations,
@@ -200,7 +202,23 @@ internal fun HelpRoute(state: AppState, info: DeviceInfo) {
 
 @Composable
 internal fun SecretRoute(state: AppState) {
-    SecretScreen(state.message, state.busy, onLetter = state::openLetter, onPuzzle = state::openPuzzle, onBack = state::backToMenu)
+    // The personal video is looked for once: its button shows only when there is one (GUIA.md section 10, improvement 37).
+    LaunchedEffect(Unit) { state.secret.checkVideo() }
+    SecretScreen(
+        state.message,
+        state.busy,
+        showVideo = state.secret.video.let { it is VideoState.Ready || it is VideoState.Failed },
+        onLetter = state::openLetter,
+        onPuzzle = state::openPuzzle,
+        onVideo = state::openVideo,
+        onBack = state::backToMenu,
+    )
+}
+
+@Composable
+internal fun VideoRoute(state: AppState) {
+    LaunchedEffect(Unit) { state.secret.checkVideo() }
+    VideoScreen(state.secret.video, onFailed = state.secret::videoFailed, onBack = state::backToSecret)
 }
 
 @Composable

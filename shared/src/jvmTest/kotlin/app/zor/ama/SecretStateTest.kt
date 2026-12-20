@@ -58,6 +58,23 @@ class SecretStateTest {
     private fun AppState.taps(count: Int, from: Long = 1000L) = repeat(count) { secretTap(from + it * 300L) }
 
     @Test
+    fun `GUIA 10-33 the halo follows the taps and goes off with a pause or on leaving`() {
+        val s = state(personal())
+        assertEquals(0, s.secretTapCount)
+        s.taps(3)
+        assertEquals(3, s.secretTapCount)
+        s.secretTapsExpired()
+        assertEquals(0, s.secretTapCount)
+        s.taps(2, from = 10_000L)
+        s.openSettings()
+        assertEquals(0, s.secretTapCount)
+        s.backToMenu()
+        s.taps(7, from = 20_000L)
+        assertEquals(Screen.SECRET, s.screen)
+        assertEquals(0, s.secretTapCount)
+    }
+
+    @Test
     fun `GUIA 10-33 seven taps on the dedication open the secret corner`() {
         val s = state()
         s.taps(6)
@@ -296,4 +313,37 @@ class SecretStateTest {
         val saver = appStateSaver { state(restored = it) }
         val texts = with(saver) { SaverScope { true }.save(old) }!!
         return saver.restore(texts)!!
-    }}
+    }
+    // GUIA.md section 10, improvement 37: the personal video.
+    @Test
+    fun videoIsReadOnlyWhenThePhoneCanPlayIt() = runBlocking {
+        val withVideo = state(FakePersonal(mapOf("video.mp4" to byteArrayOf(1, 2, 3)))).secret
+        // Before it is read the video is Loading, so turning the phone on the video screen shows no error.
+        assertIs<VideoState.Loading>(withVideo.video)
+        withVideo.checkVideo(supported = true)
+        assertIs<VideoState.Ready>(withVideo.video)
+
+        val noPlayer = state(FakePersonal(mapOf("video.mp4" to byteArrayOf(1)))).secret
+        noPlayer.checkVideo(supported = false)
+        assertIs<VideoState.Absent>(noPlayer.video)
+    }
+
+    @Test
+    fun aMissingVideoGivesNoButtonAndNoLog() = runBlocking {
+        val log = RecordingLog()
+        val secret = state(personal("a.jpg"), log = log).secret
+        secret.checkVideo(supported = true)
+        assertIs<VideoState.Absent>(secret.video)
+        assertTrue(log.errors.isEmpty())
+    }
+
+    @Test
+    fun aVideoThatCannotBePlayedLogsOnlyTheCode() = runBlocking {
+        val log = RecordingLog()
+        val secret = state(FakePersonal(mapOf("video.mp4" to byteArrayOf(1))), log = log).secret
+        secret.checkVideo(supported = true)
+        secret.videoFailed()
+        assertIs<VideoState.Failed>(secret.video)
+        assertEquals(listOf(LogEvent.READ_PERSONAL), log.errors)
+    }
+}

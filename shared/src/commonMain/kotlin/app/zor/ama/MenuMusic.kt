@@ -7,18 +7,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
- * The song of the presentation (GUIA.md section 10, improvement 9). It plays in a loop while [enabled] (Sound is on
- * and no game is open) and the app is visible: it stops in the background and starts again when the app comes back.
- * If the song cannot be read, there is no song and the game goes on.
+ * The song starts again only when it loops, or when it has not played yet in this launch (GUIA.md section 9). It counts
+ * as played from the moment it starts.
+ */
+internal fun songStarts(loop: Boolean, played: Boolean): Boolean = loop || !played
+
+/**
+ * The song of the presentation (GUIA.md section 9, improvement 9). It plays while [enabled] (Sound is on and no game is
+ * open) and the app is visible: it stops in the background. Without a dedication it loops and starts again when the app
+ * comes back. In the personal build ([PERSONAL_BUILD]) it plays once per launch ([songStarts]); turning the phone keeps
+ * that memory. If the song cannot be read, there is no song and the game goes on.
  */
 @Composable
 fun MenuMusic(sounds: SoundPlayer, enabled: Boolean) {
+    val loop = !PERSONAL_BUILD
+    // Saved across turning the phone, forgotten on a new launch.
+    var played by rememberSaveable { mutableStateOf(false) }
     var song by remember { mutableStateOf<ByteArray?>(null) }
     LaunchedEffect(enabled) {
         if (enabled && song == null) song = runCatching { Res.readBytes("files/presentacion.wav") }.getOrNull()
@@ -29,7 +40,10 @@ fun MenuMusic(sounds: SoundPlayer, enabled: Boolean) {
         if (!enabled || wav == null) return@DisposableEffect onDispose { }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> sounds.startMusic(wav)
+                Lifecycle.Event.ON_START -> if (songStarts(loop, played)) {
+                    played = true
+                    sounds.startMusic(wav, loop)
+                }
                 Lifecycle.Event.ON_STOP -> sounds.stopMusic()
                 else -> Unit
             }
