@@ -1,3 +1,8 @@
+import java.awt.AlphaComposite
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
@@ -11,6 +16,48 @@ dependencies {
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+}
+
+// The Android launcher icon (GUIA §10, improvement 38). icon-default/ holds the normal foreground layer for each density.
+// If personal/imagen.png exists, this task draws the personal picture instead, 108 dp per layer, with the picture at 90 %.
+// The result goes to build/generated/ama/icon, which is a resource folder of the app, so there is never a duplicate.
+// The file name is never printed.
+val personalPicture = rootProject.layout.projectDirectory.file("personal/imagen.png").asFile
+val defaultIconDir = file("icon-default")
+val personalIconDir = layout.buildDirectory.dir("generated/ama/icon")
+val prepareIcon = tasks.register("prepareIcon") {
+    if (personalPicture.isFile) inputs.file(personalPicture)
+    inputs.dir(defaultIconDir)
+    outputs.dir(personalIconDir)
+    val out = personalIconDir.get().asFile
+    val source = personalPicture
+    val defaults = defaultIconDir
+    doLast {
+        out.deleteRecursively()
+        if (!source.isFile) {
+            defaults.copyRecursively(out, overwrite = true)
+            return@doLast
+        }
+        val picture = try {
+            ImageIO.read(source)
+        } catch (e: Exception) {
+            null
+        } ?: throw GradleException("La imagen personal no se puede leer. Debe ser un PNG o JPG válido.")
+        // dp per layer, density folder: 108 dp = 108 px at mdpi, and so on.
+        val densities = mapOf("mdpi" to 108, "hdpi" to 162, "xhdpi" to 216, "xxhdpi" to 324, "xxxhdpi" to 432)
+        for ((density, size) in densities) {
+            val canvas = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+            val g = canvas.createGraphics()
+            val inner = (size * 0.9).toInt()
+            val offset = (size - inner) / 2
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            g.composite = AlphaComposite.Src
+            g.drawImage(picture, offset, offset, inner, inner, null)
+            g.dispose()
+            val dir = out.resolve("mipmap-$density").apply { mkdirs() }
+            ImageIO.write(canvas, "png", dir.resolve("ic_launcher_foreground.png"))
+        }
+    }
 }
 
 android {
@@ -51,4 +98,10 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets.getByName("main").res.srcDir(personalIconDir.get().asFile)
+}
+
+// Every task of a build variant may read the generated icon, so each one runs after prepareIcon. It has no inputs of its own.
+tasks.configureEach {
+    if (name != prepareIcon.name && (name.contains("Debug") || name.contains("Release"))) dependsOn(prepareIcon)
 }

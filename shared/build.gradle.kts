@@ -52,14 +52,24 @@ val preparePersonal = tasks.register<Sync>("preparePersonal") {
     into(outputDir)
     // The personal song (if any) replaces the provisional one, files/presentacion.wav (improvement 9).
     val song = personalSource.file("cancion.wav").asFile.isFile
+    // The personal picture replaces the menu picture (GUIA §10, improvement 38). The Android icon is made in androidApp.
+    val picture = personalSource.file("imagen.png").asFile.isFile
     from(layout.projectDirectory.dir("src/commonMain/composeResources")) {
         if (song) exclude("files/presentacion.wav")
+        if (picture) exclude("drawable/presentation.png")
     }
     if (song) {
         from(personalSource) {
             include("cancion.wav")
             rename { "presentacion.wav" }
             into("files")
+        }
+    }
+    if (picture) {
+        from(personalSource) {
+            include("imagen.png")
+            rename { "presentation.png" }
+            into("drawable")
         }
     }
     from(personalSource) {
