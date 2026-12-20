@@ -34,7 +34,13 @@ compose.desktop {
             packageName = "app.zor.ama"
             packageVersion = providers.gradleProperty("ama.version").get()
             // Generated from the app picture (shared composeResources/drawable/presentation.png).
-            windows { iconFile.set(project.file("icons/ama.ico")) }
+            windows {
+                iconFile.set(project.file("icons/ama.ico"))
+                menu = true
+                shortcut = true
+                // Identifies the product for MSI upgrades. Never change it.
+                upgradeUuid = "5c3c8411-b8b3-48fe-84fd-fdd92a8c783b"
+            }
             linux { iconFile.set(project.file("icons/ama.png")) }
         }
     }
