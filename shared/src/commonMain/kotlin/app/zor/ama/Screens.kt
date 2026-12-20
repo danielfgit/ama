@@ -91,6 +91,8 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             onJourney = state::openJourney,
             onHelp = state::openHelp,
             onSecretTap = { state.secretTap() },
+            secretTapCount = state.secretTapCount,
+            onSecretTapsExpired = state::secretTapsExpired,
             greetings = state.greetings,
             confetti = state.greetingConfetti && state.screen == Screen.MENU,
             animations = settings.animations,

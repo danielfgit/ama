@@ -93,7 +93,7 @@ Todos los ficheros están en `core/src/main/kotlin/app/zor/ama/core/`.
 | `SlidingPuzzle` | `SlidingPuzzle.kt` | El puzle deslizante del Rincón secreto (`GUIA.md` §10, mejora 34): estado inmutable de 9 casillas (0 = hueco), `move`, `shuffled(seed)` con `SeededRandom` y `hint`. La distancia sale de una tabla de 362.880 bytes (rango de Lehmer), hecha con un BFS hacia atrás desde la solución, una sola vez. No usa `Solver`. |
 | `SurpriseDates`, `SurpriseDate` | `SurpriseDates.kt` | Las fechas de `fechas.txt` (mejora 35): `parse` ignora las líneas mal escritas; `forDay(DayDate)` da los textos de un día. |
 | `SecretLetter`, `LetterPart` | `SecretLetter.kt` | La carta (mejora 33): párrafos y fotos, con los marcadores `[foto: nombre]` o repartidas por igual. `photoList` lee `fotos.txt`. |
-| `SecretTaps` | `SecretTaps.kt` | Los 7 toques seguidos que abren el Rincón secreto (mejora 33), con 2 s como mucho entre dos. Solo en memoria. |
+| `SecretTaps` | `SecretTaps.kt` | Los 7 toques seguidos que abren el Rincón secreto (mejora 33), con 2 s como mucho entre dos. Solo en memoria. `count` da la intensidad del halo del menú. |
 | `HelpExample`, `HelpExamples` | `HelpExamples.kt` | Los mini tableros de la Ayuda (`GUIA.md` §10, mejora 27): un tablero, la pieza que se explica y sus casillas (`targets`, de `Board.legalMoves`). Una pieza por tipo, la torre bloqueada por un alfil y la torre y el caballo junto a un agujero en 4x4. |
 
 ### `Square`: la casilla

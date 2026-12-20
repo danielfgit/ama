@@ -573,7 +573,8 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Cómo se abre.** 7 toques seguidos en la dedicatoria del menú (23) abren la pantalla «Rincón secreto». Entre dos toques pasan como mucho 2 s. Si pasan más, la cuenta empieza otra vez desde ese toque.
 - Sin dedicatoria, los toques van a la imagen del menú.
 - El contador vive en memoria: no se guarda. Salir del menú o girar el móvil lo pone a cero.
-- Nada avisa antes de abrir: ni un dibujo, ni un sonido, ni una vibración. El lector de pantalla no presenta la dedicatoria como un botón. Es un secreto.
+- **Halo** (decidido el 20-12-2026). Sin tocar, no se ve nada. Cada toque enciende más un halo dorado detrás de la dedicatoria (o de la imagen), que además crece un poco. El halo está completo en el toque 6; el 7 abre el Rincón. Si pasan más de 2 s sin tocar, el halo se apaga. Se ve todo el año. Sin Animaciones (9), cambia sin transición.
+- No hay sonido ni vibración. El lector de pantalla no presenta la dedicatoria como un botón.
 - **Rincón secreto.** Título «Rincón secreto» y dos botones grandes: «Carta» y «Puzle» (34). «Volver» y Atrás vuelven al menú. Desde la carta y el puzle, «Volver» y Atrás vuelven al Rincón.
 - **Carta.** Un texto del autor con fotos, que se desplaza. Una línea en blanco separa dos párrafos.
 - Un párrafo que solo dice `[foto: nombre.jpg]` pone esa foto en ese sitio. Si la carta tiene alguno, solo salen las fotos nombradas así. Un nombre que no es una foto no se ve.

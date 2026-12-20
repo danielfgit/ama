@@ -126,6 +126,10 @@ internal class AppState(
     /** The taps on the dedication (improvement 33). Only in memory: turning the phone or leaving the menu forgets them. */
     private val secretTaps = SecretTaps()
 
+    /** The taps in a row so far, for the halo of the dedication (improvement 33). */
+    var secretTapCount by mutableStateOf(0)
+        private set
+
     /** The greetings of today from fechas.txt (improvement 35), shown in the menu. Empty on any other day. */
     var greetings by mutableStateOf<List<String>>(emptyList())
         private set
@@ -441,7 +445,7 @@ internal class AppState(
     private fun go(to: Screen) {
         message = null
         screen = to
-        secretTaps.reset()
+        secretTapsExpired()
     }
 
     // ---- The secret corner (GUIA.md section 10, improvements 33 and 34). Nothing of it is saved or counted. ----
@@ -471,7 +475,16 @@ internal class AppState(
 
     /** A tap on the dedication of the menu (or on its picture). The 7th tap in a row opens the secret corner. */
     fun secretTap(nowMillis: Long = nowMillis()) {
-        if (screen == Screen.MENU && game == null && secretTaps.tap(nowMillis)) go(Screen.SECRET)
+        if (screen != Screen.MENU || game != null) return
+        val opens = secretTaps.tap(nowMillis)
+        secretTapCount = secretTaps.count
+        if (opens) go(Screen.SECRET)
+    }
+
+    /** Too long without a tap, or the menu was left: the count starts again and the halo goes off. */
+    fun secretTapsExpired() {
+        secretTaps.reset()
+        secretTapCount = 0
     }
 
     fun openLetter() = go(Screen.LETTER)

@@ -58,6 +58,23 @@ class SecretStateTest {
     private fun AppState.taps(count: Int, from: Long = 1000L) = repeat(count) { secretTap(from + it * 300L) }
 
     @Test
+    fun `GUIA 10-33 the halo follows the taps and goes off with a pause or on leaving`() {
+        val s = state(personal())
+        assertEquals(0, s.secretTapCount)
+        s.taps(3)
+        assertEquals(3, s.secretTapCount)
+        s.secretTapsExpired()
+        assertEquals(0, s.secretTapCount)
+        s.taps(2, from = 10_000L)
+        s.openSettings()
+        assertEquals(0, s.secretTapCount)
+        s.backToMenu()
+        s.taps(7, from = 20_000L)
+        assertEquals(Screen.SECRET, s.screen)
+        assertEquals(0, s.secretTapCount)
+    }
+
+    @Test
     fun `GUIA 10-33 seven taps on the dedication open the secret corner`() {
         val s = state()
         s.taps(6)

@@ -485,6 +485,12 @@ class DesignShots {
         screenShot("$d/menu-felicitacion-apaisado.png", 2340, 1080) {
             MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
         }
+        // The halo of the secret corner after some taps (improvement 33).
+        for ((name, taps, light) in listOf(Triple("halo-2", 2, false), Triple("halo-6", 6, false), Triple("halo-6-claro", 6, true))) {
+            screenShot("$d/menu-$name.png", 1080, 2340, lightMode = light) {
+                MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, animations = false, secretTapCount = taps)
+            }
+        }
         screenShot("$d/puzle-sin-foto.png", 1080, 2340) { PuzzleScreen("rota.jpg", shown, 0, false, false, load, {}, {}, {}, {}, {}) }
     }
 
