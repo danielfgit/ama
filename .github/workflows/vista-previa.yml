@@ -4,11 +4,6 @@ name: vista-previa
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - 'ci/**' # TEMPORARY: remove before merging this branch (plan 4.5).
-    paths:
-      - '.github/workflows/vista-previa.yml' # TEMPORARY: remove with 'ci/**'.
 
 permissions:
   contents: read
