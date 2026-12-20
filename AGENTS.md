@@ -3,7 +3,7 @@
 Guidance for AI coding agents working in this repository.
 
 ## Project
-AMA ("Ajedrez Maestro y Aprendiz") is a solo chess-puzzle game on a 3x3 or 4x4 board, a gift for the author's parents (elderly, casual users). Targets: Android 15 phone, Windows, Linux. Not commercial, not distributed.
+AMA ("Ajedrez Maestro y Aprendiz") is a solo chess-puzzle game on a 3x3 or 4x4 board, a gift for the author's parents (elderly, casual users). Targets: Android 15 phone, Windows, Linux. macOS is best effort: built only in CI, never tested by the author. Not commercial; demo installers are public.
 
 ## Source of truth
 The documents in `docs/` are in Spanish. `docs/GUIA.md` holds the game rules, and **it wins over the code**. That does not mean that you read it in full.
@@ -32,7 +32,6 @@ Read only what the task needs:
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). The same plugin passes `-Xjdk-release=17`, so a JDK 18+ API does not compile. Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Handle edge-to-edge insets with `safeDrawingPadding()`, never `safeContentPadding()`: the latter adds the gesture margins, and some phones (WP56) declare 45 dp on each side even with three-button navigation.
-- No CI, no servers. Everything is built locally.
 - If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.
 
 ### Tests
@@ -44,9 +43,11 @@ Read only what the task needs:
 - The menu dedication is `ama.dedication` in the git-ignored `local.properties` (`shared/build.gradle.kts` generates `DEDICATION`). Never write a real name in the repo.
 - The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, no real names). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
 
-### Versions and releases
+### Versions, releases and CI
 - The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module.
-- Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 8) and we must protect installations and saved games. Until then: no git tags for milestones, and never lower `ama.version` (a phone may refuse a lower number).
+- Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 8) and we must protect installations and saved games. Until then: no git tags for milestones (the only exceptions are the moving `preview` tag of the demo pre-release, and `vX.Y.Z` in phase 8), and never lower `ama.version` (a phone may refuse a lower number).
+- CI: GitHub Actions only for tests and installers on merges to `develop` and `main`. Build and test locally first. The APK and the installers for the parents are built locally.
+- Workflows are in `.github/workflows/`: `ci.yml` (tests) and `instaladores.yml` (demo installers). Pin every action by commit SHA with a version comment, and use only `actions/*` and `gradle/*`. Workflows read `ama.version` and never write a version. They have no secrets, no signing keys and no personal content.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
@@ -64,7 +65,7 @@ Read only what the task needs:
 - Write tests first for `core` logic, then run `./gradlew test` and report the real output.
 - Report failures honestly, and never claim something works without running it.
 - One commit per finished phase or version step. Do not commit or push unless asked.
-- Merge a branch into `main` with `git merge --no-ff`, so the history shows the branch returning. Do not fast-forward or rebase into `main`. Merge stacked branches in order, oldest first.
+- Merge a branch into `main` with `git merge --no-ff`, so the history shows the branch returning. Do not fast-forward or rebase into `main`. Merge stacked branches in order, oldest first, and push once at the end so CI runs once.
 - When a version is closed, check that this file is still true. Keep stable rules and links here; keep rules of the game and status in `docs/`.
 - Never put signing keys or passwords in the repo (`*.jks`, `*.keystore`, `keystore.properties` and `local.properties` are git-ignored). Machine paths that already appear in documents (for example in this file and `TECNOLOGIA.md`) stay as they are, by the author's decision. This rule limits where the agent writes files: never outside the repository. Scratch files go in `tmp/`.
 - Do not change game rules, pinned versions or the module structure without asking the user.
