@@ -246,7 +246,7 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - La versión del generador no cambia: sin peones, la misma semilla da la misma partida.
 
 ### 10.8 Tutorial y primeros pasos (mejora 8)
-Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con los padres (fase 8), si hace falta (decidido el 1-12-2026).
+Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con los padres (fase 10), si hace falta (decidido el 1-12-2026).
 - **Primeros pasos** (decidido el 30-11-2026, versión 3.2.4). Casi nadie sabía qué hacer en la pantalla de juego: los tableros no tienen texto y nada dice que el Reto es el modelo. Se adelanta esta parte. La ayuda (27) llega en la 3.4.
 - **Explicación en 3 pasos.** Sale al abrir la primera partida en este aparato, en el reto 1 sin ningún evento. Una capa oscura deja ver solo lo que se explica, con un globo de texto grande y un botón. Los pasos, uno cada vez:
   1. Ilumina el Reto: «Este es el modelo. No se toca.» Botón «Siguiente».
@@ -469,7 +469,7 @@ AMA · Reto del día 20-11-2026 · Maica
   6. Botón **«Ver los primeros pasos otra vez»**. Vuelve a activar la explicación de primeros pasos (8), como la fila «Explicación» de Ajustes. Debajo, mientras está activada, dice «Saldrán en la próxima partida».
   7. **Acerca de.** «AMA · Ajedrez Maestro y Aprendiz», «Versión» con el valor de `ama.version`, la dedicatoria (23) si existe y «Letras: Nunito y Playfair Display, con licencia SIL Open Font License 1.1.» (`docs/licencias/`). No hay más créditos.
 - **Los mini tableros salen de las reglas** (`HelpExamples` en `core`), no se dibujan a mano: las casillas marcadas son las jugadas legales de la pieza. Se dibujan con el tema de tablero del jugador (32) y no se pueden tocar. El lector de pantalla lee cada uno como una frase, por ejemplo «Torre en a1. Puede ir a a2, a3, b1 y c1.».
-- El modo demo (8) queda para después de la prueba con los padres (fase 8), si hace falta.
+- El modo demo (8) queda para después de la prueba con los padres (fase 10), si hace falta.
 
 ### 10.28 Dificultad (mejora 28)
 **Dificultad** (decidido el 20-11-2026). Opción de ajustes (25) para las partidas nuevas, porque el juego era demasiado fácil para los padres. Cada nivel es un paquete:
