@@ -135,6 +135,7 @@ Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el auto
 - APK firmado en local con la clave de los padres (nunca en GitHub).
 - MSI en el PC Windows.
 - Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
+- **Versión de la entrega: 3.5.0** (decidido el 20-12-2026). El orden de la entrega está en `PLAN-GITHUB-ACTIONS.md` §9.4.
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
 ## Fase 11 — Instrucciones para el usuario
