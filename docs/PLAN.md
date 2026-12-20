@@ -48,7 +48,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** `./gradlew test` pasa, el test dorado de la semilla 1 no cambia y las preguntas abiertas del plan previo tienen respuesta del autor.
 
 ## Fase 6 — Pantalla de juego
-**Hecha (23-11-2026).** Prueba a mano en varios móviles: el diseño, el tacto y el arrastre funcionan. Lo que queda (tamaños, contraste y marco con los padres) está en la fase 8.
+**Hecha (23-11-2026).** Prueba a mano en varios móviles: el diseño, el tacto y el arrastre funcionan. Lo que queda (tamaños, contraste y marco con los padres) está en la fase 10.
 
 - Dos tableros con piezas vectoriales dibujadas en código (`PieceIcons` en `shared`), no con símbolos Unicode. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Cada pieza es una silueta con un solo relleno, que es el color de la partida, y un contorno azul marino. Las piezas oscuras (`PieceColor.BLACK`) son granate con contorno crema (19-11-2026): el negro se perdía sobre las casillas azul marino.
   - Propuesta (19-11-2026, rama `board-queen-piece`): empezar por la dama con formas simples (corona de cinco puntas, bolas, banda y base). Revisar el resultado en pantalla antes de dibujar las demás.
@@ -65,7 +65,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
      - `SavedGame`: rechaza un guardado con una jugada que devuelve a mano la última jugada aplicada.
      - Documentar el cambio en `ARQUITECTURA.md` (formato de guardado).
      - Hecho 20-11-2026 (`isHandReturn` en `SavedGame.kt`, `GameSession.play`; 5 tests). Una pista que hace el camino de vuelta sigue siendo una jugada de pista: no es a mano.
-  4. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores. Debe usar la misma regla del paso 3. Hecho 20-11-2026 (`GameState.onDragStart`/`onDrop`, `BoardView`; 7 tests). Probado en el emulador: mover, devolver (deshacer) y soltar en casilla ilegal. El ajuste fino con los padres va en la fase 8.
+  4. **Arrastrar.** Se hace al final, porque es lo más delicado de ajustar para personas mayores. Debe usar la misma regla del paso 3. Hecho 20-11-2026 (`GameState.onDragStart`/`onDrop`, `BoardView`; 7 tests). Probado en el emulador: mover, devolver (deshacer) y soltar en casilla ilegal. El ajuste fino con los padres va en la fase 10.
   - Panel lateral y encadenado de los 7 retos quedan para la fase 7.
 - Mensaje de felicitación al resolver.
 - Barra de estado (hallazgo 47): **cambiado el 20-11-2026.** La app es siempre oscura, azul marino con dorado, como `tmp/ama_tablero.png`. Antes era siempre clara; se probaron los dos estilos con capturas y el autor eligió el oscuro. `MainActivity` pide iconos claros en la barra de estado y en la de navegación con `SystemBarStyle.dark`, también con el móvil en modo claro. Sin probar en el Cubot KingKong 9 con el estilo nuevo. El botón para cambiar de modo es la mejora 13 de `GUIA.md`.
@@ -78,7 +78,7 @@ Cambios de poco coste hoy y de mucho coste después de publicar la v1. El detall
 - **Listo cuando:** se puede jugar un reto completo con el ratón en escritorio y con el dedo en el móvil.
 
 ## Fase 7 — Partida completa
-**Hecha (23-11-2026).** Prueba a mano en varios móviles: la configuración, el envío y la apertura de partidas funcionan bien. Los padres harán la prueba final en la fase 8.
+**Hecha (23-11-2026).** Prueba a mano en varios móviles: la configuración, el envío y la apertura de partidas funcionan bien. Los padres harán la prueba final en la fase 10.
 
 Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`, 20-11-2026):
 1. **Resumen.** `GameSummary` en `core` (tests primero): movimientos, mínimo, pistas y tiempo de cada reto, totales y retos sin pistas (`GUIA.md` §7). El mensaje del reto resuelto muestra el mínimo y las pistas. Con la partida terminada, "Resumen" sustituye a "Siguiente" y abre la tabla final. Hecho.
@@ -89,16 +89,8 @@ Se hace en cuatro pasos, con un commit por paso (rama `fase-7-partida-completa`,
 - Probado en el emulador (20-11-2026): partida entera con pistas hasta el resumen, guardar, continuar, girar, botón Atrás, enviar y abrir con el selector de ficheros. Falta probar en escritorio a mano y cargar la partida en otro dispositivo real.
 - **Listo cuando:** se juega una partida entera, se guarda, se envía y se carga en otro dispositivo.
 
-## Fase 8 — Empaquetado y prueba con los padres
-- APK firmado y MSI en el PC Windows.
-- Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
-- **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
-
-## Fase 8b — Textos cortados en móviles grandes
-Textos cortados en el WP56 (pantalla grande) y revisión de textos en los dos móviles. Detalle, tareas y estado en `FASE-8b.md`.
-- **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande, y los defectos nuevos de `FASE-8b.md` están corregidos o aceptados por el autor.
-
-## Fase 8c — Revisión de seguridad
+## Fase 8 — Seguridad y registro de errores
+**Reestructurado el 20-12-2026:** esta fase era la 8c y ahora es la única de la fase 8. Sus ramas y mensajes antiguos siguen llamándose «8c».
 Revisión de seguridad antes de entregar la app a los padres. Hay que revisar todo lo que entra desde fuera de la app: el nombre del jugador, los ficheros de partida que se abren (guardado, desafío, compartir) y los textos que se muestran en pantalla. El nombre del jugador (`FASE-8b.md`, D6) ya está cerrado (23-11-2026); queda revisar el resto de entradas. Estado y pendientes: `SEGUIMIENTO.md`.
 
 Además, registro de errores para dar soporte a distancia (**aprobado por el autor el 24-11-2026**; reglas en `GUIA.md` §10.25; rama `fase-8c-registro`, desde `coherencia-medallas`; un commit por paso):
@@ -123,7 +115,14 @@ Hallazgo S1 (revisión de seguridad, 23-11-2026): la ruta `ACTION_SEND` de `Main
 
 - **Listo cuando:** la revisión no deja ningún hallazgo abierto, o el autor acepta cada uno por escrito.
 
-## Fase 8d — Ajustes con pestañas
+## Fase 9 — Mejoras estéticas
+**Aplazadas el 20-12-2026** hasta después de la seguridad. Agrupa las antiguas fases 8b y 8d. Los documentos antiguos siguen llamándolas «8b» y «8d» (por ejemplo `FASE-8b.md`).
+
+### 9a — Textos cortados en móviles grandes (antes 8b)
+Textos cortados en el WP56 (pantalla grande) y revisión de textos en los dos móviles. Detalle, tareas y estado en `FASE-8b.md`.
+- **Listo cuando:** ningún texto de la app se corta en los dos móviles, con el tamaño de letra normal y el grande, y los defectos nuevos de `FASE-8b.md` están corregidos o aceptados por el autor.
+
+### 9b — Ajustes con pestañas (antes 8d)
 Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el autor el 29-11-2026**; reglas en `GUIA.md` §10.25).
 - Tres pestañas con icono: «Partida», «Ayudas» y «Aspecto».
 - Cada fila: icono dibujado en código, título corto y línea de ayuda.
@@ -131,13 +130,20 @@ Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el auto
 - No cambian `Settings` ni el formato de guardado. No hay dependencias nuevas.
 - **Listo cuando:** `./gradlew test` pasa y las tres pestañas se ven sin cortes en un móvil de 360 dp, en vertical y apaisado.
 
-## Fase 9 — Instrucciones para el usuario
+## Fase 10 — Entrega a los padres
+**Reestructurado el 20-12-2026** (antes fase 8, «Empaquetado y prueba con los padres»). Los instaladores de demostración, la vista previa y la Release en borrador se adelantaron a GitHub Actions (`PLAN-GITHUB-ACTIONS.md`, pasos 4 y 5). La etiqueta `vX.Y.Z` y la Release son del plan de CI. Aquí queda lo que no se puede delegar:
+- APK firmado en local con la clave de los padres (nunca en GitHub).
+- MSI en el PC Windows.
+- Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
+- **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
+
+## Fase 11 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas, en un lenguaje sencillo y letra grande.
 
 ## Versiones después de la 1.0
-Cada versión agrupa mejoras de `GUIA.md` §10. El número entre paréntesis es el de la mejora, y no cambia. El orden sale de la tabla "Orden de implementación" de `GUIA.md`. Cada versión se prueba en el emulador y, si hay móvil, en el móvil. El empaquetado (APK y MSI) se hace en la fase 8.
+Cada versión agrupa mejoras de `GUIA.md` §10. El número entre paréntesis es el de la mejora, y no cambia. El orden sale de la tabla "Orden de implementación" de `GUIA.md`. Cada versión se prueba en el emulador y, si hay móvil, en el móvil. El empaquetado (APK y MSI) se hace en la fase 10.
 
-**Versión no es release.** Hasta la primera entrega, cada versión es un hito de organización, no una release: nadie ha instalado una versión intermedia y no hay partidas guardadas por ellas. Se hablará de release cuando la aplicación se entregue a los padres (fase 8) y haya instalaciones y partidas guardadas que proteger. Hoy se prevé llamar 1.0 a esa entrega, pero el número lo decide el autor. Mientras tanto no se etiquetan las versiones en git (la etiqueta móvil `preview` de la demostración no es una versión; ver `PLAN-GITHUB-ACTIONS.md`), no se baja `ama.version` y la compatibilidad de guardados entre hitos intermedios no es prioridad (`GUIA.md` §8 sigue mandando).
+**Versión no es release.** Hasta la primera entrega, cada versión es un hito de organización, no una release: nadie ha instalado una versión intermedia y no hay partidas guardadas por ellas. Se hablará de release cuando la aplicación se entregue a los padres (fase 10) y haya instalaciones y partidas guardadas que proteger. Hoy se prevé llamar 1.0 a esa entrega, pero el número lo decide el autor. Mientras tanto no se etiquetan las versiones en git (la etiqueta móvil `preview` de la demostración no es una versión; ver `PLAN-GITHUB-ACTIONS.md`), no se baja `ama.version` y la compatibilidad de guardados entre hitos intermedios no es prioridad (`GUIA.md` §8 sigue mandando).
 
 La versión de la aplicación (`ama.version`) sube el número menor en cada versión. Al cerrar cada versión se comprueba también que `AGENTS.md` sigue siendo cierto. Antes de cada una se decide el contenido exacto con el autor.
 
@@ -185,14 +191,14 @@ Lo visual y sencillo. Es la puerta de entrada de todo lo demás.
 - **Listo cuando:** se cierra la aplicación sin aviso y la partida se recupera.
 
 ### Versión 1.5 — Tiempo y accesibilidad
-**Hecha (20-11-2026, `ama.version` 1.5.0, rama `version-1.5-tiempo-accesibilidad`).** Falta oír el tic-tac en un dispositivo real y que los padres lean el texto y el tablero (fase 8). Rama `version-1.5-tiempo-accesibilidad`, desde el último commit de la 1.4. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: sin tamaño de texto ni de tablero (ya se ven bien); vibración activada y alto contraste desactivado; rehacer solo justo después de deshacer (`>`); la dama gana el quinto pico.
+**Hecha (20-11-2026, `ama.version` 1.5.0, rama `version-1.5-tiempo-accesibilidad`).** Falta oír el tic-tac en un dispositivo real y que los padres lean el texto y el tablero (fase 10). Rama `version-1.5-tiempo-accesibilidad`, desde el último commit de la 1.4. Un commit por paso. Plan detallado: `tmp/plan-versiones-1.3-1.5.md`. Decidido el 20-11-2026: sin tamaño de texto ni de tablero (ya se ven bien); vibración activada y alto contraste desactivado; rehacer solo justo después de deshacer (`>`); la dama gana el quinto pico.
 - Paso 1: número de retos y tiempo máximo en `core` (2): `GeneratorConfig.forChallenges`, `TimeLimit`, campos `timeLimit` y `outcome` del guardado, estado perdida por tiempo.
 - Paso 2: el tiempo en la interfaz: ajustes, etiqueta del tiempo, partida perdida y estadísticas.
 - Paso 3: aviso de tiempo (10): sonidos `TICK` y `TIME_UP`.
 - Paso 4: accesibilidad (20): alto contraste, vibración, y el quinto pico de la dama.
 - Paso 5: rehacer (22).
 - Paso 6: versión 1.5.0 y pruebas en el emulador.
-- **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero (esto último se comprueba en la fase 8).
+- **Listo cuando:** una partida con tiempo activado se puede perder y ganar, y los padres leen bien el texto y el tablero (esto último se comprueba en la fase 10).
 
 ### Versión 1.6 — Medallas y resaltado
 **Hecha (20-11-2026, `ama.version` 1.6.0, rama `version-1.6-medallas-resaltado`).** Falta jugar partidas reales hasta ganar medallas en un móvil.
@@ -209,7 +215,7 @@ Rama `version-1.6-medallas-resaltado`, desde el último commit de la 1.5. Un com
 - **Listo cuando:** una persona se ve recompensada.
 
 ### Versión 2.0 — Peones y dificultad
-**Hecha (20-11-2026, `ama.version` 2.0.0, rama `version-2.0-peones-dificultad`).** Probada en el emulador: ajustes (cuatro niveles, Personalizado, Peones), partida Difícil de 10 retos con peones y tiempo, pistas y reto del día en Difícil. Falta arrancar el escritorio a mano, jugar en un móvil real y que los padres prueben los niveles (fase 8). La sonda de niveles está en `tmp/informes/sonda-niveles-2.0.txt`: Experto con peones da p99 de 7 intentos, y el límite de la prueba se subió de 5 a 10 solo con peones (unos 10 ms por partida). En el paso 2 se partió «Reto 1 / 10» en dos líneas (`ProgressCard`), porque no cabía.
+**Hecha (20-11-2026, `ama.version` 2.0.0, rama `version-2.0-peones-dificultad`).** Probada en el emulador: ajustes (cuatro niveles, Personalizado, Peones), partida Difícil de 10 retos con peones y tiempo, pistas y reto del día en Difícil. Falta arrancar el escritorio a mano, jugar en un móvil real y que los padres prueben los niveles (fase 10). La sonda de niveles está en `tmp/informes/sonda-niveles-2.0.txt`: Experto con peones da p99 de 7 intentos, y el límite de la prueba se subió de 5 a 10 solo con peones (unos 10 ms por partida). En el paso 2 se partió «Reto 1 / 10» en dos líneas (`ProgressCard`), porque no cabía.
 
 Rama `version-2.0-peones-dificultad`, desde el último commit de la 1.6 (`cecbe05`). Un commit por paso. Plan detallado: `~/.claude/plans/haz-el-plan-para-parsed-kernighan.md`. Decidido el 20-11-2026: dificultad como paquete (Fácil, Normal, Difícil, Experto; mejora 28) con «Personalizado»; peones como opción de ajustes desactivada; el reto del día pasa a Difícil. Los niveles se miden con una sonda antes de darlos por buenos: si sale distinto de la simulación, se pregunta al autor.
 - Paso 0: documentos (`GUIA.md`, `PLAN.md`, `ARQUITECTURA.md`).
