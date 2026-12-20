@@ -45,6 +45,11 @@ jobs:
             arch: x64
             task: packageMsi
             files: desktopApp/build/compose/binaries/main/msi/*.msi
+          - runner: macos-15
+            system: macos
+            arch: arm64
+            task: packageDmg
+            files: desktopApp/build/compose/binaries/main/dmg/*.dmg
     defaults:
       run:
         shell: bash
@@ -76,6 +81,24 @@ jobs:
         # ama.version in gradle.properties is the only place with the version.
         run: echo "value=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
 
+      # iconutil exists only on macOS, so the .icns is not in Git. The standard iconset sizes, from the 512 px picture.
+      - name: Generate the macOS icon
+        if: matrix.system == 'macos'
+        run: |
+          set -e
+          png=desktopApp/icons/ama.png
+          iconset="$RUNNER_TEMP/ama.iconset"
+          mkdir -p "$iconset"
+          for size in 16 32 128 256 512; do
+            sips -z $size $size "$png" --out "$iconset/icon_${size}x${size}.png"
+            # ama.png has 512 px: no @2x of 512, so nothing is scaled up.
+            if [ $((size * 2)) -le 512 ]; then
+              sips -z $((size * 2)) $((size * 2)) "$png" --out "$iconset/icon_${size}x${size}@2x.png"
+            fi
+          done
+          iconutil -c icns "$iconset" -o desktopApp/icons/ama.icns
+          ls -l desktopApp/icons/ama.icns
+
       - name: Test on this system
         run: ./gradlew :shared:jvmTest :desktopApp:test
 
@@ -105,6 +128,44 @@ jobs:
           [[ "$msi" == *"-$VERSION.msi" ]]
           # A much smaller file has no Java runtime inside.
           test "$size" -gt 30000000
+
+      # No window is opened here. Apple Silicon needs at least an ad-hoc signature to run arm64 code.
+      - name: Check the macOS installer
+        if: matrix.system == 'macos'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          dmg=$(ls desktopApp/build/compose/binaries/main/dmg/*.dmg)
+          echo "$dmg: $(stat -f %z "$dmg") bytes"
+          mnt="$RUNNER_TEMP/ama-dmg"
+          mkdir -p "$mnt"
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
+          status=0
+          (
+            set -e
+            ls -la "$mnt"
+            app=$(ls -d "$mnt"/*.app | head -n 1)
+            echo "App: $app"
+            plist="$app/Contents/Info.plist"
+            test -f "$plist"
+            shown=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+            echo "CFBundleShortVersionString: $shown"
+            test "$shown" = "$VERSION"
+            # Sign a copy, because the DMG is read-only.
+            copy="$RUNNER_TEMP/check"
+            rm -rf "$copy"; mkdir -p "$copy"
+            cp -R "$app" "$copy/"
+            copied="$copy/$(basename "$app")"
+            if codesign -dv "$copied"; then
+              echo "The app has a signature."
+            else
+              echo "The app has no signature: signing it ad hoc."
+              codesign --force --deep --sign - "$copied"
+              codesign -dv "$copied"
+            fi
+          ) || status=$?
+          hdiutil detach "$mnt" || hdiutil detach -force "$mnt" || true
+          exit $status
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
