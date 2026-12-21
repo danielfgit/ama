@@ -40,7 +40,7 @@ fun ComparisonScreen(comparison: Comparison, onBack: () -> Unit) {
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .amaVerticalScroll()
+            .amaVerticalScroll(reading = true)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),

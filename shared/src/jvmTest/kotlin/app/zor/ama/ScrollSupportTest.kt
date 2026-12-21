@@ -46,4 +46,13 @@ class ScrollSupportTest {
         assertEquals(-SCROLL_EDGE, scrollStep(Key.MoveHome, 56f, 1000f))
         assertNull(scrollStep(Key.A, 56f, 1000f))
     }
+
+    @Test
+    fun aListWithAllItemsPartlyVisibleStillHasABar() {
+        fun thumb(atStart: Boolean, atEnd: Boolean) = thumbOfList(0, 0f, 5, 1100f, 5, 1000f, 36f, atStart, atEnd)
+        assertNull(thumb(atStart = true, atEnd = true))
+        assertEquals(0f, thumb(atStart = true, atEnd = false)!!.top)
+        val end = thumb(atStart = false, atEnd = true)!!
+        assertEquals(1000f, end.top + end.length, 0.5f)
+    }
 }

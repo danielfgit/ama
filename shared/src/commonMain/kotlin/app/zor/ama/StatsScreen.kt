@@ -64,7 +64,7 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .amaVerticalScroll()
+            .amaVerticalScroll(reading = true)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),

@@ -516,7 +516,7 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
                 unfocusedBorderColor = p.cardBorder,
             ),
             visualTransformation = CapitalFirst,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().arrowsLeaveField(),
         )
         Text(SettingsRow.NAME.help, color = p.onCard, fontSize = 16.sp)
     }

@@ -1,26 +1,20 @@
 package app.zor.ama
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,9 +24,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val BAR_WIDTH = 8.dp
@@ -53,79 +50,121 @@ private fun DrawScope.drawBar(thumb: Thumb?, color: Color) {
 
 /** Desktop: the bar of the scroll and its keys (GUIA.md section 10, improvement 39). */
 @Composable
-actual fun Modifier.amaVerticalScroll(state: ScrollState, takeFocus: Boolean): Modifier {
-    val color = LocalAmaPalette.current.onBackground.copy(alpha = 0.5f)
-    val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
-    val line = with(LocalDensity.current) { LINE.toPx() }
-    val min = with(LocalDensity.current) { BAR_MIN.toPx() }
-    var viewport by remember { mutableFloatStateOf(0f) }
-    val focus = remember { FocusRequester() }
-    if (takeFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    return this
-        .onSizeChanged { viewport = it.height.toFloat() }
-        .drawWithContent {
-            drawContent()
-            drawBar(thumbOfScroll(state.value, state.maxValue, size.height, min), color)
-        }
+actual fun Modifier.amaVerticalScroll(state: ScrollState, takeFocus: Boolean, reading: Boolean): Modifier =
+    scrollBar { min -> thumbOfScroll(state.value, state.maxValue, size.height, min) }
         .verticalScroll(state)
-        .onKeyEvent { event ->
-            if (event.type == KeyEventType.KeyDown && focusManager.moveFocusByArrow(event.key, state.canScrollForward, state.canScrollBackward)) return@onKeyEvent true
-            val step = if (event.type == KeyEventType.KeyDown) scrollStep(event.key, line, viewport) else null
-            if (step != null) scope.launch { if (kotlin.math.abs(step) >= SCROLL_EDGE) state.scrollBy(step) else state.animateScrollBy(step) }
-            step != null
-        }
-        .focusRequester(focus)
-        .focusable()
-}
+        .scrollKeys(state, { state.viewportSize }, takeFocus, reading) { end -> state.scrollTo(if (end) state.maxValue else 0) }
 
 /** Desktop: the bar and the keys of a list (GUIA.md section 10, improvement 39). */
 @Composable
-actual fun Modifier.amaLazyScroll(state: LazyListState, takeFocus: Boolean): Modifier {
+actual fun Modifier.amaLazyScroll(state: LazyListState, reading: Boolean): Modifier =
+    scrollBar { min ->
+        val info = state.layoutInfo
+        val shown = info.visibleItemsInfo
+        val first = shown.firstOrNull()
+        thumbOfList(
+            first = first?.index ?: 0,
+            hidden = -(first?.offset ?: 0).toFloat(),
+            shown = shown.size,
+            shownSize = shown.sumOf { it.size + info.mainAxisItemSpacing }.toFloat(),
+            total = info.totalItemsCount,
+            viewport = size.height,
+            minLength = min,
+            atStart = !state.canScrollBackward,
+            atEnd = !state.canScrollForward,
+        )
+    }.scrollKeys(state, { state.layoutInfo.viewportSize.height }, takeFocus = true, reading = reading) { end -> state.scrollToItem(if (end) (state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0) else 0) }
+
+/** Desktop: the bar and the keys of a grid. Its bar counts rows, not photos. */
+@Composable
+actual fun Modifier.amaLazyScroll(state: LazyGridState): Modifier =
+    scrollBar { min ->
+        val info = state.layoutInfo
+        val rows = info.visibleItemsInfo.distinctBy { it.row }
+        val first = rows.firstOrNull()
+        val columns = info.maxSpan.coerceAtLeast(1)
+        thumbOfList(
+            first = first?.row ?: 0,
+            hidden = -(first?.offset?.y ?: 0).toFloat(),
+            shown = rows.size,
+            shownSize = rows.sumOf { it.size.height + info.mainAxisItemSpacing }.toFloat(),
+            total = (info.totalItemsCount + columns - 1) / columns,
+            viewport = size.height,
+            minLength = min,
+            atStart = !state.canScrollBackward,
+            atEnd = !state.canScrollForward,
+        )
+    }.scrollKeys(state, { state.layoutInfo.viewportSize.height }, takeFocus = true, reading = false) { end -> state.scrollToItem(if (end) (state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0) else 0) }
+
+@Composable
+private fun Modifier.scrollBar(thumb: DrawScope.(minLength: Float) -> Thumb?): Modifier {
     val color = LocalAmaPalette.current.onBackground.copy(alpha = 0.5f)
+    return drawWithContent {
+        drawContent()
+        drawBar(thumb(BAR_MIN.toPx()), color)
+    }
+}
+
+/** The keys of a screen that scrolls. [toEdge] goes to the start or, with true, to the end. */
+@Composable
+private fun Modifier.scrollKeys(state: ScrollableState, viewport: () -> Int, takeFocus: Boolean, reading: Boolean, toEdge: suspend (Boolean) -> Unit): Modifier {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val line = with(LocalDensity.current) { LINE.toPx() }
-    val min = with(LocalDensity.current) { BAR_MIN.toPx() }
-    var viewport by remember { mutableFloatStateOf(0f) }
-    val focus = remember { FocusRequester() }
-    if (takeFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    return this
-        .onSizeChanged { viewport = it.height.toFloat() }
-        .drawWithContent {
-            drawContent()
-            val info = state.layoutInfo
-            val total = info.totalItemsCount
-            val shown = info.visibleItemsInfo
-            if (total > 0 && shown.isNotEmpty()) {
-                val first = shown.first()
-                val partial = if (first.size > 0) -first.offset.toFloat() / first.size else 0f
-                val rest = (total - shown.size).coerceAtLeast(1)
-                drawBar(thumbOf((first.index + partial) / rest, shown.size.toFloat() / total, size.height, min), color)
+    val steps = remember(state) { ScrollSteps(state, scope) }
+    val holder = remember { FocusHolder() }
+    if (takeFocus) LaunchedEffect(Unit) { holder.take() }
+    val keys = onKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+        val direction = arrowDirection(event.key)
+        if (direction != null && focusManager.moveInScreen(direction, holder.isFocused, reading, state)) return@onKeyEvent true
+        val step = scrollStep(event.key, line, viewport().toFloat()) ?: return@onKeyEvent false
+        if (abs(step) >= SCROLL_EDGE) {
+            steps.stop()
+            scope.launch { toEdge(step > 0) }
+            return@onKeyEvent true
+        }
+        // With nothing left to scroll, the key goes on: a screen can have a list inside.
+        if (if (step > 0) !state.canScrollForward else !state.canScrollBackward) return@onKeyEvent false
+        steps.add(step)
+        true
+    }
+    return if (takeFocus) keys.focusHolder(holder) else keys
+}
+
+/** Scrolls by keys. A key held down adds its steps to the distance that is left, so no step is lost. */
+private class ScrollSteps(private val state: ScrollableState, private val scope: CoroutineScope) {
+    private var left = 0f
+    private var job: Job? = null
+
+    fun add(step: Float) {
+        // A change of direction forgets what was left.
+        left = if (left * step < 0f) step else left + step
+        if (job?.isActive == true) return
+        job = scope.launch {
+            while (left != 0f) {
+                withFrameNanos { }
+                // A third of the way in each frame: quick at first and soft at the end.
+                val move = if (abs(left) <= 2f) left else left / 3
+                left -= move
+                if (state.scrollBy(move) == 0f) left = 0f
             }
         }
-        .onKeyEvent { event ->
-            if (event.type == KeyEventType.KeyDown && focusManager.moveFocusByArrow(event.key, state.canScrollForward, state.canScrollBackward)) return@onKeyEvent true
-            val step = if (event.type == KeyEventType.KeyDown) scrollStep(event.key, line, viewport) else null
-            if (step != null) scope.launch {
-                when {
-                    step >= SCROLL_EDGE -> state.scrollToItem((state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
-                    step <= -SCROLL_EDGE -> state.scrollToItem(0)
-                    else -> state.animateScrollBy(step)
-                }
-            }
-            step != null
-        }
-        .focusRequester(focus)
-        .focusable()
+    }
+
+    fun stop() {
+        left = 0f
+        job?.cancel()
+    }
 }
 
 /**
- * The up and down arrows move the focus to the button above or below. When there is none, the screen scrolls; only a
- * screen with nothing more to scroll that way passes the focus to the next or the previous element.
+ * An arrow inside a screen that scrolls. True when the focus moved; if not, the screen scrolls. With nothing chosen yet
+ * ([nothingChosen]) it goes to the first button; a [reading] screen scrolls down to the end before that.
  */
-private fun FocusManager.moveFocusByArrow(key: Key, canScrollForward: Boolean, canScrollBackward: Boolean): Boolean = when (key) {
-    Key.DirectionDown -> moveFocus(FocusDirection.Down) || (!canScrollForward && moveFocus(FocusDirection.Next))
-    Key.DirectionUp -> moveFocus(FocusDirection.Up) || (!canScrollBackward && moveFocus(FocusDirection.Previous))
-    else -> false
+private fun FocusManager.moveInScreen(direction: FocusDirection, nothingChosen: Boolean, reading: Boolean, state: ScrollableState): Boolean {
+    if (!nothingChosen) return moveFocus(direction)
+    if (direction == FocusDirection.Up && state.canScrollBackward) return false
+    if (reading && direction == FocusDirection.Down && state.canScrollForward) return false
+    return moveFocus(FocusDirection.Next)
 }
