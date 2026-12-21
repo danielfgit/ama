@@ -1,5 +1,7 @@
 package app.zor.ama
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
@@ -49,7 +51,11 @@ fun main() = application {
     ) {
         remember { window.minimumSize = Dimension(MIN_WIDTH, MIN_HEIGHT) }
         val files = remember { DesktopGameFiles(events, log) { window } }
-        App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, deviceInfo = deviceInfo, onExit = ::exitApplication)
+        CompositionLocalProvider(LocalIndication provides FocusRingIndication) {
+            DesktopKeyboard {
+                App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, deviceInfo = deviceInfo, onExit = ::exitApplication)
+            }
+        }
     }
 }
 

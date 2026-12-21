@@ -15,6 +15,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -52,6 +56,7 @@ private fun DrawScope.drawBar(thumb: Thumb?, color: Color) {
 actual fun Modifier.amaVerticalScroll(state: ScrollState, takeFocus: Boolean): Modifier {
     val color = LocalAmaPalette.current.onBackground.copy(alpha = 0.5f)
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     val line = with(LocalDensity.current) { LINE.toPx() }
     val min = with(LocalDensity.current) { BAR_MIN.toPx() }
     var viewport by remember { mutableFloatStateOf(0f) }
@@ -65,6 +70,7 @@ actual fun Modifier.amaVerticalScroll(state: ScrollState, takeFocus: Boolean): M
         }
         .verticalScroll(state)
         .onKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && focusManager.moveFocusByArrow(event.key, state.canScrollForward, state.canScrollBackward)) return@onKeyEvent true
             val step = if (event.type == KeyEventType.KeyDown) scrollStep(event.key, line, viewport) else null
             if (step != null) scope.launch { if (kotlin.math.abs(step) >= SCROLL_EDGE) state.scrollBy(step) else state.animateScrollBy(step) }
             step != null
@@ -78,6 +84,7 @@ actual fun Modifier.amaVerticalScroll(state: ScrollState, takeFocus: Boolean): M
 actual fun Modifier.amaLazyScroll(state: LazyListState, takeFocus: Boolean): Modifier {
     val color = LocalAmaPalette.current.onBackground.copy(alpha = 0.5f)
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     val line = with(LocalDensity.current) { LINE.toPx() }
     val min = with(LocalDensity.current) { BAR_MIN.toPx() }
     var viewport by remember { mutableFloatStateOf(0f) }
@@ -98,6 +105,7 @@ actual fun Modifier.amaLazyScroll(state: LazyListState, takeFocus: Boolean): Mod
             }
         }
         .onKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && focusManager.moveFocusByArrow(event.key, state.canScrollForward, state.canScrollBackward)) return@onKeyEvent true
             val step = if (event.type == KeyEventType.KeyDown) scrollStep(event.key, line, viewport) else null
             if (step != null) scope.launch {
                 when {
@@ -110,4 +118,14 @@ actual fun Modifier.amaLazyScroll(state: LazyListState, takeFocus: Boolean): Mod
         }
         .focusRequester(focus)
         .focusable()
+}
+
+/**
+ * The up and down arrows move the focus to the button above or below. When there is none, the screen scrolls; only a
+ * screen with nothing more to scroll that way passes the focus to the next or the previous element.
+ */
+private fun FocusManager.moveFocusByArrow(key: Key, canScrollForward: Boolean, canScrollBackward: Boolean): Boolean = when (key) {
+    Key.DirectionDown -> moveFocus(FocusDirection.Down) || (!canScrollForward && moveFocus(FocusDirection.Next))
+    Key.DirectionUp -> moveFocus(FocusDirection.Up) || (!canScrollBackward && moveFocus(FocusDirection.Previous))
+    else -> false
 }
