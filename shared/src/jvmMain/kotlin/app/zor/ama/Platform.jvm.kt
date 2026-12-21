@@ -5,7 +5,7 @@ import app.zor.ama.core.DayDate
 import java.io.File
 
 @Composable
-actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
+actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = DesktopBackEffect(enabled, onBack)
 
 actual fun today(): DayDate = java.time.LocalDate.now().let { DayDate(it.year, it.monthValue, it.dayOfMonth) }
 

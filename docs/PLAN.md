@@ -130,6 +130,13 @@ Los ajustes eran una lista larga y costaba encontrar uno (**decidido por el auto
 - No cambian `Settings` ni el formato de guardado. No hay dependencias nuevas.
 - **Listo cuando:** `./gradlew test` pasa y las tres pestañas se ven sin cortes en un móvil de 360 dp, en vertical y apaisado.
 
+### 9c — Escritorio y versión visible (añadido el 20-12-2026; decidido el 21-12-2026)
+Reglas en `GUIA.md` §10, mejora 39. Se hace en tres partes, cada una en una rama sobre la anterior (`fase-9-parte-1` a `3`); la versión es la **3.5.1**.
+- Parte 1: título con la versión, nombre del instalador, tamaño inicial de la ventana, versión en el menú y tecla Esc.
+- Parte 2: barra y teclas de desplazamiento; capturas y pruebas pendientes de 9a y 9b.
+- Parte 3: flechas y cursor del tablero; cierre y `ama.version` 3.5.1.
+- **Listo cuando:** `./gradlew test` pasa, y el escritorio y el móvil se comportan como dice la mejora 39.
+
 ## Fase 10 — Entrega a los padres
 **Reestructurado el 20-12-2026** (antes fase 8, «Empaquetado y prueba con los padres»). Los instaladores de demostración, la vista previa y la Release en borrador se adelantaron a GitHub Actions (`PLAN-GITHUB-ACTIONS.md`, pasos 4 y 5). La etiqueta `vX.Y.Z` y la Release son del plan de CI. Aquí queda lo que no se puede delegar:
 - APK firmado en local con la clave de los padres (nunca en GitHub).

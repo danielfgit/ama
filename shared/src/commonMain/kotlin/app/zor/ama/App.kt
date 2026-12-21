@@ -98,7 +98,7 @@ fun App(
                 state.compare.key != null -> ComparisonRoute(state, palette)
                 current != null -> GameRoute(state, current, palette, settings, files, sounds, haptics)
                 else -> when (state.screen) {
-                    Screen.MENU -> MenuRoute(state, settings)
+                    Screen.MENU -> MenuRoute(state, settings, deviceInfo)
                     Screen.LIBRARY -> LibraryRoute(state)
                     Screen.REPLAY -> ReplayRoute(state, palette, settings)
                     Screen.SETTINGS -> SettingsRoute(state, haptics)

@@ -112,7 +112,7 @@ jobs:
           dpkg-deb --info "$deb"
           test "$(dpkg-deb --field "$deb" Version)" = "$VERSION"
           dpkg-deb --contents "$deb" > contents.txt
-          grep -q '/bin/app\.zor\.ama$' contents.txt
+          grep -q '/bin/ama$' contents.txt
 
       # The image includes WiX 3.14, which jpackage needs to build the MSI.
       - name: Check the Windows installer
