@@ -632,9 +632,9 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Instalador de escritorio.** Se llama «AMA» (el paquete de Linux, «ama»). La identidad interna `app.zor.ama` y el `upgradeUuid` no cambian.
 - **Versión en el menú.** Una línea pequeña al final del menú: «Versión X.Y.Z». Sale en Android y en escritorio.
 - **Ventana.** Tamaño inicial de 1100 x 800 dp como mucho (el 90 % de la pantalla si es menor), centrada. Tiene un tamaño mínimo para que el menú no se corte.
-- **Tecla Esc (escritorio).** Hace lo mismo que el botón Atrás de Android. En el menú no hace nada y nunca cierra la aplicación.
-- **Teclas de desplazamiento (escritorio).** Flechas arriba y abajo, Re Pág, Av Pág, Inicio y Fin desplazan las pantallas con barra. Cada pantalla que se desplaza muestra una barra visible a la derecha. En Android no hay barra.
-- **Flechas y selección (escritorio).** Las flechas mueven el foco entre botones; Intro y Espacio pulsan. En el tablero, las flechas mueven un cursor de casilla; Intro o Espacio hacen lo mismo que tocar esa casilla (`GameState.onTap`). El cursor solo se ve después de usar una flecha.
+- **Tecla Esc (escritorio).** Hace lo mismo que el botón Atrás de Android. Con una pregunta abierta, cierra solo la pregunta. En el menú no hace nada y nunca cierra la aplicación.
+- **Teclas de desplazamiento (escritorio).** Flechas arriba y abajo, Re Pág, Av Pág, Inicio y Fin desplazan las pantallas con barra. Cada pantalla que se desplaza muestra una barra visible a la derecha. En las pantallas de lectura (Ayuda, Estadísticas, Medallas, Carta, resumen y comparación), las flechas desplazan primero el texto. En Android no hay barra.
+- **Flechas y selección (escritorio).** Las flechas mueven el foco entre botones; Intro y Espacio pulsan. En el tablero, las flechas mueven un cursor de casilla; Intro o Espacio hacen lo mismo que tocar esa casilla (`GameState.onTap`). El botón o la casilla con el foco tiene un anillo dorado. El anillo solo se ve después de usar una flecha o el tabulador, y se quita con un clic. En el borde del tablero, una flecha sin nada en esa dirección no mueve el cursor.
 
 ### Orden de implementación
 Las versiones que agrupan estas mejoras están en `PLAN.md`.

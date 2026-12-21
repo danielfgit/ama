@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -184,7 +185,7 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
     // The photos are only read while they are on the screen (a lazy list), so a long letter does not fill the memory.
     val listState = rememberLazyListState()
     LazyColumn(
-        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().amaLazyScroll(listState),
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().amaLazyScroll(listState, reading = true),
         state = listState,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -251,9 +252,11 @@ fun PhotoPickScreen(photos: List<String>?, loadPhoto: suspend (String) -> PhotoS
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SecretTitle("Elija una foto")
+        val gridState = rememberLazyGridState()
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = 900.dp),
+            state = gridState,
+            modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = 900.dp).amaLazyScroll(gridState),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

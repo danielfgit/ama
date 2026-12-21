@@ -295,7 +295,7 @@ fun AmaButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction),
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).amaFocusRing(interaction),
         interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = horizontalPadding),
         // A button with the card colour gets the gold border of the cards: in light mode a white button on cream
@@ -348,7 +348,7 @@ fun AmaIconButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).semantics { contentDescription = description },
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).amaFocusRing(interaction).semantics { contentDescription = description },
         interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = 4.dp),
         // [outline] (for example the chosen level) wins over the gold border of the cards.

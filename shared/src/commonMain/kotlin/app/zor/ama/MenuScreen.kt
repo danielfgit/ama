@@ -113,9 +113,9 @@ fun MenuScreen(
                     // The picture in a gold frame with a shadow, like the boards (DISENO.md, step 6). It is square.
                     if (!palette.polished) it
                     else it.fitSquare()
-                        .shadow(10.dp, RoundedCornerShape(24.dp), clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)
-                        .clip(RoundedCornerShape(24.dp))
-                        .border(3.dp, goldBorderBrush(palette), RoundedCornerShape(24.dp))
+                        .shadow(10.dp, PICTURE_SHAPE, clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)
+                        .clip(PICTURE_SHAPE)
+                        .border(3.dp, goldBorderBrush(palette), PICTURE_SHAPE)
                 },
             )
         }
@@ -213,6 +213,9 @@ private fun Modifier.secretHalo(level: () -> Float): Modifier =
             )
         }
     }
+
+/** The corners of the picture follow its size: with a fixed radius a large picture showed the black corners of the file. */
+private val PICTURE_SHAPE = RoundedCornerShape(18)
 
 private const val HALO_MILLIS = 150
 private const val HALO_GROWTH = 0.06f

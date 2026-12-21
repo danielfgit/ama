@@ -2,10 +2,6 @@ package app.zor.ama
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -34,6 +30,7 @@ fun main() = application {
     // The error log (GUIA.md section 10, improvement 25): written once at the start, and every unhandled exception.
     val deviceInfo = remember { desktopDeviceInfo() }
     val log = remember { FileAppLog(desktopLogDir()).also { installCrashLogging(it); it.logStart(deviceInfo) } }
+    val keys = remember { WindowKeys() }
     val windowState = rememberWindowState(
         size = remember { startSize() },
         position = WindowPosition(Alignment.Center),
@@ -44,12 +41,14 @@ fun main() = application {
         state = windowState,
         title = windowTitle(TITLE_NAMES, deviceInfo.appVersion),
         icon = appPicture(),
-        // Esc is the back button of desktop. With no screen to go back from (the menu), it does nothing.
-        onPreviewKeyEvent = { event -> event.type == KeyEventType.KeyDown && event.key == Key.Escape && DesktopBack.back() },
+        // Esc (the back button of desktop) and the focus ring.
+        onPreviewKeyEvent = keys::onPreviewKey,
     ) {
         remember { window.minimumSize = Dimension(MIN_WIDTH, MIN_HEIGHT) }
         val files = remember { DesktopGameFiles(events, log) { window } }
-        App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, deviceInfo = deviceInfo, onExit = ::exitApplication)
+        DesktopKeyboard(keys) {
+            App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, deviceInfo = deviceInfo, onExit = ::exitApplication)
+        }
     }
 }
 

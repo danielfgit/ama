@@ -41,6 +41,8 @@ internal fun ChoiceDialog(
 ) {
     val p = LocalAmaPalette.current
     Dialog(onDismissRequest = onDismiss) {
+        // On desktop the window gets Esc before the dialog: without this, Esc would leave the screen behind it.
+        PlatformBackHandler(enabled = true, onBack = onDismiss)
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)
@@ -49,7 +51,7 @@ internal fun ChoiceDialog(
                     if (!p.polished) it.background(p.banner, RoundedCornerShape(20.dp)).border(2.dp, p.cardBorder, RoundedCornerShape(20.dp))
                     else it.background(Brush.verticalGradient(listOf(bannerTop(p), p.banner)), RoundedCornerShape(20.dp)).border(2.5.dp, goldBorderBrush(p), RoundedCornerShape(20.dp))
                 }
-                .amaVerticalScroll(takeFocus = false)
+                .amaVerticalScroll()
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
