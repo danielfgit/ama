@@ -41,8 +41,8 @@ Read only what the task needs:
 - Write tests with `kotlin.test`. They run on JUnit 5. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 
 ### Personal data
-- The menu dedication is `ama.dedication` in the git-ignored `local.properties` (`shared/build.gradle.kts` generates `DEDICATION`). Never write a real name in the repo.
-- The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, no real names). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
+- The menu dedication is `ama.dedication` in the git-ignored `local.properties` (`shared/build.gradle.kts` generates `DEDICATION`). First names may appear in the repo. Never write data that locates a person: full names with surnames together, emails, phone numbers, postal addresses, school or workplace, ID numbers, or photos of people.
+- The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, fictional content only). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
 
 ### Versions, releases and CI
 - The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module or in a workflow.
