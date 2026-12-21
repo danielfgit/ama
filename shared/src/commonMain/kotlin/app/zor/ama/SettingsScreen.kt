@@ -146,7 +146,7 @@ fun SettingsScreen(
             // The content of each tab is new, so no switch or field passes from one tab to another.
             key(tab) {
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrolls[tab.ordinal]).padding(vertical = 14.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().amaVerticalScroll(scrolls[tab.ordinal]).padding(vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {

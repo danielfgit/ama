@@ -127,7 +127,7 @@ fun MenuScreen(
                 picture(Modifier.weight(1f).fillMaxHeight())
                 // Scrolls: on a phone turned sideways the buttons are taller than the screen.
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f).fillMaxHeight().amaVerticalScroll(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) { options(this) }
@@ -142,7 +142,7 @@ fun MenuScreen(
                 // Scrolls: with a saved game, a message and a large font the buttons can be taller than the screen. The
                 // picture shrinks first; the buttons only scroll when even that is not enough.
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    modifier = Modifier.amaVerticalScroll(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) { options(this) }
             }
