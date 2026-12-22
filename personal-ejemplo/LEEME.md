@@ -2,7 +2,7 @@
 
 AMA lee el contenido personal de la carpeta `personal/` de la raíz del repositorio. Git la ignora: nunca se sube.
 Si `personal/` no existe, Gradle usa esta carpeta, `personal-ejemplo/`, que sí está en Git.
-Reglas del Rincón secreto, del puzle y de las fechas: `docs/GUIA.md` §10, mejoras 33, 34 y 35.
+Reglas del Rincón secreto, del puzle y de las fechas: `docs/GUIA.md` §10, mejoras 33 a 35, 37 y 38.
 
 ## Formato
 ```
@@ -11,6 +11,8 @@ personal/
   fotos/*.jpg|png  fotos de la carta y del puzle
   fechas.txt       una línea por fecha: "dd-mm Texto de la felicitación"; "#" = comentario
   cancion.wav      opcional; sustituye a la canción provisional del menú
+  video.mp4        opcional; vídeo del Rincón secreto, solo en Android (H.264 y AAC)
+  imagen.png       opcional; imagen del menú e icono de Android
 ```
 
 - **Carta.** Texto UTF-8. Una línea en blanco separa dos párrafos. Un párrafo que solo dice `[foto: nombre.jpg]` pone esa foto ahí. Sin ninguno, las fotos se reparten entre los párrafos.

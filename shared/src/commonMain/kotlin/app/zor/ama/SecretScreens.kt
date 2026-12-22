@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -35,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -93,7 +93,7 @@ private fun SecretTitle(text: String) {
 }
 
 /** The width of the big buttons, as in the menu. */
-private val BUTTONS = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp)
+private val BUTTONS = Modifier.fillWidthUpTo(420.dp, 0.7f)
 
 /** Reads the photo [name] once for this place of the screen. */
 @Composable
@@ -157,22 +157,30 @@ fun SecretScreen(
     }
 }
 
-/** A photo of the letter, as wide as the text, with its own proportions. A photo that cannot be read is not shown. */
+/**
+ * A photo of the letter, as wide as the text, with its own proportions. A photo that cannot be read is not shown. [ratios]
+ * keeps the proportions of the photos already seen: the list reads a photo again when it comes back to the screen, and with
+ * its real height from the start the text does not jump.
+ */
 @Composable
-private fun LetterPhoto(name: String, load: suspend (String) -> PhotoState) {
+private fun LetterPhoto(name: String, load: suspend (String) -> PhotoState, ratios: MutableMap<String, Float>) {
     val p = LocalAmaPalette.current
-    val frame = Modifier.fillMaxWidth().widthIn(max = 560.dp)
+    val frame = Modifier.fillWidthUpTo(560.dp)
     when (val photo = rememberPhoto(name, load)) {
-        is PhotoState.Ready -> Image(
-            photo.image,
-            contentDescription = "Foto",
-            contentScale = ContentScale.Fit,
-            modifier = frame
-                .aspectRatio(photo.image.width.toFloat() / photo.image.height.coerceAtLeast(1))
-                .clip(PHOTO_SHAPE)
-                .border(3.dp, goldBorderBrush(p), PHOTO_SHAPE),
-        )
-        PhotoState.Loading -> Box(frame.aspectRatio(4f / 3f))
+        is PhotoState.Ready -> {
+            val ratio = photo.image.width.toFloat() / photo.image.height.coerceAtLeast(1)
+            SideEffect { ratios[name] = ratio }
+            Image(
+                photo.image,
+                contentDescription = "Foto",
+                contentScale = ContentScale.Fit,
+                modifier = frame
+                    .aspectRatio(ratio)
+                    .clip(PHOTO_SHAPE)
+                    .border(3.dp, goldBorderBrush(p), PHOTO_SHAPE),
+            )
+        }
+        PhotoState.Loading -> Box(frame.aspectRatio(ratios[name] ?: (4f / 3f)))
         PhotoState.Failed -> Unit
     }
 }
@@ -184,6 +192,7 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
     PlatformBackHandler(enabled = true, onBack = onBack)
     // The photos are only read while they are on the screen (a lazy list), so a long letter does not fill the memory.
     val listState = rememberLazyListState()
+    val ratios = remember { mutableMapOf<String, Float>() }
     LazyColumn(
         modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().amaLazyScroll(listState, reading = true),
         state = listState,
@@ -204,9 +213,9 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
                         color = p.onBackground,
                         fontSize = 22.sp,
                         lineHeight = 32.sp,
-                        modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
+                        modifier = Modifier.fillWidthUpTo(640.dp),
                     )
-                    is LetterPart.Photo -> LetterPhoto(part.name, loadPhoto)
+                    is LetterPart.Photo -> LetterPhoto(part.name, loadPhoto, ratios)
                 }
             }
         }
@@ -256,7 +265,7 @@ fun PhotoPickScreen(photos: List<String>?, loadPhoto: suspend (String) -> PhotoS
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             state = gridState,
-            modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = 900.dp).amaLazyScroll(gridState),
+            modifier = Modifier.weight(1f).fillWidthUpTo(900.dp).amaLazyScroll(gridState),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -366,11 +375,11 @@ private fun PuzzleBoard(
     }
     val confetti = remember { Animatable(0f) }
     LaunchedEffect(celebrate) {
+        // Also when a new shuffle cuts the celebration: a cancelled animation keeps its last value, and the confetti
+        // would stay still over the new puzzle.
+        confetti.snapTo(0f)
         if (!celebrate) return@LaunchedEffect
-        if (animations) {
-            confetti.snapTo(0f)
-            confetti.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing))
-        }
+        if (animations) confetti.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing))
         onCelebrated()
     }
     val image = (photo as? PhotoState.Ready)?.image
@@ -470,7 +479,7 @@ fun PuzzleScreen(
                         model()
                         status()
                     }
-                    buttons(Modifier.fillMaxWidth().widthIn(max = 420.dp))
+                    buttons(Modifier.fillWidthUpTo(420.dp))
                 }
             }
         } else {
@@ -480,12 +489,12 @@ fun PuzzleScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SecretTitle("Puzle")
-                board(Modifier.fillMaxWidth().widthIn(max = 560.dp))
+                board(Modifier.fillWidthUpTo(560.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     model()
                     status()
                 }
-                buttons(Modifier.fillMaxWidth().widthIn(max = 560.dp))
+                buttons(Modifier.fillWidthUpTo(560.dp))
             }
         }
     }

@@ -117,6 +117,8 @@ internal class SecretState(
         val read = withContext(background) {
             try {
                 SecretLetter.photoList(files.read(PersonalPaths.PHOTOS).decodeToString())
+            } catch (e: CancellationException) {
+                throw e // The player left the screen: it is not a failure, so nothing goes to the log.
             } catch (e: Exception) {
                 log.error(LogEvent.READ_PERSONAL, e)
                 emptyList()
@@ -134,6 +136,8 @@ internal class SecretState(
             try {
                 val text = files.read(PersonalPaths.LETTER).decodeToString()
                 if (text.isBlank()) LetterState.Failed else LetterState.Ready(SecretLetter.parse(text, names))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 log.error(LogEvent.READ_PERSONAL, e)
                 LetterState.Failed

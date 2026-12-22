@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The song starts again only when it loops, or when it has not played yet in this launch (GUIA.md section 9). It counts
@@ -32,7 +34,11 @@ fun MenuMusic(sounds: SoundPlayer, enabled: Boolean) {
     var played by rememberSaveable { mutableStateOf(false) }
     var song by remember { mutableStateOf<ByteArray?>(null) }
     LaunchedEffect(enabled) {
-        if (enabled && song == null) song = runCatching { Res.readBytes("files/presentacion.wav") }.getOrNull()
+        // Away from the main thread: a resource is read on the thread that asks, and a personal song has tens of MB. Not at all
+        // when it will not play again (the personal build, after turning the phone).
+        if (enabled && song == null && songStarts(loop, played)) song = withContext(Dispatchers.Default) {
+            runCatching { Res.readBytes("files/presentacion.wav").also(sounds::prepareMusic) }.getOrNull()
+        }
     }
     val owner = LocalLifecycleOwner.current
     val wav = song

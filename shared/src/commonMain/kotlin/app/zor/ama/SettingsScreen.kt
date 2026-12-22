@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -118,7 +117,7 @@ fun SettingsScreen(
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
+                modifier = Modifier.fillWidthUpTo(640.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -151,7 +150,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     if (short) header()
-                    val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+                    val rows = Modifier.fillWidthUpTo(640.dp)
                     // A locked variant shows as its default; the saved settings keep what they had (improvement 32).
                     val open = journey.copy(openAll = journey.openAll || settings.unlockAll)
                     val shown = settings.allowedBy(open)
@@ -159,7 +158,7 @@ fun SettingsScreen(
                         SettingsRowView(row, settings, shown, variantOf(row)?.let { JourneyText.locked(open, it) }, onChange, rows)
                     }
                     Spacer(Modifier.heightIn(min = 8.dp))
-                    AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+                    AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillWidthUpTo(420.dp, 0.7f))
                 }
             }
         }

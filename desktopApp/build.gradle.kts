@@ -25,6 +25,9 @@ dependencies {
 
 tasks.test { useJUnitPlatform() }
 
+// The icon of the window is the one of the installers, never the personal picture of the menu (GUIA.md section 10, improvement 38).
+tasks.processResources { from("icons/ama.png") }
+
 compose.desktop {
     application {
         mainClass = "app.zor.ama.MainKt"

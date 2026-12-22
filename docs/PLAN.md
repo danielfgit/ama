@@ -140,9 +140,9 @@ Reglas en `GUIA.md` §10, mejora 39. Se hace en tres partes, cada una en una ram
 ## Fase 10 — Entrega a los padres
 **Reestructurado el 20-12-2026** (antes fase 8, «Empaquetado y prueba con los padres»). Los instaladores de demostración, la vista previa y la Release en borrador se adelantaron a GitHub Actions (`PLAN-GITHUB-ACTIONS.md`, pasos 4 y 5). La etiqueta `vX.Y.Z` y la Release son del plan de CI. Aquí queda lo que no se puede delegar:
 - APK firmado en local con la clave de los padres (nunca en GitHub).
-- MSI en el PC Windows.
+- MSI en el PC Windows: descartado el 22-12-2026. La entrega no lo incluye.
 - Ajustar tamaños, contraste, textos y animación del marco con los padres. Incluye la prueba con los padres que estaba en la fase 6.
-- **Versión de la entrega: 3.5.1** (decidido el 21-12-2026; antes, 3.5.0). El orden de la entrega está en `PLAN-GITHUB-ACTIONS.md` §9.4.
+- **Versión de la entrega: 3.5.2** (decidido el 22-12-2026; antes, 3.5.0 y 3.5.1). El orden de la entrega está en `PLAN-GITHUB-ACTIONS.md` §9.4.
 - **Listo cuando:** ambos pueden instalar y jugar sin ayuda.
 
 ## Fase 11 — Plan del TFM

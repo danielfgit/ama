@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.Painter
 import org.jetbrains.compose.resources.painterResource
 
-/** The app picture (chess pieces on a 3x3 board). The desktop window also uses it as its icon. */
+/** The picture of the menu (chess pieces on a 3x3 board, or the personal one: GUIA.md section 10, improvement 38). */
 @Composable
 fun appPicture(): Painter = painterResource(Res.drawable.presentation)
 
@@ -74,8 +74,6 @@ fun App(
         MenuMusic(sounds, enabled = settings.sound && state.game == null && state.screen != Screen.VIDEO)
 
         LaunchedEffect(Unit) { state.migrate() }
-        // The greeting of today, if fechas.txt has one (GUIA.md section 10, improvement 35).
-        LaunchedEffect(Unit) { state.loadSurprise(runCatching { today() }.getOrNull()) }
         // Before the received file, which is a newer operation and wins.
         LaunchedEffect(Unit) { state.resumeCreation() }
         LaunchedEffect(events.exitRequested) {

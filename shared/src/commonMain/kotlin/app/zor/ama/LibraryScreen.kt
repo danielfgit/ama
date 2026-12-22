@@ -130,7 +130,7 @@ fun LibraryScreen(
                 topButtons(Modifier.widthIn(max = 640.dp).fillMaxWidth())
                 error()
                 list(Modifier.weight(1f).fillMaxWidth())
-                AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+                AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillWidthUpTo(420.dp, 0.7f))
             }
         }
     }

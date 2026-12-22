@@ -51,17 +51,27 @@ class AndroidSoundPlayer(private val context: Context) : SoundPlayer {
         }
     }
 
+    private val songFile = File(context.cacheDir, "presentacion.wav")
+
+    /** The song that is in [songFile] since this player exists. */
+    @Volatile
+    private var prepared: ByteArray? = null
+
+    override fun prepareMusic(wav: ByteArray) {
+        songFile.writeBytes(wav)
+        prepared = wav
+    }
+
     override fun startMusic(wav: ByteArray, loop: Boolean) {
         if (released || music != null) return
         try {
-            val file = File(context.cacheDir, "presentacion.wav")
-            file.writeBytes(wav)
+            if (prepared !== wav) prepareMusic(wav)
             val player = MediaPlayer()
             player.setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
             )
-            player.setDataSource(file.path)
+            player.setDataSource(songFile.path)
             player.isLooping = loop
             player.prepare()
             player.start()

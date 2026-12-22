@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,8 +78,12 @@ fun GameContent(
                     .fillMaxSize()
                     .padding(16.dp)
                     // TalkBack reads only the explanation while it is open, and the keyboard cannot reach the game under it
-                    // (Tab and Enter would play a move: review of 1-12-2026, finding 6).
-                    .then(if (tutorial) Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier),
+                    // (Tab and Enter would play a move: review of 1-12-2026, finding 6). A group that nothing enters: canFocus
+                    // alone does not reach the buttons inside a column that scrolls (the panel of a wide window).
+                    .then(
+                        if (tutorial) Modifier.clearAndSetSemantics {}.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+                        else Modifier,
+                    ),
             ) {
                 if (game == null) {
                     AmaButton("Volver", onBack, palette.back, palette.onBack, Modifier.align(Alignment.Center))
