@@ -7,6 +7,9 @@ import app.zor.ama.core.LogLevel
 import app.zor.ama.core.SlidingPuzzle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
@@ -307,6 +310,51 @@ class SecretStateTest {
         val noDay = state(dates("02-12 ¡Hola!"))
         noDay.loadSurprise(null)
         assertEquals(emptyList(), noDay.greetings)
+    }
+
+    @Test
+    fun `GUIA 10-35 an app that stays open until another day shows the surprise of that day`() = runBlocking {
+        val files = dates("24-12 ¡Feliz Nochebuena!\n25-12 ¡Feliz Navidad!")
+        val s = state(files)
+        s.loadSurprise(DayDate(2026, 12, 24))
+        s.greetingConfettiDone()
+        val saver = appStateSaver { state(files, restored = it) }
+        val back = saver.restore(with(saver) { SaverScope { true }.save(s) }!!)!!
+        for (app in listOf(s, back)) {
+            app.loadSurprise(DayDate(2026, 12, 25))
+            assertEquals(listOf("¡Feliz Navidad!"), app.greetings)
+            assertTrue(app.greetingConfetti, "the confetti of the new day")
+            app.greetingConfettiDone()
+            app.loadSurprise(DayDate(2026, 12, 26))
+            assertEquals(emptyList(), app.greetings)
+            assertFalse(app.greetingConfetti)
+        }
+    }
+
+    /** Files that never finish reading, as when the player leaves the screen first. */
+    private object EndlessPersonal : PersonalFiles {
+        override suspend fun read(path: String): ByteArray = awaitCancellation()
+    }
+
+    @Test
+    fun `GUIA 10-25 leaving a screen while it reads its files is not an error in the log`() = runBlocking {
+        val log = RecordingLog()
+        val s = state(EndlessPersonal, log = log)
+        for (read in listOf<suspend () -> Unit>({ s.secret.loadLetter() }, { s.secret.loadPhotos() }, { s.loadSurprise(DayDate(2026, 12, 25)) })) {
+            launch(Dispatchers.Unconfined) { read() }.cancelAndJoin()
+        }
+        assertEquals(emptyList(), log.errors)
+    }
+
+    @Test
+    fun `GUIA 10-34 leaving the corner while the photos are read opens no puzzle`() {
+        val s = state(EndlessPersonal)
+        s.taps(7)
+        s.openPuzzle()
+        assertTrue(s.busy)
+        s.backToMenu()
+        assertFalse(s.busy)
+        assertEquals(Screen.MENU, s.screen)
     }
 
     private fun turn(old: AppState): AppState {

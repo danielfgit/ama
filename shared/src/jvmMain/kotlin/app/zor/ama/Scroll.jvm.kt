@@ -138,6 +138,8 @@ private class ScrollSteps(private val state: ScrollableState, private val scope:
     private var job: Job? = null
 
     fun add(step: Float) {
+        // The mouse wheel cancels a scroll by keys: what was left of it must not go into the next key.
+        if (job?.isActive != true) left = 0f
         // A change of direction forgets what was left.
         left = if (left * step < 0f) step else left + step
         if (job?.isActive == true) return

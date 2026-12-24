@@ -2,6 +2,7 @@ package app.zor.ama
 
 import ama.shared.generated.resources.Res
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -13,10 +14,13 @@ class PersonalResourcesTest {
     @Test
     fun `GUIA 10-33 the build puts the letter, the photo list and the dates with the resources`() = runBlocking {
         assertTrue(Res.readBytes("files/personal/carta.txt").isNotEmpty())
-        assertTrue(Res.readBytes("files/personal/fechas.txt").isNotEmpty())
+        // The dates and the photos are optional in personal/ (the build writes an empty list); the example has both.
+        val example = !File("../personal").isDirectory
+        val dates = Res.readBytes("files/personal/fechas.txt")
         val photos = Res.readBytes("files/personal/fotos.txt").decodeToString().lines().filter { it.isNotBlank() }
-        assertTrue(photos.isNotEmpty(), "no photos in the list")
-        photos.forEach { assertTrue(Res.readBytes("files/personal/fotos/$it").isNotEmpty(), "photo $it is missing") }
+        if (example) assertTrue(dates.isNotEmpty() && photos.isNotEmpty(), "the example has dates and photos")
+        // By number: the name of a personal file never goes to a report.
+        photos.forEachIndexed { i, name -> assertTrue(Res.readBytes("files/personal/fotos/$name").isNotEmpty(), "photo ${i + 1} is empty") }
         assertTrue(Res.readBytes("files/presentacion.wav").isNotEmpty())
         assertTrue(Res.readBytes("font/nunito_regular.ttf").isNotEmpty())
     }

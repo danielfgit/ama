@@ -2,12 +2,16 @@ package app.zor.ama
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import org.jetbrains.skia.Image
 import java.awt.Dimension
 import java.awt.Toolkit
 
@@ -40,7 +44,7 @@ fun main() = application {
         onCloseRequest = { events.exitRequested = true },
         state = windowState,
         title = windowTitle(TITLE_NAMES, deviceInfo.appVersion),
-        icon = appPicture(),
+        icon = remember { windowIcon() },
         // Esc (the back button of desktop) and the focus ring.
         onPreviewKeyEvent = keys::onPreviewKey,
     ) {
@@ -50,6 +54,12 @@ fun main() = application {
             App(library = library, legacyStore = legacyStore, settingsStore = settingsStore, statsStore = statsStore, files = files, events = events, sounds = sounds, log = log, deviceInfo = deviceInfo, onExit = ::exitApplication)
         }
     }
+}
+
+/** The icon of the installers. The picture of the menu can be the personal one, and the icon must not change (GUIA.md section 10, improvement 38). */
+internal fun windowIcon(): Painter {
+    val png = checkNotNull(AppEvents::class.java.getResourceAsStream("/ama.png")) { "ama.png is not in the resources" }.use { it.readBytes() }
+    return BitmapPainter(Image.makeFromEncoded(png).toComposeImageBitmap())
 }
 
 /** 1100 x 800, or 90 % of the screen when the screen is smaller. */

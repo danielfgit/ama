@@ -9,10 +9,8 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -60,8 +58,7 @@ internal fun OrnateButton(text: String, onClick: () -> Unit, velvet: Color, enab
     val gold = goldBorderBrush(p)
     Box(
         modifier = modifier
-            .fillMaxWidth(0.9f)
-            .widthIn(max = 460.dp)
+            .fillWidthUpTo(460.dp, 0.9f)
             .heightIn(min = 108.dp)
             .alpha(if (enabled) 1f else 0.6f)
             .shadow(10.dp, shape, clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)
@@ -101,8 +98,7 @@ internal fun SealedLetterButton(description: String, onClick: () -> Unit, enable
     val gold = goldBorderBrush(p)
     Box(
         modifier = modifier
-            .fillMaxWidth(0.9f)
-            .widthIn(max = 460.dp)
+            .fillWidthUpTo(460.dp, 0.9f)
             .aspectRatio(1.9f)
             .alpha(if (enabled) 1f else 0.6f)
             .shadow(12.dp, shape, clip = false, ambientColor = AmaTokens.Shadow, spotColor = AmaTokens.Shadow)

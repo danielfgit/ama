@@ -94,7 +94,7 @@ release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrado
 
 **Para qué.** Dejar una página de versión con los instaladores de demostración y sus sumas, lista para que el autor la revise.
 
-**Cuándo se ejecuta.** Al subir una etiqueta que cumpla `vX.Y.Z`, por ejemplo `v3.5.1`. Se sube con `git push origin v3.5.1`: un push de rama no sube las etiquetas.
+**Cuándo se ejecuta.** Al subir una etiqueta que cumpla `vX.Y.Z`, por ejemplo `v3.5.2`. Se sube con `git push origin v3.5.2`: un push de rama no sube las etiquetas.
 
 **Qué produce.** Una Release **en borrador**. No es pública hasta que el autor pulsa «Publish» en GitHub.
 
@@ -104,7 +104,7 @@ release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrado
 - No incluye el APK ni el instalador de los padres, que se compilan en local.
 - Publicarla no avisa a nadie ni instala nada.
 
-**Orden de la entrega de la 3.5.1:** `PLAN-GITHUB-ACTIONS.md` §9.4.
+**Orden de la entrega de la 3.5.2:** `PLAN-GITHUB-ACTIONS.md` §9.4.
 
 ## 5. `dependabot.yml`
 
@@ -116,7 +116,7 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 |---|---|
 | Instaladores de demostración | Pestaña Actions → `installers` → Run workflow (solo si está en `main`) |
 | Una vista previa pública | Pestaña Actions → `preview` → Run workflow (solo si está en `main`) |
-| Una Release en borrador | `git tag v3.5.1` sobre `main` y `git push origin v3.5.1` |
+| Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
 ## Estado (20-12-2026)

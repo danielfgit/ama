@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -296,7 +295,7 @@ private fun ColumnScope.MenuOptions(
     if (message != null) {
         Text(message, color = palette.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
     }
-    val buttons = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp).padding(bottom = 16.dp)
+    val buttons = Modifier.fillWidthUpTo(420.dp, 0.7f).padding(bottom = 16.dp)
     if (hasSave) AmaButton("Continuar", onContinue, palette.back, palette.onBack, buttons, enabled = !busy)
     // The same game for everyone on the same day (GUIA.md section 10, improvement 16).
     AmaButton("Reto del día", onDaily, palette.hint, palette.onHint, buttons, enabled = !busy)

@@ -9,6 +9,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Settings
 
@@ -76,6 +79,12 @@ internal fun GameRoute(
 @Composable
 internal fun MenuRoute(state: AppState, settings: Settings, info: DeviceInfo) {
     LaunchedEffect(state.libraryState.version) { state.libraryState.refreshContinue() }
+    // The greeting of today, if fechas.txt has one (GUIA.md section 10, improvement 35). Again when the app comes back: the
+    // next day it can still be open.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { state.loadSurprise(runCatching { today() }.getOrNull()) }
+    }
     // The presentation appears when the app starts and each time the player comes back (improvement 9).
     Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
         MenuScreen(

@@ -446,15 +446,8 @@ private fun MessageArea(game: GameState) {
     Box(modifier = Modifier.fillMaxWidth().height(MESSAGE_HEIGHT), contentAlignment = Alignment.Center) {
         val notice = game.notice
         when {
-            game.finished -> Banner(
-                "¡Partida terminada!",
-                "Total: ${game.totalMoves} movimientos",
-                // No stars here: "¡Partida terminada!" needs the whole line, and the summary shows every challenge.
-                onClick = game::openSummary,
-            )
-            game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!", onClick = game::openSummary)
-            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
-            // GUIA.md section 10, improvement 8: a short illegal-tap notice wins, it lasts 1.5 s.
+            // GUIA.md section 10, improvement 8: a short notice wins, it lasts 1.5 s. Also over a banner: with the board locked
+            // it can only be an error, such as a game that could not be saved or sent.
             notice != null || game.stuck -> Text(
                 notice ?: StuckHint.TEXT,
                 color = p.onBack,
@@ -465,6 +458,14 @@ private fun MessageArea(game: GameState) {
                     .background(p.back, RoundedCornerShape(20.dp))
                     .padding(horizontal = 18.dp, vertical = 8.dp),
             )
+            game.finished -> Banner(
+                "¡Partida terminada!",
+                "Total: ${game.totalMoves} movimientos",
+                // No stars here: "¡Partida terminada!" needs the whole line, and the summary shows every challenge.
+                onClick = game::openSummary,
+            )
+            game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!", onClick = game::openSummary)
+            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
         }
     }
 }

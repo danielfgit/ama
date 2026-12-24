@@ -19,10 +19,17 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.zor.ama.core.GameGenerator
+import app.zor.ama.core.GameSession
 import org.jetbrains.skia.EncodedImageFormat
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -75,12 +82,12 @@ class DesktopKeyboardTest {
     }
 
     /** A scene with the keys in the order of the real window: first the window, then the screen. */
-    private class Keys(content: @androidx.compose.runtime.Composable () -> Unit) {
+    private class Keys(width: Int = 500, height: Int = 500, private val framesPerKey: Int = 40, content: @androidx.compose.runtime.Composable () -> Unit) {
         val window = WindowKeys()
-        val scene = ImageComposeScene(500, 500, Density(1f)) { DesktopKeyboard(window) { AmaTheme(content) } }
+        val scene = ImageComposeScene(width, height, Density(1f)) { DesktopKeyboard(window) { AmaTheme(content) } }
         private var time = 0L
 
-        fun frames() = repeat(40) { scene.render(time); time += 16_000_000L }
+        fun frames() = repeat(framesPerKey) { scene.render(time); time += 16_000_000L }
 
         fun press(key: Key) {
             for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) KeyEvent(key, type).let { if (!window.onPreviewKey(it)) scene.sendKeyEvent(it) }
@@ -219,6 +226,41 @@ class DesktopKeyboardTest {
             assertEquals(560, scroll.value)
         } finally {
             keys.scene.close()
+        }
+    }
+
+    @Test
+    fun theKeysCannotPlayUnderTheExplanation() {
+        // GUIA.md section 10, improvement 8: while it shows, nothing is played. A wide window (the panel of buttons
+        // scrolls) and a tall one.
+        val owner = object : LifecycleOwner {
+            val registry = LifecycleRegistry.createUnsafe(this)
+            override val lifecycle: Lifecycle get() = registry
+        }
+        owner.registry.currentState = Lifecycle.State.RESUMED
+        for ((width, height, key) in listOf(Triple(1100, 800, Key.Tab), Triple(1100, 800, Key.DirectionRight), Triple(600, 900, Key.Tab))) {
+            val game = GameState(GameSession.start(GameGenerator.generate(1L)), id = "p-1-1111")
+            var left = 0
+            var done = 0
+            val keys = Keys(width, height, framesPerKey = 5) {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    GameContent(game, { left++ }, AmaPalettes.Noche, onSend = { left++ }, onAgain = { left++ }, showTutorial = true, onTutorialDone = { done++ })
+                }
+            }
+            try {
+                keys.frames()
+                // The keys that move the focus and then Enter: each Enter only goes to the next step.
+                repeat(3) { step ->
+                    repeat(step + 1) { keys.press(key) }
+                    keys.press(Key.Enter)
+                }
+                assertFalse(game.hasEvents, "$width x $height, $key")
+                assertNull(game.selected)
+                assertEquals(0, left)
+                assertEquals(1, done, "Enter goes through the three steps: $width x $height, $key")
+            } finally {
+                keys.scene.close()
+            }
         }
     }
 
