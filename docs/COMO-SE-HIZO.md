@@ -341,7 +341,8 @@ Datos del 26-12-2026, sobre la rama `develop`.
 |---|---|---|
 | Primer commit | 14-11-2026 | `git log` |
 | Entrega a los padres | 24-12-2026 | `CHANGELOG.md` |
-| Tests en `core` y en `shared` | 554 en `core`, 463 en `shared` y 11 en `desktopApp`, 0 fallos | `./gradlew test` |
+| Commits en `develop` | 364 (57 merges) en 19 días de trabajo | `git log` |
+| Tests en `core` y en `shared` | 545 en `core` (más 9 de tiempo en `:core:performanceTest`), 463 en `shared` y 11 en `desktopApp`, 0 fallos | `./gradlew test` |
 | Suite de `core` al empezar la fase 5b | 96 tests en 47 s | historial de la fase 5b |
 | Líneas de Kotlin sin tests | unas 15 900 | `git ls-files` y `wc -l` |
 | Líneas de Kotlin de tests | unas 13 900 | `git ls-files` y `wc -l` |
