@@ -102,20 +102,20 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
 - **Soltar una pieza encima de otra** (decidido el 1-12-2026, versión 3.4). Si el jugador arrastra una pieza y la suelta en una casilla ocupada, el aviso breve dice «Las piezas no se comen. Elija una casilla libre.» (§3: no hay capturas). Tocar otra pieza con una pieza elegida no cambia: si esa pieza se puede mover, pasa a ser la elegida; si no, el aviso dice «Esa casilla no vale».
-- **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
-- **Devolver la pieza a mano es deshacer** (v1). Si el jugador mueve la misma pieza desde la casilla de destino de la última jugada aplicada hasta su casilla de origen, esa jugada cuenta como deshacer: se registra como deshacer y tiene el mismo efecto en el contador. Así, quien no usa el botón Deshacer no paga más. Ejemplo: `a1-c2` y después `c2-a1` deja el contador como estaba. Si la última jugada aplicada vino de una pista, devolverla a mano no cambia el contador, igual que el botón.
+- **Deshacer** (alcance inicial): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
+- **Devolver la pieza a mano es deshacer** (alcance inicial). Si el jugador mueve la misma pieza desde la casilla de destino de la última jugada aplicada hasta su casilla de origen, esa jugada cuenta como deshacer: se registra como deshacer y tiene el mismo efecto en el contador. Así, quien no usa el botón Deshacer no paga más. Ejemplo: `a1-c2` y después `c2-a1` deja el contador como estaba. Si la última jugada aplicada vino de una pista, devolverla a mano no cambia el contador, igual que el botón.
 - **Rehacer** (mejora 22, §10; decidido el 20-11-2026): vuelve a aplicar la última jugada deshecha. Es un evento propio del historial (`>`). Solo se puede justo después de deshacer: una jugada, una pista o un reinicio nuevos lo anulan, y también la anulan los reinicios (tras reiniciar no hay nada que rehacer). «Mirar» (`?`) y la pista suave (`~`) no lo anulan, porque no cambian el tablero (mejoras 30 y 31). Varios deshacer seguidos se rehacen de uno en uno, la última deshecha primero. Contador: rehacer una jugada del jugador **suma** 1; rehacer una pista **no cambia** el contador (ni el de pistas), igual que deshacerla. Devolver a mano la pieza de una jugada rehecha es deshacer, como con cualquier última jugada aplicada.
 - **Con el reto resuelto** (esperando "Siguiente"), la partida terminada o la partida perdida por tiempo no se puede jugar, deshacer, rehacer, reiniciar ni pedir pista. Solo queda pulsar "Siguiente", si hay más retos, o pulsar el aviso de partida terminada o perdida para abrir el resumen.
-- **Pista** (v1): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
+- **Pista** (alcance inicial): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
 - **La pista es determinista:** si hay varias jugadas óptimas, se elige siempre la misma. Es la primera que encuentra el BFS, que recorre las jugadas en un orden fijo. Desde el mismo tablero y con el mismo Reto, la pista es siempre la misma, en cualquier dispositivo.
-- **Contador de pistas** (v1): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
+- **Contador de pistas** (alcance inicial): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
 - **Pista suave** (mejora 31, §10): con esa opción, «Pista» primero señala la pieza y no mueve nada. Es un evento propio del historial (`~`).
 - **Mirar** (mejora 30, §10): solo en una partida a ciegas. Enseña el Reto y suma 1 jugada. Es un evento propio del historial (`?`).
 - **Contador e historial:** el contador de jugadas ya no coincide con el número de jugadas que siguen aplicadas. Cada jugada del historial indica si vino de una pista, y el contador y el de pistas se calculan a partir del historial, así que nunca lo contradicen.
 
 ## 7. Puntuación
 - Total = suma de movimientos de todos los retos (menos es mejor). Se guarda también el mínimo posible de cada reto.
-- **Resumen con pistas aparte** (v1). Cada jugada de pista suma 1, como una jugada normal. Por eso el total no distingue la ayuda: resolver un reto solo con pistas da justo el mínimo. El resumen de cada reto y el resumen final muestran también las pistas usadas. El resumen final indica cuántos retos se resolvieron sin ninguna pista.
+- **Resumen con pistas aparte** (alcance inicial). Cada jugada de pista suma 1, como una jugada normal. Por eso el total no distingue la ayuda: resolver un reto solo con pistas da justo el mínimo. El resumen de cada reto y el resumen final muestran también las pistas usadas. El resumen final indica cuántos retos se resolvieron sin ninguna pista.
 - **Estrellas por reto** (mejora 14, §10).
 - **Mejor y peor reto** (decidido el 20-11-2026, versión 1.6). La tabla del resumen marca una fila como «Mejor» y otra como «Peor». Se ordenan los retos resueltos por jugadas de más (movimientos − mínimo) y, a igual valor, por pistas. Mejor = el menor; peor = el mayor; empate: el primero. No se marca nada con menos de 2 retos resueltos, si todos valen lo mismo o si la partida se perdió por tiempo. La marca lleva la palabra, además del color. No se marca una jugada suelta: con el solver cada jugada cambia la distancia al reto en +1, 0 o −1 y habría muchos empates. **Hecho** en la versión 1.6 (`Highlights.kt`): borde y fondo de color con las palabras «Mejor reto» y «Peor reto».
 - Se registra el tiempo por reto aunque no haya límite.
@@ -178,7 +178,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
-## 10. Mejoras (después de la v1)
+## 10. Mejoras (después del alcance inicial)
 
 ### 10.1 Mínimo de jugadas del reto (mejora 1)
 Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026). **Hecho** en la versión 1.1: una línea «Mínimo: N» dentro de la tarjeta Movimientos.
@@ -230,7 +230,7 @@ Multijugador. Decidido el 20-11-2026: se hace como **desafío**, sin perfiles (v
 - El guardado lleva dos campos opcionales: `player` y `challengeFrom` (§8).
 
 ### 10.6 Piezas vectoriales (mejora 6)
-Gráficos bonitos en lugar de símbolos Unicode. **Hecho** el 19-11-2026: las cinco piezas de la v1 son dibujos vectoriales (`PLAN.md`). El peón se dibuja con la mejora 7.
+Gráficos bonitos en lugar de símbolos Unicode. **Hecho** el 19-11-2026: las cinco piezas son dibujos vectoriales. El peón se dibuja con la mejora 7.
 
 ### 10.7 Peones (mejora 7)
 Peones como variante. Reglas decididas el 19-11-2026:
@@ -322,7 +322,7 @@ Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con
 Unida a la mejora 9. El número se conserva para no cambiar las referencias.
 
 ### 10.13 Modo claro (mejora 13)
-Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
+Botón para cambiar entre modo oscuro y modo claro. La primera versión era siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
 
 ### 10.14 Estrellas por reto (mejora 14)
 **Estrellas por reto** (decidido el 20-11-2026). Al resolver un reto se dan de 1 a 3 estrellas según las jugadas del contador:
@@ -396,7 +396,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`). Desde la 2.1.9 el texto sale de `ama.dedication` en `local.properties`, que Git no guarda: el código público no lleva nombres. Sin ese valor, o vacío, el menú no muestra la línea de la dedicatoria. Siete toques en ella abren el Rincón secreto (33).
 
 ### 10.24 Guardado automático (mejora 24)
-**Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera de la v1 (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
+**Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera del alcance inicial (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
 
 ### 10.25 Pantalla de ajustes (mejora 25)
 **Pantalla de ajustes** (propuesta del 20-11-2026). Un solo sitio para las opciones del jugador:
@@ -496,7 +496,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas. El 4x4, las 6 piezas y los agujeros se ganan en el Viaje (32).
 - **Piezas:** 5 en los dos tableros. En 3x3 se puede elegir 6, con la opción de ajustes «Piezas» (5 o 6; 5 por defecto). Mismos máximos por tipo (§2). La opción «Peones» sigue en los dos tableros. Con 4x4 la fila «Piezas» no sale y las partidas tienen 5.
 - **Retos en 4x4:** los fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto. Con «Personalizado» solo se elige el tiempo máximo. Una partida «Personalizado» no cuenta para medallas (mejora 11).
-- **Conjuntos en 4x4:** Difícil y Experto excluyen además `RDTCC`, `RDTAC` y `RDTTC` (§2). Alcanzan casi el doble de tableros que los demás y crear la partida tardaba de 2,6 a 3,6 s (medido antes de programar).
+- **Conjuntos en 4x4:** Difícil y Experto excluyen además `RDTCC`, `RDTAC` y `RDTTC` (§2). Alcanzan casi el doble de tableros que los demás y crear la partida tardaba de 2,6 a 3,6 s (medido antes de programar: [ARQUITECTURA.md](ARQUITECTURA.md), sección 10).
 - **Límite:** crear una partida debe tardar menos de 2 s en el móvil.
 - **Agujeros** (§3): de 0 a 2, solo en 4x4. Son una opción de ajustes, «Agujeros» (0 por defecto). Los sortea la semilla, una vez por partida, entre las 16 casillas (§5).
 - **Primer Juego, rangos y orden del sorteo:** §4 y §5.
@@ -637,7 +637,7 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Flechas y selección (escritorio).** Las flechas mueven el foco entre botones; Intro y Espacio pulsan. En el tablero, las flechas mueven un cursor de casilla; Intro o Espacio hacen lo mismo que tocar esa casilla (`GameState.onTap`). El botón o la casilla con el foco tiene un anillo dorado. El anillo solo se ve después de usar una flecha o el tabulador, y se quita con un clic. En el borde del tablero, una flecha sin nada en esa dirección no mueve el cursor.
 
 ### Orden de implementación
-Las versiones que agrupan estas mejoras están en `PLAN.md`.
+Las versiones que agrupan estas mejoras están en `CHANGELOG.md`.
 El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
 
 | Orden | Mejora | Motivo |

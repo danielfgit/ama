@@ -2,6 +2,7 @@
 
 Este documento contiene las normas de método: cómo se planifica, se ejecuta, se prueba y se revisa un trabajo.
 Las obligaciones de todas las sesiones están en [AGENTS.md](../AGENTS.md) y no se repiten aquí.
+La historia del proyecto y el origen de estas normas están en [COMO-SE-HIZO.md](COMO-SE-HIZO.md).
 
 ## 1. Ciclo de una sesión
 1. **Contexto limpio.** Sesión nueva o `/clear` al empezar cada tarea.
@@ -46,7 +47,7 @@ Una sesión de preguntas no toca código.
 
 ## 6. Medir antes de programar
 Si un cambio puede afectar a la memoria o al tiempo, primero se mide con una sonda de un solo uso, en el PC y en un móvil real.
-La decisión y las medidas van a [ARQUITECTURA.md](ARQUITECTURA.md).
+La decisión y las medidas van a [ARQUITECTURA.md](ARQUITECTURA.md). Las del tablero 4x4 están en su sección 10.
 
 ## 7. Modelos y límites de uso
 
@@ -74,7 +75,10 @@ Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 | `docs/WORKFLOWS.md` | Los workflows de GitHub Actions. |
 | `docs/DISENO.md` | Diseño visual. |
 | `docs/PLAN.md` | Hoja de ruta: fases y versiones. |
+| `CHANGELOG.md` | Las versiones tal como ocurrieron. |
 | `docs/METODOLOGIA.md` | Normas de método. |
+| `docs/COMO-SE-HIZO.md` | Historia, cifras, errores y lecciones. |
 | `docs/GLOSARIO.md` | Términos del proyecto. |
 | `docs/APRENDER_KOTLIN.md` | Kotlin y Android explicados con el propio código. |
+| `.claude/skills/` | Skills del proyecto. Hoy, `compose-ui`. |
 | `notas/` | Notas personales del autor y seguimiento de las fases. Fuera de Git. |

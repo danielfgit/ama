@@ -3,7 +3,7 @@
 Visión técnica del proyecto. Las reglas están en `GUIA.md`, las versiones en `TECNOLOGIA.md` y el plan en `PLAN.md`.
 **Para las versiones 3.0 a 3.2 mandan las secciones 9b y 9c** cuando chocan con las anteriores.
 
-Estado (20-11-2026, versión 2.0): fases 1 a 6 hechas, la 7 en código y las versiones 1.1 a 2.0 hechas. `core` tiene reglas, solver, generador, notación, guardado y `GameSession`. `shared` tiene la pantalla de inicio y la pantalla de juego (sección 4b): se toca una pieza y su destino, o se arrastra, y hay deshacer, pista y "Siguiente". `androidApp` y `desktopApp` la muestran. Devolver la pieza a mano es deshacer. Falta la partida completa con guardado (fase 7). Los cambios previos a la fase 6 están en `revisiones/backend_01/PLAN-PREVIA-FASE-6.md`.
+Estado (26-12-2026, versión 3.5.2, la que se entregó a los padres): `core` tiene reglas, solver, generador, notación, guardado, sesiones de partida y estadísticas. `shared` tiene la interfaz Compose. `androidApp` y `desktopApp` la muestran. Las secciones 9b a 9e resumen lo que añadió cada versión a los módulos, y la sección 10 recoge las decisiones que se midieron antes de programar.
 
 ## 1. Idea general
 - La lógica del juego vive en `core`. No sabe nada de pantallas ni de Android.
@@ -30,7 +30,7 @@ Las flechas indican "depende de". `core` no depende de nadie. Por eso se prueba 
 
 `build-logic/` es un build incluido con el plugin de convención `ama.jvm17`. Fija `jvmTarget` 17 en todos los módulos JVM. Cada módulo lo aplica con `id("ama.jvm17")`.
 
-Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. `tools/board-probe/` tiene la sonda de los tableros 4x4 (versión 3). No forman parte del juego.
+Fuera de Gradle: `tools/solver-check/` tiene scripts de Python que verifican el solver. `tools/sample-photos/` genera las fotos del contenido de ejemplo. No forman parte del juego.
 
 ### Por qué `core` es JVM puro
 Android y escritorio ejecutan ambos código JVM. No hace falta Kotlin Multiplatform para `core`.
@@ -190,7 +190,7 @@ Con el número, un sucesor es una operación de bits y un objeto `Board` pequeñ
 | Generar 5 partidas | unos 2 s | unos 52 ms |
 | `./gradlew :core:test` (suma de tests) | 47 s | 1,5 s |
 
-Falta medir el tiempo en el móvil. Los datos completos están en `notas/INFORME-TESTS.md`.
+Los tiempos en el móvil están en la sección 10.
 
 **Restricción.** El orden de los sucesores no puede cambiar. El BFS descubre los tableros en ese orden y el generador elige por índice. Si el orden cambia, la misma semilla da otra partida y falla el test golden de la semilla 1. `BoardTest` fija el orden con un ejemplo.
 
@@ -279,9 +279,8 @@ Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jv
 - Cada pieza es un `ImageVector` en una cuadrícula de 45 x 45, escrito como trazados SVG en el código. No hay ficheros de imagen.
 - Una pieza tiene partes con relleno (el color de la partida, `PieceColor`) y contorno azul marino (crema en las piezas oscuras, que son granate, `BoardColors.outlineOf`), y detalles que se pintan solo con el color del contorno (la ranura del alfil, el ojo del caballo).
 - Todas las piezas comparten la misma base y la misma banda (`FOOT`), así que quedan alineadas en la casilla.
-- `PieceIcons.piece(tipo, relleno)` devuelve el dibujo, o `null` si esa pieza aún no está dibujada. Hoy están las cinco de la v1. El peón se dibuja con la mejora 7.
+- `PieceIcons.piece(tipo, relleno)` devuelve el dibujo, o `null` si esa pieza aún no está dibujada. Están dibujadas todas, incluido el peón (mejora 7).
 - Por qué vectores y no Unicode: los símbolos Unicode cambian de aspecto en Android, Windows y Linux, y en Android pueden salir como emoji. Un vector se ve igual en los tres y admite el color de la partida.
-- `tmp/ama_tablero.png` es una guía de diseño. No es una base de dibujo: tiene el fondo integrado y las piezas de un solo color.
 
 ### Tests de `shared`
 - `BoardViewTest`: orientación de las filas, color de las casillas y colores de las piezas.
@@ -433,7 +432,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 ## 8. Tests de `core`
 - Ubicación: `core/src/test/kotlin/app/zor/ama/core/`.
 - Un fichero por pieza (`KingMovesTest`…) y por regla (`BlockingTest`, `NoCapturesTest`, `BoardTest`, `SquareTest`).
-- `SolverTest` comprueba el solver, incluido el ejemplo de `notas/AMA.txt` (mínimo 8).
+- `SolverTest` comprueba el solver, incluido el ejemplo de `GUIA.md` §9 (mínimo 8).
 - `PerformanceTest` (etiqueta `performance`) mide `Solver.levels` sobre 5 tableros y la generación de 5 partidas, con una línea base de tiempo en esta máquina. Solo se ejecuta con `./gradlew :core:performanceTest`. El recuento de tableros alcanzables está en `SolverTest` y sí corre en `./gradlew test`.
 - `GameGeneratorTest` y `SeededRandomTest` comprueban el generador, con una partida dorada de la semilla 1 y valores de referencia de SplitMix64.
 - `DailyChallengeTest` comprueba el reto del día, `StatisticsTest` las estadísticas y `ReplayTest` los pasos del visor. `ChallengeCountTest`, `TimeLimitTest` y `LostByTimeTest` comprueban el número de retos y el tiempo máximo (`PerformanceTest` mide también partidas de 20 retos).
@@ -451,7 +450,7 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 
 ## 9b. Versión 3.0: tableros grandes
 
-Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.md` §4. La codificación del tablero (§4) ya describe el `Long` y los índices 0-15.
+Las reglas están en `GUIA.md` §10, mejora 29. La codificación del tablero (§4) ya describe el `Long` y los índices 0-15.
 
 - **Forma.** Cada `Board` tiene una `BoardShape`. Dos tableros con las mismas piezas y distinto tamaño no son iguales.
 - **Índices.** `Square.index` es `fila * 4 + columna` en los dos tamaños. El orden de las jugadas en 3x3 no cambia.
@@ -482,7 +481,18 @@ Las reglas están en `GUIA.md` §10, mejora 29. Los pasos, en `PLAN-VERSIONES-3.
 - **`core`.** `HelpExamples`: los mini tableros salen de las reglas, no se dibujan a mano.
 - **`shared`.** `HelpScreen.kt` y `Screen.HELP` (`AppState.openHelp`, `showFirstStepsAgain`). El menú tiene «Ayuda». `GameState.onDrop` da `PIECES_DO_NOT_CAPTURE` al soltar una pieza encima de otra. `AmaButton(wrap = true)` deja un texto largo en varias líneas. El globo de la explicación (`Tutorial.kt`) cabe en el espacio libre y su texto se reduce si hace falta.
 
-## 10. Lo que falta (según `PLAN.md`)
-- Fase 7 hecha en código el 20-11-2026. Falta probar en escritorio a mano y cargar una partida en otro dispositivo real.
-- Versiones 1.1 a 1.6 hechas el 20-11-2026 (ramas `version-1.1-…` a `version-1.6-medallas-resaltado`). Siguen la 2.0 (peones y multijugador) y la 2.1 (ayuda y tutorial).
-- Después de la 1.0: las mejoras de `GUIA.md` §10, agrupadas en versiones en `PLAN.md`.
+## 10. Decisiones medidas antes de programar (versión 3.0, tableros 4x4)
+
+El 29-11-2026 se midió el coste del 4x4 antes de escribir código. Se usó una sonda de un solo uso, que no forma parte del repositorio, en el PC y en un móvil real. Los números salen de esas medidas.
+
+| Riesgo | Resultado | Decisión |
+|---|---|---|
+| Memoria del BFS en Android | El caso más grande ocupaba unos 216 MB de los 256 MB por app. | Tableros en un `Long` y conjuntos compactos (`LongCollections`): unos 102 MB. |
+| Tiempo de crear una partida | Con 5 piezas, 17 de 100 partidas de Difícil y Experto pasaban de 2 s. Con 6 piezas, un solo BFS completo tardaba 3,47 s (compilación debug). | Las 6 piezas solo en 3x3. En 4x4, Difícil y Experto excluyen `RDTCC`, `RDTAC` y `RDTTC`. El límite de 2 s se mantiene. |
+| Pista, «Faltan» y carga en 4x4 | La mediana de la pista bajó de 987 µs a 341 µs con la búsqueda desde los dos extremos. | Búsqueda bidireccional. Todo cálculo de más de 50 ms sale del hilo de la interfaz. |
+| Partida 4x4 más lenta | 1,6 s en el móvil de pruebas con la compilación release. | Se mide siempre en release, que es lo que se entrega. |
+| Compatibilidad | Cambiar el orden de los sucesores o añadir un tipo de pieza cambia las semillas. | Tests dorados y de compatibilidad. Las partidas sin agujeros no cambian. |
+
+Había tres opciones para el límite de 2 s: quitar tres conjuntos en 4x4 (elegida), subir el límite a unos 4 s, o bajar los rangos en 4x4. Se descartó subir el límite porque el jugador esperaría más, y bajar los rangos porque daba retos más cortos y no se había medido.
+
+El margen de la opción elegida no es grande: la medida varió un 15 % entre dos ejecuciones.

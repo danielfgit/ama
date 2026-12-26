@@ -66,11 +66,11 @@ Por la misma razón no se usa `kotlin.random.Random`: su algoritmo puede cambiar
 
 **Definición.** En este proyecto, una **versión** (1.1, 2.0, 2.1…) es un hito de organización: agrupa mejoras de `GUIA.md` §10 en una rama. No es una **release**.
 
-**Release.** La entrega de la aplicación a los padres. A partir de ahí hay instalaciones y partidas guardadas que proteger, y se etiqueta en git. Hoy se prevé llamarla 1.0, pero el número lo decide el autor.
+**Release.** La entrega de la aplicación a los padres. A partir de ahí hay instalaciones y partidas guardadas que proteger. La primera release fue la 3.5.2, entregada a los padres el 24-12-2026.
 
 **Por qué importa.** Mientras no haya release, una versión intermedia no tiene usuarios: no hace falta revisarla por separado, etiquetarla ni mantener compatibilidad con ella. Sí hay que no bajar `ama.version`, porque un móvil con una versión instalada puede rechazar un número menor.
 
-**Dónde está.** `PLAN.md` ("Versiones después de la 1.0") y `AGENTS.md`.
+**Dónde está.** `CHANGELOG.md` y `AGENTS.md`.
 
 ## Workflow
 

@@ -137,7 +137,7 @@ Android no abre una app por su cuenta al recibir un mensaje. Una app aparece com
 
 **`launchMode="singleTask"` y `onNewIntent`.** Sin `singleTask`, cada «Abrir con» crearía otra copia de la actividad. Con `singleTask`, si AMA ya está abierta, Android llama a `onNewIntent(intent)` en la actividad existente. Ahí hay que llamar a `setIntent(intent)` y tratar el nuevo fichero. `onCreate` solo recibe el intent de la primera apertura.
 
-**Probado:** el emulador no concede permiso sobre la `Uri` de otra app, así que «Abrir con» desde WhatsApp se prueba en un móvil real (el WP56, ver `docs/SEGUIMIENTO.md`).
+**Probado:** el emulador no concede permiso sobre la `Uri` de otra app, así que «Abrir con» desde WhatsApp se prueba en un móvil real (un móvil Android de 360 dp).
 
 ### Extensión propia: por qué se filtra por tipo MIME
 La partida se envía como `ama-partida.ama`. El contenido sigue siendo JSON.

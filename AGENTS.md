@@ -13,10 +13,10 @@ Read only what the task needs:
 - **Bug:** the code, its test, and the rule that they cite in `docs/GUIA.md`. If the code breaks the rule, correct the code. If the rule is wrong or missing, treat the task as a rule change.
 - **Feature or rule change:** the improvement in `docs/GUIA.md`, the sections that it cites, and the rows of `docs/ARQUITECTURA.md` for the classes that you touch. Change the document first, then the code.
 - **Code review:** the diff, the rules that it cites, and section 5 of `docs/METODOLOGIA.md`.
-- **User interface:** also the sections of `docs/DISENO.md` that apply. It fixes contrast, sizes, colours and movement.
+- **User interface:** also the `compose-ui` skill (`.claude/skills/compose-ui/SKILL.md`) and the sections of `docs/DISENO.md` that apply. It fixes contrast, sizes, colours and movement.
 - **Build or dependencies:** `docs/TECNOLOGIA.md`.
 - **CI, installers or release:** `docs/WORKFLOWS.md`.
-- **New phase or version:** `docs/PLAN.md` and `docs/METODOLOGIA.md`. Work one phase or one version step at a time.
+- **New phase or version:** `docs/PLAN.md`, `docs/METODOLOGIA.md` and the last versions in `CHANGELOG.md`. Work one phase or one version step at a time.
 
 ### How to read
 - Find the section first, then read only that section. The code cites rules as "GUIA.md section N" or "improvement N", and test names as "GUIA N". Improvement N is the heading `### 10.N` of `docs/GUIA.md`: `grep -n '^### 10.25 ' docs/GUIA.md`.
@@ -29,7 +29,6 @@ Read only what the task needs:
 - Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
 - Always use `./gradlew`, never a system Gradle.
 - Gradle runs on JDK 25 (`/opt/java/jdk-25`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
-- `kotlinx-serialization-json` is the JSON library for the save format in `core`.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). The same plugin passes `-Xjdk-release=17`, so a JDK 18+ API does not compile. Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Handle edge-to-edge insets with `safeDrawingPadding()`, never `safeContentPadding()`: the latter adds the gesture margins, and some phones (WP56) declare 45 dp on each side even with three-button navigation.
@@ -46,7 +45,8 @@ Read only what the task needs:
 
 ### Versions, releases and CI
 - The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module or in a workflow.
-- Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 10) and we must protect installations and saved games. Until then: no git tags for milestones (the only exceptions are the moving `preview` tag of the demo pre-release, and `vX.Y.Z` in phase 10; a test tag `vX.Y.Z` is allowed only to test `release.yml`, and the author deletes it at once), and never lower `ama.version` (a phone may refuse a lower number).
+- Versions before 3.5.2 are organisation milestones, not releases: nobody installed them. Version 3.5.2 went to the parents on 24-12-2026 and is the first release. From now on protect installations and saved games, and never lower `ama.version` (a phone may refuse a lower number).
+- A tag `vX.Y.Z` marks a release and triggers `release.yml`. Create tags only when the author asks, and never move one (the exception is the moving `preview` tag of the demo pre-release).
 - Build and test locally first. The APK and the installers for the parents are built and signed locally, never in GitHub Actions.
 - Workflows have no secrets, no signing keys and no personal content. The other workflow rules are in `docs/WORKFLOWS.md`.
 
