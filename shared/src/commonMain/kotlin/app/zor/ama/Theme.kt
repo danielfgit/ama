@@ -104,7 +104,7 @@ class AmaPalette(
 }
 
 object AmaPalettes {
-    /** Navy background with gold and cream cards, as in `tmp/ama_tablero.png`. Needs light status bar icons. */
+    /** Navy background with gold and cream cards. Needs light status bar icons. */
     val Noche = AmaPalette(
         name = "Noche",
         backgroundTop = Color(0xFF14246B),

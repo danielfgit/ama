@@ -1,4 +1,4 @@
-# Tests on Linux after a merge into develop or main. See docs/PLAN-GITHUB-ACTIONS.md.
+# Tests on Linux after a merge into develop or main. See docs/WORKFLOWS.md.
 name: ci
 
 on:

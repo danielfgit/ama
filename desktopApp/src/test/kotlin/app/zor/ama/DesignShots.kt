@@ -404,7 +404,7 @@ class DesignShots {
         libraryShot("$d-mis-partidas-claro.png", 1080, 2340, sampleCards, lightMode = true)
         medalsShot("$d-medallas.png", 1080, 2340, medals)
         medalsShot("$d-medallas-claro.png", 1080, 2340, medals, lightMode = true)
-        // Distintivos (NOTAS-REDISENO-3.0 §1) with sample data: no mark, one, the two, and a medal without a mark.
+        // Distintivos (GUIA.md section 10, improvements 11 and 29) with sample data: no mark, one, the two, and a medal without a mark.
         val marked = mapOf(Medal.PERFECT_EASY to MedalTier.BRONZE, Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.PERFECT_HARD to MedalTier.GOLD, Medal.PERFECT_EXPERT to MedalTier.PLATINUM)
         val sampleMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("Peón"), Medal.PERFECT_EXPERT to listOf("4x4", "Peón"))
         medalsShot("$d-medallas-distintivos.png", 1080, 2340, marked, marks = sampleMarks)

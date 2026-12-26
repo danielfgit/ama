@@ -1,6 +1,6 @@
 # Draft Release, made when the author pushes a tag vX.Y.Z. The author reviews and publishes it by hand.
 # The installers are the demo ones (no personal content). The parents' installer is built locally.
-# See docs/PLAN-GITHUB-ACTIONS.md, step 5.
+# See docs/WORKFLOWS.md.
 name: release
 
 on:

@@ -7,7 +7,7 @@ import itertools
 import os
 import sys
 
-# Written without access to the core code (phase 3 independent check, docs/SEGUIMIENTO.md).
+# Written without access to the core code (phase 3 independent check).
 # Input and output live in the git-ignored tmp/verify/ folder at the repository root.
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 CASES = os.path.join(ROOT, "tmp", "verify", "cases.txt")
