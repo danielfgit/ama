@@ -1,0 +1,64 @@
+# Tests on Linux after a merge into develop or main. See docs/WORKFLOWS.md.
+name: ci
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+    # Allow list: a new file outside these paths runs nothing.
+    paths:
+      - 'core/**'
+      - 'shared/**'
+      - 'desktopApp/**'
+      - 'androidApp/**'
+      - 'build-logic/**'
+      - 'gradle/**'
+      - 'personal-ejemplo/**'
+      - '*.kts'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'gradle.properties'
+      - '.github/**'
+
+permissions:
+  contents: read
+
+# A new push on the same branch cancels the old run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.4'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Open-source cache. The default ("enhanced") is proprietary and has its own terms of use.
+          cache-provider: basic
+
+      # compileSdk 37 may be missing on the runner image.
+      - name: Install the Android SDK platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+
+      - name: Test
+        run: ./gradlew test
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          path: '*/build/reports/tests/'
+          retention-days: 7

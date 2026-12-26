@@ -10,11 +10,11 @@ class DesktopSoundPlayerTest {
         val player = DesktopSoundPlayer()
         for (sound in Sound.entries) player.play(sound)
         val wav = File("src/commonMain/composeResources/files/presentacion.wav").readBytes()
-        player.startMusic(wav)
-        player.startMusic(wav)
+        player.startMusic(wav, loop = true)
+        player.startMusic(wav, loop = false)
         player.stopMusic()
         player.stopMusic()
-        player.startMusic(byteArrayOf(1, 2, 3))
+        player.startMusic(byteArrayOf(1, 2, 3), loop = true)
         player.stopMusic()
     }
 

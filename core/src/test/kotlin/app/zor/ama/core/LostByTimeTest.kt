@@ -64,7 +64,7 @@ class LostByTimeTest {
     @Test
     fun `GUIA 6 and 10-2 a lost game cannot be played, undone, redone, restarted or helped`() {
         val s = timed()
-        val from = Square.ALL.first { s.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { s.board.legalMoves(it).isNotEmpty() }
         val to = s.board.legalMoves(from).first()
         s.play(from, to)
         val board = s.board

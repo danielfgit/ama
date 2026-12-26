@@ -11,6 +11,12 @@ sealed interface HistoryEvent {
     data object Undo : HistoryEvent
     data object Restart : HistoryEvent
     data object Redo : HistoryEvent
+
+    /** The player looked at the covered Reto (improvement 30). It costs 1 move and changes nothing on the board. */
+    data object Look : HistoryEvent
+
+    /** A soft hint (improvement 31): it only marks the piece to move. It counts as a hint and changes nothing on the board. */
+    data object SoftHint : HistoryEvent
 }
 
 /**
@@ -50,6 +56,9 @@ internal class HistoryTracker {
 
     fun accept(event: HistoryEvent) {
         when (event) {
+            // Neither changes the board, so the moves applied and the ones to redo stay.
+            HistoryEvent.Look -> counter++
+            HistoryEvent.SoftHint -> hints++
             is HistoryEvent.Play -> {
                 appliedPlays += event
                 undonePlays.clear()
@@ -126,7 +135,7 @@ fun List<HistoryEvent>.moveCounter(): Int {
 }
 
 /** Hints used in a challenge (GUIA.md section 6). Undoing a hint does not give it back. */
-fun List<HistoryEvent>.hintCount(): Int = count { it is HistoryEvent.Play && it.hint }
+fun List<HistoryEvent>.hintCount(): Int = count { it == HistoryEvent.SoftHint || (it is HistoryEvent.Play && it.hint) }
 
 /**
  * Where a saved game stands (GUIA.md section 8). Derived from [SavedGame.board], not stored, except [LOST], which comes
@@ -167,6 +176,13 @@ data class SavedGame(
     val lostByTime: Boolean = false,
     val player: String? = null,
     val challengeFrom: String? = null,
+    /** The Reto is covered after a few seconds (improvement 30). A rule of the game, like the time limit. */
+    val blind: Boolean = false,
+    /**
+     * The game was made with Personalizado on. Such a game never counts for the medals nor for the best games, even
+     * with the challenges and the time of its level (GUIA.md section 10, improvement 11). False in a save without it.
+     */
+    val custom: Boolean = false,
 ) {
     init {
         for ((label, name) in listOf("player" to player, "challengeFrom" to challengeFrom)) {
@@ -183,7 +199,14 @@ data class SavedGame(
         }
         require(timesMillis.none { it < 0 }) { "Negative time in the save" }
         val pieces = firstBoard.pieceCounts()
+        require(firstBoard.occupied.size in Board.DEFAULT_PIECES..shape.maxPieces) {
+            "A $shape game has ${Board.DEFAULT_PIECES} to ${shape.maxPieces} pieces, not ${firstBoard.occupied.size}"
+        }
         require((targets + board).all { it.pieceCounts() == pieces }) { "All boards must have the same pieces" }
+        require((targets + board).all { it.shape == shape }) { "All boards must have the same size" }
+        require(history.all { events -> events.all { it !is HistoryEvent.Play || (it.move.from in shape && it.move.to in shape) } }) {
+            "A move uses a square outside the $shape board"
+        }
         var previousMin = 0
         for ((index, range) in ranges.withIndex()) {
             val allowed = maxOf(range.first, previousMin)..range.last
@@ -194,7 +217,7 @@ data class SavedGame(
         require(!lostByTime || board != targets[currentChallenge - 1]) { "A challenge that is solved is not lost by time" }
         if (timeLimit != null) {
             for ((index, time) in timesMillis.withIndex()) {
-                val limit = timeLimitMillis(minMoves[index], timeLimit)
+                val limit = timeLimitMillis(minMoves[index], timeLimit, shape.side)
                 if (lostByTime && index == currentChallenge - 1) {
                     require(time == limit) { "Challenge ${index + 1} is lost by time, so its time must be $limit, not $time" }
                 } else {
@@ -202,12 +225,16 @@ data class SavedGame(
                 }
             }
         }
+        require(blind || history.none { HistoryEvent.Look in it }) { "Only a blind game has looks at the Reto" }
         for ((index, events) in history.withIndex()) {
             try { events.appliedPlays() } catch (e: IllegalArgumentException) {
                 throw IllegalArgumentException("Challenge ${index + 1}: ${e.message}", e)
             }
         }
     }
+
+    /** The size of the board of the game (GUIA.md section 10, improvement 29). */
+    val shape: BoardShape get() = firstBoard.shape
 
     /** The challenges, rebuilt from the saved boards (GUIA.md section 5). */
     val challenges: List<Challenge>
@@ -263,7 +290,7 @@ data class SavedGame(
          * A new save at the start of [game], challenge 1, no moves, time 0. [timeLimit] is the rule of this game, or null.
          * [player] is the name of who plays, cleaned like a name of the settings: an empty one is no name.
          */
-        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null): SavedGame = SavedGame(
+        fun start(game: Game, timeLimit: TimeLimit? = null, player: String? = null, blind: Boolean = false, custom: Boolean = false): SavedGame = SavedGame(
             generatorVersion = GameGenerator.VERSION,
             seed = game.seed,
             ranges = game.ranges,
@@ -277,6 +304,8 @@ data class SavedGame(
             timesMillis = listOf(0L),
             timeLimit = timeLimit,
             player = player?.let(Settings::cleanName)?.takeIf { it.isNotEmpty() },
+            blind = blind,
+            custom = custom,
         )
     }
 }

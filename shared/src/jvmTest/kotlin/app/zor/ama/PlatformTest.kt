@@ -16,6 +16,13 @@ class PlatformTest {
     }
 
     @Test
+    fun macUsesApplicationSupport() {
+        assertEquals(File("/home/ana/Library/Application Support", "AMA"), dir("Mac OS X"))
+        // XDG_DATA_HOME does not apply on a Mac.
+        assertEquals(File("/home/ana/Library/Application Support", "AMA"), dir("Mac OS X", xdg = "/data"))
+    }
+
+    @Test
     fun linuxUsesXdgDataHome() {
         assertEquals(File("/data", "ama"), dir("Linux", xdg = "/data"))
     }

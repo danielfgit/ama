@@ -1,0 +1,365 @@
+# Cómo se hizo AMA
+
+Este documento cuenta la historia de AMA: de una idea en una hoja a un juego para tres plataformas.
+Las fechas y las cifras salen de `git log` y de los documentos de `docs/`.
+
+## Índice
+1. [La idea y el regalo](#1-la-idea-y-el-regalo)
+2. [Cronología](#2-cronología)
+3. [Las fases y las versiones](#3-las-fases-y-las-versiones)
+4. [El trabajo con agentes](#4-el-trabajo-con-agentes)
+5. [Decisiones importantes y sus motivos](#5-decisiones-importantes-y-sus-motivos)
+6. [Errores y lo que se aprendió](#6-errores-y-lo-que-se-aprendió)
+7. [Cifras](#7-cifras)
+8. [Lo que viene](#8-lo-que-viene)
+
+---
+
+## 1. La idea y el regalo
+
+A los padres del autor les gusta mucho el ajedrez. Los dos juegan en un móvil Android.
+El autor quiso hacerles un juego propio: sencillo, con letra grande, sin anuncios y sin internet.
+
+**La idea cabía en una hoja.** Dos tableros de 3x3 con 5 piezas. Uno es el reto y no se toca. En el otro se mueven las piezas, con las reglas del ajedrez.
+El jugador debe copiar el reto con el menor número de movimientos. Siete retos encadenados forman una partida.
+La misma hoja ya pedía mejoras: deshacer, tiempo, varias partidas, el mínimo de jugadas, resolver paso a paso y jugar entre varias personas.
+Casi todas están hoy en el juego.
+
+**El nombre.** AMA significa «Ajedrez Maestro y Aprendiz». La versión que recibieron los padres lleva un subtítulo y una dedicatoria personales.
+Esos textos no están en el repositorio: se escriben en `local.properties`, que Git no guarda.
+
+**Cuatro objetivos:**
+- Un regalo para los padres.
+- Aprender Kotlin y Compose Multiplatform. El autor venía de Java, TypeScript y Spring.
+- Aprender desarrollo móvil: Android SDK, emulador, `adb`, APK y pruebas en móviles reales.
+- Aprender a dirigir un agente de IA (Claude Code): modelos, modo plan, subagentes, tareas programadas y límites de uso.
+
+**Restricciones.** Sin fines comerciales. Sin servidores propios: desde el 20-12-2026 solo GitHub Actions repite los tests y genera instaladores de demostración. Un presupuesto de IA muy limitado (plan Pro).
+Esta última restricción explica muchas decisiones de método de la sección 4.
+
+---
+
+## 2. Cronología
+
+Todas las fechas son de 2026.
+
+| Fecha | Qué pasó |
+|---|---|
+| 14-11 | Conversación sobre el juego y la tecnología. Primeros documentos: reglas (`GUIA.md`), tecnología y plan |
+| 15-11 | Proyecto base y fases 2 a 5b en un día: reglas, solver, generador y guardado. Los tests pasan de 47 s a 1,5 s |
+| 17 y 18-11 | Revisión de código gigante antes de la pantalla de juego (empezó el 15-11). Agotó el límite de uso y se reanudó por partes |
+| 19-11 | Fase 5c: los hallazgos de la revisión, en sesiones cortas. Primeras piezas dibujadas y primera pantalla de juego |
+| 20-11 | Fase 7 (partida completa) y las versiones 1.1 a 2.1. El día de más commits |
+| 21-11 | Tres revisiones de la 2.1 y sus correcciones. Arreglo de márgenes en un móvil estrecho |
+| 23 y 24-11 | Textos cortados (fase 9a), revisión de seguridad y registro de errores (fase 8) |
+| 26-11 | Licencia AGPL y dedicatoria fuera del código. El repositorio se hace público |
+| 29-11 | Estudio de riesgos del 4x4, diseño «Azul y oro pulido», ajustes con pestañas y versiones 3.0, 3.1 y 3.2 |
+| 30-11 | Versiones 3.2.2 a 3.2.5: desbloqueos, temas de lujo, primeros pasos y correcciones |
+| 1-12 | Revisión de `develop` contra `main` y versión 3.2.6 con sus correcciones |
+| 2-12 | Versiones 3.3 (sorpresas) y 3.4 (ayuda) |
+| 20-12 | GitHub Actions: tests, instaladores de demostración, vista previa y Release en borrador. Versión 3.5.0 con el vídeo personal. El repositorio vuelve a ser privado |
+| 21-12 | Fase 9c: escritorio y versión visible (3.5.1). Pruebas del autor en Linux y en el móvil |
+| 22-12 | Revisión de código de la 3.5.1 y versión 3.5.2 |
+| 24-12 | **Entrega a los padres:** APK firmado de la 3.5.2 |
+
+---
+
+## 3. Las fases y las versiones
+
+El [plan](PLAN.md) tiene dos partes: fases hasta la primera entrega y versiones con mejoras.
+**Una versión no es una entrega.** Es un hito de organización. La primera entrega fue la 3.5.2 (ver la sección 6.6).
+
+### Fases
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 1 | Proyecto base desde la plantilla de JetBrains | Hecha |
+| 2 | Reglas de las piezas en `core` | Hecha |
+| 3 | Solver BFS: mínimo de jugadas y solución paso a paso | Hecha |
+| 4 | Generador de partidas con semilla | Hecha |
+| 5 | Guardado JSON y notación | Hecha |
+| 5b | Velocidad de los tests y JUnit 5 | Hecha |
+| 5c | Preparación de la pantalla de juego (51 hallazgos) | Hecha |
+| 6 | Pantalla de juego: piezas, tableros, tocar y arrastrar | Hecha |
+| 7 | Partida completa: reloj, guardar, enviar y abrir | Hecha |
+| 8 | Revisión de seguridad y registro de errores | Hecha |
+| 9 | Mejoras estéticas: textos cortados, ajustes con pestañas y escritorio | Hecha |
+| 10 | Entrega a los padres (3.5.2, solo APK) | Hecha |
+| 12 | Instrucciones para el usuario | Sin empezar |
+
+Las fases 5b y 5c no estaban en el plan. Salieron de problemas reales: tests lentos y una revisión con muchos hallazgos.
+Las fases 8 y 9 salieron de las pruebas en móviles reales y de la preparación de la entrega. El 20-12-2026 se renumeraron: las ramas conservan los nombres antiguos (8b, 8c, 8d).
+
+### Versiones
+Las versiones, con su fecha y su contenido, están en el [CHANGELOG](../CHANGELOG.md). En resumen:
+
+| Versiones | Contenido |
+|---|---|
+| 1.1 a 1.6 | Menú, sonido, reto del día, varias partidas, tiempo, accesibilidad y medallas |
+| 2.0 y 2.1 | Dificultad, peones y desafío entre dos personas |
+| 3.0 a 3.2 | Tableros 4x4, reto a ciegas, pista suave y viaje con premios |
+| 3.3 y 3.4 | Sorpresas, ayuda y «Acerca de» |
+| 3.5 | Vídeo personal, escritorio y correcciones de la entrega |
+
+Las mejoras tienen un número fijo en `GUIA.md` §10. El orden de trabajo siguió un criterio simple: primero lo visual y sencillo, después las dependencias.
+
+---
+
+## 4. El trabajo con agentes
+
+AMA se construyó con Claude Code. El autor decidía y revisaba; el agente escribía la mayor parte del código y de los documentos.
+Las normas de trabajo están en [METODOLOGIA.md](METODOLOGIA.md). Aquí se cuenta cómo se trabajó y de dónde salieron esas normas.
+
+### Primero el diálogo, después los documentos
+El proyecto no empezó con código. Empezó con una conversación sobre el juego, las plataformas y la experiencia del autor.
+De ahí salieron `GUIA.md` (las reglas), `TECNOLOGIA.md` y `PLAN.md`.
+- **Tecnología.** Claude recomendó opciones y el autor eligió Kotlin. Las versiones se fijaron después.
+- **Reglas.** Con `/plan`, Claude leyó las reglas informales del autor y preguntó lo que no estaba claro. Las preguntas iban en bloque y con una propuesta por defecto.
+- **Proyecto base (15-11).** El autor generó la plantilla con el asistente de Kotlin Multiplatform de JetBrains e instaló el SDK con el `android` CLI. Claude lanzó el emulador y sacó capturas.
+
+**La regla más importante:** las reglas del juego mandan sobre el código. Un cambio de reglas se escribe primero en la guía y después en el código.
+
+### El ciclo de cada paso
+1. Sesión limpia para cada fase o tarea.
+2. Modo plan: el agente lee los documentos, propone un plan y pregunta las dudas con opciones.
+3. El autor aprueba o corrige el plan.
+4. Un commit por paso, con los tests en verde.
+5. Prueba en el emulador o en el móvil cuando hay interfaz.
+6. Un fichero de seguimiento, fuera de Git, guarda la salida real de los tests y las divergencias con el plan.
+7. Revisión de código al cerrar, y merge con `--no-ff`.
+
+Aparecieron tres variantes:
+- Sesiones de aprendizaje, cortas y sin tocar código: qué es Compose, qué es la semilla, qué es `expect/actual`.
+- Un plan único para varias versiones. La 1.3 a la 1.5 se hicieron seguidas en una sesión.
+- Sesiones cortas por hallazgo de revisión, con un commit cada una.
+
+### Reglas para cualquier agente
+`AGENTS.md` reúne las reglas en inglés, para que sirvan a cualquier agente. `CLAUDE.md` solo apunta a él. Algunas nacieron de un error:
+- Ningún fichero fuera del repositorio. Los temporales van en `tmp/`.
+- Nunca `jvmToolchain(25)`: Android no puede cargar ese bytecode.
+- `safeDrawingPadding()`, nunca `safeContentPadding()` (ver la sección 6.3).
+- Nunca datos que localicen a una persona (apellidos, correos, teléfonos, direcciones). Los nombres de pila sí pueden aparecer.
+- Hablar con el autor en español claro: frases cortas, voz activa, un término por concepto.
+
+**El origen de la regla de idioma (15-11-2026).** El autor había oído que un inglés técnico controlado mejora las respuestas del modelo. Esa norma es ASD-STE100.
+No existe una norma equivalente en español, así que se copiaron sus reglas de estilo como instrucción. El agente las sigue de forma razonable, no certificada.
+
+**Un dato sobre esa regla.** En una prueba del 20-11-2026, la misma pregunta dio una respuesta un 29 % más corta con la regla.
+Fue una sola medida, así que es una pista y no una prueba.
+
+### Modelos y presupuesto
+Hasta el 20-11-2026, la sesión principal usó cuatro modelos según la tarea:
+
+| Modelo | Turnos | Parte | Uso típico |
+|---|---|---|---|
+| Sonnet 5.5 | 2706 | 59 % | Implementación general y documentos |
+| Opus 5.5 | 1210 | 26 % | Planes, diseño de pantalla y análisis de reglas |
+| Haiku 5.5 | 654 | 14 % | Commits, git y pruebas en el emulador |
+| Fable 5.2 | 16 (más subagentes) | menos del 1 % | Revisiones profundas |
+
+El `Co-Authored-By` de cada commit lleva el modelo activo al hacer el commit, no el que escribió el código.
+
+Con el plan Pro hay un límite por sesión de 5 horas y otro semanal, que Claude y Claude Code comparten. Ese límite marcó el ritmo. El trabajo pesado se programó para justo después de cada reinicio del límite.
+Muchas revisiones y tareas largas corrieron de noche, como tareas programadas, con los resultados escritos a disco.
+
+### Subagentes
+Se usaron poco y con un fin claro. El caso más útil fue el **verificador independiente** de la fase 3.
+Un subagente escribió un solver en Python sin ver el código del juego. Solo leyó las reglas.
+Usó otro método y coincidió con el BFS en los 600 pares de tableros de la prueba.
+También se usaron para analizar las mejoras de `GUIA.md` §10 y como buscadores de las revisiones `max`.
+
+### Skills y memoria
+- La skill propia `compose-ui` recoge las reglas de interfaz. Se usaron también las incluidas `code-review`, `run` y `claude-api`.
+- `adaptive` y `android-cli` (de Google) se instalaron, pero no se invocaron como skill. No se copian al repositorio.
+- La memoria del agente guarda decisiones y estado entre sesiones, fuera de Git.
+
+### Ramas y worktrees
+- Una rama por fase, versión, revisión o experimento de diseño.
+- De la 1.3 a la 2.1, las ramas se apilaron: cada versión salía de la anterior y esperaba a su revisión. Costó: un arreglo en la 1.3 debía pasar a las siguientes.
+- `develop` reúne el trabajo en curso desde el 29-11-2026.
+- Los merges son visibles (`--no-ff`). Dos veces hubo que rehacer uno que salió como avance rápido.
+- Nada llega a `main` sin revisar. La fase 7 se mergeó, la revisión encontró 10 defectos y el merge se deshizo.
+- Las tareas aisladas usan un worktree, como el de este documento.
+
+---
+
+## 5. Decisiones importantes y sus motivos
+
+| Decisión | Motivo |
+|---|---|
+| Kotlin Multiplatform y Compose Multiplatform | Un solo código para Android, Windows y Linux. Kotlin es el paso natural desde Java |
+| `core` en Kotlin puro, sin interfaz | Las reglas se prueban sin pantalla. Así cada regla de la guía tiene un test que la cita |
+| Piezas vectoriales dibujadas en código | Los símbolos Unicode cambian entre sistemas y en Android pueden salir como emoji |
+| Generador propio con semilla (`SeededRandom`, SplitMix64) | El algoritmo de `kotlin.random.Random` puede cambiar entre versiones de Kotlin. Con él, la misma semilla daría otra partida |
+| La partida es determinista a partir de la semilla | El reto del día y el desafío funcionan sin red: basta con la misma semilla |
+| El guardado lleva el primer tablero y todos los retos | La semilla sola no basta si el generador cambia. En una prueba, 81 de 200 semillas cambiaban su primer reto |
+| Gradle con JDK 25 y bytecode 17 | Android no carga bytecode más nuevo. El plugin `ama.jvm17` lo fija en todos los módulos |
+| «Versión» no es «entrega» | Evita proteger guardados y etiquetar hitos que nadie ha instalado |
+| Sin servidores: el registro de errores se queda en el dispositivo | El jugador lo envía a mano si quiere ayuda. No hace falta ningún servicio externo ni permiso |
+| Tipo de fichero propio (`.ama`) | Con `.json`, WhatsApp abría AMA para cualquier JSON (ver la sección 6.5) |
+| Sin datos personales en el repositorio | Un portafolio presentable y la intimidad de la familia. La dedicatoria y el contenido personal viven fuera de Git |
+| 4x4 con un límite de 2 s por partida en el móvil | Una persona mayor no debe esperar. Por eso hay conjuntos de piezas excluidos en los niveles altos |
+| Ajustes con pestañas | La lista había crecido tanto que costaba encontrar una opción |
+
+---
+
+## 6. Errores y lo que se aprendió
+
+### 6.1 Las revisiones de código
+
+**La revisión gigante (15 a 18-11).** Antes de la pantalla de juego, el autor pidió la revisión más profunda (`max`).
+Lanzó muchos agentes en paralelo y en menos de media hora agotó el límite de uso de 5 horas. Varios agentes fallaron con errores 429.
+El autor reanudó cada agente por separado, en días distintos y tras cada reinicio del límite. Los dos últimos se programaron para las 2:55 de la madrugada.
+El resultado fue una lista única de **51 hallazgos**. La fase 5c los resolvió con **21 commits**.
+Faltó la verificación final de `max`: cada hallazgo se verificó al resolverlo.
+
+**Lo aprendido:**
+- Pocos agentes a la vez, uno o dos.
+- Cada agente escribe su informe a disco en cuanto termina.
+- El trabajo pesado empieza justo después del reinicio del límite.
+- Una revisión pequeña y a tiempo es más barata que una grande al final.
+
+**Un experimento (20-11).** La misma zona del código se revisó con dos niveles de esfuerzo:
+
+| | `high` | `xhigh` |
+|---|---|---|
+| Hallazgos | 5 | 12 |
+| Importantes | 1 | 2 |
+| Coste estimado | 1,03 $ | 2,75 $ |
+| Coste por hallazgo | 0,21 $ | 0,23 $ |
+
+El coste por hallazgo fue casi igual. `xhigh` encontró fallos que cruzan varios ficheros. El autor prefirió `high` por tener menos ruido.
+
+**Las revisiones de la versión 3.** Tras la 3.0, la 3.1 y la 3.2 hubo revisiones de `medium` y `xhigh`.
+El 1-12-2026, una revisión `max` comparó `develop` con `main`: 7 buscadores, 7 verificadores y un barrido final.
+Encontró 7 fallos importantes. La versión 3.2.6 los corrigió.
+Esta vez sí hubo verificación de cada hallazgo, el paso que faltó en la primera revisión `max`.
+La revisión de la 3.5.1 dio lugar a la 3.5.2, la versión entregada.
+
+**Un nivel mal escrito.** Escribir `hight` no da error: la revisión reutiliza el último nivel escrito.
+
+### 6.2 El rendimiento del BFS
+
+El solver recorre todos los tableros alcanzables por niveles (búsqueda en anchura). En 3x3 es rápido. En 4x4 no lo es.
+
+**Tests lentos (fase 5b).** Con 96 tests, la suite tardaba 47 s. Casi todo era el generador (38,9 s).
+Dos cambios lo bajaron a unos 1,5 s:
+- El BFS para en el nivel que necesita el reto.
+- El tablero se guarda en un `Int` compacto, con 3 bits por casilla.
+
+Las partidas de las semillas 1 a 60 salieron idénticas tras el cambio. El rendimiento mejoró sin cambiar ninguna partida.
+
+**El móvil real (19-11).** En el móvil de pruebas, la llamada más lenta tardó unos 150 ms.
+Bastaba para no poner pantalla de espera, pero congelaba la pantalla unos 9 fotogramas. Por eso los cálculos corren fuera del hilo de la interfaz.
+
+**El 4x4 (29-11).** El estudio de riesgos ([ARQUITECTURA.md](ARQUITECTURA.md), sección 10) midió antes de programar:
+- **Memoria:** con las estructuras de entonces, el caso más grande ocupaba unos 216 MB de los 256 MB por app. Con una estructura compacta, unos 102 MB.
+- **Tiempo:** con 6 piezas en 4x4, un solo BFS completo tardaba 3,47 s en el móvil (debug). Las 6 piezas quedaron solo para 3x3.
+- **Tres conjuntos de piezas** alcanzan casi el doble de tableros. Crear su partida tardaba de 2,6 a 3,6 s. Se excluyeron en Difícil y Experto.
+- **Debug frente a release:** en debug, una partida Experto llegó a 2,5 s. En release, la peor tardó 1,65 s. El límite se mide en release, que es lo que se entrega.
+
+La búsqueda desde los dos extremos bajó la mediana de la pista de 987 µs a 341 µs.
+Un umbral fijo decidió el resto: todo cálculo de más de 50 ms sale del hilo de la interfaz.
+
+### 6.3 Los textos cortados
+
+Al instalar la 2.1 en un segundo móvil, los botones de dificultad salían cortados: «Nor», «Dific», «Expe».
+En el emulador y en el primer móvil se veían bien.
+
+**La causa**, medida con `adb`: ese móvil declara márgenes de gestos de 45 dp a cada lado, incluso con tres botones de navegación.
+`safeContentPadding()` los sumaba, y la app solo veía 270 dp de ancho de 360.
+El arreglo fue `safeDrawingPadding()`, y la regla pasó a `AGENTS.md`.
+
+Después se revisaron todos los textos con la letra del sistema al 100 %, 130 % y 200 %. Algunos cambios:
+- Los niveles pasaron a botones de color con un icono de barras y el nombre debajo.
+- Los botones reducen el texto para caber.
+- La fila superior tiene una altura fija, para que el tablero no encoja cuando crecen las tarjetas.
+
+**Lo aprendido:** el emulador no basta. Cada móvil real encontró algo distinto.
+
+### 6.4 El determinismo
+
+Una partida depende solo de su semilla. Proteger esa regla exigió cuidado en sitios inesperados:
+- **El generador aleatorio.** `SeededRandom` (SplitMix64) sustituye a `kotlin.random.Random`, cuyo algoritmo podría cambiar.
+- **El orden de los movimientos.** Invertir el orden del rey cambiaba 34 de 60 partidas, y ningún test fallaba. Ahora un test fija ese orden.
+- **Una pieza nueva.** Añadir el peón al sorteo habría cambiado todas las semillas. La configuración del generador lista los tipos de pieza, y el peón solo entra con su opción.
+- **Un caballo congelado.** En 3x3, un caballo en el centro no tiene movimientos. Pasaba en un 14 % de las partidas, aproximadamente. El generador descarta ese tablero.
+- **Grupos congelados.** Con agujeros, dos piezas podían bloquearse entre sí toda la partida (semillas 135 y 14507). La 3.2.6 los descarta.
+- **El test dorado.** La partida de la semilla 1 no puede cambiar sin querer. Un test de compatibilidad protege además las partidas sin agujeros.
+
+### 6.5 Los ficheros que llegan de fuera
+
+- **WhatsApp y `.json`.** AMA aceptaba el tipo `application/json`. Al tocar cualquier JSON en WhatsApp, Android abría AMA sin preguntar.
+  El arreglo: un fichero `.ama` con un tipo propio, `application/vnd.zor.ama+json`.
+- **Ficheros recibidos.** La revisión de seguridad encontró un fallo. Con sus propios permisos, la app leía cualquier fichero que otra app le pasara.
+  Ahora solo acepta direcciones `content://` que no sean de la propia app.
+- **El nombre del jugador.** Solo letras y números, hasta 10. La misma regla limpia el nombre que llega dentro de una partida.
+
+### 6.6 «Versión» no era «entrega»
+
+El plan numeraba las versiones como si fueran entregas. El agente las trató así y recomendó etiquetarlas y empaquetarlas.
+El autor lo aclaró el 20-11-2026: son hitos de organización. La primera entrega fue la de los padres (fase 10), con la 3.5.2.
+**Lo aprendido:** definir los términos al empezar un plan. Y el agente debe preguntar cuando una palabra implique usuarios reales.
+
+### 6.7 Probar en un móvil con `adb`
+
+El agente aprendió a probar en el móvil con `adb`: toques, capturas, grabaciones y el árbol de accesibilidad.
+Algunas lecciones:
+- Un doble toque necesita dos toques lanzados casi a la vez.
+- Antes de cambiar los ajustes del móvil, el agente copia los datos de la app. Al terminar, los restaura.
+- Una grabación a 30 fotogramas por segundo midió el fundido del Reto a ciegas.
+
+### 6.8 Lecciones de método
+
+**Aciertos**
+- Diálogo primero y documentos como fuente de verdad.
+- Modo plan con preguntas y opciones antes de tocar código.
+- Verificación fuerte: tests que citan la regla, test dorado, verificador independiente, emulador y móvil real.
+- Contexto limpio por tarea y revisiones en sesión aparte.
+- Commits pequeños y trazables. Deshacer un merge cuando hace falta.
+- Una guía de estilo explícita para las respuestas.
+- Cuestionar las recomendaciones del agente en lugar de aceptarlas o rechazarlas sin más.
+
+**Mejorable**
+- **La revisión como cuello de botella.** Con ramas apiladas, 57 commits esperaron revisión. Es mejor una revisión pequeña al cerrar cada hito.
+- **Probar con usuarios reales antes.** La prueba con los padres llegó al final.
+- **Reglas solo consultivas.** «Nada fuera del espacio de trabajo» vive en `AGENTS.md`, pero los agentes dejaron salidas en `/tmp`. Lo obligatorio debe ir en permisos o hooks.
+- **Historial con caducidad.** Claude Code borra las sesiones antiguas (`cleanupPeriodDays`). Lo importante debe quedar en el repositorio.
+
+### 6.9 El proyecto como curso
+
+AMA también fue un curso de Kotlin, de móvil y de agentes. Las herramientas fueron `APRENDER_KOTLIN.md`, `GLOSARIO.md` y las sesiones de preguntas sin tocar código.
+El agente explicó cada hallazgo de revisión antes de que el autor decidiera.
+
+---
+
+## 7. Cifras
+
+Datos del 26-12-2026, sobre la rama `develop`.
+
+| Dato | Valor | Fuente |
+|---|---|---|
+| Primer commit | 14-11-2026 | `git log` |
+| Entrega a los padres | 24-12-2026 | `CHANGELOG.md` |
+| Commits en `develop` | 364 (57 merges) en 19 días de trabajo | `git log` |
+| Tests en `core` y en `shared` | 545 en `core` (más 9 de tiempo en `:core:performanceTest`), 463 en `shared` y 11 en `desktopApp`, 0 fallos | `./gradlew test` |
+| Suite de `core` al empezar la fase 5b | 96 tests en 47 s | historial de la fase 5b |
+| Líneas de Kotlin sin tests | unas 15 900 | `git ls-files` y `wc -l` |
+| Líneas de Kotlin de tests | unas 13 900 | `git ls-files` y `wc -l` |
+| Líneas de `core` (sin tests) | unas 3 200 | `git ls-files` y `wc -l` |
+| Mejoras numeradas en `GUIA.md` | 39 | `GUIA.md` §10 |
+| Hallazgos de la revisión previa a la fase 6 | 51 | sección 6.1 |
+| Fallos importantes de la revisión del 1-12-2026 | 7, corregidos en la 3.2.6 | sección 6.1 |
+| Tableros alcanzables en 3x3 con 5 piezas (por conjunto) | de 3 780 a 15 120 | `ARQUITECTURA.md` |
+| Tableros alcanzables en 4x4 con 5 piezas (por conjunto) | de 131 040 a 524 160 | `ARQUITECTURA.md` |
+| Partida 4x4 más lenta en el móvil (release) | 1,65 s, límite 2 s | sección 6.2 |
+| Versión de la aplicación | 3.5.2 | `gradle.properties` |
+
+Las líneas cuentan todo, también comentarios y líneas vacías.
+
+---
+
+## 8. Lo que viene
+
+- **Fase 12:** las instrucciones para el usuario, con capturas y letra grande.
+- Las observaciones de los padres decidirán los siguientes cambios.

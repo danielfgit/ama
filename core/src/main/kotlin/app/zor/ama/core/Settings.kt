@@ -40,24 +40,70 @@ data class Settings(
     val custom: Boolean = false,
     /** Improvement 7: pawns can come out in new games. Off by default. */
     val pawns: Boolean = false,
+    /** Improvement 29: the pieces of new games on 3x3, 5 or 6. */
+    val pieceCount: Int = Board.DEFAULT_PIECES,
+    /** Improvement 29: the side of the board of new games, 3 or 4. */
+    val boardSize: Int = BoardShape.SMALL_SIDE,
+    /** Improvement 29: the holes of new 4x4 games, 0 to 2. */
+    val holes: Int = 0,
+    /** Improvement 30: new games cover the Reto after a few seconds. */
+    val blind: Boolean = false,
+    /** Improvement 31: "Pista" marks the piece first and only moves it when asked again. */
+    val softHint: Boolean = false,
+    /** Improvement 32: the theme of the board, chosen on the journey. */
+    val boardTheme: BoardTheme = BoardTheme.BLUE,
+    /** Improvement 32: "Abrir todo", every prize of the journey is open. For the author. Off by default. */
+    val unlockAll: Boolean = false,
     /** Improvement 25: what the error log writes. ERROR (only failures) by default. */
     val logLevel: LogLevel = LogLevel.ERROR,
     /** Improvement 25: the most KB of each of the two log files, one of [LOG_SIZES]. */
     val logSizeKb: Int = 200,
+    /** Improvement 8: the explanation in 3 steps was seen. It shows in the next game while this is false. */
+    val tutorialSeen: Boolean = false,
 ) {
     /**
      * "Restablecer ajustes" (improvement 25): every option takes its default. The name stays: it identifies the player in
-     * the challenges and in the daily challenge.
+     * the challenges and in the daily challenge. The explanation seen (improvement 8) stays too: it is not an option.
      */
-    fun resetKeepingName(): Settings = Settings(playerName = playerName)
+    fun resetKeepingName(): Settings = Settings(playerName = playerName, tutorialSeen = tutorialSeen)
 
-    /** The generator config of a new game (improvements 7 and 28): the level, [challengeCount] if [custom], and the pawns if [pawns]. */
-    fun newGameConfig(): GeneratorConfig =
-        GeneratorConfig.forLevel(
-            difficulty,
-            if (custom) challengeCount.coerceIn(1, difficulty.maxChallenges) else difficulty.packChallenges,
-            if (pawns) GeneratorConfig.WITH_PAWNS else GeneratorConfig.V1_PIECE_TYPES,
+    /**
+     * These settings with each variant and the board theme that [journey] has not opened at their default
+     * (improvement 32). A new game uses this copy; [savedFor] gives the settings to save.
+     */
+    fun allowedBy(journey: Journey): Settings {
+        fun open(variant: Variant) = unlockAll || journey.isOpen(variant)
+        return copy(
+            boardTheme = if (unlockAll || journey.isOpen(boardTheme)) boardTheme else BoardTheme.BLUE,
+            pieceCount = if (open(Variant.SIX_PIECES)) pieceCount else Board.DEFAULT_PIECES,
+            boardSize = if (open(Variant.LARGE_BOARD)) boardSize else BoardShape.SMALL_SIDE,
+            holes = if (open(Variant.HOLES)) holes else 0,
+            pawns = pawns && open(Variant.PAWNS),
+            blind = blind && open(Variant.BLIND),
         )
+    }
+
+    /**
+     * The settings to save (improvement 32): each variant and the board theme that [journey] has not opened at their
+     * default, so a prize never turns itself on when it is earned. With "Abrir todo" on, the settings keep what the author chose.
+     */
+    fun savedFor(journey: Journey): Settings = if (unlockAll) this else allowedBy(journey)
+
+    /**
+     * The generator config of a new game (improvements 7, 28 and 29): the level, [challengeCount] if [custom], the pawns,
+     * the pieces and the board. On 4x4 the level fixes the challenges and the game has 5 pieces.
+     */
+    fun newGameConfig(): GeneratorConfig {
+        val large = boardSize == BoardShape.LARGE_SIDE
+        return GeneratorConfig.forLevel(
+            difficulty,
+            if (custom && !large) challengeCount.coerceIn(1, difficulty.maxChallenges) else difficulty.packChallenges,
+            if (pawns) GeneratorConfig.WITH_PAWNS else GeneratorConfig.V1_PIECE_TYPES,
+            if (large) Board.DEFAULT_PIECES else pieceCount,
+            boardSize,
+            if (large) holes else 0,
+        )
+    }
 
     /** The time limit rule of a new game (improvement 28): that of the level, or the one by hand if [custom]. */
     fun newGameTimeLimit(): TimeLimit? = if (custom) gameTimeLimit else difficulty.packTime
@@ -138,6 +184,9 @@ object SettingsFormat {
             it.copy(
                 playerName = Settings.cleanName(it.playerName),
                 challengeCount = it.challengeCount.coerceIn(1, Settings.MAX_CHALLENGES),
+                pieceCount = it.pieceCount.coerceIn(Board.DEFAULT_PIECES, Board.MAX_PIECES),
+                holes = it.holes.coerceIn(0, BoardShape.MAX_HOLES),
+                boardSize = if (it.boardSize == BoardShape.LARGE_SIDE) BoardShape.LARGE_SIDE else BoardShape.SMALL_SIDE,
                 logSizeKb = if (it.logSizeKb in Settings.LOG_SIZES) it.logSizeKb else Settings().logSizeKb,
                 custom = if (hasDifficulty) it.custom else it.challengeCount != 7 || it.timeLimitOn,
             )

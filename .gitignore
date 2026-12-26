@@ -20,6 +20,12 @@ keystore.properties
 # Ficheros temporales de agentes
 tmp/
 
+# Claude Code: ajustes locales, worktrees y bloqueos. Solo se versionan las skills propias.
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/compose-ui/
+
 # Sistema
 .DS_Store
 .kotlin/
@@ -31,3 +37,9 @@ captures/
 
 # Mis Ficheros temporales de agentes
 notas/
+
+# Contenido personal del Rincón secreto (GUIA.md §10, mejoras 33 a 35). Nunca entra en Git.
+personal/
+
+# Generated on the macOS runner from desktopApp/icons/ama.png (iconutil exists only on macOS).
+desktopApp/icons/ama.icns

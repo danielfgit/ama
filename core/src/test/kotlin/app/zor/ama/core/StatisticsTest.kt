@@ -10,6 +10,19 @@ import kotlin.test.assertTrue
 
 /** GUIA.md section 10, improvement 21: statistics, in a file apart from the games. */
 class StatisticsTest {
+    @Test
+    fun `GUIA 10-21 there are 3 best games for each board size`() {
+        val small = (1..4).map { record("s$it", extra = it) }
+        val large = (1..4).map { record("l$it", extra = 5 - it).copy(boardSize = 4) }
+        val stats = Statistics(small + large)
+        assertEquals(listOf("s1", "s2", "s3"), stats.best(3).map { it.gameId })
+        assertEquals(listOf("l4", "l3", "l2"), stats.best(4).map { it.gameId })
+        assertEquals(listOf(3, 4), stats.bestBySize.keys.toList())
+        // A size with no games has no list.
+        assertEquals(listOf(3), Statistics(small).bestBySize.keys.toList())
+        assertEquals(emptyMap(), Statistics().bestBySize)
+    }
+
     private fun session(seed: Long) = GameSession.start(GameGenerator.generate(seed))
 
     /** Solves every challenge with the moves of a shortest solution, by hand: 3 stars each. */
@@ -82,7 +95,7 @@ class StatisticsTest {
         val easy = record("easy", extra = 4, min = 28) // total 32
         val hard = record("hard", extra = 1, min = 45) // total 46, but only 1 extra
         val stats = Statistics(listOf(easy, hard))
-        assertEquals(listOf("hard", "easy"), stats.best.map { it.gameId })
+        assertEquals(listOf("hard", "easy"), stats.best(3).map { it.gameId })
     }
 
     @Test
@@ -91,14 +104,14 @@ class StatisticsTest {
         val b = record("b", extra = 2, hints = 1, at = 300)
         val c = record("c", extra = 2, hints = 1, at = 200)
         val d = record("d", extra = 5)
-        assertEquals(listOf("c", "b", "a"), Statistics(listOf(a, b, c, d)).best.map { it.gameId })
+        assertEquals(listOf("c", "b", "a"), Statistics(listOf(a, b, c, d)).best(3).map { it.gameId })
     }
 
     @Test
     fun `GUIA 10-21 only the 3 best are shown`() {
         val stats = Statistics((1..10).map { record("g$it", extra = it) })
-        assertEquals(listOf("g1", "g2", "g3"), stats.best.map { it.gameId })
-        assertEquals(emptyList(), Statistics().best)
+        assertEquals(listOf("g1", "g2", "g3"), stats.best(3).map { it.gameId })
+        assertEquals(emptyList(), Statistics().best(3))
     }
 
     @Test
@@ -210,7 +223,7 @@ class StatisticsTest {
         val stats = Statistics(listOf(lost, won))
         assertEquals(1, stats.gamesFinished)
         assertEquals(1, stats.gamesLost)
-        assertEquals(listOf("won"), stats.best.map { it.gameId })
+        assertEquals(listOf("won"), stats.best(3).map { it.gameId })
         assertEquals(7, stats.challengesSolved)
         assertEquals(14, stats.stars)
         assertEquals(3, stats.challengesAtMinimum)
@@ -233,8 +246,8 @@ class StatisticsTest {
         assertEquals(stats, StatsFormat.decode(StatsFormat.encode(stats)))
     }
 
-    private fun levelPackOf(config: GeneratorConfig, timeLimit: TimeLimit?, seed: Long = 1L): Boolean? {
-        val s = GameSession.start(GameGenerator.generate(seed, config), timeLimit)
+    private fun levelPackOf(config: GeneratorConfig, timeLimit: TimeLimit?, seed: Long = 1L, custom: Boolean = false): Boolean? {
+        val s = GameSession.start(GameGenerator.generate(seed, config), timeLimit, custom = custom)
         s.solveByHand()
         return assertNotNull(StatsRecord.of("p-$seed", s.toSaved(), 5_000L)).levelPack
     }
@@ -242,7 +255,8 @@ class StatisticsTest {
     @Test
     fun `GUIA 10-11 and 21 a game of a level package counts for the ranking`() {
         assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null))
-        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.RELAXED))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.NORMAL, 7), TimeLimit.RELAXED))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.NORMAL))
     }
 
     @Test
@@ -250,6 +264,27 @@ class StatisticsTest {
         assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 1), null))
         assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), null))
         assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), TimeLimit.NORMAL))
+    }
+
+    @Test
+    fun `GUIA 10-11 a game made with Personalizado never counts, not even with the challenges and the time of its level`() {
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null, custom = true))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.NORMAL, 7), TimeLimit.RELAXED, custom = true))
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 10), TimeLimit.NORMAL, custom = true))
+        assertEquals(true, levelPackOf(GeneratorConfig.forLevel(Difficulty.EASY, 7), null, custom = false))
+    }
+
+    @Test
+    fun `GUIA 8 the custom field is saved only when it is true and a game played again keeps it`() {
+        val custom = GameSession.start(GameGenerator.generate(1L), custom = true).toSaved()
+        val text = SaveFormat.encode(custom)
+        assertTrue("\"custom\":true" in text, text)
+        assertEquals(custom, SaveFormat.decode(text))
+        assertTrue(custom.restarted().custom)
+        assertTrue(custom.asChallenge("Maica").custom)
+        val plain = SaveFormat.encode(GameSession.start(GameGenerator.generate(1L)).toSaved())
+        assertTrue("custom" !in plain, plain)
+        assertFalse(SaveFormat.decode(plain).custom, "a save without the field is not custom")
     }
 
     @Test
@@ -265,9 +300,25 @@ class StatisticsTest {
         val custom = record("custom", extra = 0).copy(levelPack = false)
         val old = record("old", extra = 5)
         val pack = record("pack", extra = 2).copy(levelPack = true)
-        val best = Statistics(listOf(custom, old, pack)).best
+        val best = Statistics(listOf(custom, old, pack)).best(3)
         assertEquals(listOf("pack", "old"), best.map { it.gameId })
         assertEquals(3, Statistics(listOf(custom, old, pack)).gamesFinished)
+    }
+
+    @Test
+    fun `GUIA 10-16 and 10-29 a date seed counts as the daily challenge only on 3x3 with 5 pieces and no pawn`() {
+        val date = DayDate(2026, 11, 24)
+        val seed = DailyChallenge.seed(date)
+        val daily = GeneratorConfig.forLevel(Difficulty.HARD, 7)
+        assertEquals(true, levelPackOf(daily, null, seed))
+        // The same seed and ranges with no time limit, on another board or with another set of pieces: not the daily one.
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 7, side = BoardShape.LARGE_SIDE), null, seed), "4x4")
+        assertEquals(false, levelPackOf(GeneratorConfig.forLevel(Difficulty.HARD, 7, pieceCount = 6), null, seed), "6 pieces")
+        // The option of pawns does not make the game different if no pawn is drawn, so look for a date that has one.
+        val withPawns = GeneratorConfig.forLevel(Difficulty.HARD, 7, pieceTypes = GeneratorConfig.WITH_PAWNS)
+        val pawnSeed = (1..28).map { DailyChallenge.seed(DayDate(2026, 11, it)) }
+            .first { PieceType.PAWN in GameGenerator.generate(it, withPawns).challenges.first().start.occupied.values }
+        assertEquals(false, levelPackOf(withPawns, null, pawnSeed), "pawns")
     }
 
     @Test
@@ -292,7 +343,7 @@ class StatisticsTest {
         val again = record("again", extra = 0).copy(repeated = true)
         val s = Statistics(listOf(again, record("first", extra = 4)))
         assertEquals(2, s.gamesFinished)
-        assertEquals(listOf("first"), s.best.map { it.gameId })
+        assertEquals(listOf("first"), s.best(3).map { it.gameId })
     }
 
     @Test
@@ -301,9 +352,9 @@ class StatisticsTest {
         val expert = record("expert", extra = 2).copy(level = Difficulty.EXPERT)
         val hard = record("hard", extra = 1).copy(level = Difficulty.HARD)
         val unknown = record("unknown", extra = 0)
-        assertEquals(listOf("expert", "hard", "easy"), Statistics(listOf(easy, expert, hard, unknown)).best.map { it.gameId })
+        assertEquals(listOf("expert", "hard", "easy"), Statistics(listOf(easy, expert, hard, unknown)).best(3).map { it.gameId })
         // A level that is not known counts as Fácil: it is below Normal.
-        assertEquals(listOf("hard", "unknown"), Statistics(listOf(unknown, hard)).best.map { it.gameId })
+        assertEquals(listOf("hard", "unknown"), Statistics(listOf(unknown, hard)).best(3).map { it.gameId })
     }
 
     @Test

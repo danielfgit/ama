@@ -1,6 +1,7 @@
 package app.zor.ama
 
 import androidx.compose.runtime.saveable.SaverScope
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,15 @@ class SettingsTabsTest {
 
     private fun titles(tab: SettingsTab, settings: Settings = Settings(), showVibration: Boolean = false) =
         settingsRows(tab, settings, showVibration).map { it.title }
+
+    // ---- Help lines ----
+
+    @Test
+    fun personalizadoSaysWhenItLosesTheMedals() {
+        // GUIA.md section 10, improvements 11 and 25: a game made with Personalizado never gives medals.
+        assertEquals("Elegir retos y tiempo. Sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings()))
+        assertEquals("Elegir el tiempo. Sin medallas.", rowHelp(SettingsRow.CUSTOM, Settings(boardSize = BoardShape.LARGE_SIDE)))
+    }
 
     // ---- The chosen tab ----
 
@@ -64,25 +74,34 @@ class SettingsTabsTest {
 
     @Test
     fun eachTabHasItsRowsInOrder() {
-        assertEquals(listOf("Dificultad", "Personalizado", "Peones", "Tu nombre"), titles(SettingsTab.GAME))
-        assertEquals(listOf("En su sitio", "Mínimo", "Faltan"), titles(SettingsTab.HELP))
+        assertEquals(listOf("Tablero", "Piezas", "Dificultad", "Personalizado", "Peones", "A ciegas", "Tu nombre"), titles(SettingsTab.GAME))
+        assertEquals(listOf("En su sitio", "Mínimo", "Faltan", "Pista suave", "Explicación"), titles(SettingsTab.HELP))
         assertEquals(listOf("Sonido", "Animaciones", "Modo claro", "Alto contraste"), titles(SettingsTab.LOOK))
     }
 
     @Test
     fun theOptionsByHandOnlyShowWithPersonalizado() {
         assertEquals(
-            listOf("Dificultad", "Personalizado", "Retos", "Tiempo", "Peones", "Tu nombre"),
+            listOf("Tablero", "Piezas", "Dificultad", "Personalizado", "Retos", "Tiempo", "Peones", "A ciegas", "Tu nombre"),
             titles(SettingsTab.GAME, Settings(custom = true)),
         )
         assertEquals(
-            listOf("Dificultad", "Personalizado", "Retos", "Tiempo", "Ritmo", "Peones", "Tu nombre"),
+            listOf("Tablero", "Piezas", "Dificultad", "Personalizado", "Retos", "Tiempo", "Ritmo", "Peones", "A ciegas", "Tu nombre"),
             titles(SettingsTab.GAME, Settings(custom = true, timeLimitOn = true)),
         )
         // The time by hand does not count without Personalizado.
         assertEquals(
-            listOf("Dificultad", "Personalizado", "Peones", "Tu nombre"),
+            listOf("Tablero", "Piezas", "Dificultad", "Personalizado", "Peones", "A ciegas", "Tu nombre"),
             titles(SettingsTab.GAME, Settings(timeLimitOn = true)),
+        )
+    }
+
+    @Test
+    fun on4x4ThereAreNoPiecesNorChallengesToChoose() {
+        // GUIA.md section 10, improvement 29.
+        assertEquals(
+            listOf("Tablero", "Agujeros", "Dificultad", "Personalizado", "Tiempo", "Peones", "A ciegas", "Tu nombre"),
+            titles(SettingsTab.GAME, Settings(boardSize = 4, custom = true)),
         )
     }
 

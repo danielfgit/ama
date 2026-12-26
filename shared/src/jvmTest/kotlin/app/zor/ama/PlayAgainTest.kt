@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.DailyChallenge
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.GameGenerator
@@ -76,7 +77,7 @@ class PlayAgainTest {
         val again = playAgain(session().toSaved(), "p-2-2222")
         var saves = 0
         again.onSave = { saves++ }
-        val from = Square.ALL.first { again.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { again.board.legalMoves(it).isNotEmpty() }
         val to = again.board.legalMoves(from).first()
         again.onTap(from)
         again.onTap(to)

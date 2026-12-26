@@ -9,8 +9,11 @@ interface SoundPlayer {
     /** Plays [sound] now. A sound of the same kind that is still playing starts again. */
     fun play(sound: Sound)
 
-    /** Plays the song of the presentation in a loop. [wav] is a WAV file. Does nothing if it already plays. */
-    fun startMusic(wav: ByteArray)
+    /** Makes [wav] ready for [startMusic]. It can take a while: call it away from the main thread. */
+    fun prepareMusic(wav: ByteArray) = Unit
+
+    /** Plays the song of the presentation. [wav] is a WAV file. [loop]: true repeats it until [stopMusic], false plays it once. Does nothing if it already plays. */
+    fun startMusic(wav: ByteArray, loop: Boolean)
 
     /** Stops the song. Does nothing if it is not playing. */
     fun stopMusic()
@@ -20,7 +23,7 @@ interface SoundPlayer {
 object SilentSoundPlayer : SoundPlayer {
     override fun play(sound: Sound) = Unit
 
-    override fun startMusic(wav: ByteArray) = Unit
+    override fun startMusic(wav: ByteArray, loop: Boolean) = Unit
 
     override fun stopMusic() = Unit
 }

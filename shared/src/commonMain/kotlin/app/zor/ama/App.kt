@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import app.zor.ama.core.BoardTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -14,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.Painter
 import org.jetbrains.compose.resources.painterResource
 
-/** The app picture (chess pieces on a 3x3 board). The desktop window also uses it as its icon. */
+/** The picture of the menu (chess pieces on a 3x3 board, or the personal one: GUIA.md section 10, improvement 38). */
 @Composable
 fun appPicture(): Painter = painterResource(Res.drawable.presentation)
 
@@ -56,22 +57,25 @@ fun App(
     haptics: Haptics = NoHaptics,
     log: AppLog = NoAppLog,
     deviceInfo: DeviceInfo = DeviceInfo("-", "-", "-", "-"),
+    personal: PersonalFiles = ResourcePersonalFiles,
 ) {
     // The fonts of the design (docs/DISENO.md section 6) for the whole app.
     AmaTheme {
         val scope = rememberCoroutineScope()
         val state = rememberSaveable(
-            saver = appStateSaver { AppState(library, legacyStore, settingsStore, statsStore, files, scope, initial = it, log = log) },
-        ) { AppState(library, legacyStore, settingsStore, statsStore, files, scope, log = log) }
+            saver = appStateSaver { AppState(library, legacyStore, settingsStore, statsStore, files, scope, initial = it, log = log, personal = personal) },
+        ) { AppState(library, legacyStore, settingsStore, statsStore, files, scope, log = log, personal = personal) }
         val settings = state.settings
         // Light or dark mode (GUIA.md section 10, improvement 13). Android changes the colour of the status bar icons.
         val palette = AmaPalettes.of(settings.lightMode, settings.highContrast)
         // High contrast is black, so the icons of the status bar are light (improvement 20).
         LaunchedEffect(settings.lightMode, settings.highContrast) { onLightModeChange(isLightBackground(settings.lightMode, settings.highContrast)) }
         // The song plays in the menu and the settings, not in a game, and only with Sound on.
-        MenuMusic(sounds, enabled = settings.sound && state.game == null)
+        MenuMusic(sounds, enabled = settings.sound && state.game == null && state.screen != Screen.VIDEO)
 
         LaunchedEffect(Unit) { state.migrate() }
+        // Before the received file, which is a newer operation and wins.
+        LaunchedEffect(Unit) { state.resumeCreation() }
         LaunchedEffect(events.exitRequested) {
             if (events.exitRequested) {
                 events.exitRequested = false
@@ -84,19 +88,28 @@ fun App(
             state.received(onHandled = { if (events.received === read) events.received = null }, read = read)
         }
 
-        CompositionLocalProvider(LocalAmaPalette provides palette) {
+        // The theme of the board the player earned (improvement 32). High contrast keeps the usual one.
+        val boardTheme = state.journey.themeFor(settings.boardTheme, settings.highContrast)
+        CompositionLocalProvider(LocalAmaPalette provides palette, LocalBoardTheme provides boardTheme) {
             val current = state.game
             when {
                 state.compare.key != null -> ComparisonRoute(state, palette)
                 current != null -> GameRoute(state, current, palette, settings, files, sounds, haptics)
                 else -> when (state.screen) {
-                    Screen.MENU -> MenuRoute(state, settings)
+                    Screen.MENU -> MenuRoute(state, settings, deviceInfo)
                     Screen.LIBRARY -> LibraryRoute(state)
                     Screen.REPLAY -> ReplayRoute(state, palette, settings)
                     Screen.SETTINGS -> SettingsRoute(state, haptics)
                     Screen.ADVANCED -> AdvancedRoute(state, deviceInfo)
                     Screen.STATS -> StatsRoute(state)
                     Screen.MEDALS -> MedalsRoute(state)
+                    Screen.JOURNEY -> JourneyRoute(state)
+                    Screen.SECRET -> SecretRoute(state)
+                    Screen.LETTER -> LetterRoute(state)
+                    Screen.PUZZLE_PICK -> PhotoPickRoute(state)
+                    Screen.PUZZLE -> PuzzleRoute(state, palette, settings, sounds)
+                    Screen.HELP -> HelpRoute(state, deviceInfo)
+                    Screen.VIDEO -> VideoRoute(state)
                 }
             }
         }

@@ -17,6 +17,8 @@ data class Comparison(
     val first: GameSummary,
     val second: GameSummary,
     val winner: Side,
+    /** The side of the board of both games. */
+    val side: Int = BoardShape.SMALL_SIDE,
 )
 
 /** Fewer moves win; with the same moves, fewer hints; then less time (GUIA.md section 10, improvement 5). */
@@ -50,5 +52,6 @@ fun compare(first: SavedGame, second: SavedGame): Comparison? {
         first = a,
         second = b,
         winner = better(a.totalMoves to b.totalMoves, a.totalHints to b.totalHints, a.totalTimeMillis to b.totalTimeMillis),
+        side = first.shape.side,
     )
 }

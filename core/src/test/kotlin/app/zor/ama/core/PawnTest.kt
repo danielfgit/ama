@@ -19,7 +19,7 @@ class PawnTest {
 
     @Test
     fun `GUIA 10-7 the pawn never moves sideways or diagonally`() {
-        for (from in Square.ALL) for (to in board("P$from").legalMoves(from)) {
+        for (from in BoardShape.SMALL.squares) for (to in board("P$from").legalMoves(from)) {
             assertEquals(from.col, to.col, "$from-$to")
             assertEquals(1, kotlin.math.abs(from.row - to.row), "$from-$to")
         }
@@ -34,7 +34,7 @@ class PawnTest {
 
     @Test
     fun `GUIA 10-7 every pawn move can be undone with the opposite move`() {
-        for (from in Square.ALL - sq("a1")) for (to in board("P$from Ra1").legalMoves(from)) {
+        for (from in BoardShape.SMALL.squares - sq("a1")) for (to in board("P$from Ra1").legalMoves(from)) {
             val start = board("P$from Ra1")
             val moved = start.move(from, to)
             assertEquals(start, moved.move(to, from), "$from-$to")
@@ -59,8 +59,8 @@ class PawnTest {
     }
 
     @Test
-    fun `GUIA 10-7 the pawn adds to the 5 piece limit like any piece`() {
-        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Aa2 Cb2 Pc2") }
+    fun `GUIA 10-7 the pawn adds to the piece limit like any piece`() {
+        assertFailsWith<IllegalArgumentException> { board("Ra1 Db1 Tc1 Aa2 Cb2 Pc2 Ta3") }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package app.zor.ama.core
 
 import kotlin.test.Test
+import kotlin.test.assertNotNull
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
@@ -9,6 +10,21 @@ import kotlin.test.assertTrue
 
 /** GUIA.md section 8 (player and challenge) and section 10, improvement 5: the challenge mode. */
 class ChallengeModeTest {
+    @Test
+    fun `GUIA 10-5 games on different boards are not compared`() {
+        fun finished(shape: BoardShape): SavedGame {
+            val start = Board.parse("Ta1 Rc3 Dc1 Ac2 Cb3", shape)
+            val target = Board.parse("Ta2 Rc3 Dc1 Ac2 Cb3", shape)
+            return SavedGame(
+                generatorVersion = 1, seed = 1, ranges = listOf(1..2), color = PieceColor.WHITE, firstBoard = start,
+                targets = listOf(target), minMoves = listOf(1), currentChallenge = 1, board = target,
+                history = listOf(listOf(HistoryEvent.Play(Move.parse("a1-a2")))), timesMillis = listOf(0L),
+            )
+        }
+        assertNotNull(compare(finished(BoardShape.LARGE), finished(BoardShape.LARGE)))
+        assertNull(compare(finished(BoardShape.SMALL), finished(BoardShape.LARGE)))
+    }
+
     private val game = GameGenerator.generate(7L, GeneratorConfig.forChallenges(3))
 
     /** Solves the whole game. With [detour], the first challenge starts with one move that is not on a shortest path. */

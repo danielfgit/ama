@@ -64,7 +64,10 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import app.zor.ama.core.Board
+import app.zor.ama.core.BoardShape
+import app.zor.ama.core.BoardTheme
 import app.zor.ama.core.PieceColor
+import app.zor.ama.core.PieceType
 import app.zor.ama.core.Square
 
 object BoardColors {
@@ -102,6 +105,8 @@ object BoardColors {
      * shows on cream and on navy squares and is not the gold of the selection.
      */
     val Placed = Color(0xFF34C759)
+    // The piece a soft hint points at: orange, apart from the gold of the selection and the green of "en su sitio".
+    val Marked = Color(0xFFFF7A00)
 
     fun piecesOf(color: PieceColor): Color = if (color == PieceColor.WHITE) WhitePieces else BlackPieces
 
@@ -120,7 +125,7 @@ const val RETO_DIM_ALPHA = 0.45f
 const val FRAME_PULSE_MILLIS = 1600
 const val FRAME_GLOW_ALPHA = 0.16f
 
-/** Glow of the Juego board before the first move, so a new player sees where to tap (defect D4 of FASE-8b.md). */
+/** Glow of the Juego board before the first move, so a new player sees where to tap ($1efect D$2, phase 9a). */
 const val INVITE_GLOW_ALPHA = 0.55f
 val INVITE_GLOW_GROW = 7.dp
 
@@ -136,6 +141,9 @@ val AFTER_DRAG = 400.milliseconds
 /** Share of a square that the destination dot fills. One value to tune the highlight. */
 const val TARGET_DOT_FRACTION = 0.34f
 
+/** Width of the orange frame of the piece a soft hint points at (improvement 31). */
+val MARKED_BORDER = 6.dp
+
 /** Width of the green border of a piece in place (improvement 15). One value to tune the mark. */
 val PLACED_BORDER = 5.dp
 
@@ -143,27 +151,45 @@ val PLACED_BORDER = 5.dp
  * The square shown at [displayRow] (0 = top of the screen) and [col]. Row 3 is at the top and a1 at the bottom left
  * (GUIA.md section 1), so the screen row counts the other way round than [Square.row].
  */
-fun squareAt(displayRow: Int, col: Int): Square = Square(col, Square.SIZE - 1 - displayRow)
+fun squareAt(displayRow: Int, col: Int, n: Int = BoardShape.SMALL_SIDE): Square = Square(col, n - 1 - displayRow)
 
 /**
  * The square under [position], a point inside the squares area of [size] (the board without its frame). Null when
  * the point is outside the board.
  */
-fun squareAtPosition(position: Offset, size: IntSize): Square? {
+fun squareAtPosition(position: Offset, size: IntSize, n: Int = BoardShape.SMALL_SIDE): Square? {
     if (size.width <= 0 || size.height <= 0) return null
     if (position.x < 0 || position.y < 0 || position.x >= size.width || position.y >= size.height) return null
-    val col = (position.x * Square.SIZE / size.width).toInt()
-    val displayRow = (position.y * Square.SIZE / size.height).toInt()
-    return squareAt(displayRow, col)
+    val col = (position.x * n / size.width).toInt()
+    val displayRow = (position.y * n / size.height).toInt()
+    return squareAt(displayRow, col, n)
 }
+
+/** The Spanish name of a piece, in lower case: «rey», «dama», «torre», «alfil», «caballo» or «peón». */
+internal fun pieceName(type: PieceType): String = when (type) {
+    PieceType.KING -> "rey"
+    PieceType.QUEEN -> "dama"
+    PieceType.ROOK -> "torre"
+    PieceType.BISHOP -> "alfil"
+    PieceType.KNIGHT -> "caballo"
+    PieceType.PAWN -> "peón"
+}
+
+/**
+ * What the screen reader says for a piece on the board, for example «Torre en a1» or «Torre en a1, en su sitio» with
+ * the mark of improvement 15. The name is in Spanish, never the name of [PieceType].
+ */
+internal fun pieceDescription(type: PieceType, square: Square, placed: Boolean): String =
+    pieceName(type).replaceFirstChar { it.uppercase() } + " en $square" + if (placed) ", en su sitio" else ""
 
 /** A square is dark when column + row is even (a1 is dark, as on a real board). */
 fun isDarkSquare(square: Square): Boolean = (square.col + square.row) % 2 == 0
 
 /**
- * The 3x3 board. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
+ * The board, 3x3 or 4x4 like [board]. [highlighted] draws a brighter frame on the board the player moves on; it breathes slowly so it
  * does not distract. [dimmed] puts a navy veil over the board (the Reto). The squares in [placed] get a green border:
- * their piece is already in place (GUIA.md section 10, improvement 15).
+ * their piece is already in place (GUIA.md section 10, improvement 15). [pieceAlpha] gives the alpha of the piece on
+ * a square; it is read in the drawing layer, so a fade does not compose the board again (improvement 30).
  *
  * With [onDragStart] and [onDrop] a piece can be dragged (GUIA.md section 6). [onDragStart] says if the piece under
  * the finger can move. While it moves, the piece follows the finger and its square shows empty. [onDrop] gets the
@@ -180,13 +206,20 @@ fun BoardView(
     selected: Square? = null,
     targets: Set<Square> = emptySet(),
     placed: Set<Square> = emptySet(),
+    marked: Square? = null,
     onSquareTap: ((Square) -> Unit)? = null,
     onDragStart: ((Square) -> Boolean)? = null,
     onDrop: ((Square?) -> Unit)? = null,
     animations: Boolean = true,
     slideMillis: Int = SLIDE_MILLIS,
     celebration: Celebration = Celebration.NONE,
+    pieceAlpha: (Square) -> Float = { 1f },
 ) {
+    // Squares on each side of this board.
+    val n = board.shape.side
+    // The squares of the theme the player earned (improvement 32).
+    val theme = LocalBoardTheme.current
+    val look = squareLook(theme)
     var dragFrom by remember { mutableStateOf<Square?>(null) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
     var gridSize by remember { mutableStateOf(IntSize.Zero) }
@@ -266,7 +299,7 @@ fun BoardView(
             }
             .drawBehind {
                 if (highlighted) {
-                    // Inviting (defect D4 of FASE-8b.md): a wider, stronger glow that is also on without animations.
+                    // Inviting ($1efect D$2, phase 9a): a wider, stronger glow that is also on without animations.
                     val grow = (if (inviting) INVITE_GLOW_GROW else 4.dp).toPx()
                     val strength = if (inviting) 0.6f + 0.4f * pulse else pulse
                     val color = if (inviting) BoardColors.FrameActive else BoardColors.FrameGlow
@@ -329,15 +362,15 @@ fun BoardView(
                 }
             }
             .padding(frameWidth)
-            .let { if (flat) it else it.drawWithCache { val squares = polishedSquares(selected); onDrawBehind { squares(this) } } }
+            .let { if (flat) it else it.drawWithCache { val squares = polishedSquares(n, selected, theme); onDrawBehind { squares(this) } } }
             .onSizeChanged { gridSize = it }
             .let { inner ->
                 if (!draggable) return@let inner
-                inner.pointerInput(Unit) {
+                inner.pointerInput(n) {
                     detectDragGestures(
                         onDragStart = { start ->
                             gridSize = size
-                            val square = squareAtPosition(start, size)
+                            val square = squareAtPosition(start, size, n)
                             if (square != null && startDrag?.invoke(square) == true) {
                                 dragFrom = square
                                 dragPosition = start
@@ -352,7 +385,7 @@ fun BoardView(
                         onDragEnd = {
                             if (dragFrom != null) {
                                 dragEnded = TimeSource.Monotonic.markNow()
-                                drop?.invoke(squareAtPosition(dragPosition, size))
+                                drop?.invoke(squareAtPosition(dragPosition, size, n))
                             }
                             dragFrom = null
                         },
@@ -365,21 +398,27 @@ fun BoardView(
             },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            for (displayRow in 0 until Square.SIZE) {
+            for (displayRow in 0 until n) {
                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    for (col in 0 until Square.SIZE) {
-                        val square = squareAt(displayRow, col)
+                    for (col in 0 until n) {
+                        val square = squareAt(displayRow, col, n)
+                        val hole = square in board.shape.holes
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize()
                                 .let {
+                                    // A hole is not a square (improvement 29): it hides the square drawn below.
+                                    if (hole) it.drawWithContent { drawHole(flat); drawContent() }.semantics { contentDescription = "Agujero en $square" } else it
+                                }
+                                .let {
+                                    if (hole) return@let it
                                     // The polished board draws its squares in one go (polishedSquares); the flat one per square.
                                     if (!flat) it else it.background(
                                         when {
                                             square == selected -> BoardColors.Selected
-                                            isDarkSquare(square) -> BoardColors.DarkSquare
-                                            else -> BoardColors.LightSquare
+                                            isDarkSquare(square) -> look.dark[1]
+                                            else -> look.light[1]
                                         },
                                     )
                                 }
@@ -387,12 +426,30 @@ fun BoardView(
                                     when {
                                         square !in placed -> it
                                         flat -> it.border(PLACED_BORDER, BoardColors.Placed)
-                                        // A soft green light inside the border.
+                                        // A soft green light inside the border. On the other themes, a dark line too:
+                                        // green on green marble or on light wood is hard to see (improvement 32).
                                         else -> it.drawBehind {
                                             val w = PLACED_BORDER.toPx()
+                                            if (theme != BoardTheme.BLUE) {
+                                                val line = 2.dp.toPx()
+                                                drawRect(Color.Black.copy(alpha = 0.75f), Offset(w + line / 2, w + line / 2), Size(size.width - 2 * w - line, size.height - 2 * w - line), style = Stroke(line))
+                                            }
                                             drawRect(BoardColors.Placed.copy(alpha = 0.35f), topLeft = Offset(w, w), size = Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(width = w))
                                         }.border(PLACED_BORDER, BoardColors.Placed)
                                     }
+                                }
+                                // The piece a soft hint points at (improvement 31): a thick orange frame, with a dark line
+                                // inside so it also reads on the light squares.
+                                .let {
+                                    // Drawn over the square, with no change of layout: the piece and the touch area stay whole.
+                                    if (square != marked) it
+                                    else it.drawWithContent {
+                                        drawContent()
+                                        val w = MARKED_BORDER.toPx()
+                                        val line = 2.dp.toPx()
+                                        drawRect(BoardColors.Marked, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w))
+                                        drawRect(Color.Black, Offset(w + line / 2, w + line / 2), Size(size.width - 2 * w - line, size.height - 2 * w - line), style = Stroke(line))
+                                    }.semantics { contentDescription = "Pista: pieza en $square" }
                                 }
                                 .let { if (onSquareTap != null) it.clickable { onSquareTap(square) } else it }
                                 .semantics { if (square in targets) contentDescription = "Destino $square" },
@@ -416,13 +473,14 @@ fun BoardView(
                             val picture = type?.let { PieceIcons.piece(it, fill, outline, shading) }
                             if (picture != null) {
                                 // The order of the piece on the board, so the dance goes from piece to piece.
-                                val order = (displayRow * Square.SIZE + col) / (Square.SIZE * Square.SIZE - 1f)
+                                val order = (displayRow * n + col) / (n * n - 1f)
                                 Image(
                                     painter = rememberVectorPainter(picture),
-                                    contentDescription = "$type en $square" + if (square in placed) ", en su sitio" else "",
+                                    contentDescription = pieceDescription(type, square, square in placed),
                                     modifier = Modifier
                                         .fillMaxSize(PIECE_SIZE_FRACTION)
                                         .graphicsLayer {
+                                            alpha = pieceAlpha(square)
                                             val p = celebrateProgress.value
                                             when (celebration) {
                                                 Celebration.SOLVED -> translationY = -size.height * HOP_HEIGHT * sin(PI.toFloat() * p)
@@ -443,13 +501,13 @@ fun BoardView(
             }
         }
         if (sliding != null && gridSize.width > 0) {
-            val cell = gridSize.width / Square.SIZE.toFloat()
+            val cell = gridSize.width / n.toFloat()
             val side = cell * PIECE_SIZE_FRACTION
             val type = board.pieceAt(sliding.to)
             val picture = type?.let { PieceIcons.piece(it, fill, outline, shading) }
             if (picture != null) {
                 fun centre(square: Square, row: Boolean): Float =
-                    ((if (row) Square.SIZE - 1 - square.row else square.col) + 0.5f) * cell
+                    ((if (row) n - 1 - square.row else square.col) + 0.5f) * cell
                 val t = slideProgress.value
                 val x = centre(sliding.from, false) + (centre(sliding.to, false) - centre(sliding.from, false)) * t
                 val y = centre(sliding.from, true) + (centre(sliding.to, true) - centre(sliding.from, true)) * t
@@ -464,7 +522,7 @@ fun BoardView(
         }
         val dragged = dragFrom?.let { board.pieceAt(it) }?.let { PieceIcons.piece(it, fill, outline, shading) }
         if (dragged != null && gridSize.width > 0) {
-            val pieceSide = gridSize.width / Square.SIZE.toFloat() * PIECE_SIZE_FRACTION * DRAG_SCALE
+            val pieceSide = gridSize.width / n.toFloat() * PIECE_SIZE_FRACTION * DRAG_SCALE
             val pieceDp = with(LocalDensity.current) { pieceSide.toDp() }
             Image(
                 painter = rememberVectorPainter(dragged),
@@ -492,6 +550,30 @@ fun BoardView(
     }
 }
 
+
+/**
+ * A hole of a 4x4 board (GUIA.md section 10, improvement 29): a dark pit with a rim, so it does not look like a dark
+ * square. Flat (high contrast): black with a white cross.
+ */
+private fun DrawScope.drawHole(flat: Boolean) {
+    val inset = size.minDimension * 0.06f
+    val inner = Size(size.width - 2 * inset, size.height - 2 * inset)
+    val corner = CornerRadius(size.minDimension * 0.18f)
+    if (flat) {
+        drawRect(Color.Black)
+        val a = size.minDimension * 0.28f
+        val width = size.minDimension * 0.06f
+        drawLine(Color.White, Offset(a, a), Offset(size.width - a, size.height - a), width)
+        drawLine(Color.White, Offset(size.width - a, a), Offset(a, size.height - a), width)
+    } else {
+        drawRect(AmaTokens.GoldShadow)
+        drawRoundRect(
+            Brush.radialGradient(listOf(Color.Black, AmaTokens.HoleEdge), center = center, radius = size.minDimension * 0.6f),
+            topLeft = Offset(inset, inset), size = inner, cornerRadius = corner,
+        )
+        drawRoundRect(AmaTokens.GoldBase, topLeft = Offset(inset, inset), size = inner, cornerRadius = corner, style = Stroke(width = inset * 0.5f))
+    }
+}
 
 /** How dark the shadow under a dragged (lifted) polished piece is. */
 const val LIFT_SHADOW_ALPHA = 0.30f
@@ -556,22 +638,23 @@ fun androidx.compose.ui.draw.CacheDrawScope.goldFrame(active: Boolean, width: Fl
  * top left; the frame casts a shadow on the top and left edges, so the squares sit lower than the gold. [selected] is
  * the gold square of the chosen piece.
  */
-fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(selected: Square?): DrawScope.() -> Unit =
-    polishedSquares(Square.SIZE) { displayRow, col -> squareAt(displayRow, col) == selected }
+fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, selected: Square?, theme: BoardTheme = BoardTheme.BLUE): DrawScope.() -> Unit =
+    polishedSquares(n, theme) { displayRow, col -> squareAt(displayRow, col, n) == selected }
 
 /**
  * The squares of a polished board of [n] x [n] (DISENO.md section 9). [isSelected] gets the screen row (0 = top) and
  * the column. a1, at the bottom left, is dark. The size is a parameter so the drawing serves the 4x4 board too.
  */
-fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, isSelected: (Int, Int) -> Boolean): DrawScope.() -> Unit {
+fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, theme: BoardTheme = BoardTheme.BLUE, isSelected: (Int, Int) -> Boolean): DrawScope.() -> Unit {
     val cell = size.width / n
+    val look = squareLook(theme)
     val squares = buildList {
         for (displayRow in 0 until n) for (col in 0 until n) {
             val topLeft = Offset(col * cell, displayRow * cell)
             val colors = when {
                 isSelected(displayRow, col) -> listOf(AmaTokens.GoldGlint, AmaTokens.GoldBright, AmaTokens.GoldMid)
-                (col + n - 1 - displayRow) % 2 == 0 -> listOf(AmaTokens.SquareDarkLit, AmaTokens.SquareDark, AmaTokens.SquareDarkEdge)
-                else -> listOf(AmaTokens.IvoryLit, AmaTokens.Ivory, AmaTokens.IvoryEdge)
+                (col + n - 1 - displayRow) % 2 == 0 -> look.dark
+                else -> look.light
             }
             val brush = Brush.radialGradient(colors, center = topLeft + Offset(cell * 0.3f, cell * 0.25f), radius = cell * 1.1f)
             add(Triple(topLeft, brush, Size(cell + 0.5f, cell + 0.5f)))
@@ -580,8 +663,18 @@ fun androidx.compose.ui.draw.CacheDrawScope.polishedSquares(n: Int, isSelected: 
     val depth = 7f * density
     val topShade = Brush.verticalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.40f), Color.Transparent), startY = 0f, endY = depth)
     val leftShade = Brush.horizontalGradient(listOf(AmaTokens.Shadow.copy(alpha = 0.25f), Color.Transparent), startX = 0f, endX = depth)
+    // The theme drawing of each square, built here in the cache, not in every frame (review 3.2, point 18).
+    val patterns = squares.mapIndexed { i, (topLeft, _, _) ->
+        val col = i % n
+        val displayRow = i / n
+        if (isSelected(displayRow, col)) null else squarePattern(theme, topLeft, cell, variant = displayRow * n + col, dark = (col + n - 1 - displayRow) % 2 == 0)
+    }
     return {
-        for ((topLeft, brush, side) in squares) drawRect(brush, topLeft = topLeft, size = side)
+        for ((i, square) in squares.withIndex()) {
+            val (topLeft, brush, side) = square
+            drawRect(brush, topLeft = topLeft, size = side)
+            patterns[i]?.invoke(this)
+        }
         drawRect(topShade, size = Size(size.width, depth))
         drawRect(leftShade, size = Size(depth, size.height))
     }

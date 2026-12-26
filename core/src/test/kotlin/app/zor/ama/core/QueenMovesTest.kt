@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class QueenMovesTest {
     @Test
     fun `GUIA 3 queen in the centre reaches every other square`() {
-        assertEquals(Square.ALL - sq("b2"), board("Db2").legalMoves(sq("b2")))
+        assertEquals(BoardShape.SMALL.squares - sq("b2"), board("Db2").legalMoves(sq("b2")))
     }
 
     @Test

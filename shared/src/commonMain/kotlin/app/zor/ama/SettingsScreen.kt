@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +48,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.AnnotatedString
@@ -62,7 +64,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.Difficulty
+import app.zor.ama.core.Journey
+import app.zor.ama.core.JourneyText
 import app.zor.ama.core.Settings
 import app.zor.ama.core.TimeLimit
 
@@ -81,6 +86,7 @@ fun SettingsScreen(
     onChange: (Settings) -> Unit,
     onBack: () -> Unit,
     showVibration: Boolean = false,
+    journey: Journey = Journey(0),
     tab: SettingsTab = SettingsTab.GAME,
     onTab: (SettingsTab) -> Unit = {},
     onAdvanced: () -> Unit = {},
@@ -111,7 +117,7 @@ fun SettingsScreen(
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
+                modifier = Modifier.fillWidthUpTo(640.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -139,17 +145,20 @@ fun SettingsScreen(
             // The content of each tab is new, so no switch or field passes from one tab to another.
             key(tab) {
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrolls[tab.ordinal]).padding(vertical = 14.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().amaVerticalScroll(scrolls[tab.ordinal]).padding(vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     if (short) header()
-                    val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
-                    for (row in settingsRows(tab, settings, showVibration)) {
-                        SettingsRowView(row, settings, onChange, rows)
+                    val rows = Modifier.fillWidthUpTo(640.dp)
+                    // A locked variant shows as its default; the saved settings keep what they had (improvement 32).
+                    val open = journey.copy(openAll = journey.openAll || settings.unlockAll)
+                    val shown = settings.allowedBy(open)
+                    for (row in settingsRows(tab, shown, showVibration)) {
+                        SettingsRowView(row, settings, shown, variantOf(row)?.let { JourneyText.locked(open, it) }, onChange, rows)
                     }
                     Spacer(Modifier.heightIn(min = 8.dp))
-                    AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+                    AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillWidthUpTo(420.dp, 0.7f))
                 }
             }
         }
@@ -158,12 +167,15 @@ fun SettingsScreen(
 
 /** The control of one row of the settings. */
 @Composable
-private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Settings) -> Unit, modifier: Modifier) {
+private fun SettingsRowView(row: SettingsRow, settings: Settings, shown: Settings, locked: String?, onChange: (Settings) -> Unit, modifier: Modifier) {
     @Composable
     fun switch(checked: Boolean, change: (Boolean) -> Settings) =
-        SettingRow(row, checked, { onChange(change(it)) }, modifier)
+        SettingRow(row, checked, { onChange(change(it)) }, modifier, locked ?: rowHelp(row, shown), enabled = locked == null)
 
     when (row) {
+        SettingsRow.BOARD -> ChoiceRow(row, listOf(3, 4), shown.boardSize, { BoardShape.of(it).toString() }, { onChange(settings.copy(boardSize = it)) }, modifier, locked) { it == 4 }
+        SettingsRow.PIECES -> ChoiceRow(row, listOf(5, 6), shown.pieceCount, { it.toString() }, { onChange(settings.copy(pieceCount = it)) }, modifier, locked) { it == 6 }
+        SettingsRow.HOLES -> ChoiceRow(row, listOf(0, 1, 2), shown.holes, { it.toString() }, { onChange(settings.copy(holes = it)) }, modifier, locked) { it > 0 }
         SettingsRow.DIFFICULTY -> DifficultyRow(settings.difficulty, { onChange(withDifficulty(settings, it)) }, modifier)
         SettingsRow.CUSTOM -> switch(settings.custom) { withCustom(settings, it) }
         SettingsRow.CHALLENGES -> StepperRow(
@@ -174,7 +186,11 @@ private fun SettingsRowView(row: SettingsRow, settings: Settings, onChange: (Set
         )
         SettingsRow.TIME -> switch(settings.timeLimitOn) { settings.copy(timeLimitOn = it) }
         SettingsRow.PACE -> TimeLevelRow(settings.timeLimit, { onChange(settings.copy(timeLimit = it)) }, modifier)
-        SettingsRow.PAWNS -> switch(settings.pawns) { settings.copy(pawns = it) }
+        SettingsRow.PAWNS -> switch(shown.pawns) { settings.copy(pawns = it) }
+        SettingsRow.BLIND -> switch(shown.blind) { settings.copy(blind = it) }
+        SettingsRow.SOFT_HINT -> switch(settings.softHint) { settings.copy(softHint = it) }
+        // Improvement 8: on means the next game shows the explanation in 3 steps.
+        SettingsRow.EXPLANATION -> switch(!settings.tutorialSeen) { settings.copy(tutorialSeen = !it) }
         SettingsRow.NAME -> NameRow(settings.playerName, { onChange(settings.copy(playerName = it)) }, modifier)
         SettingsRow.MARK_PLACED -> switch(settings.markPlaced) { settings.copy(markPlaced = it) }
         SettingsRow.MINIMUM -> switch(settings.showMinimum) { settings.copy(showMinimum = it) }
@@ -252,20 +268,19 @@ private fun Modifier.card(): Modifier {
  * [help] is false when the row shows that line in another place.
  */
 @Composable
-private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Boolean = true) {
-    val p = LocalAmaPalette.current
+private fun RowLabel(row: SettingsRow, modifier: Modifier = Modifier, help: Boolean = true, helpText: String = row.help, ink: Color = LocalAmaPalette.current.onCard) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(36.dp)) { drawRowIcon(row, p.onCard) }
+        Canvas(Modifier.size(36.dp)) { drawRowIcon(row, ink) }
         Spacer(Modifier.width(12.dp))
         Column {
             Text(
                 row.title,
-                color = p.onCard,
+                color = ink,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
             )
-            if (help) Text(row.help, color = p.onCard, fontSize = 17.sp)
+            if (help) Text(helpText, color = ink, fontSize = 17.sp)
         }
     }
 }
@@ -357,6 +372,53 @@ private fun StepperRow(value: Int, max: Int, onChange: (Int) -> Unit, modifier: 
             Text(value.toString(), color = p.onCard, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))
             AmaButton("+", { onChange(+1) }, p.undo, p.onUndo, Modifier.width(72.dp), enabled = value < max, height = 56.dp, fontSize = 30.sp, horizontalPadding = 0.dp)
         }
+    }
+}
+
+/**
+ * A row with a few big buttons to choose one value. The chosen one is gold and has a thick border. With [locked], the
+ * stars still needed, the options that [needsPrize] picks are off and the line shows under them (improvement 32).
+ */
+@Composable
+private fun <T> ChoiceRow(
+    row: SettingsRow,
+    options: List<T>,
+    selected: T,
+    text: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    locked: String? = null,
+    needsPrize: (T) -> Boolean = { false },
+) {
+    val p = LocalAmaPalette.current
+    Column(
+        modifier = modifier.card().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RowLabel(row)
+        Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (option in options) {
+                val chosen = option == selected
+                val off = locked != null && needsPrize(option)
+                val shape = RoundedCornerShape(14.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(shape)
+                        .background(if (off) p.disabled else if (chosen) p.back else p.undo)
+                        .then(if (chosen) Modifier.border(4.dp, p.onCard, shape) else Modifier)
+                        .selectable(selected = chosen, enabled = !off, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .then(if (off) Modifier.semantics { stateDescription = JourneyText.lockedState(locked) } else Modifier)
+                        .heightIn(min = 56.dp)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val ink = if (off) p.onDisabled else if (chosen) p.onBack else p.onUndo
+                    Text(text(option), color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+        }
+        if (locked != null) Text(locked, color = p.onCard, fontSize = 17.sp)
     }
 }
 
@@ -453,7 +515,7 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
                 unfocusedBorderColor = p.cardBorder,
             ),
             visualTransformation = CapitalFirst,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().arrowsLeaveField(),
         )
         Text(SettingsRow.NAME.help, color = p.onCard, fontSize = 16.sp)
     }
@@ -464,28 +526,41 @@ private fun NameRow(name: String, onNameChange: (String) -> Unit, modifier: Modi
  * do not need to hit the switch itself.
  */
 @Composable
-private fun SettingRow(row: SettingsRow, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun SettingRow(
+    row: SettingsRow,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    helpText: String = row.help,
+    enabled: Boolean = true,
+) {
     val p = LocalAmaPalette.current
+    // A locked row has no card, only a dim border: its help line says the stars still needed (improvement 32).
+    val ink = if (enabled) p.onCard else p.onBackground
     Row(
         modifier = modifier
             .heightIn(min = 80.dp)
-            .card()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .then(if (enabled) Modifier.card() else Modifier.border(2.dp, p.onDisabled, RoundedCornerShape(14.dp)))
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .then(if (enabled) Modifier else Modifier.semantics { stateDescription = "Bloqueado" })
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowLabel(row, Modifier.weight(1f))
+        RowLabel(row, Modifier.weight(1f), helpText = helpText, ink = ink)
         Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked,
             // The row handles the touch; the switch only shows the state.
             onCheckedChange = null,
+            enabled = enabled,
             modifier = Modifier.scale(1.4f).padding(horizontal = 8.dp),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = p.onHint,
                 checkedTrackColor = p.hint,
                 uncheckedThumbColor = p.onDisabled,
                 uncheckedTrackColor = p.disabled,
+                disabledUncheckedThumbColor = p.onDisabled,
+                disabledUncheckedTrackColor = p.disabled,
             ),
         )
     }

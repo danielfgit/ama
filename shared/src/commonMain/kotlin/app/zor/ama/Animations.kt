@@ -2,9 +2,14 @@ package app.zor.ama
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -21,7 +26,7 @@ import kotlin.math.sin
 /** A piece slides to its square. */
 const val SLIDE_MILLIS = 180
 
-/** The piece of a hint or of a redo slides slowly, so the player sees where it goes (defect D2 of FASE-8b.md). */
+/** The piece of a hint or of a redo slides slowly, so the player sees where it goes ($1efect D$2, phase 9a). */
 const val SLIDE_ASSISTED_MILLIS = 650
 
 /** A board, or the menu, appears. */
@@ -33,7 +38,7 @@ const val POP_SOLVED = 0.08f
 const val POP_FINISHED = 0.12f
 
 /**
- * What the pieces of the Juego board do when the challenge is solved or the game is finished (defect D3 of FASE-8b.md):
+ * What the pieces of the Juego board do when the challenge is solved or the game is finished ($1efect D$2, phase 9a):
  * with [SOLVED] they hop once, with [FINISHED] they turn over one after another, as if they danced.
  */
 enum class Celebration { NONE, SOLVED, FINISHED }
@@ -54,7 +59,8 @@ data class Slide(val from: Square, val to: Square)
 fun singleMove(before: Board, after: Board): Slide? {
     var from: Square? = null
     var to: Square? = null
-    for (square in Square.ALL) {
+    if (before.shape !== after.shape) return null
+    for (square in before.shape.squares) {
         val a = before.pieceAt(square)
         val b = after.pieceAt(square)
         if (a == b) continue
@@ -66,6 +72,25 @@ fun singleMove(before: Board, after: Board): Slide? {
     }
     if (from == null || to == null || before.pieceAt(from) != after.pieceAt(to)) return null
     return Slide(from, to)
+}
+
+/** Time of one beat of [pulse]: it grows and comes back. */
+const val PULSE_MILLIS = 700
+
+/**
+ * A button that beats while [active], to show where to tap (GUIA.md section 10, improvement 8). Only with [enabled]
+ * (Animaciones); without it nothing moves.
+ */
+@Composable
+fun Modifier.pulse(active: Boolean, enabled: Boolean): Modifier {
+    if (!active || !enabled) return this
+    val beat by rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 1f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    return graphicsLayer { scaleX = beat; scaleY = beat }
 }
 
 /** Fades and grows the content in from 0 when [key] changes (and at the start). Nothing moves when not [enabled]. */
