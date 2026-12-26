@@ -6,13 +6,13 @@ Kotlin Multiplatform + Compose Multiplatform.
 | Destino | Plataforma | Salida |
 |---|---|---|
 | Android | Móvil de los padres (Android 15) | APK, enviado por WhatsApp |
-| Windows | PC de los padres | Instalador MSI |
+| Windows | Escritorio. El MSI es de demostración (GitHub Actions); no se entregó a los padres | Instalador MSI |
 | Linux | Desarrollo | `./gradlew :desktopApp:run` |
 | macOS | Demostración, sin probar por el autor | DMG generado solo en GitHub Actions |
 
 ## Por qué
 - Un solo código para los tres destinos, con Kotlin e IntelliJ, que ya conoces.
-- Sin servidores. Se compila y se prueba en local. GitHub Actions solo repite los tests y genera instaladores de demostración (`PLAN-GITHUB-ACTIONS.md`).
+- Sin servidores. Se compila y se prueba en local. GitHub Actions solo repite los tests y genera instaladores de demostración (`WORKFLOWS.md`).
 - Compose unifica ratón y dedo.
 - Las piezas son vectores dibujados en código (`PieceIcons`), no símbolos Unicode ni imágenes. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Un vector admite cualquier tamaño y cualquier color de partida, y los gráficos se pueden mejorar sin tocar la lógica.
 
@@ -90,11 +90,11 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - **Vista previa y Release (GitHub Actions):** `preview.yml` (a mano) publica la pre-release `preview` con los instaladores y `SHA256SUMS.txt`, para descargarlos sin cuenta de GitHub. `release.yml` crea una Release **en borrador** al subir una etiqueta `vX.Y.Z` igual a `ama.version`; el autor la revisa y la publica. Las dos usan `gh` y no llevan secrets. Los ficheros salen de `personal-ejemplo/`, sin datos personales.
 - Linux: desarrollo y pruebas con `./gradlew :desktopApp:run` y `./gradlew test`.
 - Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
-- **APK de demostración (GitHub Actions, sin firmar):** `./gradlew :androidApp:assembleDemo` da `androidApp/build/outputs/apk/demo/androidApp-demo-unsigned.apk`. Su `applicationId` es `app.zor.ama.demo` y su etiqueta es «AMA demo». Convive con la app de los padres (`release`, `app.zor.ama`). Para instalarlo, el autor lo firma en local con una clave de demostración, distinta de la de los padres: `zipalign -p 4 <apk-sin-firmar> alineado.apk`, `apksigner sign --ks <clave-de-demostración> --out ama-demo.apk alineado.apk` y `apksigner verify ama-demo.apk`. Las dos apps declaran el mismo tipo MIME para los ficheros `.ama`: riesgo conocido. Ver `PLAN-GITHUB-ACTIONS.md` §8.
+- **APK de demostración (GitHub Actions, sin firmar):** `./gradlew :androidApp:assembleDemo` da `androidApp/build/outputs/apk/demo/androidApp-demo-unsigned.apk`. Su `applicationId` es `app.zor.ama.demo` y su etiqueta es «AMA demo». Convive con la app de los padres (`release`, `app.zor.ama`). Para instalarlo, el autor lo firma en local con una clave de demostración, distinta de la de los padres: `zipalign -p 4 <apk-sin-firmar> alineado.apk`, `apksigner sign --ks <clave-de-demostración> --out ama-demo.apk alineado.apk` y `apksigner verify ama-demo.apk`. Las dos apps declaran el mismo tipo MIME para los ficheros `.ama`: riesgo conocido. Ver `WORKFLOWS.md` §2.
 - Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.
-- macOS: `./gradlew packageDmg`, solo en un Mac (jpackage no compila cruzado). El autor no tiene Mac: el DMG sale de GitHub Actions (`macos-15`, Apple Silicon) y lo prueba un tercero (`VALIDACION-MAC.md`). El icono `desktopApp/icons/ama.icns` no está en Git: `iconutil` solo existe en macOS, así que el workflow lo genera desde `ama.png` antes del build. El workflow monta el DMG, comprueba la app y su versión, y revisa la firma (sin firma de desarrollador, solo la «ad hoc»). La app se llama «AMA» (`packageName`, desde la 3.5.1; antes `app.zor.ama`, ver `PLAN-GITHUB-ACTIONS.md` §7.1). **Sin comprobar:** el nombre nuevo dentro del DMG y que Gatekeeper deje abrirla.
+- macOS: `./gradlew packageDmg`, solo en un Mac (jpackage no compila cruzado). El autor no tiene Mac: el DMG sale de GitHub Actions (`macos-15`, Apple Silicon) y lo prueba un tercero (una persona con Mac). El icono `desktopApp/icons/ama.icns` no está en Git: `iconutil` solo existe en macOS, así que el workflow lo genera desde `ama.png` antes del build. El workflow monta el DMG, comprueba la app y su versión, y revisa la firma (sin firma de desarrollador, solo la «ad hoc»). La app se llama «AMA» (`packageName`, desde la 3.5.1; antes `app.zor.ama`). **Sin comprobar:** el nombre nuevo dentro del DMG y que Gatekeeper deje abrirla.
 - **Tiempos en el móvil (hallazgo 12):** con el móvil o el emulador conectado, `./gradlew :shared:connectedAndroidDeviceTest` y después `adb logcat -d -s AmaTiming`. El test (`CoreTimingTest`) no tiene límites de tiempo: solo mide. Es una compilación debug, así que la app final será igual o más rápida. `core` ya es dependencia de `commonMain` de `shared` (fase 6), así que el test la usa igual que la interfaz.
-- **Versión de la aplicación:** una sola línea, `ama.version` en `gradle.properties` (1.6.0 desde el 20-11-2026). `desktopApp` la usa como `packageVersion` (MSI y deb). `androidApp` la usa como `versionName` y calcula `versionCode = mayor*10000 + menor*100 + parche` (1.0.0 da 10000; 1.2.3 da 10203). Cada número va de 0 a 99; otro formato detiene el build. Para publicar otra versión se cambia solo esa línea.
+- **Versión de la aplicación:** una sola línea, `ama.version` en `gradle.properties` (3.5.2 en la versión entregada a los padres). `desktopApp` la usa como `packageVersion` (MSI y deb). `androidApp` la usa como `versionName` y calcula `versionCode = mayor*10000 + menor*100 + parche` (1.0.0 da 10000; 1.2.3 da 10203). Cada número va de 0 a 99; otro formato detiene el build. Para publicar otra versión se cambia solo esa línea.
 - El MSI necesita el WiX Toolset. `jpackage` lo exige (WiX 3.0 o posterior; desde el JDK 24 acepta también WiX 4 y 5, y usa el más nuevo que encuentre). Según foros de Compose, el plugin puede descargar WiX 3.11 por sí solo. **Sin comprobar:** esta máquina es Linux. Se comprueba la primera vez que se ejecute `packageMsi` en el PC Windows. Si falla por WiX, instalar WiX 3.14 y ponerlo en el `PATH`.
 
 ## Estructura de módulos
@@ -121,7 +121,7 @@ Uso en AMA (Fase 3, módulo `core`):
 - El primer nivel que contiene el objetivo da el **mínimo de movimientos**. `docs/GUIA.md` exige ese mínimo para cada reto.
 - Si el BFS agota todos los tableros sin encontrar el objetivo, el reto no tiene solución. El generador lo descarta.
 - El BFS también devuelve la solución paso a paso.
-- En 3x3 el espacio de búsqueda es pequeño y el BFS termina casi al instante. En 4x4 es mucho mayor: ver `ESTUDIO-RIESGOS-3.0.md`.
+- En 3x3 el espacio de búsqueda es pequeño y el BFS termina casi al instante. En 4x4 es mucho mayor: ver `ARQUITECTURA.md`, sección 10.
 
 Requisitos para `Board`:
 - `equals` y `hashCode` deben ser correctos y estables, porque los tableros vistos van en un `Set`.

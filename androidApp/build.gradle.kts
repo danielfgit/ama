@@ -93,7 +93,7 @@ android {
                 "proguard-rules.pro"
             )
         }
-        // Demonstration APK for GitHub Actions (docs/PLAN-GITHUB-ACTIONS.md, step 4). It is the release build with another
+        // Demonstration APK for GitHub Actions (docs/WORKFLOWS.md). It is the release build with another
         // applicationId and label, so it lives next to the parents' app. It has no signingConfig: it is built unsigned.
         create("demo") {
             initWith(getByName("release"))

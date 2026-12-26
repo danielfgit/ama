@@ -1,7 +1,7 @@
 # AMA — Workflows de GitHub Actions
 
 Este documento describe los cuatro workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
-Para el plan y las decisiones, ver [PLAN-GITHUB-ACTIONS.md](PLAN-GITHUB-ACTIONS.md). Para entender la herramienta, ver [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md).
+Los términos de GitHub Actions (artifact, runner, workflow, pre-release) están en el [glosario](GLOSARIO.md).
 
 Reglas comunes a todos:
 - No usan secrets, ni claves de firma, ni `personal/`. Compilan con `personal-ejemplo/` y sin dedicatoria.
@@ -104,7 +104,6 @@ release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrado
 - No incluye el APK ni el instalador de los padres, que se compilan en local.
 - Publicarla no avisa a nadie ni instala nada.
 
-**Orden de la entrega de la 3.5.2:** `PLAN-GITHUB-ACTIONS.md` §9.4.
 
 ## 5. `dependabot.yml`
 
@@ -119,7 +118,7 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
-## Estado (20-12-2026)
+## Estado (26-12-2026)
 
 - `ci.yml`: probado en `develop`, en verde.
 - `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.

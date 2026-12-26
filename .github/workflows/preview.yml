@@ -1,5 +1,5 @@
 # Public demo pre-release for people without a GitHub account (a Mac validator, for example).
-# It replaces the moving tag "preview". No personal content, no signing. See docs/PLAN-GITHUB-ACTIONS.md, step 5.
+# It replaces the moving tag "preview". No personal content, no signing. See docs/WORKFLOWS.md.
 name: preview
 
 on:

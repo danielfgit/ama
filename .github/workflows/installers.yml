@@ -1,4 +1,4 @@
-# Demo installers, built without personal/ and without the dedication. See docs/PLAN-GITHUB-ACTIONS.md.
+# Demo installers, built without personal/ and without the dedication. See docs/WORKFLOWS.md.
 name: installers
 
 on:

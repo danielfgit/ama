@@ -98,7 +98,7 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
             val wanted = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE * TOP_ROW_SCALE))
             val reto = minOf(wanted * RETO_SCALE, maxWidth * 0.55f)
             val rowWidth = maxOf(wanted, reto + gap + 120.dp).coerceAtMost(maxWidth)
-            // The Juego board is sized from the screen, not from what the cards leave (defect D1 of FASE-8b.md): the top
+            // The Juego board is sized from the screen, not from what the cards leave ($1efect D$2, phase 9a): the top
             // row has a fixed height and the cards scroll inside it. With a big system font the cards grow, but the
             // boards keep their size.
             val topRow = reto * TOP_ROW_SCALE
@@ -338,7 +338,7 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
         rememberMovesLeft(game, settings.showMovesLeft),
         settings.showMovesLeft,
     )
-    // The panel has a fixed height (defect D1 of FASE-8b.md), so its text follows the system font only up to
+    // The panel has a fixed height ($1efect D$2, phase 9a), so its text follows the system font only up to
     // CARDS_MAX_FONT_SCALE. Past that the panel scrolls.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, CARDS_MAX_FONT_SCALE))) {

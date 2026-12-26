@@ -1,11 +1,11 @@
 # AMA — Diseño visual «Azul y oro pulido»
 
-Estado: **propuesta** (29-11-2026). Rama `diseno-oro`. Primera iteración: pantalla de juego.
+Estado: **aplicado** (29-11-2026, rama `diseno-oro`). Cubre todas las pantallas.
 Este documento fija el aspecto. Las reglas del juego siguen en `GUIA.md`. Si las dos chocan, gana `GUIA.md`.
 
 ## 1. Dirección artística
 - **Idea:** un tablero de regalo. Madera lacada azul, marfil y oro, bajo una luz cálida.
-- **Referencias:** `tmp/ama_tablero.png` (pantalla de juego) y `presentation.png` (menú).
+- **Referencia:** `presentation.png` (menú).
 - **Tono:** elegante y cálido. Nada de neón, nada de colores chillones.
 - **Prioridad:** primero se lee, después se admira. Un adorno que resta legibilidad se quita.
 
@@ -71,7 +71,7 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Botones: alto mínimo 64 dp. Al pulsar bajan 2 dp y pierden la sombra.
 
 ## 5 bis. Piezas
-- Estilo **«Plano premium»** (opción A, elegida el 29-11-2026 entre siete alternativas; ver `notas/diseno/`): mismas siluetas, color liso, su contorno y una sombra suave proyectada abajo a la derecha (la silueta tres veces, más ancha y más tenue, desplazada 1,6 × 2 unidades de la rejilla de 45).
+- Estilo **«Plano premium»** (opción A, elegida el 29-11-2026 entre siete alternativas): mismas siluetas, color liso, su contorno y una sombra suave proyectada abajo a la derecha (la silueta tres veces, más ancha y más tenue, desplazada 1,6 × 2 unidades de la rejilla de 45).
 - Marfil: `IvoryLit` con contorno `IvoryInk`. Granate: `Garnet` con contorno `IvoryLit`.
 - Se descartó el primer intento con volumen (degradado, brillo de «torneado» y sombra en el suelo): ensuciaba el marfil y añadía ruido bajo la base.
 - Al arrastrar, la pieza crece (como antes) y deja una sombra más ancha y difusa: parece levantada.
@@ -134,5 +134,4 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 | 5 | Celebraciones (`Celebrations.kt`) | Hecho |
 | 6 | Resto de pantallas | Hecho |
 
-Cada paso termina con capturas antes y después (vertical, apaisado, claro, contraste y piezas granates).
-Las capturas, las alternativas de pieza y la metodología están en `notas/diseno/` (carpeta del autor, fuera de git).
+Cada paso terminó con capturas antes y después (vertical, apaisado, claro, contraste y piezas granates).
