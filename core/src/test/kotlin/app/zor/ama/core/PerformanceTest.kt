@@ -36,6 +36,15 @@ class PerformanceTest {
     private fun exploreAll(): Int = SAMPLE_STARTS.sumOf { start -> Solver.levels(start).sumOf { it.size } }
 
     @Test
+    fun `GUIA 10-34 the BFS table of the sliding puzzle stays within the time limit`() {
+        SlidingPuzzle.computeDistances() // warm-up
+        val times = List(3) { measureTime { SlidingPuzzle.computeDistances() } }
+        val best = times.min()
+        println("Sliding puzzle BFS table: best of 3 runs $best (limit $PUZZLE_LIMIT), times $times")
+        assertTrue(best < PUZZLE_LIMIT, "Sliding puzzle BFS too slow: $best, limit $PUZZLE_LIMIT")
+    }
+
+    @Test
     fun `generating 5 games stays within the time limit`() {
         GameGenerator.generate(1000) // warm-up
         val time = measureTime { for (seed in 1L..5L) GameGenerator.generate(seed) }
@@ -170,5 +179,8 @@ class PerformanceTest {
         val LIMIT = 150.milliseconds
         // About 10 ms per game on the baseline machine (about 52 ms for 5 games), so the limit is about 10 times that.
         val GENERATION_LIMIT = 500.milliseconds
+
+        // GUIA.md section 10, improvement 34: the table of the puzzle is built once, before the first hint.
+        val PUZZLE_LIMIT = 500.milliseconds
     }
 }

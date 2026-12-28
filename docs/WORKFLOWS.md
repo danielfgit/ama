@@ -1,0 +1,185 @@
+# AMA — Workflows de GitHub Actions
+
+Este documento describe los seis workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
+Los términos de GitHub Actions (artifact, runner, workflow, pre-release) están en el [glosario](GLOSARIO.md).
+
+Reglas comunes a todos:
+- No usan secrets, ni claves de firma, ni `personal/`. Compilan con `personal-ejemplo/` y sin dedicatoria.
+- Solo usan acciones de `actions/*` y `gradle/*`, fijadas por SHA, con la versión en un comentario. La Release usa `gh`.
+- Leen `ama.version` de `gradle.properties`. Nunca escriben una versión.
+- Sirven solo para tests, instaladores de demostración y el manual de usuario. Primero se compila y se prueba en local.
+- Permisos de solo lectura. Solo los jobs que publican tienen más: `contents: write` (vista previa y Release) o `pages: write` e `id-token: write` (GitHub Pages).
+- No se ejecutan en ramas de trabajo, en cada commit ni en pull requests.
+- El APK y el instalador de los padres se compilan en local. Nunca en GitHub.
+
+## Resumen
+
+| Workflow | Para qué | Cuándo se ejecuta | Qué produce |
+|---|---|---|---|
+| `ci.yml` | Comprobar que el código pasa los tests | Push a `develop` o `main` que cambia código; a mano | Nada (solo un verde o un rojo) |
+| `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` sin firmar |
+| `preview.yml` | Dar los instaladores y el manual a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
+| `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
+| `manual.yml` | Generar el manual de usuario y comprobarlo | Push a `develop` que cambia el manual; a mano; lo llaman `preview.yml`, `release.yml` y `pages.yml` | Artifact: el manual en PDF y HTML |
+| `pages.yml` | Publicar el manual en la web | Push a `main` que cambia el manual; a mano | La página <https://danielfgit.github.io/ama/> |
+
+`preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y a `manual.yml`, y publican lo que sale.
+
+```
+push a develop/main (código) ──► ci.yml
+Run workflow (a mano) ────────► ci.yml
+push a main (gradle.properties) ─┐
+Run workflow (a mano) ───────────┼──► installers.yml ──► artifacts
+preview.yml (a mano) ──► installers.yml + manual.yml ──► pre-release "preview"
+release.yml (etiqueta vX.Y.Z) ─► installers.yml + manual.yml ──► Release en borrador
+push a develop (manual) ─┐
+Run workflow (a mano) ───┴──► manual.yml ──► artifact
+push a main (manual) ────┐
+Run workflow (a mano) ───┴──► pages.yml ──► manual.yml ──► GitHub Pages
+```
+
+## 1. `ci.yml` — Tests
+
+**Qué hace.** Ejecuta `./gradlew test` en Linux (`ubuntu-24.04`, JDK 25). Son los tests de `core` y de `shared`, incluidos los de Android que corren en la JVM. Dura unos 3 o 4 minutos.
+
+**Para qué.** Es una máquina limpia que repite lo que el autor ya probó en local. Detecta fallos que dependen de tu equipo.
+
+**Cuándo se ejecuta.**
+1. En un push a `develop` o a `main`, **solo si cambia código**: `core/`, `shared/`, `desktopApp/`, `androidApp/`, `build-logic/`, `gradle/`, `personal-ejemplo/`, los `*.kts`, `gradlew`, `gradle.properties` o `.github/`. Un push que solo cambia documentos no ejecuta nada.
+2. A mano, con «Run workflow», en la rama que elijas. Solo aparece cuando el fichero está en `main`.
+
+**Detalles.**
+- Un push nuevo en la misma rama cancela la ejecución anterior (`concurrency`).
+- Si falla, sube el informe de tests como artifact durante 7 días.
+- No ejecuta `:core:performanceTest` ni los tests de dispositivo.
+
+## 2. `installers.yml` — Instaladores de demostración
+
+**Qué hace.** Tiene dos tipos de job:
+- `installer`: una matriz con Linux (`.deb`), Windows (`.msi`) y macOS (`.dmg`, solo Apple Silicon). En cada sistema pasa los tests de `shared` y `desktopApp`, construye el instalador, lo comprueba y lo sube como artifact.
+- `apk`: pasa los tests Android de `shared`, construye el APK de demostración y lo sube sin firmar.
+
+**Para qué.** Tener instaladores de los tres sistemas sin depender de las máquinas del autor. Es la única forma de generar el de macOS. Son **demostraciones**: sin datos personales y sin dedicatoria.
+
+**Cuándo se ejecuta.**
+1. Push a `main` que cambia `gradle.properties` (la versión cambió: hay un entregable nuevo).
+2. A mano, con «Run workflow». Solo aparece cuando el fichero está en `main`. Guarda los artifacts 30 días.
+3. Cuando lo llaman `preview.yml` o `release.yml`. Guardan los artifacts 1 día.
+4. Un push en otro caso (por ejemplo, un push de código a `develop`) **no** lo ejecuta.
+
+**Qué comprueba.**
+- `.deb`: la versión del paquete y el lanzador.
+- `.msi`: la versión en el nombre y un tamaño mínimo de 30 MB.
+- `.dmg`: lo monta, lee la versión del `Info.plist` y mira la firma (`jpackage` ya firma «ad hoc»).
+- `.apk`: el paquete `app.zor.ama.demo`, la etiqueta «AMA demo» y que no tiene firma.
+
+**Qué produce.** Artifacts `ama-demo-<versión>-<sistema>-<arquitectura>` y `ama-demo-<versión>-android-unsigned`. Por defecto caducan a los 7 días. Duran unos 5 minutos.
+
+**Detalles.**
+- El APK no se instala: hay que firmarlo en local, con una clave distinta de la de los padres (`TECNOLOGIA.md`).
+- El MSI y el DMG se generan, pero el MSI no se ha probado en un Windows real y el DMG no lo ha probado nadie con un Mac.
+
+## 3. `preview.yml` — Vista previa pública
+
+**Qué hace.** Llama a `installers.yml` y a `manual.yml`, junta los ficheros, crea `SHA256SUMS.txt` y publica una **pre-release** con la etiqueta `preview`. Cada ejecución borra la anterior y la crea otra vez en el commit actual, así que solo hay una. Antes de publicar comprueba que no existe `personal/`.
+
+**Para qué.** Un artifact exige cuenta de GitHub. La pre-release es pública: sirve para que una persona sin cuenta, por ejemplo quien valide el Mac, descargue los instaladores.
+
+**Cuándo se ejecuta.** Solo a mano, con «Run workflow». Solo aparece cuando el fichero está en `main`.
+
+**Qué produce.** La pre-release «Demostración de AMA (vista previa)», con el `.msi`, el `.dmg`, el `.deb`, el `.apk`, el manual (PDF y HTML) y `SHA256SUMS.txt`. El texto avisa: sin datos personales, sin firmar, solo para pruebas.
+
+**Detalles.**
+- No es una versión del proyecto. La etiqueta `preview` se mueve.
+- Los ficheros son públicos mientras exista la pre-release. Se borra desde la web de GitHub (la Release y luego la etiqueta).
+- El APK de la pre-release no está firmado: nadie puede instalarlo tal cual.
+
+## 4. `release.yml` — Release de una versión
+
+**Qué hace.** Tiene cuatro jobs:
+1. `check`: comprueba que la etiqueta, sin la `v`, es igual a `ama.version` de `gradle.properties`. Si no, falla en segundos y no construye nada.
+2. `build`: llama a `installers.yml`.
+3. `manual`: llama a `manual.yml`.
+4. `draft`: descarga los artifacts, comprueba que no existe `personal/`, crea `SHA256SUMS.txt` y crea una **Release en borrador** con notas generadas.
+
+**Para qué.** Dejar una página de versión con los instaladores de demostración, el manual y sus sumas, lista para que el autor la revise.
+
+**Cuándo se ejecuta.** Al subir una etiqueta que cumpla `vX.Y.Z`, por ejemplo `v3.5.2`. Se sube con `git push origin v3.5.2`: un push de rama no sube las etiquetas.
+
+**Qué produce.** Una Release **en borrador**. No es pública hasta que el autor pulsa «Publish» en GitHub.
+
+**Qué implica.**
+- Deja una etiqueta pública en el repositorio.
+- Desde la entrega a los padres, `ama.version` no se baja y hay que proteger instalaciones y partidas guardadas (`AGENTS.md`).
+- No incluye el APK ni el instalador de los padres, que se compilan en local.
+- Publicarla no avisa a nadie ni instala nada.
+
+
+## 5. `manual.yml` — Manual de usuario
+
+**Qué hace.** Ejecuta `./gradlew manual` en Linux y sube el PDF y el HTML como un artifact. La fuente y el estilo están en `docs/manual/` (`TECNOLOGIA.md`, «Manual de usuario»).
+
+**Para qué.** Avisa si un cambio rompe el manual. También da los ficheros a los workflows que publican.
+
+**Cuándo se ejecuta.**
+1. En un push a `develop` que cambia `docs/manual/`, las letras de la aplicación, `build.gradle.kts`, `gradle/`, `gradle.properties` (la versión sale en el manual) o el propio workflow.
+2. A mano, con «Run workflow». Solo aparece cuando el fichero está en `main`. Guarda el artifact 30 días.
+3. Cuando lo llaman `preview.yml`, `release.yml` o `pages.yml`. Guardan el artifact 1 día.
+4. Un push a `main` no lo ejecuta directamente: lo ejecuta `pages.yml`, que lo llama.
+
+**Qué comprueba.**
+- No falta ninguna imagen: la tarea de Gradle falla con cualquier aviso de Asciidoctor.
+- La versión del HTML es `ama.version`.
+- El HTML no carga nada de internet y lleva las letras dentro.
+- El PDF es un PDF y lleva las imágenes (tamaño mínimo de 1 MB).
+
+**Qué produce.** Un artifact `ama-manual-<versión>` con `ama-manual-<versión>.pdf` y `ama-manual-<versión>.html`. Por defecto caduca a los 7 días.
+
+**Detalles.**
+- Está aparte de `ci.yml`: corregir una frase del manual no lanza los tests.
+- No instala el SDK de Android. Las tareas del manual no lo necesitan.
+- No comprueba el texto ni las capturas. Si cambia una pantalla, el autor revisa el manual.
+
+## 6. `pages.yml` — Manual en la web
+
+**Qué hace.** Llama a `manual.yml` y publica el resultado en GitHub Pages. El HTML es la portada (`index.html`) y el PDF está en `ama-manual.pdf`.
+
+**Para qué.** Tener un enlace fijo para leer el manual sin descargar nada y sin cuenta de GitHub.
+
+**Cuándo se ejecuta.**
+1. En un push a `main` que cambia los mismos ficheros que en `manual.yml`.
+2. A mano, con «Run workflow». En otra rama genera el manual, pero no publica nada.
+
+**Qué produce.** La página <https://danielfgit.github.io/ama/>. Es pública y contiene todo el manual, también el anexo del Rincón secreto. Cada ejecución sustituye a la anterior.
+
+**Detalles.**
+- **Antes de la primera ejecución** hay que activar Pages: en la web, Settings → Pages → Source → «GitHub Actions». Sin ese paso, el job `publish` falla. Los demás workflows no dependen de él.
+- Es un workflow aparte porque `preview.yml` y `release.yml` también llaman a `manual.yml`. Un workflow llamado no puede pedir más permisos que el que lo llama.
+- El manual en la web es el de `main`. Puede ser más nuevo que la aplicación instalada.
+- Para retirar la página: Settings → Pages → «Unpublish site».
+
+## 7. `dependabot.yml`
+
+No es un workflow. Cada semana propone subir las versiones de las acciones (y su SHA) como pull requests a `develop`.
+
+## Cómo lanzar uno a mano
+
+| Quiero… | Hago… |
+|---|---|
+| Los tests en una máquina limpia | Pestaña Actions → `ci` → Run workflow (solo si está en `main`) |
+| Instaladores de demostración | Pestaña Actions → `installers` → Run workflow (solo si está en `main`) |
+| Una vista previa pública | Pestaña Actions → `preview` → Run workflow (solo si está en `main`) |
+| El manual de usuario en PDF y HTML | Pestaña Actions → `manual` → Run workflow (solo si está en `main`) |
+| Publicar otra vez el manual en la web | Pestaña Actions → `pages` → Run workflow, en `main` |
+| Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
+| Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
+
+## Estado (28-12-2026)
+
+- `ci.yml`: probado en `develop`, en verde.
+- `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.
+- `preview.yml`: probado, con descarga sin sesión y sumas correctas.
+- `release.yml`: probada la prueba negativa (una etiqueta que no es la versión falla en `check`). La prueba con una etiqueta correcta es la entrega.
+- `manual.yml`: probado en `develop`, en verde. El artifact lleva el PDF y el HTML.
+- `pages.yml`: probado en `main`, en verde. La página y el PDF publicados son iguales a los generados en local.
+- El manual en `preview.yml` y `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueba en la próxima vista previa o Release.

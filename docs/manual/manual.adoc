@@ -1,0 +1,605 @@
+= AMA: Manual de usuario
+ifndef::ama-version[:ama-version: (la que indica el menú)]
+:revnumber: {ama-version}
+:version-label: Versión
+:doctype: book
+:lang: es
+:toc:
+:toclevels: 1
+:toc-title: Índice
+:imagesdir: img
+:stylesheet: estilo.css
+:webfonts!:
+:last-update-label!:
+:tip-caption: Consejo
+:note-caption: Nota
+:important-caption: Importante
+:warning-caption: Atención
+:figure-caption!:
+:table-caption!:
+:appendix-caption: Anexo
+:title-logo-image: image:portada.png[pdfwidth=60%,align=center]
+
+== Guía rápida
+
+AMA significa «Ajedrez Maestro y Aprendiz».
+Es un juego de puzles con piezas de ajedrez.
+Se juega a solas, sin prisa y sin conexión a internet.
+No hace falta saber jugar al ajedrez.
+
+=== La idea del juego
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::juego.png[Pantalla de juego con el modelo arriba y el tablero del jugador debajo,pdfwidth=100%]
+a|
+En la pantalla hay dos tableros:
+
+* El *Reto* es el tablero pequeño, arriba. Es el modelo y no se toca.
+* El *Juego* es el tablero grande, debajo. Es el suyo.
+
+Mueva las piezas de su tablero hasta que quede *igual que el modelo*.
+
+Intente hacerlo con el menor número de movimientos.
+|===
+
+IMPORTANT: Las piezas no se comen. Todas son del mismo equipo. Solo puede mover a una casilla libre.
+
+<<<
+
+=== Su primera partida
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::menu.png[Menú principal de AMA,pdfwidth=100%]
+a|
+*1.* Abra AMA y pulse *Jugar*.
+
+La primera vez, el juego le enseña los dos tableros.
+Lea cada aviso y pulse *Siguiente*.
+En el último, pulse *¡A jugar!*.
+
+Si ya tiene una partida a medias, el menú cambia:
+*Continuar* la abre y *Nueva partida* empieza otra.
+|===
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::casillas.png[Una torre elegida y sus casillas marcadas,pdfwidth=100%]
+a|
+*2.* Toque una pieza de su tablero.
+
+La casilla de la pieza se pone amarilla.
+Los puntos verdes son las casillas a las que puede ir.
+
+*3.* Toque un punto verde.
+
+La pieza se mueve.
+También puede arrastrar la pieza con el dedo.
+|===
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::resuelto.png[Reto completado con tres estrellas,pdfwidth=100%]
+a|
+*4.* Repita hasta que los dos tableros sean iguales.
+
+El juego dice *¡Reto completado!* y le da de 1 a 3 estrellas.
+
+*5.* Pulse *Siguiente*.
+
+Una partida normal tiene 7 retos.
+Los primeros son cortos y los últimos son más largos.
+|===
+
+=== Si se atasca
+
+* Pulse *Pista*. El juego hace por usted una buena jugada.
+* Pulse la *flecha hacia la izquierda*. Deshace la última jugada.
+* Pulse *Reiniciar*. El reto vuelve a su comienzo.
+
+Todos los retos tienen solución.
+Si pulsa *Pista* las veces necesarias, el reto se resuelve.
+
+TIP: Puede salir cuando quiera. El juego guarda la partida solo.
+
+<<<
+
+== Instalar AMA en Android
+
+AMA funciona en móviles con Android 8 o posterior.
+Se instala con un fichero que termina en `.apk`.
+
+. Abra en el móvil el fichero que ha recibido.
+. Si Android pide permiso para instalar aplicaciones de ese origen, actívelo y vuelva atrás.
+. Pulse *Instalar*.
+. Busque el icono de AMA y ábralo.
+
+WARNING: Instale solo un fichero que le haya enviado una persona de confianza.
+
+AMA no usa internet y no tiene anuncios.
+Los nombres exactos de los botones de Android cambian según la marca del móvil.
+
+=== Actualizar
+
+Instale la versión nueva encima de la que tiene.
+*No desinstale la anterior*: al desinstalar se pueden perder sus partidas y medallas.
+
+<<<
+
+== El menú principal
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::menu-continuar.png[Menú principal con una partida a medias,pdfwidth=100%]
+a|
+* *Continuar*: Sigue la partida que dejó a medias. Solo sale si hay una.
+* *Reto del día*: Un puzle distinto cada día.
+* *Nueva partida*: Empieza una partida. Si no hay ninguna a medias, el botón se llama *Jugar*.
+* *Mis partidas*: Sus partidas guardadas, las medallas y las estadísticas.
+* *Viaje*: Los premios que gana con sus estrellas.
+* *Ajustes*: La dificultad, las ayudas y el aspecto.
+* *Ayuda*: Un resumen de las reglas.
+|===
+
+<<<
+
+== Cómo se mueve cada pieza
+
+Los puntos verdes son las casillas a las que puede ir la pieza.
+
+[cols="1,4",frame=none,grid=none]
+|===
+a|image::pieza-rey.png[Movimientos del rey,pdfwidth=100%]
+a|*Rey.* Se mueve una casilla en cualquier dirección.
+
+a|image::pieza-dama.png[Movimientos de la dama,pdfwidth=100%]
+a|*Dama.* Se mueve en línea recta o en diagonal, tantas casillas como quiera.
+
+a|image::pieza-torre.png[Movimientos de la torre,pdfwidth=100%]
+a|*Torre.* Se mueve en línea recta, tantas casillas como quiera.
+
+a|image::pieza-alfil.png[Movimientos del alfil,pdfwidth=100%]
+a|*Alfil.* Se mueve en diagonal, tantas casillas como quiera. Nunca cambia de color de casilla.
+
+a|image::pieza-caballo.png[Movimientos del caballo,pdfwidth=100%]
+a|*Caballo.* Salta en forma de L: dos casillas en una dirección y una de lado. Es la única pieza que salta por encima de otras. En el tablero de 3x3 nunca pisa el centro.
+
+a|image::pieza-peon.png[Movimientos del peón,pdfwidth=100%]
+a|*Peón.* Se mueve una casilla hacia arriba o hacia abajo. Solo sale si activa la opción *Peones*.
+
+|===
+
+=== Dos reglas para recordar
+
+[cols="1,4",frame=none,grid=none]
+|===
+a|image::pieza-bloqueo.png[Una torre bloqueada por un alfil,pdfwidth=100%]
+a|*Las piezas se estorban.* No se puede mover a una casilla ocupada ni saltar por encima de otra pieza, salvo con el caballo. Aquí, el alfil cierra el paso a la torre.
+
+|===
+
+*Dos piezas iguales valen lo mismo.*
+Si hay dos torres, da igual cuál de las dos va a cada casilla.
+
+== La pantalla de juego
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::pista.png[Partida en curso con una pista usada,pdfwidth=100%]
+a|
+* *Reto 2 / 7*: El reto en el que está y cuántos tiene la partida.
+* *Movimientos*: Los que lleva en este reto.
+* *Pistas*: Las que ha pedido en este reto.
+* *Flecha hacia la izquierda*: Deshace la última jugada.
+* *Flecha hacia la derecha*: Rehace la jugada deshecha.
+* *Pista*: Hace una buena jugada por usted.
+* *Volver*: Sale al menú. La partida queda guardada.
+* *Reiniciar*: Devuelve el reto a su comienzo.
+* *Enviar*: Manda la partida a otra persona.
+|===
+
+La *flecha circular* de arriba empieza la misma partida otra vez, desde el reto 1.
+El juego pregunta antes de hacerlo.
+
+=== Qué cuenta como movimiento
+
+* Cada jugada suma 1.
+* Deshacer una jugada la resta.
+* Una pista suma 1 movimiento y 1 pista. Si la deshace, *sigue contando*.
+* Reiniciar quita sus jugadas, pero no las pistas.
+
+=== Avisos
+
+Si toca una casilla que no vale, no pasa nada: sale un aviso corto y la partida sigue igual.
+Un aviso habitual es «Esa pieza no se puede mover». Significa que otras piezas le cierran el paso.
+
+== Estrellas y resumen
+
+Cada reto tiene un *mínimo*: el menor número de movimientos con el que se puede resolver.
+
+[cols="1,3",options=header]
+|===
+|Estrellas |Cuándo se ganan
+|3 |Resuelve el reto con el mínimo de movimientos.
+|2 |Usa 1 o 2 movimientos de más.
+|1 |Usa 3 o más movimientos de más.
+|===
+
+Si pide alguna pista, el reto da *2 estrellas como máximo*.
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::resumen.png[Resumen de una partida terminada,pdfwidth=100%]
+a|
+Al terminar el último reto, pulse *¡Partida terminada!* para ver el resumen.
+
+La tabla muestra los movimientos, el mínimo, las pistas, el tiempo y las estrellas de cada reto.
+
+Debajo salen las medallas y los premios nuevos, y estos botones:
+
+* *Compartir resultado*: manda un mensaje con sus estrellas.
+* *Jugar otra vez*: repite los mismos retos.
+* *Desafiar*: reta a otra persona.
+|===
+
+== Reto del día
+
+Cada día hay una partida especial.
+Es *la misma para todas las personas* que juegan ese día, así que pueden comparar sus resultados.
+
+* Tiene 7 retos del nivel Difícil, en el tablero de 3x3.
+* No tiene límite de tiempo.
+* No cambia con sus ajustes de partida.
+
+Si la deja a medias, pulse otra vez *Reto del día* para seguir.
+
+TIP: Para comparar, termine la partida y pulse *Compartir resultado*. Hay medallas por jugar varios días seguidos.
+
+<<<
+
+== Mis partidas
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::mis-partidas.png[Lista de partidas guardadas,pdfwidth=100%]
+a|
+Cada tarjeta es una partida, con la más reciente arriba.
+Indica la fecha y cómo va.
+
+Arriba hay tres botones:
+
+* *Estadísticas*
+* *Medallas*
+* *Abrir un fichero*: abre una partida que le han enviado.
+|===
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::partida-opciones.png[Opciones de una partida guardada,pdfwidth=100%]
+a|
+Toque una partida para ver qué puede hacer con ella:
+
+* *Abrir* o *Continuar*: La abre donde la dejó.
+* *Ver jugadas*: La repasa paso a paso.
+* *Jugar otra vez*: Empieza los mismos retos desde el principio.
+* *Desafiar*: Envía los mismos retos sin resolver.
+* *Enviar*: Manda la partida como está.
+* *Borrar*: La elimina. No quita medallas ni estadísticas.
+|===
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::visor.png[Visor de jugadas,pdfwidth=100%]
+a|
+*Ver jugadas* enseña la partida como una película.
+
+* *Anterior* y *Siguiente* avanzan de una en una.
+* *Reproducir* las muestra seguidas.
+* *Reto anterior* y *Reto siguiente* cambian de reto.
+
+El nombre de la jugada lleva la pieza y la casilla.
+«Ac2» es el alfil a la casilla c2.
+
+Las columnas son a, b y c, de izquierda a derecha.
+Las filas son 1, 2 y 3, de abajo arriba.
+|===
+
+=== Desafiar a otra persona
+
+. Escriba su nombre en *Ajustes*, pestaña *Partida*, en *Tu nombre*.
+. Termine una partida y pulse *Desafiar*.
+. Elija cómo enviarla: por WhatsApp, por correo u otra aplicación.
+. La otra persona abre el fichero con AMA y juega los mismos retos.
+. Al terminar, esa persona pulsa *Enviar* y le devuelve la partida.
+. Abra el fichero recibido y pulse *Comparar*.
+
+Gana quien hace menos movimientos.
+Si hay empate, gana quien usa menos pistas y, después, menos tiempo.
+
+NOTE: Si el fichero no se abre al tocarlo, guárdelo en el móvil. Después, use *Mis partidas* y *Abrir un fichero*.
+
+<<<
+
+== Viaje, medallas y estadísticas
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::viaje.png[Pantalla Viaje con los premios,pdfwidth=100%]
+a|
+*Viaje.* Las estrellas que gana abren premios.
+Hay colores de tablero y formas nuevas de jugar.
+
+Para cambiar el color del tablero, pulse *Elegir*.
+Las formas nuevas de jugar se activan en *Ajustes*.
+|===
+
+[cols="1,3",options=header]
+|===
+|Estrellas |Premio
+|0 |Tema Azul, tablero de 3x3 y 5 piezas
+|15 |Tema Madera
+|30 |6 piezas
+|50 |Tablero de 4x4
+|75 |Agujeros
+|130 |Peones
+|170 |A ciegas
+|100, 220 y 280 |Un tema sorpresa cada vez
+|===
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::medallas.png[Pantalla de medallas,pdfwidth=100%]
+a|
+*Medallas.* Hay 17. Las ganadas salen en color y las que faltan, en gris.
+
+* *Partida perfecta*: una por nivel. Hay que terminar todos los retos con el mínimo y sin pistas.
+* *Acumuladas*: por partidas terminadas, retos de 3 estrellas y estrellas.
+* *Reto del día*: por terminarlo, y por hacerlo 3 y 7 días seguidos.
+|===
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::estadisticas.png[Pantalla de estadísticas,pdfwidth=100%]
+a|
+*Estadísticas.* Muestra sus partidas terminadas, los retos resueltos en el mínimo, las estrellas y sus 3 mejores partidas.
+|===
+
+NOTE: Las partidas repetidas, los desafíos recibidos y las partidas con *Personalizado* no dan medallas ni estrellas para el Viaje.
+
+<<<
+
+== Elegir la partida
+
+En *Ajustes*, la pestaña *Partida* decide cómo son las partidas nuevas.
+La partida que tiene a medias no cambia.
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::ajustes-partida.png[Pestaña Partida de los ajustes,pdfwidth=100%]
+a|
+*Dificultad.* Toque uno de los cuatro botones de color.
+Van de verde, el más fácil, a rojo.
+Debajo se lee el nombre del nivel.
+
+Una opción apagada es un premio que falta por ganar.
+Debajo dice cuántas estrellas faltan.
+
+*Tiempo.* Con límite, el reloj sale arriba y al final se pone rojo.
+Si se acaba, la partida se pierde.
+El reloj se para si sale al menú.
+
+*Personalizado.* Elige usted el número de retos y el tiempo.
+Estas partidas no dan medallas.
+|===
+
+[cols="2,1,3",options=header]
+|===
+|Nivel |Retos |Tiempo
+|Fácil |7 |Sin límite
+|Normal |7 |Relajado (el más largo)
+|Difícil |10 |Normal
+|Experto |10 |Difícil (el más corto)
+|===
+
+<<<
+
+=== Otras formas de jugar
+
+Se ganan en el <<_viaje_medallas_y_estadísticas,Viaje>>.
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::tablero-4x4.png[Partida en un tablero de 4x4 con un agujero y un peón,pdfwidth=100%]
+a|
+*Tablero de 4x4.* Hay más espacio y los retos se piensan más.
+
+*Agujeros.* Son casillas que no existen: las negras.
+Ninguna pieza se para en ellas.
+La dama, la torre y el alfil no las cruzan.
+El caballo salta por encima.
+
+*Peones.* Añade el peón a las piezas posibles.
+
+*6 piezas.* Una pieza más en el tablero de 3x3.
+|===
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::a-ciegas.png[Partida a ciegas con el modelo tapado,pdfwidth=100%]
+a|
+*A ciegas.* El modelo se ve 5 segundos y después se tapa.
+Hay que recordarlo.
+
+Pulse *Mirar* para verlo otros 3 segundos.
+Cada vez suma 1 movimiento.
+|===
+
+<<<
+
+== Ayudas
+
+En *Ajustes*, la pestaña *Ayudas* tiene opciones para jugar con más apoyo.
+Puede cambiarlas en cualquier momento.
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::ayudas.png[Partida con todas las ayudas activadas,pdfwidth=100%]
+a|
+* *En su sitio*: Marca en verde las piezas ya colocadas.
+* *Mínimo*: Dice con cuántos movimientos se resuelve el reto.
+* *Faltan*: Dice cuántos movimientos quedan, como mínimo.
+* *Pista suave*: *Pista* solo señala la pieza en naranja. El botón pasa a llamarse *Mover*: si lo pulsa, la pieza se mueve.
+* *Explicación*: Repite los primeros pasos en la próxima partida.
+|===
+
+Las tres primeras ayudas *no quitan estrellas ni medallas*.
+La pista suave cuenta como una pista.
+
+<<<
+
+== Aspecto, sonido y accesibilidad
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::ajustes-aspecto.png[Pestaña Aspecto de los ajustes, en modo claro,pdfwidth=100%]
+a|
+* *Sonido*: Los efectos y la canción del menú.
+* *Animaciones*: El movimiento de las piezas y las celebraciones.
+* *Vibración*: Un toque corto con cada jugada.
+* *Modo claro*: Fondo claro, como en esta imagen.
+* *Alto contraste*: Fondo negro y letras blancas y amarillas. Ayuda si le cuesta leer.
+|===
+
+AMA también está preparado para el lector de pantalla del móvil, que dice cada pieza y su casilla.
+
+== Preguntas frecuentes
+
+*¿Cómo se come una pieza?*::
+No se comen. Todas son del mismo equipo.
+
+*Una pieza no se mueve. ¿Por qué?*::
+Las otras piezas le cierran el paso. Mueva antes una de ellas.
+
+*¿Puede un reto no tener solución?*::
+No. El juego comprueba cada reto antes de mostrarlo.
+
+*¿Tengo que guardar la partida?*::
+No. Se guarda sola con cada jugada.
+
+*¿Puedo saltarme un reto?*::
+No, pero puede pulsar *Pista* hasta resolverlo.
+
+*He terminado una partida y no tengo medallas nuevas.*::
+Las medallas de partida perfecta piden el mínimo en todos los retos y ninguna pista. Las partidas repetidas y las de *Personalizado* no cuentan.
+
+*La canción del menú me molesta.*::
+Vaya a *Ajustes*, pestaña *Aspecto*, y apague *Sonido*.
+
+*Quiero ver otra vez la explicación del principio.*::
+Vaya a *Ayuda* y pulse *Ver los primeros pasos otra vez*.
+
+*¿Puedo pasar mis partidas a otro móvil?*::
+Sí, una a una. Use *Enviar* y ábralas en el otro móvil.
+
+=== Si algo falla
+
+El juego guarda un registro de errores.
+No lleva su nombre ni sus partidas, y solo sale del móvil si usted lo envía.
+
+. Abra *Ajustes*.
+. Toque dos veces seguidas el título *Ajustes*.
+. Pulse *Enviar registro* y mándelo a quien le dio el juego.
+
+<<<
+
+[appendix]
+== AMA en el ordenador
+
+El juego es el mismo en Windows y en Linux.
+Un clic es lo mismo que tocar con el dedo.
+
+*Windows*:: Abra el fichero `.msi` y siga los pasos. Windows puede avisar de que no conoce el programa, porque el instalador no está firmado. Continúe solo si confía en quien se lo dio.
+*Linux (Debian, Ubuntu y similares)*:: Abra el fichero `.deb` con el instalador de programas.
+
+=== Teclado
+
+[cols="1,2",options=header]
+|===
+|Tecla |Qué hace
+|Flechas |Mueven la selección por los botones y por el tablero
+|Intro o Espacio |Pulsa lo seleccionado
+|Esc |Vuelve atrás
+|Re Pág, Av Pág, Inicio, Fin |Desplazan las pantallas largas
+|===
+
+=== Diferencias con el móvil
+
+* *Compartir resultado* copia el texto para pegarlo en un mensaje.
+* *Enviar* y *Desafiar* guardan un fichero. Adjúntelo usted al mensaje.
+
+<<<
+
+[appendix]
+== El Rincón secreto
+
+WARNING: Esta página descubre una sorpresa. Si prefiere encontrarla por su cuenta, no siga leyendo.
+
+En el menú, toque *7 veces seguidas* la imagen del tablero.
+Si el menú lleva una dedicatoria, toque la dedicatoria.
+Una luz dorada crece con cada toque.
+
+[.lado,cols="1,2",frame=none,grid=none]
+|===
+a|
+[.pantalla]
+image::puzle.png[Puzle deslizante del Rincón secreto,pdfwidth=100%]
+a|
+*Carta.* Un texto con fotos.
+
+*Puzle.* Una foto cortada en fichas.
+Toque una ficha junto al hueco para moverla.
+*Pista* mueve una ficha por usted.
+*Desordenar* empieza otro.
+
+El contenido depende de quien preparó su copia de AMA.
+La copia general lleva una carta y unas fotos de ejemplo.
+|===
+
+En algunas copias, el menú también felicita en fechas señaladas.

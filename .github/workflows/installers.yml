@@ -1,0 +1,228 @@
+# Demo installers, built without personal/ and without the dedication. See docs/WORKFLOWS.md.
+name: installers
+
+on:
+  push:
+    branches:
+      - main
+    # A change of gradle.properties (the app version) means a new deliverable.
+    paths:
+      - 'gradle.properties'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Days to keep the installers
+        type: number
+        default: 30
+  workflow_call:
+    inputs:
+      retention_days:
+        description: Days to keep the installers
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: installer (${{ matrix.system }}-${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            system: linux
+            arch: x64
+            task: packageDeb
+            files: desktopApp/build/compose/binaries/main/deb/*.deb
+          - runner: windows-2025
+            system: windows
+            arch: x64
+            task: packageMsi
+            files: desktopApp/build/compose/binaries/main/msi/*.msi
+          - runner: macos-15
+            system: macos
+            arch: arm64
+            task: packageDmg
+            files: desktopApp/build/compose/binaries/main/dmg/*.dmg
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.4'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Open-source cache. The default ("enhanced") is proprietary and has its own terms of use.
+          cache-provider: basic
+
+      # compileSdk 37 may be missing on the runner image.
+      - name: Install the Android SDK platform
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # Git Bash does not add the .bat extension.
+          if [ "$RUNNER_OS" = Windows ]; then sdkmanager="$sdkmanager.bat"; fi
+          "$sdkmanager" "platforms;android-37.0"
+
+      - name: Read the app version
+        id: version
+        # ama.version in gradle.properties is the only place with the version.
+        run: echo "value=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      # iconutil exists only on macOS, so the .icns is not in Git. The standard iconset sizes, from the 512 px picture.
+      - name: Generate the macOS icon
+        if: matrix.system == 'macos'
+        run: |
+          set -e
+          png=desktopApp/icons/ama.png
+          iconset="$RUNNER_TEMP/ama.iconset"
+          mkdir -p "$iconset"
+          for size in 16 32 128 256 512; do
+            sips -z $size $size "$png" --out "$iconset/icon_${size}x${size}.png"
+            # ama.png has 512 px: no @2x of 512, so nothing is scaled up.
+            if [ $((size * 2)) -le 512 ]; then
+              sips -z $((size * 2)) $((size * 2)) "$png" --out "$iconset/icon_${size}x${size}@2x.png"
+            fi
+          done
+          iconutil -c icns "$iconset" -o desktopApp/icons/ama.icns
+          ls -l desktopApp/icons/ama.icns
+
+      - name: Test on this system
+        run: ./gradlew :shared:jvmTest :desktopApp:test
+
+      - name: Build the installer
+        run: ./gradlew :desktopApp:${{ matrix.task }}
+
+      - name: Check the Linux package
+        if: matrix.system == 'linux'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          deb=$(ls desktopApp/build/compose/binaries/main/deb/*.deb)
+          dpkg-deb --info "$deb"
+          test "$(dpkg-deb --field "$deb" Version)" = "$VERSION"
+          dpkg-deb --contents "$deb" > contents.txt
+          grep -q '/bin/AMA$' contents.txt
+
+      # The image includes WiX 3.14, which jpackage needs to build the MSI.
+      - name: Check the Windows installer
+        if: matrix.system == 'windows'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          msi=$(ls desktopApp/build/compose/binaries/main/msi/*.msi)
+          size=$(stat -c %s "$msi")
+          echo "$msi: $size bytes"
+          [[ "$msi" == *"-$VERSION.msi" ]]
+          # A much smaller file has no Java runtime inside.
+          test "$size" -gt 30000000
+
+      # No window is opened here. Apple Silicon needs at least an ad-hoc signature to run arm64 code.
+      - name: Check the macOS installer
+        if: matrix.system == 'macos'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          dmg=$(ls desktopApp/build/compose/binaries/main/dmg/*.dmg)
+          echo "$dmg: $(stat -f %z "$dmg") bytes"
+          mnt="$RUNNER_TEMP/ama-dmg"
+          mkdir -p "$mnt"
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
+          status=0
+          (
+            set -e
+            ls -la "$mnt"
+            app=$(ls -d "$mnt"/*.app | head -n 1)
+            echo "App: $app"
+            plist="$app/Contents/Info.plist"
+            test -f "$plist"
+            shown=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+            echo "CFBundleShortVersionString: $shown"
+            test "$shown" = "$VERSION"
+            # Sign a copy, because the DMG is read-only.
+            copy="$RUNNER_TEMP/check"
+            rm -rf "$copy"; mkdir -p "$copy"
+            cp -R "$app" "$copy/"
+            copied="$copy/$(basename "$app")"
+            if codesign -dv "$copied"; then
+              echo "The app has a signature."
+            else
+              echo "The app has no signature: signing it ad hoc."
+              codesign --force --deep --sign - "$copied"
+              codesign -dv "$copied"
+            fi
+          ) || status=$?
+          hdiutil detach "$mnt" || hdiutil detach -force "$mnt" || true
+          exit $status
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ama-demo-${{ steps.version.outputs.value }}-${{ matrix.system }}-${{ matrix.arch }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 7 }}
+
+  # Demonstration APK, unsigned. The parents' APK is built and signed locally. No secrets, no signing key.
+  apk:
+    name: apk (android)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.4'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+
+      # compileSdk 37 may be missing on the runner image.
+      - name: Install the Android SDK platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+
+      - name: Read the app version
+        id: version
+        run: echo "value=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      # The Android unit tests of shared run on the JVM: no emulator, and they are cheap.
+      # The core tests already run in ci.yml, and the desktop tests in the installer jobs.
+      - name: Test
+        run: ./gradlew :shared:testAndroidHostTest
+
+      - name: Build the demo APK
+        run: ./gradlew :androidApp:assembleDemo
+
+      - name: Check the APK
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          apk=$(ls androidApp/build/outputs/apk/demo/*-unsigned.apk)
+          "$aapt2" dump badging "$apk" > badging.txt
+          grep "^package:" badging.txt
+          grep -q "^package: name='app.zor.ama.demo' .*versionName='$VERSION'" badging.txt
+          grep -q "^application-label:'AMA demo'" badging.txt
+          # The APK must have no signature.
+          if unzip -l "$apk" | grep -q 'META-INF/.*\.\(RSA\|DSA\|EC\)$'; then echo "The APK is signed"; exit 1; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ama-demo-${{ steps.version.outputs.value }}-android-unsigned
+          path: androidApp/build/outputs/apk/demo/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 7 }}

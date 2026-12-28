@@ -5,7 +5,7 @@ import app.zor.ama.core.DayDate
 import java.io.File
 
 @Composable
-actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
+actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = DesktopBackEffect(enabled, onBack)
 
 actual fun today(): DayDate = java.time.LocalDate.now().let { DayDate(it.year, it.monthValue, it.dayOfMonth) }
 
@@ -18,7 +18,7 @@ actual fun formatDateTime(millis: Long): String =
 
 /**
  * The folder of the app data on desktop: `partidas/` (the saved games), `ajustes.json`, `estadisticas.json` and, if it
- * still exists, the old `partida.json`. Windows: `%APPDATA%\AMA`. Linux: `$XDG_DATA_HOME/ama`, or `~/.local/share/ama`.
+ * still exists, the old `partida.json`. Windows: `%APPDATA%\AMA`. Mac: `~/Library/Application Support/AMA`. Linux: `$XDG_DATA_HOME/ama`, or `~/.local/share/ama`.
  */
 fun desktopDataDir(): File = desktopSaveDir(
     os = System.getProperty("os.name"),
@@ -42,6 +42,7 @@ fun desktopStatsFile(): File = File(desktopDataDir(), "estadisticas.json")
 /** The folder of the app data. An empty `XDG_DATA_HOME` counts as missing (XDG specification). */
 internal fun desktopSaveDir(os: String, appData: String?, xdg: String?, home: String): File = when {
     os.startsWith("Windows") && appData != null -> File(appData, "AMA")
+    os.startsWith("Mac") -> File("$home/Library/Application Support", "AMA")
     else -> File(xdg?.takeIf { it.isNotBlank() } ?: "$home/.local/share", "ama")
 }
 

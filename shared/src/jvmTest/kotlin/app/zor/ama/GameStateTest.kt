@@ -147,6 +147,35 @@ class GameStateTest {
     }
 
     @Test
+    fun droppingOnAnotherPieceSaysThatPiecesDoNotCapture() {
+        // GUIA.md section 6 (version 3.4): there are no captures, and the notice says so.
+        val state = newState()
+        val board = state.board
+        val from = board.occupied.keys.first { state.onDragStart(it) }
+        val other = board.occupied.keys.first { it != from }
+        state.onDrop(other)
+        assertEquals(PIECES_DO_NOT_CAPTURE, state.notice)
+        assertEquals(board, state.board)
+        assertNull(state.selected)
+        // An empty square that is not a destination keeps the old notice.
+        state.onDragStart(from)
+        val empty = BoardShape.SMALL.squares.first { board.pieceAt(it) == null && it !in state.targets }
+        state.onDrop(empty)
+        assertEquals("Esa casilla no vale", state.notice)
+    }
+
+    @Test
+    fun tappingAnotherPieceStillChoosesIt() {
+        // GUIA.md section 6 (version 3.4): a tap on another piece that can move chooses it, without a notice.
+        val state = newState()
+        val movable = state.board.occupied.keys.filter { state.board.legalMoves(it).isNotEmpty() }
+        state.onTap(movable[0])
+        state.onTap(movable[1])
+        assertEquals(movable[1], state.selected)
+        assertNull(state.notice)
+    }
+
+    @Test
     fun droppingOutsideTheBoardChangesNothing() {
         val state = newState()
         val board = state.board
@@ -204,7 +233,7 @@ class GameStateTest {
 
     @Test
     fun theHintAndTheRedoSlideSlowlyButAMoveAndAnUndoDoNot() {
-        // Defect D2 of FASE-8b.md: the piece of a hint or a redo moves slowly, so the player sees it.
+        // $1efect D$2, phase 9a: the piece of a hint or a redo moves slowly, so the player sees it.
         val state = newState()
         assertFalse(state.slowSlide)
         state.hint()

@@ -1,0 +1,83 @@
+# User manual (docs/manual/) as PDF and HTML. See docs/WORKFLOWS.md.
+name: manual
+
+on:
+  push:
+    branches:
+      - develop
+    # What changes the manual: the source, the fonts, the Gradle tasks and the app version.
+    paths:
+      - 'docs/manual/**'
+      - 'shared/src/commonMain/composeResources/font/**'
+      - 'build.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - '.github/workflows/manual.yml'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Days to keep the manual
+        type: number
+        default: 30
+  workflow_call:
+    inputs:
+      retention_days:
+        description: Days to keep the manual
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  manual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.4'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Open-source cache. The default ("enhanced") is proprietary and has its own terms of use.
+          cache-provider: basic
+
+      - name: Read the app version
+        id: version
+        run: echo "value=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      # A missing picture or any other Asciidoctor warning fails the task.
+      - name: Generate the manual
+        run: ./gradlew manual
+
+      - name: Check the manual
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          html=build/manual/ama-manual.html
+          pdf=build/manual/ama-manual.pdf
+          ls -l "$html" "$pdf"
+          grep -q "id=\"revnumber\">[^<]* $VERSION<" "$html" || { echo "The HTML does not show version $VERSION"; exit 1; }
+          # The HTML must work without a network: no remote files, and the fonts are inside. Links are allowed.
+          if grep -oiE '<(img|script|link|iframe)[^>]+(src|href)="(https?:)?//[^"]*|url\((https?:)?//[^)]*|url\([a-z_]+\.ttf\)' "$html"; then
+            echo "The HTML loads the files above from outside"; exit 1
+          fi
+          test "$(head -c 5 "$pdf")" = '%PDF-'
+          # A much smaller file has no pictures inside.
+          test "$(stat -c %s "$pdf")" -gt 1000000
+          mkdir out
+          cp "$html" "out/ama-manual-$VERSION.html"
+          cp "$pdf" "out/ama-manual-$VERSION.pdf"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ama-manual-${{ steps.version.outputs.value }}
+          path: out/
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 7 }}

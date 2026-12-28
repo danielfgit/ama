@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import app.zor.ama.core.PieceColor
 import app.zor.ama.core.PieceType
 import org.jetbrains.skia.EncodedImageFormat
+import androidx.compose.ui.graphics.toComposeImageBitmap
 
 /**
  * Design tool, not a test of the game: draws the game screen in several states and writes PNG files to `tmp/`.
@@ -57,13 +58,14 @@ class DesignShots {
         newPrizes: List<Prize> = emptyList(),
         theme: BoardTheme = BoardTheme.BLUE,
         tutorialStep: Int? = null,
+        fontScale: Float = 1f,
         setup: (GameState) -> Unit,
     ) {
         val state = GameState(session, id = "p-1-1111")
         setup(state)
         // Animations off: the scene does not run the animation clock, so a board that "appears" would stay invisible.
         val drawn = settings.copy(animations = false)
-        val scene = ImageComposeScene(width, height, Density(3f)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, marksOfOlderMedals = marksOfOlderMedals, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
+        val scene = ImageComposeScene(width, height, Density(3f, fontScale)) { AmaTheme { CompositionLocalProvider(LocalBoardTheme provides theme) { GameContent(state, onBack = {}, palette = AmaPalettes.of(drawn.lightMode, drawn.highContrast), onSend = {}, onShareResult = { ShareResult.SHARED }, onAgain = {}, settings = drawn, newMedals = newMedals, newMarks = newMarks, marksOfOlderMedals = marksOfOlderMedals, newPrizes = newPrizes, showTutorial = tutorialStep != null, firstTutorialStep = tutorialStep ?: 0) } } }
         try {
             scene.render(0)
             // The fonts are resources: give them time to load before the frame that is written.
@@ -402,7 +404,7 @@ class DesignShots {
         libraryShot("$d-mis-partidas-claro.png", 1080, 2340, sampleCards, lightMode = true)
         medalsShot("$d-medallas.png", 1080, 2340, medals)
         medalsShot("$d-medallas-claro.png", 1080, 2340, medals, lightMode = true)
-        // Distintivos (NOTAS-REDISENO-3.0 §1) with sample data: no mark, one, the two, and a medal without a mark.
+        // Distintivos (GUIA.md section 10, improvements 11 and 29) with sample data: no mark, one, the two, and a medal without a mark.
         val marked = mapOf(Medal.PERFECT_EASY to MedalTier.BRONZE, Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.PERFECT_HARD to MedalTier.GOLD, Medal.PERFECT_EXPERT to MedalTier.PLATINUM)
         val sampleMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("Peón"), Medal.PERFECT_EXPERT to listOf("4x4", "Peón"))
         medalsShot("$d-medallas-distintivos.png", 1080, 2340, marked, marks = sampleMarks)
@@ -414,6 +416,82 @@ class DesignShots {
         shot("$d-resumen-distintivos.png", 1080, 3200, newMedals = listOf(EarnedMedal(Medal.PERFECT_NORMAL, MedalTier.SILVER)), newMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4")), marksOfOlderMedals = mapOf(Medal.PERFECT_HARD to listOf("4x4", "Peón"))) { finish(it); it.openSummary() }
         shot("$d-resumen-claro.png", 1080, 2340, Settings(lightMode = true)) { finish(it); it.openSummary() }
         menuShot("$d-menu-contraste.png", 1080, 2340, hasSave = true, highContrast = true)
+    }
+
+    /** Draws [content] with the palette of [lightMode] and writes it to `tmp/[file]`. Waits for the fonts and the photos. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun screenShot(
+        file: String,
+        width: Int,
+        height: Int,
+        lightMode: Boolean = false,
+        highContrast: Boolean = false,
+        fontScale: Float = 1f,
+        content: @androidx.compose.runtime.Composable () -> Unit,
+    ) {
+        val scene = ImageComposeScene(width, height, Density(3f, fontScale)) {
+            AmaTheme { CompositionLocalProvider(LocalAmaPalette provides AmaPalettes.of(lightMode, highContrast)) { content() } }
+        }
+        try {
+            scene.render(0)
+            Thread.sleep(300)
+            scene.render(50_000_000L)
+            Thread.sleep(500)
+            scene.render(100_000_000L)
+            val png = scene.render(700_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            val out = File("../tmp/$file")
+            out.parentFile.mkdirs()
+            out.writeBytes(png)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** A photo of the example content (personal-ejemplo/), as the app reads it. */
+    private fun examplePhoto(name: String): PhotoState = runCatching {
+        PhotoState.Ready(org.jetbrains.skia.Image.makeFromEncoded(File("../personal-ejemplo/fotos/$name").readBytes()).toComposeImageBitmap())
+    }.getOrElse { PhotoState.Failed }
+
+    /**
+     * The secret corner (GUIA.md section 10, improvements 33 and 34) with the example content: the corner, the letter,
+     * the choice of photo and the puzzle. Writes PNG files to `tmp/sorpresas/`.
+     */
+    @Test
+    fun writeSecretShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        val d = "sorpresas"
+        val photos = listOf("atardecer.jpg", "jardin.jpg")
+        val letter = LetterState.Ready(
+            app.zor.ama.core.SecretLetter.parse(File("../personal-ejemplo/carta.txt").readText(), photos),
+        )
+        val load: suspend (String) -> PhotoState = { examplePhoto(it) }
+        screenShot("$d/rincon.png", 1080, 2340) { SecretScreen(null, false, showVideo = true, onLetter = {}, onPuzzle = {}, onVideo = {}, onBack = {}) }
+        screenShot("$d/rincon-claro.png", 1080, 2340, lightMode = true) { SecretScreen("No hay fotos para el puzle", false, showVideo = true, onLetter = {}, onPuzzle = {}, onVideo = {}, onBack = {}) }
+        screenShot("$d/carta.png", 1080, 2340) { LetterScreen(letter, load, {}) }
+        screenShot("$d/carta-claro.png", 1080, 2340, lightMode = true) { LetterScreen(letter, load, {}) }
+        screenShot("$d/carta-fallo.png", 1080, 2340) { LetterScreen(LetterState.Failed, load, {}) }
+        screenShot("$d/elegir-foto.png", 1080, 2340) { PhotoPickScreen(photos, load, {}, {}) }
+        var puzzle = app.zor.ama.core.SlidingPuzzle.shuffled(1L)
+        repeat(3) { puzzle = puzzle.move(puzzle.hint()!!) }
+        val shown = puzzle
+        screenShot("$d/puzle.png", 1080, 2340) { PuzzleScreen("atardecer.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
+        screenShot("$d/puzle-claro.png", 1080, 2340, lightMode = true) { PuzzleScreen("jardin.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
+        screenShot("$d/puzle-apaisado.png", 2340, 1080) { PuzzleScreen("atardecer.jpg", shown, 3, false, false, load, {}, {}, {}, {}, {}) }
+        screenShot("$d/puzle-resuelto.png", 1080, 2340) { PuzzleScreen("atardecer.jpg", app.zor.ama.core.SlidingPuzzle.SOLVED, 24, false, false, load, {}, {}, {}, {}, {}) }
+        // The menu on a date of fechas.txt (improvement 35), without confetti (the scene does not run the animation clock).
+        screenShot("$d/menu-felicitacion.png", 1080, 2340) {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
+        screenShot("$d/menu-felicitacion-apaisado.png", 2340, 1080) {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
+        // The halo of the secret corner after some taps (improvement 33).
+        for ((name, taps, light) in listOf(Triple("halo-2", 2, false), Triple("halo-6", 6, false), Triple("halo-6-claro", 6, true))) {
+            screenShot("$d/menu-$name.png", 1080, 2340, lightMode = light) {
+                MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, animations = false, secretTapCount = taps)
+            }
+        }
+        screenShot("$d/puzle-sin-foto.png", 1080, 2340) { PuzzleScreen("rota.jpg", shown, 0, false, false, load, {}, {}, {}, {}, {}) }
     }
 
     /** Draws the journey screen of [journey]. */
@@ -450,6 +528,37 @@ class DesignShots {
         // Locked themes say only "Nuevo tema" and the stars, without name or sample.
         journeyShot("temas-app/viaje-cerrados.png", 1080, 6000, Journey(20), BoardTheme.WOOD)
         journeyShot("temas-app/viaje-cerrados-claro.png", 1080, 6000, Journey(20), BoardTheme.WOOD, lightMode = true)
+    }
+
+/**
+     * Version 3.4: the help screen (GUIA.md section 10, improvement 27), the menu with «Ayuda», and the second step of the
+     * first steps with its new sentence, also with the font at 2.0. Writes PNG files to `tmp/ayuda/`.
+     */
+    @Test
+    fun writeHelpShots() {
+        if (System.getenv("AMA_SHOTS") == null) return
+        val d = "ayuda"
+        val help = @androidx.compose.runtime.Composable { firstSteps: Boolean ->
+            HelpScreen(appVersion = "3.4.0", dedication = "Para mis padres", firstStepsOn = firstSteps, onFirstStepsAgain = {}, onBack = {})
+        }
+        // Tall pictures: the whole screen in one shot. The scene is as tall as the content, so nothing scrolls.
+        screenShot("$d/ayuda.png", 1080, 13000) { help(false) }
+        screenShot("$d/ayuda-claro.png", 1080, 13000, lightMode = true) { help(true) }
+        screenShot("$d/ayuda-contraste.png", 1080, 13000, highContrast = true) { help(true) }
+        screenShot("$d/ayuda-apaisado.png", 2340, 8000) { help(false) }
+        screenShot("$d/ayuda-letra-2.png", 1080, 22000, fontScale = 2f) { help(true) }
+        // What a phone shows first.
+        screenShot("$d/ayuda-pantalla.png", 1080, 2340) { help(false) }
+        val menu = @androidx.compose.runtime.Composable {
+            MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, onHelp = {})
+        }
+        screenShot("$d/menu.png", 1080, 2340) { menu() }
+        screenShot("$d/menu-apaisado.png", 2340, 1080) { menu() }
+        screenShot("$d/menu-letra-2.png", 1080, 2340, fontScale = 2f) { menu() }
+        screenShot("$d/menu-apaisado-letra-2.png", 2340, 1080, fontScale = 2f) { menu() }
+        shot("$d/primeros-pasos-2.png", 1080, 2340, tutorialStep = 1) {}
+        shot("$d/primeros-pasos-2-letra-2.png", 1080, 2340, tutorialStep = 1, fontScale = 2f) {}
+        shot("$d/primeros-pasos-2-apaisado-letra-2.png", 2340, 1080, tutorialStep = 1, fontScale = 2f) {}
     }
 
 /** Version 3.2.4: the three steps of the explanation and the notice of a stuck player. Writes `tmp/primeros-pasos/`. */

@@ -98,7 +98,7 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
             val wanted = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE * TOP_ROW_SCALE))
             val reto = minOf(wanted * RETO_SCALE, maxWidth * 0.55f)
             val rowWidth = maxOf(wanted, reto + gap + 120.dp).coerceAtMost(maxWidth)
-            // The Juego board is sized from the screen, not from what the cards leave (defect D1 of FASE-8b.md): the top
+            // The Juego board is sized from the screen, not from what the cards leave ($1efect D$2, phase 9a): the top
             // row has a fixed height and the cards scroll inside it. With a big system font the cards grow, but the
             // boards keep their size.
             val topRow = reto * TOP_ROW_SCALE
@@ -110,7 +110,7 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RetoBoard(game, reto)
-                    StatCards(game, pairInRow = false, modifier = Modifier.weight(1f).heightIn(max = topRow).verticalScroll(rememberScrollState()))
+                    StatCards(game, pairInRow = false, modifier = Modifier.weight(1f).heightIn(max = topRow).amaVerticalScroll(takeFocus = false))
                 }
                 Box(modifier = Modifier.fillMaxWidth().height(juego), contentAlignment = Alignment.Center) {
                     JuegoBoard(game, juego)
@@ -146,7 +146,7 @@ internal fun Landscape(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)
             MessageArea(game)
         }
         Column(
-            modifier = Modifier.width(200.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier.width(200.dp).fillMaxSize().amaVerticalScroll(takeFocus = false),
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             TopRow(game, onAgain)
@@ -338,7 +338,7 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
         rememberMovesLeft(game, settings.showMovesLeft),
         settings.showMovesLeft,
     )
-    // The panel has a fixed height (defect D1 of FASE-8b.md), so its text follows the system font only up to
+    // The panel has a fixed height ($1efect D$2, phase 9a), so its text follows the system font only up to
     // CARDS_MAX_FONT_SCALE. Past that the panel scrolls.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, CARDS_MAX_FONT_SCALE))) {
@@ -446,15 +446,8 @@ private fun MessageArea(game: GameState) {
     Box(modifier = Modifier.fillMaxWidth().height(MESSAGE_HEIGHT), contentAlignment = Alignment.Center) {
         val notice = game.notice
         when {
-            game.finished -> Banner(
-                "¡Partida terminada!",
-                "Total: ${game.totalMoves} movimientos",
-                // No stars here: "¡Partida terminada!" needs the whole line, and the summary shows every challenge.
-                onClick = game::openSummary,
-            )
-            game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!", onClick = game::openSummary)
-            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
-            // GUIA.md section 10, improvement 8: a short illegal-tap notice wins, it lasts 1.5 s.
+            // GUIA.md section 10, improvement 8: a short notice wins, it lasts 1.5 s. Also over a banner: with the board locked
+            // it can only be an error, such as a game that could not be saved or sent.
             notice != null || game.stuck -> Text(
                 notice ?: StuckHint.TEXT,
                 color = p.onBack,
@@ -465,6 +458,14 @@ private fun MessageArea(game: GameState) {
                     .background(p.back, RoundedCornerShape(20.dp))
                     .padding(horizontal = 18.dp, vertical = 8.dp),
             )
+            game.finished -> Banner(
+                "¡Partida terminada!",
+                "Total: ${game.totalMoves} movimientos",
+                // No stars here: "¡Partida terminada!" needs the whole line, and the summary shows every challenge.
+                onClick = game::openSummary,
+            )
+            game.lost -> Banner("¡Se acabó el tiempo!", "Has perdido la partida", mark = "!", onClick = game::openSummary)
+            game.solved -> Banner("¡Reto completado!", solvedDetail(game.challenge.minMoves, game.hintCount), game.challengeStars)
         }
     }
 }

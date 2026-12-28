@@ -9,6 +9,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Settings
 
@@ -74,8 +77,14 @@ internal fun GameRoute(
 }
 
 @Composable
-internal fun MenuRoute(state: AppState, settings: Settings) {
+internal fun MenuRoute(state: AppState, settings: Settings, info: DeviceInfo) {
     LaunchedEffect(state.libraryState.version) { state.libraryState.refreshContinue() }
+    // The greeting of today, if fechas.txt has one (GUIA.md section 10, improvement 35). Again when the app comes back: the
+    // next day it can still be open.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { state.loadSurprise(runCatching { today() }.getOrNull()) }
+    }
     // The presentation appears when the app starts and each time the player comes back (improvement 9).
     Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
         MenuScreen(
@@ -89,6 +98,15 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             onLibrary = state::openLibrary,
             onSettings = state::openSettings,
             onJourney = state::openJourney,
+            onHelp = state::openHelp,
+            onSecretTap = { state.secretTap() },
+            secretTapCount = state.secretTapCount,
+            onSecretTapsExpired = state::secretTapsExpired,
+            greetings = state.greetings,
+            confetti = state.greetingConfetti && state.screen == Screen.MENU,
+            animations = settings.animations,
+            onConfettiDone = state::greetingConfettiDone,
+            appVersion = info.appVersion,
         )
     }
 }
@@ -177,6 +195,79 @@ internal fun JourneyRoute(state: AppState) {
         onChoose = { state.changeSettings(state.settings.copy(boardTheme = it)) },
         onBack = state::backToMenu,
         message = state.message,
+    )
+}
+
+@Composable
+internal fun HelpRoute(state: AppState, info: DeviceInfo) {
+    HelpScreen(
+        appVersion = info.appVersion,
+        dedication = DEDICATION,
+        firstStepsOn = !state.settings.tutorialSeen,
+        onFirstStepsAgain = state::showFirstStepsAgain,
+        onBack = state::backToMenu,
+        message = state.message,
+    )
+}
+
+@Composable
+internal fun SecretRoute(state: AppState) {
+    // The personal video is looked for once: its button shows only when there is one (GUIA.md section 10, improvement 37).
+    LaunchedEffect(Unit) { state.secret.checkVideo() }
+    SecretScreen(
+        state.message,
+        state.busy,
+        showVideo = state.secret.video.let { it is VideoState.Ready || it is VideoState.Failed },
+        onLetter = state::openLetter,
+        onPuzzle = state::openPuzzle,
+        onVideo = state::openVideo,
+        onBack = state::backToMenu,
+    )
+}
+
+@Composable
+internal fun VideoRoute(state: AppState) {
+    LaunchedEffect(Unit) { state.secret.checkVideo() }
+    VideoScreen(state.secret.video, onFailed = state.secret::videoFailed, onBack = state::backToSecret)
+}
+
+@Composable
+internal fun LetterRoute(state: AppState) {
+    LaunchedEffect(Unit) { state.secret.loadLetter() }
+    LetterScreen(state.secret.letter, loadPhoto = state.secret::loadPhoto, onBack = state::backToSecret)
+}
+
+@Composable
+internal fun PhotoPickRoute(state: AppState) {
+    LaunchedEffect(Unit) { state.secret.loadPhotos() }
+    PhotoPickScreen(state.secret.photos, loadPhoto = state.secret::loadPhoto, onChoose = { state.choosePhoto(it) }, onBack = state::backToSecret)
+}
+
+@Composable
+internal fun PuzzleRoute(state: AppState, palette: AmaPalette, settings: Settings, sounds: SoundPlayer) {
+    val secret = state.secret
+    // The table of the hints is built in the background, so the first «Pista» does not wait (improvement 34).
+    LaunchedEffect(Unit) { secret.prepareHints() }
+    val photo = secret.photo
+    val puzzle = secret.puzzle
+    if (photo == null || puzzle == null) {
+        Loading(palette, state::backToSecret)
+        return
+    }
+    val soundOn by rememberUpdatedState(settings.sound)
+    val play = { sound: Sound -> if (soundOn) sounds.play(sound) }
+    PuzzleScreen(
+        photoName = photo,
+        puzzle = puzzle,
+        moves = secret.moves,
+        justSolved = secret.justSolved,
+        animations = settings.animations,
+        loadPhoto = secret::loadPhoto,
+        onTap = { tile -> if (secret.tap(tile)) play(if (secret.justSolved) Sound.FINISHED else Sound.MOVE) },
+        onHint = { if (secret.hint()) play(if (secret.justSolved) Sound.FINISHED else Sound.MOVE) },
+        onShuffle = { state.shufflePuzzle() },
+        onCelebrated = secret::celebrated,
+        onBack = state::backToSecret,
     )
 }
 

@@ -1,5 +1,9 @@
 package app.zor.ama
 
+import app.zor.ama.core.TimeLimit
+import app.zor.ama.core.timeLimitMillis
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.GameStatus
@@ -7,6 +11,7 @@ import app.zor.ama.core.SaveFormat
 import app.zor.ama.core.Settings
 import app.zor.ama.core.SettingsFormat
 import app.zor.ama.core.Solver
+import app.zor.ama.core.StatsFormat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,6 +61,14 @@ class AppStateTest {
         override fun delete() = Unit
     }
 
+    /** A statistics file that cannot be read while it is [locked]. */
+    private class LockedTextStore(var text: String?) : TextStore {
+        var locked = true
+        override fun load(): String? = if (locked) throw java.io.IOException("locked") else text
+        override fun save(text: String) { this.text = text }
+        override fun delete() { text = null }
+    }
+
     private class FailingLibrary(private val inner: GameLibrary = MemoryGameLibrary()) : GameLibrary by inner {
         override fun save(id: String, text: String) = throw java.io.IOException("disk full")
     }
@@ -83,6 +96,38 @@ class AppStateTest {
         private val queue = ArrayDeque<Runnable>()
         override fun dispatch(context: CoroutineContext, block: Runnable) { queue.addLast(block) }
         fun runAll() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+    }
+
+    @Test
+    fun theHelpOpensFromTheMenuAndGoesBackToIt() {
+        // GUIA.md section 10, improvements 26 and 27.
+        val app = state()
+        app.openHelp()
+        assertEquals(Screen.HELP, app.screen)
+        app.backToMenu()
+        assertEquals(Screen.MENU, app.screen)
+    }
+
+    @Test
+    fun theHelpSurvivesTurningThePhone() {
+        val app = state()
+        app.openHelp()
+        val saver = appStateSaver { state(restored = it) }
+        val texts = with(saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(app) }!!
+        val again = saver.restore(texts)!!
+        assertEquals(Screen.HELP, again.screen)
+    }
+
+    @Test
+    fun theFirstStepsCanBeSeenAgainFromTheHelp() {
+        // GUIA.md section 10, improvements 8 and 27: like the row «Explicación» of the settings.
+        settingsStore.save(SettingsFormat.encode(Settings(tutorialSeen = true)))
+        val app = state()
+        app.openHelp()
+        app.showFirstStepsAgain()
+        assertFalse(app.settings.tutorialSeen)
+        assertFalse(SettingsFormat.decode(settingsStore.load()!!).tutorialSeen)
+        assertEquals(Screen.HELP, app.screen)
     }
 
     @Test
@@ -216,6 +261,39 @@ class AppStateTest {
         g.finish()
         s.recordFinished(g)
         assertEquals("No se pudieron guardar las estadísticas", g.notice)
+    }
+
+    @Test
+    fun aFinishedGameNeverErasesStatisticsThatCouldNotBeRead() {
+        // GUIA.md section 10, improvement 21: the medals and the prizes come from this file.
+        state().recordFinished(newGame("p-1-1111", 1L).also { it.finish() })
+        val store = LockedTextStore(statsStore.text)
+        val before = store.text
+        val s = state(stats = store)
+        val second = newGame("p-2-2222", 2L).also { it.finish() }
+        s.recordFinished(second)
+        assertEquals(before, store.text, "the games of before are still in the file")
+        assertEquals("No se pudieron guardar las estadísticas", second.notice)
+        store.locked = false
+        s.recordFinished(newGame("p-3-3333", 3L).also { it.finish() })
+        assertEquals(listOf("p-1-1111", "p-2-2222", "p-3-3333"), StatsFormat.decode(store.text!!).records.map { it.gameId })
+    }
+
+    @Test
+    fun aGameLostByTimeAndPlayedAgainIsRepeated() {
+        // GUIA.md section 10, improvement 11: the player already knows the challenges, so it gives no medals and no stars.
+        val s = state()
+        val time = TestTimeSource()
+        val lost = GameState(GameSession.start(GameGenerator.generate(5L), TimeLimit.NORMAL), id = "p-1-1111", timeSource = time)
+        s.bindGame(lost)
+        val move = Solver.solve(lost.board, lost.challenge.target)!!.moves.first()
+        lost.onTap(move.from); lost.onTap(move.to)
+        lost.startClock()
+        time += timeLimitMillis(lost.challenge.minMoves, TimeLimit.NORMAL).milliseconds
+        lost.tick()
+        assertTrue(lost.lost)
+        s.recordFinished(newGame("p-2-2222", 5L).also { it.finish() })
+        assertEquals(listOf<Boolean?>(false, true), s.stats.records.sortedBy { it.gameId }.map { it.repeated })
     }
 
     // ---- sendChallenge (improvement 5) ----
@@ -415,6 +493,36 @@ class AppStateTest {
         manual.runAll()
         assertNull(s.game, "no game comes out of nowhere over the menu")
         assertFalse(s.busy)
+    }
+
+    @Test
+    fun leavingMisPartidasWhileAGameOpensDropsIt() {
+        val g = newGame()
+        library.save(g.id, SaveFormat.encode(g.toSaved()))
+        for (ask in listOf<(AppState) -> Unit>({ it.openFromLibrary(g.id) }, { it.againFromLibrary(g.id) })) {
+            val queue = QueueDispatcher()
+            val s = state(background = queue)
+            s.openLibrary()
+            queue.immediate = false
+            ask(s)
+            assertTrue(s.busy)
+            s.backToMenu()
+            queue.runAll()
+            assertNull(s.game, "no game comes out of nowhere over the menu")
+            assertFalse(s.busy)
+        }
+    }
+
+    @Test
+    fun leavingMisPartidasDoesNotCancelAReceivedFile() {
+        val queue = QueueDispatcher()
+        val s = state(background = queue)
+        s.openLibrary()
+        queue.immediate = false
+        s.received { received(seed = 3L) }
+        s.backToMenu()
+        queue.runAll()
+        assertNotNull(s.game)
     }
 
     @Test

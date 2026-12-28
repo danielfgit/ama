@@ -1,0 +1,4 @@
+<resources>
+    <!-- The demo build type shows another name, so it is not confused with the parents' app. -->
+    <string name="app_name">AMA demo</string>
+</resources>

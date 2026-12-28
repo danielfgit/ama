@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -101,7 +104,7 @@ class AmaPalette(
 }
 
 object AmaPalettes {
-    /** Navy background with gold and cream cards, as in `tmp/ama_tablero.png`. Needs light status bar icons. */
+    /** Navy background with gold and cream cards. Needs light status bar icons. */
     val Noche = AmaPalette(
         name = "Noche",
         backgroundTop = Color(0xFF14246B),
@@ -271,7 +274,8 @@ val FRAME_BORDER = 4.dp
 
 /**
  * Big button for elderly players: at least [height] high (64 dp by default), text of 22 sp. A disabled button is plain
- * grey. [fontSize] and [horizontalPadding] let three buttons share a row of a narrow phone.
+ * grey. [fontSize] and [horizontalPadding] let three buttons share a row of a narrow phone. With [wrap] a long text goes on
+ * several lines instead of shrinking (the help, GUIA.md section 10, improvement 27).
  */
 @Composable
 fun AmaButton(
@@ -285,6 +289,7 @@ fun AmaButton(
     fontSize: TextUnit = 22.sp,
     horizontalPadding: Dp = 12.dp,
     frame: Color? = null,
+    wrap: Boolean = false,
 ) {
     val p = LocalAmaPalette.current
     val interaction = remember { MutableInteractionSource() }
@@ -292,7 +297,7 @@ fun AmaButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction),
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).amaFocusRing(interaction),
         interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = horizontalPadding),
         // A button with the card colour gets the gold border of the cards: in light mode a white button on cream
@@ -306,13 +311,18 @@ fun AmaButton(
             disabledContentColor = p.onDisabled,
         ),
     ) {
-        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut (phase 8b).
-        Text(
-            text,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = fontSize * 0.5f, maxFontSize = fontSize),
-        )
+        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut (phase 8b). A long text with
+        // [wrap] goes on several lines instead, at its size.
+        if (wrap) {
+            Text(text, fontWeight = FontWeight.SemiBold, fontSize = fontSize, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
+        } else {
+            Text(
+                text,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = fontSize * 0.5f, maxFontSize = fontSize),
+            )
+        }
     }
 }
 
@@ -340,7 +350,7 @@ fun AmaIconButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).semantics { contentDescription = description },
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).amaFocusRing(interaction).semantics { contentDescription = description },
         interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = 4.dp),
         // [outline] (for example the chosen level) wins over the gold border of the cards.
@@ -502,3 +512,10 @@ private fun Modifier.amaRaised(p: AmaPalette, container: Color, content: Color, 
 
 /** The lit top of a polished banner (DISENO.md, step 4). Its texts keep their contrast on it (PaletteTest). */
 fun bannerTop(p: AmaPalette): Color = lerp(p.banner, Color.White, 0.08f)
+
+/**
+ * [fraction] of the width, but never more than [max], centred in that space. `fillMaxWidth(f).widthIn(max)` does not limit
+ * anything: the first one fixes the width, and a fixed width ignores a smaller maximum.
+ */
+internal fun Modifier.fillWidthUpTo(max: Dp, fraction: Float = 1f): Modifier =
+    fillMaxWidth(fraction).wrapContentWidth().widthIn(max = max).fillMaxWidth()

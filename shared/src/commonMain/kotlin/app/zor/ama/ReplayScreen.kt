@@ -433,7 +433,7 @@ private fun ReplayLandscape(view: ReplayView, a: ReplayActions) {
             ReplayEvent(view)
         }
         Column(
-            modifier = Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+            modifier = Modifier.width(250.dp).fillMaxHeight().amaVerticalScroll(takeFocus = false),
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             ReplayInfo(view, Modifier.fillMaxWidth())
