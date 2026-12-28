@@ -1,4 +1,4 @@
-# Tests on Linux after a merge into develop or main. See docs/WORKFLOWS.md.
+# Tests on Linux after a merge into develop or main, or by hand. See docs/WORKFLOWS.md.
 name: ci
 
 on:
@@ -20,6 +20,7 @@ on:
       - 'gradlew.bat'
       - 'gradle.properties'
       - '.github/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
