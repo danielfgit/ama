@@ -18,19 +18,19 @@ Reglas comunes a todos:
 |---|---|---|---|
 | `ci.yml` | Comprobar que el código pasa los tests | Push a `develop` o `main` que cambia código; a mano | Nada (solo un verde o un rojo) |
 | `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` sin firmar |
-| `preview.yml` | Dar los instaladores a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
+| `preview.yml` | Dar los instaladores y el manual a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
 | `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
 | `manual.yml` | Generar el manual de usuario y comprobarlo | Push a `develop` que cambia el manual; a mano; lo llaman otros workflows | Artifact: el manual en PDF y HTML |
 
-`preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y publican lo que sale.
+`preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y a `manual.yml`, y publican lo que sale.
 
 ```
 push a develop/main (código) ──► ci.yml
 Run workflow (a mano) ────────► ci.yml
 push a main (gradle.properties) ─┐
 Run workflow (a mano) ───────────┼──► installers.yml ──► artifacts
-preview.yml (a mano) ──► installers.yml ──► pre-release "preview"
-release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrador
+preview.yml (a mano) ──► installers.yml + manual.yml ──► pre-release "preview"
+release.yml (etiqueta vX.Y.Z) ─► installers.yml + manual.yml ──► Release en borrador
 push a develop (manual) ─┐
 Run workflow (a mano) ───┴──► manual.yml ──► artifact
 ```
@@ -78,13 +78,13 @@ Run workflow (a mano) ───┴──► manual.yml ──► artifact
 
 ## 3. `preview.yml` — Vista previa pública
 
-**Qué hace.** Llama a `installers.yml`, junta los ficheros, crea `SHA256SUMS.txt` y publica una **pre-release** con la etiqueta `preview`. Cada ejecución borra la anterior y la crea otra vez en el commit actual, así que solo hay una. Antes de publicar comprueba que no existe `personal/`.
+**Qué hace.** Llama a `installers.yml` y a `manual.yml`, junta los ficheros, crea `SHA256SUMS.txt` y publica una **pre-release** con la etiqueta `preview`. Cada ejecución borra la anterior y la crea otra vez en el commit actual, así que solo hay una. Antes de publicar comprueba que no existe `personal/`.
 
 **Para qué.** Un artifact exige cuenta de GitHub. La pre-release es pública: sirve para que una persona sin cuenta, por ejemplo quien valide el Mac, descargue los instaladores.
 
 **Cuándo se ejecuta.** Solo a mano, con «Run workflow». Solo aparece cuando el fichero está en `main`.
 
-**Qué produce.** La pre-release «Demostración de AMA (vista previa)», con el `.msi`, el `.dmg`, el `.deb`, el `.apk` y `SHA256SUMS.txt`. El texto avisa: sin datos personales, sin firmar, solo para pruebas.
+**Qué produce.** La pre-release «Demostración de AMA (vista previa)», con el `.msi`, el `.dmg`, el `.deb`, el `.apk`, el manual (PDF y HTML) y `SHA256SUMS.txt`. El texto avisa: sin datos personales, sin firmar, solo para pruebas.
 
 **Detalles.**
 - No es una versión del proyecto. La etiqueta `preview` se mueve.
@@ -93,12 +93,13 @@ Run workflow (a mano) ───┴──► manual.yml ──► artifact
 
 ## 4. `release.yml` — Release de una versión
 
-**Qué hace.** Tiene tres jobs:
+**Qué hace.** Tiene cuatro jobs:
 1. `check`: comprueba que la etiqueta, sin la `v`, es igual a `ama.version` de `gradle.properties`. Si no, falla en segundos y no construye nada.
 2. `build`: llama a `installers.yml`.
-3. `draft`: descarga los artifacts, comprueba que no existe `personal/`, crea `SHA256SUMS.txt` y crea una **Release en borrador** con notas generadas.
+3. `manual`: llama a `manual.yml`.
+4. `draft`: descarga los artifacts, comprueba que no existe `personal/`, crea `SHA256SUMS.txt` y crea una **Release en borrador** con notas generadas.
 
-**Para qué.** Dejar una página de versión con los instaladores de demostración y sus sumas, lista para que el autor la revise.
+**Para qué.** Dejar una página de versión con los instaladores de demostración, el manual y sus sumas, lista para que el autor la revise.
 
 **Cuándo se ejecuta.** Al subir una etiqueta que cumpla `vX.Y.Z`, por ejemplo `v3.5.2`. Se sube con `git push origin v3.5.2`: un push de rama no sube las etiquetas.
 
