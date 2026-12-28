@@ -85,7 +85,7 @@ El [plan](PLAN.md) tiene dos partes: fases hasta la primera entrega y versiones 
 | 8 | Revisión de seguridad y registro de errores | Hecha |
 | 9 | Mejoras estéticas: textos cortados, ajustes con pestañas y escritorio | Hecha |
 | 10 | Entrega a los padres (3.5.2, solo APK) | Hecha |
-| 12 | Instrucciones para el usuario | En revisión |
+| 12 | Instrucciones para el usuario | Hecha |
 
 Las fases 5b y 5c no estaban en el plan. Salieron de problemas reales: tests lentos y una revisión con muchos hallazgos.
 Las fases 8 y 9 salieron de las pruebas en móviles reales y de la preparación de la entrega. El 20-12-2026 se renumeraron: las ramas conservan los nombres antiguos (8b, 8c, 8d).
@@ -361,5 +361,4 @@ Las líneas cuentan todo, también comentarios y líneas vacías.
 
 ## 8. Lo que viene
 
-- **Fase 12:** el [manual de usuario](manual/manual.adoc) está escrito. Falta la lectura del autor.
 - Las observaciones de los padres decidirán los siguientes cambios.
