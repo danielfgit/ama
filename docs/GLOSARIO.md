@@ -9,7 +9,12 @@ Los términos van en orden alfabético.
 
 ## GitHub Pages
 
-**Definición.** Servicio de GitHub que publica páginas web de un repositorio. En este proyecto publica el manual de usuario. La página es pública.
+**Definición.** Servicio de GitHub que publica páginas web de un repositorio. En este proyecto publica el manual de usuario y los diagramas. Las páginas son públicas.
+
+## LikeC4
+
+**Definición.** Herramienta que dibuja diagramas de arquitectura a partir de un fichero de texto. Usa el modelo C4, que describe un sistema por niveles: contexto, aplicaciones, componentes y clases.
+En este proyecto, el fichero es `docs/diagramas/ama.c4`. Ver `TECNOLOGIA.md`, «Diagramas».
 
 ## Pre-release
 

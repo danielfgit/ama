@@ -24,7 +24,8 @@ Usa siempre `./gradlew`. No necesitas la carpeta `personal/`: la compilación us
 3. Si cambia una regla, cambia primero el documento y después el código.
 4. En `core`, escribe primero el test. Cada regla tiene un test que la cita. `core` es Kotlin puro, sin interfaz ni plataforma.
 5. Si cambia la interfaz, sigue [docs/DISENO.md](docs/DISENO.md). El contraste y los tamaños son obligatorios: los jugadores son personas mayores.
-6. Ejecuta `./gradlew test`. Debe terminar sin fallos.
+6. Si creas, mueves o borras una clase, cambia también [docs/diagramas/ama.c4](docs/diagramas/ama.c4). Si no puedes ejecutar `./gradlew diagramas`, dilo en el pull request.
+7. Ejecuta `./gradlew test`. Debe terminar sin fallos.
 
 La estructura del código está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 

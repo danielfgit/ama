@@ -52,6 +52,8 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - La partida son **7 retos** (configurable en una mejora). En 4x4 el número de retos lo fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto (mejora 29).
 
 ## 5. Generación de retos
+Diagrama: [generar una partida](https://danielfgit.github.io/ama/arquitectura/#/view/generar/).
+
 - Las reglas de este apartado valen para los dos tamaños, con 5 y con 6 piezas. Los rangos de mínimo de jugadas son los mismos.
 - **Orden del sorteo:** piezas, color, agujeros (si los hay), primer Juego y retos. Las piezas, el color y los agujeros no se vuelven a sortear cuando se descarta un intento. Sin agujeros no se sortea nada para ellos, así que una partida de 3x3 con 5 piezas no cambia.
 - **Mínimo de jugadas:** el menor número de movimientos para dejar el Juego igual que el Reto. Es la **dificultad** del reto: un reto de 6 jugadas es más difícil que uno de 3. No hay otra medida de dificultad.

@@ -17,7 +17,7 @@ Cada punto enlaza a su fuente. Lo que no está comprobado aparece como **por con
 | Datos que salen del dispositivo | Lo que el jugador envía a mano: una partida, un resultado o el registro. Además, la copia de seguridad de Android, si está activada (sección 4) |
 | Registro de errores | Local, sin nombres, sin rutas y sin el texto de las partidas |
 | Dependencias | Versiones fijadas en un catálogo. Wrapper de Gradle con suma SHA-256 |
-| GitHub | Repositorio público. Seis workflows sin secrets, sin claves y sin contenido personal (sección 9) |
+| GitHub | Repositorio público. Siete workflows sin secrets, sin claves y sin contenido personal (sección 9) |
 | Licencia | [`AGPL-3.0-or-later`](../LICENSE). Fuentes tipográficas con SIL Open Font License 1.1 ([licencias/](licencias/)) |
 
 ## 2. Permisos
@@ -114,6 +114,7 @@ Después comprueban que ese nombre no aparece en el registro.
 ## 7. Entradas externas revisadas (fase 8)
 
 La fase 8 (antes 8c) revisó todo lo que entra desde fuera de la app ([PLAN.md](PLAN.md), fase 8; [COMO-SE-HIZO.md](COMO-SE-HIZO.md), sección 6.5).
+El diagrama [abrir una partida recibida](https://danielfgit.github.io/ama/arquitectura/#/view/abrir/) muestra los controles en orden y cada rechazo.
 
 | Entrada | Riesgo | Medida | Estado |
 |---|---|---|---|
@@ -153,6 +154,7 @@ Las versiones están fijadas en [`gradle/libs.versions.toml`](../gradle/libs.ver
 | Gradle (wrapper) | Compilación. Descarga con suma SHA-256 fijada | No |
 | JUnit 5, JUnit 4 y AndroidX Test Runner | Tests | No |
 | AsciidoctorJ y `asciidoctorj-pdf` | Manual de usuario | No |
+| LikeC4 (Node.js), con las versiones de `package-lock.json` | Diagramas de arquitectura | No |
 
 - `core` solo depende de la biblioteca estándar de Kotlin y de `kotlinx-serialization-json`.
 - No hay bibliotecas de red, analítica, anuncios ni informes de fallos.
@@ -164,12 +166,12 @@ Las versiones están fijadas en [`gradle/libs.versions.toml`](../gradle/libs.ver
 El detalle de cada workflow está en [WORKFLOWS.md](WORKFLOWS.md).
 
 - **Repositorio público.** Todo lo que está en Git lo puede leer cualquiera.
-- **Seis workflows:** `ci`, `installers`, `preview`, `release`, `manual` y `pages`.
+- **Siete workflows:** `ci`, `installers`, `preview`, `release`, `manual`, `diagrams` y `pages`.
 - **Sin secrets, sin claves de firma y sin `personal/`.** `preview` y `release` comprueban que esa carpeta no existe antes de publicar. Usan el token temporal que da GitHub.
 - **Permisos:** solo lectura por defecto. Solo los jobs que publican tienen más: `contents: write`, o `pages: write` e `id-token: write`.
 - **Acciones:** solo de `actions/*` y `gradle/*`, fijadas por SHA.
 - **Instaladores públicos:** son de demostración y llevan `SHA256SUMS.txt`. El APK no está firmado. El MSI no tiene firma y el DMG solo tiene firma «ad hoc».
-- **Manual de usuario:** está publicado en GitHub Pages. No lleva datos personales ni carga nada de internet.
+- **Manual de usuario y diagramas:** están publicados en GitHub Pages. No llevan datos personales ni cargan nada de internet.
 - **APK de los padres:** se compila y se firma en local. La clave está fuera del repositorio.
 
 ## 10. Pruebas y revisiones

@@ -32,6 +32,8 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 | JUnit | **5.14.4** (`junit-bom`) | Tests de `core` y de escritorio de `shared`. |
 | `kotlinx-serialization-json` | **1.13.0** | Guardado JSON en `core`. |
 | AsciidoctorJ / `asciidoctorj-pdf` | **3.1.0 / 2.3.28** | Solo para generar el manual. No entran en la aplicación. |
+| LikeC4 | **1.62.0** (`docs/diagramas/package.json`) | Solo para generar los diagramas. No entra en la aplicación. |
+| Node.js | **22.24** o posterior | Solo para ejecutar LikeC4. |
 
 ### Qué se ha comprobado
 - **Con un build real:** `:core:test`, `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.9.1 y AGP 9.5.1 sobre JDK 25. Gradle 9.9.1 emite un aviso de funciones obsoletas (incompatibles con Gradle 10), sin errores.
@@ -106,6 +108,16 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - GitHub Actions genera el manual, lo añade a la vista previa y a la Release, y lo publica en GitHub Pages (`WORKFLOWS.md` §5 y §6).
 - Las tareas están en el `build.gradle.kts` raíz. Ejecutan el Asciidoctor de Ruby sobre el JRuby de AsciidoctorJ, sin instalar Ruby. La línea de comandos de AsciidoctorJ no sirve: no tiene `--failure-level` y termina con 0 después de un error. Una imagen que falta detiene la tarea.
 - Las capturas son de «AMA demo» (contenido de ejemplo), sin las barras del sistema. Si cambia un texto o una pantalla de la aplicación, se revisan el manual y su captura.
+
+## Diagramas
+- La fuente es un solo fichero, `docs/diagramas/ama.c4`. Contiene el modelo C4 de la aplicación y sus vistas, en el lenguaje de [LikeC4](https://likec4.dev). El estilo está en `estilo.css`.
+- `./gradlew diagramas` comprueba la fuente y genera la web en `build/diagramas/ama-diagramas.html`. Es un solo fichero, con las letras dentro. No necesita red ni GitHub.
+- `./gradlew diagramasVer` abre la web en local y la actualiza al guardar la fuente. Se detiene con Ctrl+C.
+- `./gradlew diagramasImagenes` dibuja las imágenes de los documentos en `docs/diagramas/img/`, en claro y oscuro. Entran en Git, porque GitHub no dibuja ficheros `.c4`. Hay que ejecutarla si cambia una de esas vistas: ningún workflow lo comprueba.
+- **Node.js** no se instala con el proyecto. La tarea lo busca en `ama.node.home` de `local.properties` y después en el `PATH`. Solo hace falta para los diagramas.
+- La primera ejecución necesita red: descarga LikeC4 y, para las imágenes, un navegador. Todo queda en `build/diagramas/`.
+- **Comprobaciones.** Un error o un aviso de LikeC4 detiene la tarea. También la detiene un enlace a un fichero del repositorio que no existe. Un fichero `.kt` de `core` o `shared` sin diagrama solo da un aviso, en `build/diagramas/sin-diagrama.txt`.
+- Las flechas no se comprueban solas. Si cambia una dependencia entre clases, se corrige a mano.
 
 ## Estructura de módulos
 AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plugin de aplicación Android. La plantilla del asistente de JetBrains (kmp.jetbrains.com) ya genera la estructura correcta; hay que partir de ella.

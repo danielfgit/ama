@@ -17,6 +17,13 @@ La historia del proyecto y el origen de estas normas están en [COMO-SE-HIZO.md]
 
 Una sesión de preguntas no toca código.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="diagramas/img/oscuro/trabajo-ia.png">
+    <img src="diagramas/img/claro/trabajo-ia.png" alt="Los pasos de una sesión, en orden: el autor da una tarea, el agente lee, explora, pregunta y propone un plan, el autor lo aprueba, el agente escribe, prueba y hace un commit, y el autor prueba y pide el cierre" width="900">
+  </picture>
+</p>
+
 ## 2. Planes
 - Cada versión empieza con un **paso 0: documentos y decisiones**. Primero cambia `GUIA.md` y después el código.
 - Un plan define sus términos al empezar. Por ejemplo, «versión» no significa «release» ([glosario](GLOSARIO.md)).
@@ -79,6 +86,7 @@ Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 | `docs/METODOLOGIA.md` | Normas de método. |
 | `docs/COMO-SE-HIZO.md` | Historia, cifras, errores y lecciones. |
 | `docs/GLOSARIO.md` | Términos del proyecto. |
+| `docs/diagramas/ama.c4` | Diagramas de arquitectura, flujos y proceso. Si cambia la estructura, cambia también. |
 | `docs/manual/manual.adoc` | Manual de usuario, sin datos personales. Sale de `GUIA.md`. |
 | `docs/APRENDER_KOTLIN.md` | Kotlin y Android explicados con el propio código. |
 | `.claude/skills/` | Skills del proyecto. Hoy, `compose-ui`. |

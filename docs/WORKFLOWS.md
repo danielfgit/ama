@@ -1,13 +1,13 @@
 # AMA — Workflows de GitHub Actions
 
-Este documento describe los seis workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
+Este documento describe los siete workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
 Los términos de GitHub Actions (artifact, runner, workflow, pre-release) están en el [glosario](GLOSARIO.md).
 
 Reglas comunes a todos:
 - No usan secrets, ni claves de firma, ni `personal/`. Compilan con `personal-ejemplo/` y sin dedicatoria.
 - Solo usan acciones de `actions/*` y `gradle/*`, fijadas por SHA, con la versión en un comentario. La Release usa `gh`.
 - Leen `ama.version` de `gradle.properties`. Nunca escriben una versión.
-- Sirven solo para tests, instaladores de demostración y el manual de usuario. Primero se compila y se prueba en local.
+- Sirven solo para tests, instaladores de demostración, el manual de usuario y los diagramas. Primero se compila y se prueba en local.
 - Permisos de solo lectura. Solo los jobs que publican tienen más: `contents: write` (vista previa y Release) o `pages: write` e `id-token: write` (GitHub Pages).
 - No se ejecutan en ramas de trabajo, en cada commit ni en pull requests.
 - El APK y el instalador de los padres se compilan en local. Nunca en GitHub.
@@ -21,22 +21,19 @@ Reglas comunes a todos:
 | `preview.yml` | Dar los instaladores y el manual a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
 | `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
 | `manual.yml` | Generar el manual de usuario y comprobarlo | Push a `develop` que cambia el manual; a mano; lo llaman `preview.yml`, `release.yml` y `pages.yml` | Artifact: el manual en PDF y HTML |
-| `pages.yml` | Publicar el manual en la web | Push a `main` que cambia el manual; a mano | La página <https://danielfgit.github.io/ama/> |
+| `diagrams.yml` | Generar los diagramas de arquitectura y comprobarlos | Push a `develop` que cambia los diagramas; a mano; lo llama `pages.yml` | Artifact: los diagramas en un HTML |
+| `pages.yml` | Publicar el manual y los diagramas en la web | Push a `main` que cambia el manual o los diagramas; a mano | Las páginas <https://danielfgit.github.io/ama/> y <https://danielfgit.github.io/ama/arquitectura/> |
 
 `preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y a `manual.yml`, y publican lo que sale.
 
-```
-push a develop/main (código) ──► ci.yml
-Run workflow (a mano) ────────► ci.yml
-push a main (gradle.properties) ─┐
-Run workflow (a mano) ───────────┼──► installers.yml ──► artifacts
-preview.yml (a mano) ──► installers.yml + manual.yml ──► pre-release "preview"
-release.yml (etiqueta vX.Y.Z) ─► installers.yml + manual.yml ──► Release en borrador
-push a develop (manual) ─┐
-Run workflow (a mano) ───┴──► manual.yml ──► artifact
-push a main (manual) ────┐
-Run workflow (a mano) ───┴──► pages.yml ──► manual.yml ──► GitHub Pages
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="diagramas/img/oscuro/ci.png">
+    <img src="diagramas/img/claro/ci.png" alt="Qué lanza cada workflow y qué produce. Los datos están en la tabla anterior" width="900">
+  </picture>
+</p>
+
+Diagrama interactivo: [integración continua y publicación](https://danielfgit.github.io/ama/arquitectura/#/view/ci/). No dibuja que todos, menos `release.yml`, se lanzan también a mano.
 
 ## 1. `ci.yml` — Tests
 
@@ -140,25 +137,51 @@ Run workflow (a mano) ───┴──► pages.yml ──► manual.yml ─�
 - No instala el SDK de Android. Las tareas del manual no lo necesitan.
 - No comprueba el texto ni las capturas. Si cambia una pantalla, el autor revisa el manual.
 
-## 6. `pages.yml` — Manual en la web
+## 6. `pages.yml` — Manual y diagramas en la web
 
-**Qué hace.** Llama a `manual.yml` y publica el resultado en GitHub Pages. El HTML es la portada (`index.html`) y el PDF está en `ama-manual.pdf`.
+**Qué hace.** Llama a `manual.yml` y a `diagrams.yml`, y publica el resultado en GitHub Pages. El manual es la portada (`index.html`) y el PDF está en `ama-manual.pdf`. Los diagramas están en `arquitectura/`.
 
-**Para qué.** Tener un enlace fijo para leer el manual sin descargar nada y sin cuenta de GitHub.
+**Para qué.** Tener enlaces fijos para leer el manual y ver los diagramas sin descargar nada y sin cuenta de GitHub.
 
 **Cuándo se ejecuta.**
-1. En un push a `main` que cambia los mismos ficheros que en `manual.yml`.
-2. A mano, con «Run workflow». En otra rama genera el manual, pero no publica nada.
+1. En un push a `main` que cambia los mismos ficheros que en `manual.yml` o en `diagrams.yml`.
+2. A mano, con «Run workflow». En otra rama genera los ficheros, pero no publica nada.
 
-**Qué produce.** La página <https://danielfgit.github.io/ama/>. Es pública y contiene todo el manual, también el anexo del Rincón secreto. Cada ejecución sustituye a la anterior.
+**Qué produce.** Dos páginas públicas. Cada ejecución sustituye a la anterior.
+- <https://danielfgit.github.io/ama/>: todo el manual, también el anexo del Rincón secreto.
+- <https://danielfgit.github.io/ama/arquitectura/>: los diagramas.
 
 **Detalles.**
 - **Antes de la primera ejecución** hay que activar Pages: en la web, Settings → Pages → Source → «GitHub Actions». Sin ese paso, el job `publish` falla. Los demás workflows no dependen de él.
 - Es un workflow aparte porque `preview.yml` y `release.yml` también llaman a `manual.yml`. Un workflow llamado no puede pedir más permisos que el que lo llama.
-- El manual en la web es el de `main`. Puede ser más nuevo que la aplicación instalada.
+- El manual y los diagramas en la web son los de `main`. Pueden ser más nuevos que la aplicación instalada.
+- Si falla uno de los dos, no se publica ninguno. La web sigue con la versión anterior.
 - Para retirar la página: Settings → Pages → «Unpublish site».
 
-## 7. `dependabot.yml`
+## 7. `diagrams.yml` — Diagramas de arquitectura
+
+**Qué hace.** Ejecuta `./gradlew diagramas` en Linux y sube la web de diagramas como un artifact. La fuente está en `docs/diagramas/` (`TECNOLOGIA.md`, «Diagramas»).
+
+**Para qué.** Avisa si un cambio rompe los diagramas. También da el fichero a `pages.yml`.
+
+**Cuándo se ejecuta.**
+1. En un push a `develop` que cambia `docs/diagramas/` (menos las imágenes), las letras de la aplicación, `build.gradle.kts`, `gradle/` o el propio workflow.
+2. A mano, con «Run workflow». Solo aparece cuando el fichero está en `main`. Guarda el artifact 30 días.
+3. Cuando lo llama `pages.yml`. Guarda el artifact 1 día.
+
+**Qué comprueba.**
+- La fuente no tiene errores ni avisos de LikeC4.
+- Existe cada fichero del repositorio que enlaza un diagrama.
+- El HTML no carga nada de internet y lleva las letras dentro.
+
+**Qué produce.** Un artifact `ama-diagramas` con `ama-diagramas.html`. Por defecto caduca a los 7 días.
+
+**Detalles.**
+- Usa Node.js, además del JDK. `npm` instala las versiones exactas de `package-lock.json`.
+- **Un cambio de código no lo ejecuta.** Si se mueve una clase, el enlace roto aparece en la siguiente ejecución. Se comprueba antes en local, con `./gradlew diagramas`.
+- No comprueba que las imágenes de los documentos estén al día.
+
+## 8. `dependabot.yml`
 
 No es un workflow. Cada semana propone subir las versiones de las acciones (y su SHA) como pull requests a `develop`.
 
@@ -170,7 +193,8 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 | Instaladores de demostración | Pestaña Actions → `installers` → Run workflow (solo si está en `main`) |
 | Una vista previa pública | Pestaña Actions → `preview` → Run workflow (solo si está en `main`) |
 | El manual de usuario en PDF y HTML | Pestaña Actions → `manual` → Run workflow (solo si está en `main`) |
-| Publicar otra vez el manual en la web | Pestaña Actions → `pages` → Run workflow, en `main` |
+| La web de diagramas en un fichero | Pestaña Actions → `diagrams` → Run workflow (solo si está en `main`) |
+| Publicar otra vez el manual y los diagramas en la web | Pestaña Actions → `pages` → Run workflow, en `main` |
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
@@ -181,5 +205,6 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 - `preview.yml`: probado, con descarga sin sesión y sumas correctas.
 - `release.yml`: probada la prueba negativa (una etiqueta que no es la versión falla en `check`). La prueba con una etiqueta correcta es la entrega.
 - `manual.yml`: probado en `develop`, en verde. El artifact lleva el PDF y el HTML.
-- `pages.yml`: probado en `main`, en verde. La página y el PDF publicados son iguales a los generados en local.
+- `pages.yml`: probado en `main`, en verde, solo con el manual. La página y el PDF publicados son iguales a los generados en local.
+- `diagrams.yml` y los diagramas en `pages.yml`: **sin ejecutar todavía en GitHub.** Sus comandos están probados en local.
 - El manual en `preview.yml` y `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueba en la próxima vista previa o Release.
