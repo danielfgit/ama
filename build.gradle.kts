@@ -153,7 +153,12 @@ registerDiagrams("diagramasWeb", "Generates build/diagramas/ama-diagramas.html."
     doLast {
         // LikeC4 also declares its own font, from a CDN. estilo.css replaces it, so the declaration goes away.
         val remote = Regex("""@font-face\s*\{[^}]*url\(["']?https?://[^}]*\}""")
-        html.writeText(remote.replace(folder.resolve("index.html").readText(), ""))
+        // Its page is in English and asks for an icon in another file, which does not travel with this one.
+        val icon = Regex("""<link rel="icon"[^>]*>""")
+        html.writeText(
+            folder.resolve("index.html").readText().replace(remote, "").replace(icon, "")
+                .replace("<html lang=\"en-US\">", "<html lang=\"es\">").replace("<title>LikeC4</title>", "<title>AMA · Arquitectura</title>"),
+        )
     }
 }
 

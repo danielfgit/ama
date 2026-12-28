@@ -882,6 +882,7 @@ model {
     }
     diagrams = workflow "diagrams.yml" {
       description "Esta web de diagramas"
+      link https://github.com/danielfgit/ama/blob/main/.github/workflows/diagrams.yml "diagrams.yml"
     }
   }
 

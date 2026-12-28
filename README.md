@@ -82,7 +82,7 @@ Ideas clave de diseño:
 ## Tests y CI
 - Cada regla de `docs/GUIA.md` tiene un test en `core` que la cita.
 - Un segundo solver independiente, escrito en Python sin ver el código de `core`, coincide en 600 casos (`tools/solver-check/`).
-- GitHub Actions repite los tests en Linux, genera instaladores de demostración y publica el manual de usuario. Ver [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
+- GitHub Actions repite los tests en Linux, genera instaladores de demostración y publica el manual de usuario y los diagramas. Ver [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
 
 ## Trabajo con IA
 El proyecto se construyó dirigiendo a un agente de IA. El autor decide y revisa.
