@@ -198,12 +198,12 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
-## Estado (28-12-2026)
+## Estado (29-12-2026)
 
 - `ci.yml`: probado en `develop`, en verde.
 - `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.
 - `preview.yml`: probado, con descarga sin sesión y sumas correctas.
-- `release.yml`: probada la prueba negativa (una etiqueta que no es la versión falla en `check`). La prueba con una etiqueta correcta es la entrega.
+- `release.yml`: probado con una etiqueta que no es la versión (falla en `check`) y con `v3.5.2`, en verde. El autor publicó la Release «AMA 3.5.2» el 28-12-2026.
 - `manual.yml`: probado en `develop`, en verde. El artifact lleva el PDF y el HTML.
 - `pages.yml`: probado en `main`, en verde, con el manual y los diagramas. El manual publicado es igual al generado en local. En el PDF solo cambian las fechas de creación.
 - `diagrams.yml`: probado en `develop` y desde `pages.yml`, en verde. La web publicada tiene las 27 vistas y no carga nada de fuera.

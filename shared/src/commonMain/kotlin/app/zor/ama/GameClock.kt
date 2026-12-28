@@ -12,7 +12,7 @@ internal const val URGENT_MILLIS = 15_000L
 internal fun formatRemaining(millis: Long): String = formatTime((millis.coerceAtLeast(0) + 999) / 1000 * 1000)
 
 /**
- * The remaining time at which the tic-tac starts (GUIA.md section 10, improvement 10; $1efect D$2, phase 9a): a quarter
+ * The remaining time at which the tic-tac starts (GUIA.md section 10, improvement 10): a quarter
  * of the time of the challenge, and never less than [URGENT_MILLIS].
  */
 internal fun ticStartMillis(totalMillis: Long): Long = maxOf(URGENT_MILLIS, totalMillis / 4)

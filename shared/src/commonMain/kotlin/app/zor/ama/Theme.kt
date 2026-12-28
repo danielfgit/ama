@@ -246,7 +246,7 @@ fun ProgressCard(number: Int, count: Int, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        // Label and number on one line: the panel beside the Reto board is short on a phone of 360 x 820 dp (phase 8b).
+        // Label and number on one line: the panel beside the Reto board is short on a phone of 360 x 820 dp.
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Reto", color = p.onCard, fontSize = 15.sp, maxLines = 1)
             Text("$number / $count", color = p.onCard, fontSize = 22.sp, fontWeight = FontWeight.Bold, softWrap = false)
@@ -311,7 +311,7 @@ fun AmaButton(
             disabledContentColor = p.onDisabled,
         ),
     ) {
-        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut (phase 8b). A long text with
+        // One line that shrinks to fit: with a big system font "Reiniciar" must not be cut. A long text with
         // [wrap] goes on several lines instead, at its size.
         if (wrap) {
             Text(text, fontWeight = FontWeight.SemiBold, fontSize = fontSize, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
