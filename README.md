@@ -112,6 +112,13 @@ ama.dedication=Para ...
 Sin ese valor, el menú no muestra la dedicatoria.
 La carta, las fotos, las fechas y la canción del rincón secreto viven en la carpeta `personal/`, que Git ignora. El formato está en [personal-ejemplo/LEEME.md](personal-ejemplo/LEEME.md).
 
+## Roadmap
+Son propuestas. Ninguna forma parte de la versión actual y no tienen fecha.
+
+- **Variantes:** usar AMA como base de otros puzles con la misma mecánica y otras reglas. Cada variante se define en un fichero JSON. Está sin decidir y sin código. Ver el [plan de variantes](https://github.com/danielfgit/ama/blob/plan-variantes/docs/PLAN-VARIANTES.md).
+- **Versión web:** primero se acuerda la funcionalidad (partidas, login y seguridad) en la [issue #2](https://github.com/danielfgit/ama/issues/2). El [plan técnico](https://github.com/danielfgit/ama/blob/plan-version-web/docs/PLAN-WEB.md) es un borrador.
+- **Piezas 3D:** un estilo opcional de piezas renderizadas. Hay un piloto con el peón y un [estudio de viabilidad](https://github.com/danielfgit/ama/blob/propuesta-3D/docs/piezas-3d/VIABILIDAD.md). Faltan las otras cinco piezas: se puede colaborar en la [issue #1](https://github.com/danielfgit/ama/issues/1).
+
 ## Créditos
 - Letras: Nunito y Playfair Display, con licencia SIL Open Font License 1.1 (`docs/licencias/`).
 - La imagen de presentación la creó el autor con una herramienta de IA generativa. La canción provisional del menú se genera con un script.
