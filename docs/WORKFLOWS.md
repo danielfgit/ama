@@ -180,4 +180,6 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 - `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.
 - `preview.yml`: probado, con descarga sin sesión y sumas correctas.
 - `release.yml`: probada la prueba negativa (una etiqueta que no es la versión falla en `check`). La prueba con una etiqueta correcta es la entrega.
-- `manual.yml` y `pages.yml`, y el manual en `preview.yml` y `release.yml`: escritos el 28-12-2026. Los comandos están probados en local, en un clon limpio y sin SDK de Android. **Sin ejecutar todavía en GitHub.**
+- `manual.yml`: probado en `develop`, en verde. El artifact lleva el PDF y el HTML.
+- `pages.yml`: probado en `main`, en verde. La página y el PDF publicados son iguales a los generados en local.
+- El manual en `preview.yml` y `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueba en la próxima vista previa o Release.
