@@ -167,7 +167,7 @@ val diagramasNavegador = registerDiagrams("diagramasNavegador", "Downloads the b
 }
 
 // The pictures of the documents, because GitHub does not draw .c4 files. They are in Git.
-val diagramPictures = listOf("modulos", "capas")
+val diagramPictures = listOf("modulos", "capas", "ci", "trabajo-ia")
 val diagramThemes = mapOf("claro" to "light", "oscuro" to "dark").map { (folder, theme) ->
     registerDiagrams("diagramasImagenes${folder.replaceFirstChar(Char::uppercase)}", "Draws docs/diagramas/img/$folder/.") { node, likec4 ->
         dependsOn(diagramasValidar, diagramasNavegador)

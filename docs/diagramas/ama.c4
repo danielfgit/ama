@@ -25,9 +25,15 @@ specification {
   element puerto { notation "Interfaz de Kotlin, una por servicio"; style { color violeta } }
   element adaptador { notation "Implementación de una plataforma"; style { color jade } }
   element regla { notation "Regla del juego (Kotlin puro)"; style { color granate } }
+  element evento { notation "Lo que lanza un workflow"; style { color oro } }
+  element workflow { notation "Workflow de GitHub Actions"; style { color marino } }
+  element resultado { notation "Lo que queda al terminar"; style { color jade } }
+  element agente { notation "Agente de IA"; style { color violeta } }
+  element material { notation "Documentos y código"; style { color turquesa } }
   element almacen { notation "Ficheros del dispositivo"; style { shape storage; color jade } }
 
   relationship principal { color oro; line solid }
+  relationship produce { color jade; line solid }
   relationship implementa { color jade; line dashed; head onormal }
 }
 
@@ -836,6 +842,110 @@ model {
   ama.core.ajustes.textosViaje -> ama.core.progreso.viaje "describe"
   ama.core.ajustes.ejemplos -> ama.core.tablero.board "muestra"
   ama.core.ajustes.fundido -> ama.core.tablero.board "ordena las piezas"
+
+  // ---- El proceso: GitHub Actions (docs/WORKFLOWS.md) y el trabajo con el agente (docs/METODOLOGIA.md).
+
+  enDevelop = evento "Push a develop" { style { icon md:upload } }
+  enMain = evento "Push a main" { style { icon md:upload } }
+  etiqueta = evento "Etiqueta vX.Y.Z" { style { icon md:label } }
+  aMano = evento "Run workflow" {
+    description "El autor lo lanza a mano"
+    style { icon md:touch-app }
+  }
+
+  actions = sistema "GitHub Actions" {
+    link https://github.com/danielfgit/ama/blob/main/docs/WORKFLOWS.md "WORKFLOWS.md"
+
+    ci = workflow "ci.yml" {
+      description "Los tests, en una máquina limpia"
+      link https://github.com/danielfgit/ama/blob/main/.github/workflows/ci.yml "ci.yml"
+    }
+    pages = workflow "pages.yml" {
+      description "Publica la web"
+      link https://github.com/danielfgit/ama/blob/main/.github/workflows/pages.yml "pages.yml"
+    }
+    preview = workflow "preview.yml" {
+      description "Vista previa sin cuenta de GitHub"
+      link https://github.com/danielfgit/ama/blob/main/.github/workflows/preview.yml "preview.yml"
+    }
+    release = workflow "release.yml" {
+      description "Prepara la Release de una versión"
+      link https://github.com/danielfgit/ama/blob/main/.github/workflows/release.yml "release.yml"
+    }
+    installers = workflow "installers.yml" {
+      description "Instaladores de demostración: Windows, Linux, macOS y Android"
+      link https://github.com/danielfgit/ama/blob/main/.github/workflows/installers.yml "installers.yml"
+    }
+    manual = workflow "manual.yml" {
+      description "Manual de usuario en PDF y HTML"
+      link https://github.com/danielfgit/ama/blob/main/.github/workflows/manual.yml "manual.yml"
+    }
+    diagrams = workflow "diagrams.yml" {
+      description "Esta web de diagramas"
+    }
+  }
+
+  tests = resultado "Tests en verde o en rojo" { style { icon md:checklist } }
+  web = resultado "GitHub Pages" {
+    description "El manual y los diagramas"
+    link https://danielfgit.github.io/ama/ "Manual de usuario"
+    style { icon md:public }
+  }
+  prerelease = resultado "Pre-release preview" {
+    description "Pública. Cada una sustituye a la anterior"
+    style { icon md:science }
+  }
+  borrador = resultado "Release en borrador" {
+    description "El autor la revisa y la publica"
+    style { icon md:draft }
+  }
+  artifacts = resultado "Artifacts" {
+    description "Ficheros que caducan"
+    style { icon md:inventory-2 }
+  }
+
+  enDevelop -[principal]-> actions.ci "cambia código"
+  enDevelop -[principal]-> actions.manual "cambia el manual"
+  enDevelop -[principal]-> actions.diagrams "cambian los diagramas"
+  enMain -[principal]-> actions.ci "cambia código"
+  enMain -[principal]-> actions.installers "cambia la versión"
+  enMain -[principal]-> actions.pages "cambian el manual o los diagramas"
+  etiqueta -[principal]-> actions.release "lanza"
+  aMano -[principal]-> actions.preview "lanza"
+  actions.pages -> actions.manual "llama"
+  actions.pages -> actions.diagrams "llama"
+  actions.preview -> actions.installers "llama"
+  actions.preview -> actions.manual "llama"
+  actions.release -> actions.installers "llama"
+  actions.release -> actions.manual "llama"
+  actions.ci -[produce]-> tests "da"
+  actions.pages -[produce]-> web "publica"
+  actions.preview -[produce]-> prerelease "publica"
+  actions.release -[produce]-> borrador "crea"
+  actions.installers -[produce]-> artifacts "sube"
+  actions.manual -[produce]-> artifacts "sube"
+  actions.diagrams -[produce]-> artifacts "sube"
+
+  autor = persona "Autor" {
+    description "Decide, aprueba y prueba en el móvil"
+    style { icon md:person }
+  }
+  agente = agente "Agente de IA" {
+    technology "Claude Code"
+    description "Planifica, escribe y comprueba"
+    link https://github.com/danielfgit/ama/blob/main/AGENTS.md "AGENTS.md"
+    style { icon md:smart-toy }
+  }
+  documentos = material "Documentos" {
+    description "Reglas del juego, arquitectura, método y seguimiento"
+    link https://github.com/danielfgit/ama/tree/main/docs "docs/"
+    style { icon md:menu-book }
+  }
+  repositorio = material "Código y tests" {
+    description "Un commit por paso, con los tests en verde"
+    link https://github.com/danielfgit/ama "Código en GitHub"
+    style { icon md:code }
+  }
 }
 
 // ---------------------------------------------------------------- Vistas
@@ -1156,5 +1266,40 @@ views "Flujos" {
         }
       }
     }
+  }
+}
+
+views "Proceso" {
+  view ci {
+    title "Integración continua y publicación"
+    description "Qué lanza cada workflow y qué produce. Todos, menos release.yml, se lanzan también a mano. Ninguno usa claves ni contenido personal."
+    include enDevelop, enMain, etiqueta, aMano, actions.*, tests, web, prerelease, borrador, artifacts
+    exclude actions
+    rank source { enDevelop, enMain, etiqueta, aMano }
+    rank same { actions.ci, actions.pages, actions.preview, actions.release }
+    rank sink { tests, web, prerelease, borrador, artifacts }
+    autoLayout TopBottom 90 40
+  }
+
+  dynamic view trabajo-ia {
+    title "Trabajo con el agente de IA"
+    description "El ciclo de una sesión (docs/METODOLOGIA.md, sección 1). Sin la aprobación del autor no hay cambios."
+    variant sequence
+    autor -[principal]-> agente "una tarea, en una sesión nueva"
+    agente -> documentos "lee solo lo que pide la tarea"
+    agente -> repositorio "explora, sin tocar ficheros"
+    autor <- agente "dudas en bloque, con una recomendación" { color jade line dashed }
+    loop 'hasta que el autor aprueba' {
+      autor <- agente "el plan" { color jade line dashed }
+      autor -[principal]-> agente "corrige o aprueba"
+    }
+    loop 'para cada paso' {
+      agente -[principal]-> repositorio "escribe tests y código"
+      agente -> repositorio "./gradlew test"
+      agente -[principal]-> repositorio "un commit"
+      agente -> documentos "anota el resultado real"
+    }
+    autor -[principal]-> agente "prueba y pide el cierre"
+    agente -> repositorio "revisión de código y merge"
   }
 }
