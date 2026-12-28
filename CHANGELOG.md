@@ -49,7 +49,7 @@ El 20-12-2026 se renumeraron las fases. Las ramas y los mensajes de commit conse
 | 3.5.0 | 20-12-2026 | Vídeo personal en el Rincón secreto |
 | 3.5.1 | 21-12-2026 | Escritorio: título con la versión, tecla Esc, barra y teclas de desplazamiento, flechas y marco de foco |
 | 3.5.2 | 22-12-2026 | Correcciones de la revisión de código de la 3.5.1. **Versión entregada a los padres.** |
-| (sin número) | 28-12-2026 | Manual de usuario (fase 12) en AsciiDoc, con salida HTML y PDF. La aplicación no cambia. |
+| (sin número) | 28-12-2026 | Manual de usuario (fase 12) en AsciiDoc, con salida HTML y PDF. GitHub Actions lo genera, lo comprueba y lo publica. La aplicación no cambia. |
 
 ## Notas
 - Muchas versiones del 20 y 21-11-2026 se hicieron en dos días. Cada una tiene su rama (`version-X.Y-…`) y se unió a `main` con `--no-ff`.

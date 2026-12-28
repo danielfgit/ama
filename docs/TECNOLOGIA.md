@@ -103,6 +103,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - `./gradlew manual` genera `build/manual/ama-manual.html` y `build/manual/ama-manual.pdf`. También existen `manualHtml` y `manualPdf`. Los ficheros generados no entran en Git.
 - El HTML es un solo fichero, con las imágenes y las letras dentro. No necesita red.
 - La versión sale de `ama.version`. No se escribe en el texto.
+- GitHub Actions genera el manual, lo añade a la vista previa y a la Release, y lo publica en GitHub Pages (`WORKFLOWS.md` §5 y §6).
 - Las tareas están en el `build.gradle.kts` raíz. Ejecutan el Asciidoctor de Ruby sobre el JRuby de AsciidoctorJ, sin instalar Ruby. La línea de comandos de AsciidoctorJ no sirve: no tiene `--failure-level` y termina con 0 después de un error. Una imagen que falta detiene la tarea.
 - Las capturas son de «AMA demo» (contenido de ejemplo), sin las barras del sistema. Si cambia un texto o una pantalla de la aplicación, se revisan el manual y su captura.
 
