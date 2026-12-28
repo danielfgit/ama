@@ -177,6 +177,24 @@ También se usaron para analizar las mejoras de `GUIA.md` §10 y como buscadores
 - `adaptive` y `android-cli` (de Google) se instalaron, pero no se invocaron como skill. No se copian al repositorio.
 - La memoria del agente guarda decisiones y estado entre sesiones, fuera de Git.
 
+### Scripts de apoyo
+El agente escribió scripts cortos para medir y comprobar. Vivían en `tmp/`, fuera de Git, y muchos se borraron al terminar su tarea.
+Estos son algunos ejemplos:
+
+| Script | Para qué sirvió |
+|---|---|
+| `tap_text.py` | Buscar un texto en el árbol de accesibilidad del móvil y tocarlo con `adb`. Así el toque no depende de coordenadas fijas |
+| `wp-tour.sh` y `cb-tour.sh` | Recorrer las pantallas en dos móviles con varios tamaños de letra y guardar una captura de cada una. Ayudaron a revisar los textos cortados (sección 6.3) |
+| `medir.py` y `serie.py` | Medir el color de las piezas granates en capturas y fotogramas del móvil. Sirvió para comprobar el fundido de «Mirar» en la 3.2.6 |
+| `release.sh` | Compilar una sonda de `core` en release y medir tiempos en el móvil, sin instalar la aplicación |
+| `Drive.java` y `run2.sh` | Abrir la versión de escritorio en una pantalla virtual (Xephyr), enviarle teclas y guardar capturas. Usaban una carpeta personal aparte, para no tocar las partidas reales |
+| `sum.py` | Sumar los tests, fallos y errores de los informes XML de JUnit |
+| `check_apk.py` | Listar los ficheros de contenido personal que lleva un APK |
+| `render.py` | Dibujar propuestas de temas de tablero para compararlas |
+| `manual-img.py` | Recortar y reducir las capturas del móvil para el manual |
+
+El verificador independiente de la fase 3 sí se conserva en el repositorio, en `tools/solver-check/`.
+
 ### Ramas y worktrees
 - Una rama por fase, versión, revisión o experimento de diseño.
 - De la 1.3 a la 2.1, las ramas se apilaron: cada versión salía de la anterior y esperaba a su revisión. Costó: un arreglo en la 1.3 debía pasar a las siguientes.
