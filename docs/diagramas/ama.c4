@@ -1,0 +1,1071 @@
+// Los diagramas de AMA con LikeC4 (https://likec4.dev). Todo está en este fichero: tipos, modelo y vistas.
+//   ./gradlew diagramas           genera la web en build/diagramas/ama-diagramas.html
+//   ./gradlew diagramasVer        la muestra en el navegador y la actualiza al guardar este fichero
+//   ./gradlew diagramasImagenes   dibuja las imágenes de los documentos
+// Cada caja enlaza su fichero de código. La tarea comprueba que el enlace existe.
+
+// ---------------------------------------------------------------- Tipos de caja y de flecha
+
+specification {
+  // Los colores salen de docs/DISENO.md.
+  color oro #C99A2E
+  color marino #24408F
+  color granate #9E1B32
+  color jade #2E8B62
+  color violeta #5B4B9A
+  color turquesa #1F7A8C
+
+  element persona { notation "Persona"; style { color oro } }
+  element sistema { notation "Aplicación AMA"; style { color marino } }
+  element aplicacion { notation "Aplicación de una plataforma"; style { color oro } }
+  element modulo { notation "Módulo de Gradle"; style { color marino } }
+  element area { notation "Área de un módulo" }
+  element pantalla { notation "Interfaz (Compose)"; style { color marino } }
+  element estado { notation "Estado y lógica de la interfaz"; style { color turquesa } }
+  element puerto { notation "Interfaz de Kotlin, una por servicio"; style { color violeta } }
+  element adaptador { notation "Implementación de una plataforma"; style { color jade } }
+  element regla { notation "Regla del juego (Kotlin puro)"; style { color granate } }
+  element almacen { notation "Ficheros del dispositivo"; style { shape storage; color jade } }
+
+  relationship principal { color oro; line solid }
+  relationship implementa { color jade; line dashed; head onormal }
+}
+
+// ---------------------------------------------------------------- Modelo
+
+model {
+  jugador = persona "Jugador" {
+    description "Juega en el móvil o en el ordenador"
+    style { icon md:person }
+  }
+  otro = persona "Otro jugador" {
+    description "Recibe una partida o un resultado"
+    style { icon md:group }
+  }
+  ficheros = almacen "Ficheros locales" {
+    technology "JSON"
+    description "Partidas, ajustes, estadísticas y registro"
+    style { icon md:save }
+  }
+
+  ama = sistema "AMA" {
+    description "Puzles de ajedrez en 3x3 y 4x4. Sin internet, sin cuentas y sin servidor"
+    link https://github.com/danielfgit/ama "Código en GitHub"
+    style { icon md:extension; size lg }
+
+    androidApp = aplicacion "androidApp" {
+      technology "Android"
+      description "MainActivity abre App()"
+      link https://github.com/danielfgit/ama/blob/main/androidApp/src/main/kotlin/app/zor/ama/MainActivity.kt "MainActivity.kt"
+      style { icon md:android }
+    }
+    desktopApp = aplicacion "desktopApp" {
+      technology "Windows · Linux · macOS"
+      description "main() abre una ventana con App()"
+      link https://github.com/danielfgit/ama/blob/main/desktopApp/src/main/kotlin/app/zor/ama/main.kt "main.kt"
+      style { icon md:desktop-windows }
+    }
+    shared = modulo "shared" {
+      technology "Kotlin Multiplatform · Compose"
+      description "Pantallas, estado y acceso a cada plataforma"
+      link https://github.com/danielfgit/ama/tree/main/shared/src "Código de shared"
+      style { icon md:grid-view }
+
+      estado = area "Navegación y estado" {
+        description "Qué pantalla se ve y qué partida está abierta"
+        style { icon md:account-tree; color turquesa }
+
+        app = pantalla "App" {
+          description "Crea el estado, lanza los efectos y elige la pantalla"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/App.kt "App.kt"
+        }
+        rutas = pantalla "Rutas de pantalla" {
+          description "Un composable por pantalla, que lee de AppState"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Screens.kt "Screens.kt"
+        }
+        appState = estado "AppState" {
+          description "Navegación, partida abierta, guardado y ajustes"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/AppState.kt "AppState.kt"
+        }
+        bibliotecaEstado = estado "LibraryState" {
+          description "Las tarjetas de «Mis partidas» y «Continuar»"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/LibraryState.kt "LibraryState.kt"
+        }
+        visorEstado = estado "ReplayState" {
+          description "La partida que se ve en el visor"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ReplayState.kt "ReplayState.kt"
+        }
+        comparacionEstado = estado "ComparisonState" {
+          description "Las dos partidas que se comparan"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ComparisonState.kt "ComparisonState.kt"
+        }
+        rinconEstado = estado "SecretState" {
+          description "La carta, las fotos y el puzle abierto"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SecretState.kt "SecretState.kt"
+        }
+      }
+
+      juego = area "Pantalla de juego" {
+        description "Los dos tableros, el reloj y el resumen"
+        style { icon md:grid-view; color marino }
+
+        pantallaJuego = pantalla "GameContent" {
+          description "La partida: tableros, diálogos y resumen"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/GameScreen.kt "GameScreen.kt"
+        }
+        disposicion = pantalla "Portrait y Landscape" {
+          description "La disposición en vertical y en apaisado"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/GameLayout.kt "GameLayout.kt"
+        }
+        tableroVista = pantalla "BoardView" {
+          description "Dibuja un tablero. Atiende toques y arrastres"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/BoardView.kt "BoardView.kt"
+        }
+        gameState = estado "GameState" {
+          description "La pieza elegida, sus destinos, los avisos y el reloj"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/GameState.kt "GameState.kt"
+        }
+        entrada = estado "tap" {
+          description "Qué significa un toque: elegir, mover o casilla no legal"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/MoveInput.kt "MoveInput.kt"
+        }
+        relojJuego = estado "GameClock" {
+          description "Mide el tiempo del reto y el tictac"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/GameClock.kt "GameClock.kt"
+        }
+        relojEfectos = pantalla "ChallengeClock" {
+          description "Une el reloj con la aplicación visible"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/GameClockEffects.kt "GameClockEffects.kt"
+        }
+        busqueda = pantalla "Búsqueda en segundo plano" {
+          description "El BFS de «Faltan» y de la pista, fuera del hilo principal"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/BackgroundSearch.kt "BackgroundSearch.kt"
+        }
+        tutorial = pantalla "TutorialOverlay" {
+          description "La explicación de la primera partida"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Tutorial.kt "Tutorial.kt"
+        }
+        resumenVista = pantalla "SummaryContent" {
+          description "La tabla final, con estrellas y medallas"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SummaryScreen.kt "SummaryScreen.kt"
+        }
+        compartir = pantalla "resultText" {
+          description "El resultado como texto para enviar"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ShareText.kt "ShareText.kt"
+        }
+      }
+
+      biblioteca = area "Mis partidas y visor" {
+        description "Partidas guardadas, visor y comparación"
+        style { icon md:folder-open; color marino }
+
+        listaPartidas = pantalla "LibraryScreen" {
+          description "Una tarjeta por partida y sus acciones"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/LibraryScreen.kt "LibraryScreen.kt"
+        }
+        tarjeta = pantalla "LibraryCard" {
+          description "El texto y los botones de una partida"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/LibraryCard.kt "LibraryCard.kt"
+        }
+        indice = estado "Índice de partidas" {
+          description "Lee todas las partidas. Una dañada no rompe la lista"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/LibraryIndex.kt "LibraryIndex.kt"
+        }
+        visor = pantalla "ReplayScreen" {
+          description "Una partida, jugada a jugada"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ReplayScreen.kt "ReplayScreen.kt"
+        }
+        comparar = pantalla "ComparisonScreen" {
+          description "La tabla de dos jugadores"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ComparisonScreen.kt "ComparisonScreen.kt"
+        }
+        elegirRival = estado "findOpponent" {
+          description "Con qué partida se compara"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ComparePick.kt "ComparePick.kt"
+        }
+        desafio = estado "challengeText" {
+          description "Los textos del desafío entre dos personas"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Challenge.kt "Challenge.kt"
+        }
+      }
+
+      menu = area "Menú, ajustes y ayuda" {
+        description "Las pantallas alrededor de la partida"
+        style { icon md:menu; color marino }
+
+        menuVista = pantalla "MenuScreen" {
+          description "El menú principal"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/MenuScreen.kt "MenuScreen.kt"
+        }
+        arena = pantalla "HourglassCard" {
+          description "El reloj de arena mientras se crea una partida"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Hourglass.kt "Hourglass.kt"
+        }
+        musica = pantalla "MenuMusic" {
+          description "La canción del menú"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/MenuMusic.kt "MenuMusic.kt"
+        }
+        ajustesVista = pantalla "SettingsScreen" {
+          description "Los ajustes, en tres pestañas"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SettingsScreen.kt "SettingsScreen.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SettingsIcons.kt "SettingsIcons.kt"
+        }
+        pestanas = estado "SettingsTabs" {
+          description "Las filas de cada pestaña"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SettingsTabs.kt "SettingsTabs.kt"
+        }
+        avanzada = pantalla "AdvancedScreen" {
+          description "El registro de errores y los datos técnicos"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/AdvancedScreen.kt "AdvancedScreen.kt"
+        }
+        ayuda = pantalla "HelpScreen" {
+          description "La ayuda y «Acerca de»"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/HelpScreen.kt "HelpScreen.kt"
+        }
+        niveles = pantalla "DifficultyText" {
+          description "Los nombres de los niveles y del tablero"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/DifficultyText.kt "DifficultyText.kt"
+        }
+      }
+
+      progreso = area "Progreso" {
+        description "Estadísticas, medallas y viaje"
+        style { icon md:trophy; color marino }
+
+        estadisticasVista = pantalla "StatsScreen" {
+          description "Totales y las tres mejores partidas"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/StatsScreen.kt "StatsScreen.kt"
+        }
+        medallasVista = pantalla "MedalsScreen" {
+          description "Las medallas, dibujadas en código"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/MedalsScreen.kt "MedalsScreen.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/MedalIcons.kt "MedalIcons.kt"
+        }
+        viajeVista = pantalla "JourneyScreen" {
+          description "Las estrellas y los premios"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/JourneyScreen.kt "JourneyScreen.kt"
+        }
+      }
+
+      rincon = area "Rincón secreto" {
+        description "Carta, fotos, vídeo y puzle"
+        style { icon md:lock; color marino }
+
+        rinconVista = pantalla "SecretScreens" {
+          description "La carta, las fotos, el vídeo y el puzle"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SecretScreens.kt "SecretScreens.kt"
+        }
+        personales = puerto "PersonalFiles" {
+          description "Lee el contenido personal, o el de ejemplo"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/PersonalFiles.kt "PersonalFiles.kt"
+        }
+        versionPersonal = estado "isPersonalBuild" {
+          description "Si esta compilación lleva dedicatoria"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/PersonalBuild.kt "PersonalBuild.kt"
+        }
+      }
+
+      diseno = area "Diseño y sonido" {
+        description "Colores, letras, piezas, animaciones y sonidos"
+        style { icon md:palette; color marino }
+
+        tema = pantalla "AmaPalette" {
+          description "Las paletas, las letras y los botones"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Theme.kt "Theme.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Typography.kt "Typography.kt"
+        }
+        tokens = pantalla "AmaTokens" {
+          description "Los colores y las medidas del diseño"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/DesignTokens.kt "DesignTokens.kt"
+        }
+        temasTablero = pantalla "BoardThemes" {
+          description "Los temas de tablero que se ganan"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/BoardThemes.kt "BoardThemes.kt"
+        }
+        piezas = pantalla "PieceIcons" {
+          description "Las piezas y los iconos, como vectores"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/PieceIcons.kt "PieceIcons.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ButtonIcons.kt "ButtonIcons.kt"
+        }
+        adornos = pantalla "OrnateButton" {
+          description "Los botones adornados del rincón"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/OrnateButton.kt "OrnateButton.kt"
+        }
+        animaciones = pantalla "Animaciones" {
+          description "Deslizar, destellos y confeti"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Animations.kt "Animations.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Celebrations.kt "Celebrations.kt"
+        }
+        dialogos = pantalla "ChoiceDialog" {
+          description "Preguntas con botones grandes"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Dialogs.kt "Dialogs.kt"
+        }
+        foco = pantalla "Foco y desplazamiento" {
+          description "El anillo de foco y la barra del escritorio"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/FocusRing.kt "FocusRing.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/ScrollSupport.kt "ScrollSupport.kt"
+        }
+        sonidos = estado "SoundBank" {
+          description "Los sonidos, generados en código"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SoundBank.kt "SoundBank.kt"
+        }
+      }
+
+      puertos = area "Interfaces de plataforma" {
+        description "Lo que cada plataforma tiene que dar"
+        style { icon md:power; color violeta }
+
+        partidas = puerto "GameLibrary" {
+          description "Guardar, leer y borrar partidas"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/GameLibrary.kt "GameLibrary.kt"
+        }
+        textos = puerto "TextStore" {
+          description "Un texto guardado: ajustes o estadísticas"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/TextStore.kt "TextStore.kt"
+        }
+        ficherosJuego = puerto "GameFiles" {
+          description "Enviar y abrir una partida .ama"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/GameFiles.kt "GameFiles.kt"
+        }
+        reproductor = puerto "SoundPlayer" {
+          description "Reproducir sonidos y la canción"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/SoundPlayer.kt "SoundPlayer.kt"
+        }
+        vibracion = puerto "Haptics" {
+          description "Vibrar al mover"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Haptics.kt "Haptics.kt"
+        }
+        registro = puerto "AppLog" {
+          description "El registro de errores, sin datos personales"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/AppLog.kt "AppLog.kt"
+        }
+        funciones = puerto "Funciones expect" {
+          description "La fecha, el botón Atrás y el vídeo"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/Platform.kt "Platform.kt"
+        }
+        entrante = estado "checkFile y readBounded" {
+          description "Los controles de un fichero recibido"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/IncomingFile.kt "IncomingFile.kt"
+        }
+        dispositivo = estado "DeviceInfo" {
+          description "Versión, sistema y título de la ventana"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/DeviceInfo.kt "DeviceInfo.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/commonMain/kotlin/app/zor/ama/WindowTitle.kt "WindowTitle.kt"
+        }
+      }
+
+      androidMain = area "androidMain" {
+        description "La parte de Android"
+        style { icon md:android; color jade }
+
+        ficherosAndroid = adaptador "AndroidGameFiles" {
+          description "El menú Compartir y el selector de ficheros"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/AndroidGameFiles.kt "AndroidGameFiles.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/GameFileProvider.kt "GameFileProvider.kt"
+        }
+        bibliotecaAndroid = adaptador "FileGameLibrary" {
+          description "Un fichero JSON por partida"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/FileGameLibrary.kt "FileGameLibrary.kt"
+        }
+        textosAndroid = adaptador "FileTextStore" {
+          description "Escribe un temporal y lo renombra"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/FileTextStore.kt "FileTextStore.kt"
+        }
+        sonidoAndroid = adaptador "AndroidSoundPlayer" {
+          description "AudioTrack y MediaPlayer"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/AndroidSoundPlayer.kt "AndroidSoundPlayer.kt"
+        }
+        vibracionAndroid = adaptador "AndroidHaptics" {
+          description "VibrationEffect"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/AndroidHaptics.kt "AndroidHaptics.kt"
+        }
+        registroAndroid = adaptador "FileAppLog" {
+          description "Dos ficheros como máximo"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/FileAppLog.kt "FileAppLog.kt"
+        }
+        funcionesAndroid = adaptador "Funciones actual" {
+          description "Atrás, fecha, desplazamiento, vídeo y datos del móvil"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/Platform.android.kt "Platform.android.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/Scroll.android.kt "Scroll.android.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/PersonalVideo.android.kt "PersonalVideo.android.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/androidMain/kotlin/app/zor/ama/AndroidDeviceInfo.kt "AndroidDeviceInfo.kt"
+        }
+      }
+
+      jvmMain = area "jvmMain" {
+        description "La parte de escritorio"
+        style { icon md:desktop-windows; color jade }
+
+        ficherosEscritorio = adaptador "DesktopGameFiles" {
+          description "Los diálogos de guardar y abrir"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/DesktopGameFiles.kt "DesktopGameFiles.kt"
+        }
+        bibliotecaEscritorio = adaptador "FileGameLibrary" {
+          description "Un fichero JSON por partida"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/FileGameLibrary.kt "FileGameLibrary.kt"
+        }
+        textosEscritorio = adaptador "FileTextStore" {
+          description "Escribe un temporal y lo renombra"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/FileTextStore.kt "FileTextStore.kt"
+        }
+        sonidoEscritorio = adaptador "DesktopSoundPlayer" {
+          description "javax.sound.sampled"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/DesktopSoundPlayer.kt "DesktopSoundPlayer.kt"
+        }
+        registroEscritorio = adaptador "FileAppLog" {
+          description "Dos ficheros como máximo"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/FileAppLog.kt "FileAppLog.kt"
+        }
+        funcionesEscritorio = adaptador "Funciones actual" {
+          description "Atrás, fecha, desplazamiento y datos del equipo"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/Platform.jvm.kt "Platform.jvm.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/Scroll.jvm.kt "Scroll.jvm.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/PersonalVideo.jvm.kt "PersonalVideo.jvm.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/DesktopDeviceInfo.kt "DesktopDeviceInfo.kt"
+        }
+        teclado = adaptador "DesktopKeyboard y DesktopBack" {
+          description "Las flechas, el foco y la tecla Esc"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/DesktopKeyboard.kt "DesktopKeyboard.kt"
+          link https://github.com/danielfgit/ama/blob/main/shared/src/jvmMain/kotlin/app/zor/ama/DesktopBack.kt "DesktopBack.kt"
+        }
+      }
+    }
+    core = modulo "core" {
+      technology "Kotlin puro"
+      description "Reglas, solver, generador y guardado"
+      link https://github.com/danielfgit/ama/tree/main/core/src/main/kotlin/app/zor/ama/core "Código de core"
+      style { icon md:psychology; color granate }
+
+      tablero = area "Tablero" {
+        description "Casillas, piezas y movimientos legales"
+        style { icon md:grid-on; color granate }
+
+        board = regla "Board" {
+          description "Las piezas y sus movimientos legales. Cabe en un Long"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Board.kt "Board.kt"
+        }
+        forma = regla "BoardShape" {
+          description "3x3 o 4x4, sus agujeros y la tabla de rayos"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/BoardShape.kt "BoardShape.kt"
+        }
+        casilla = regla "Square" {
+          description "Una casilla, de a1 a d4"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Square.kt "Square.kt"
+        }
+        jugada = regla "Move" {
+          description "Una jugada: origen y destino"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Move.kt "Move.kt"
+        }
+        pieza = regla "PieceType y PieceColor" {
+          description "Tipo de pieza, letra, máximo por partida y color"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/PieceType.kt "PieceType.kt"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/PieceColor.kt "PieceColor.kt"
+        }
+        notacion = regla "toAlgebraic" {
+          description "La jugada en notación algebraica, por ejemplo Dc2"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Notation.kt "Notation.kt"
+        }
+      }
+
+      generacion = area "Solver y generador" {
+        description "Crea partidas con solución a partir de una semilla"
+        style { icon md:wand-stars; color granate }
+
+        generador = regla "GameGenerator" {
+          description "La misma semilla da siempre la misma partida"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/GameGenerator.kt "GameGenerator.kt"
+        }
+        solver = regla "Solver" {
+          description "Búsqueda en anchura (BFS): la solución más corta"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Solver.kt "Solver.kt"
+        }
+        azar = regla "SeededRandom" {
+          description "SplitMix64. No cambia con la versión de Kotlin"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/SeededRandom.kt "SeededRandom.kt"
+        }
+        config = regla "GeneratorConfig" {
+          description "Rangos de jugadas, piezas y tamaño del tablero"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/GeneratorConfig.kt "GeneratorConfig.kt"
+        }
+        dificultad = regla "Difficulty" {
+          description "Fácil, normal, difícil y experto"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Difficulty.kt "Difficulty.kt"
+        }
+        diario = regla "DailyChallenge" {
+          description "El reto del día: la semilla es la fecha"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/DailyChallenge.kt "DailyChallenge.kt"
+        }
+        juego = regla "Game y Challenge" {
+          description "Una partida completa y sus retos"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Game.kt "Game.kt"
+        }
+        largos = regla "LongSet, LongList, IntList" {
+          description "Colecciones sin objetos: el BFS cabe en un móvil"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/LongCollections.kt "LongCollections.kt"
+        }
+      }
+
+      partida = area "Partida y guardado" {
+        description "La partida en juego y su fichero JSON"
+        style { icon md:sports-esports; color granate }
+
+        sesion = regla "GameSession" {
+          description "Las reglas de juego: mover, deshacer, pista y siguiente"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/GameSession.kt "GameSession.kt"
+        }
+        guardada = regla "SavedGame" {
+          description "El progreso de la partida. Comprueba sus propias reglas"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/SavedGame.kt "SavedGame.kt"
+        }
+        formato = regla "SaveFormat" {
+          description "Partida a JSON y JSON a partida, con validación"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/SaveFormat.kt "SaveFormat.kt"
+        }
+        repeticion = regla "replayChallenge" {
+          description "Repite el historial de un reto, paso a paso"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Replay.kt "Replay.kt"
+        }
+        tiempo = regla "TimeLimit" {
+          description "El tiempo máximo de cada reto"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/TimeLimit.kt "TimeLimit.kt"
+        }
+        reloj = regla "ClockRule" {
+          description "Cuándo corre el reloj"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/ClockRule.kt "ClockRule.kt"
+        }
+        resumen = regla "GameSummary" {
+          description "Jugadas, estrellas y pistas de cada reto. El mejor y el peor"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/GameSummary.kt "GameSummary.kt"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Highlights.kt "Highlights.kt"
+        }
+        comparacion = regla "Comparison" {
+          description "Dos partidas iguales, reto a reto"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Comparison.kt "Comparison.kt"
+        }
+      }
+
+      progreso = area "Progreso" {
+        description "Estadísticas, medallas y viaje"
+        style { icon md:trophy; color granate }
+
+        estadisticas = regla "Statistics" {
+          description "Un registro por partida terminada, y sus totales"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Statistics.kt "Statistics.kt"
+        }
+        medallas = regla "Medal" {
+          description "Las medallas salen de las estadísticas"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Medals.kt "Medals.kt"
+        }
+        viaje = regla "Journey" {
+          description "Estrellas ganadas y premios que abren"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Journey.kt "Journey.kt"
+        }
+      }
+
+      rincon = area "Rincón secreto" {
+        description "Carta, puzle y fechas"
+        style { icon md:lock; color granate }
+
+        puzle = regla "SlidingPuzzle" {
+          description "El puzle deslizante de 9 casillas, con su pista"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/SlidingPuzzle.kt "SlidingPuzzle.kt"
+        }
+        carta = regla "SecretLetter" {
+          description "Los párrafos y las fotos de la carta"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/SecretLetter.kt "SecretLetter.kt"
+        }
+        fechas = regla "SurpriseDates" {
+          description "Las felicitaciones de cada fecha"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/SurpriseDates.kt "SurpriseDates.kt"
+        }
+        toques = regla "SecretTaps" {
+          description "Los siete toques seguidos que abren el rincón"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/SecretTaps.kt "SecretTaps.kt"
+        }
+      }
+
+      ajustes = area "Ajustes y ayudas" {
+        description "Opciones del jugador y reglas de los avisos"
+        style { icon md:tune; color granate }
+
+        opciones = regla "Settings" {
+          description "Todas las opciones, y su JSON"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/Settings.kt "Settings.kt"
+        }
+        nivelLog = regla "LogLevel" {
+          description "Nivel del registro de errores"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/LogLevel.kt "LogLevel.kt"
+        }
+        textosViaje = regla "JourneyText" {
+          description "Los textos del viaje y de lo que está cerrado"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/JourneyText.kt "JourneyText.kt"
+        }
+        ejemplos = regla "HelpExamples" {
+          description "Los mini tableros de la ayuda"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/HelpExamples.kt "HelpExamples.kt"
+        }
+        avisoAtasco = regla "StuckHint" {
+          description "Cuándo sale «Toque una pieza para moverla»"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/StuckHint.kt "StuckHint.kt"
+        }
+        botonPista = regla "HintButton" {
+          description "Texto y marco del botón «Pista»"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/HintButton.kt "HintButton.kt"
+        }
+        fundido = regla "RetoFade" {
+          description "Cómo se tapa el Reto en una partida a ciegas"
+          link https://github.com/danielfgit/ama/blob/main/core/src/main/kotlin/app/zor/ama/core/RetoFade.kt "RetoFade.kt"
+        }
+      }
+    }
+  }
+
+  jugador -[principal]-> ama "resuelve retos"
+  ama -> otro "envía una partida .ama o el resultado"
+
+  // ---- Relaciones. Cada una existe en el código: el fichero de la izquierda usa el de la derecha.
+
+  ama.androidApp -[principal]-> ama.shared.estado.app "abre App()"
+  ama.desktopApp -[principal]-> ama.shared.estado.app "abre App()"
+  ama.androidApp -> ama.shared.androidMain.ficherosAndroid "crea"
+  ama.androidApp -> ama.shared.androidMain.bibliotecaAndroid "crea"
+  ama.androidApp -> ama.shared.androidMain.textosAndroid "crea"
+  ama.androidApp -> ama.shared.androidMain.sonidoAndroid "crea"
+  ama.androidApp -> ama.shared.androidMain.vibracionAndroid "crea"
+  ama.androidApp -> ama.shared.androidMain.registroAndroid "crea"
+  ama.desktopApp -> ama.shared.jvmMain.ficherosEscritorio "crea"
+  ama.desktopApp -> ama.shared.jvmMain.bibliotecaEscritorio "crea"
+  ama.desktopApp -> ama.shared.jvmMain.textosEscritorio "crea"
+  ama.desktopApp -> ama.shared.jvmMain.sonidoEscritorio "crea"
+  ama.desktopApp -> ama.shared.jvmMain.registroEscritorio "crea"
+  ama.desktopApp -> ama.shared.jvmMain.teclado "instala"
+
+  ama.shared.estado.app -[principal]-> ama.shared.estado.appState "crea y observa"
+  ama.shared.estado.app -[principal]-> ama.shared.estado.rutas "elige una"
+  ama.shared.estado.rutas -> ama.shared.estado.appState "lee y avisa"
+  ama.shared.estado.appState -> ama.shared.estado.bibliotecaEstado "contiene"
+  ama.shared.estado.appState -> ama.shared.estado.visorEstado "contiene"
+  ama.shared.estado.appState -> ama.shared.estado.comparacionEstado "contiene"
+  ama.shared.estado.appState -> ama.shared.estado.rinconEstado "contiene"
+  ama.shared.estado.appState -[principal]-> ama.shared.juego.gameState "abre la partida"
+  ama.shared.estado.appState -> ama.shared.biblioteca.indice "busca una partida"
+  ama.shared.estado.appState -[principal]-> ama.shared.puertos.partidas "guarda la partida"
+  ama.shared.estado.appState -> ama.shared.puertos.textos "guarda ajustes y estadísticas"
+  ama.shared.estado.appState -> ama.shared.puertos.ficherosJuego "envía"
+  ama.shared.estado.appState -> ama.shared.puertos.entrante "recibe"
+  ama.shared.estado.appState -> ama.shared.puertos.registro "anota fallos"
+  ama.shared.estado.appState -[principal]-> ama.core.generacion.generador "crea la partida"
+  ama.shared.estado.appState -> ama.core.generacion.diario "pide el reto del día"
+  ama.shared.estado.appState -[principal]-> ama.core.partida.formato "codifica"
+  ama.shared.estado.appState -> ama.core.progreso.estadisticas "añade el resultado"
+  ama.shared.estado.appState -> ama.core.ajustes.opciones "aplica"
+  ama.shared.estado.appState -> ama.core.rincon.fechas "busca la fecha de hoy"
+  ama.shared.estado.appState -> ama.core.rincon.toques "cuenta los toques"
+  ama.shared.estado.bibliotecaEstado -> ama.shared.biblioteca.indice "lee la lista"
+  ama.shared.estado.visorEstado -> ama.shared.puertos.partidas "lee"
+  ama.shared.estado.visorEstado -> ama.core.partida.formato "valida"
+  ama.shared.estado.comparacionEstado -> ama.shared.puertos.partidas "lee"
+  ama.shared.estado.comparacionEstado -> ama.core.partida.comparacion "compara"
+  ama.shared.estado.rinconEstado -> ama.shared.rincon.personales "lee"
+  ama.shared.estado.rinconEstado -> ama.core.rincon.puzle "mueve"
+  ama.shared.estado.rinconEstado -> ama.core.rincon.carta "lee"
+  ama.shared.estado.rutas -> ama.shared.juego.pantallaJuego "abre"
+  ama.shared.estado.rutas -> ama.shared.biblioteca.listaPartidas "abre"
+  ama.shared.estado.rutas -> ama.shared.biblioteca.visor "abre"
+  ama.shared.estado.rutas -> ama.shared.biblioteca.comparar "abre"
+  ama.shared.estado.rutas -> ama.shared.menu.menuVista "abre"
+  ama.shared.estado.rutas -> ama.shared.menu.ajustesVista "abre"
+  ama.shared.estado.rutas -> ama.shared.menu.avanzada "abre"
+  ama.shared.estado.rutas -> ama.shared.menu.ayuda "abre"
+  ama.shared.estado.rutas -> ama.shared.progreso.estadisticasVista "abre"
+  ama.shared.estado.rutas -> ama.shared.progreso.medallasVista "abre"
+  ama.shared.estado.rutas -> ama.shared.progreso.viajeVista "abre"
+  ama.shared.estado.rutas -> ama.shared.rincon.rinconVista "abre"
+  ama.shared.estado.app -> ama.shared.menu.musica "hace sonar"
+
+  ama.shared.juego.pantallaJuego -[principal]-> ama.shared.juego.disposicion "dibuja"
+  ama.shared.juego.pantallaJuego -> ama.shared.juego.relojEfectos "arranca el reloj"
+  ama.shared.juego.pantallaJuego -> ama.shared.juego.tutorial "explica"
+  ama.shared.juego.pantallaJuego -> ama.shared.juego.resumenVista "muestra al final"
+  ama.shared.juego.pantallaJuego -> ama.core.partida.reloj "pregunta si corre"
+  ama.shared.juego.pantallaJuego -> ama.shared.diseno.dialogos "pregunta"
+  ama.shared.juego.disposicion -[principal]-> ama.shared.juego.tableroVista "dos tableros"
+  ama.shared.juego.disposicion -[principal]-> ama.shared.juego.gameState "avisa del toque"
+  ama.shared.juego.disposicion -> ama.shared.juego.busqueda "pide «Faltan»"
+  ama.shared.juego.disposicion -> ama.core.ajustes.botonPista "consulta"
+  ama.shared.juego.disposicion -> ama.core.ajustes.avisoAtasco "consulta"
+  ama.shared.juego.disposicion -> ama.core.ajustes.fundido "consulta"
+  ama.shared.juego.relojEfectos -> ama.shared.juego.gameState "arranca y para"
+  ama.shared.juego.gameState -> ama.shared.juego.entrada "interpreta el toque"
+  ama.shared.juego.gameState -> ama.shared.juego.relojJuego "mide el tiempo"
+  ama.shared.juego.gameState -> ama.shared.diseno.sonidos "pide un sonido"
+  ama.shared.juego.gameState -[principal]-> ama.core.partida.sesion "juega"
+  ama.shared.juego.relojJuego -> ama.core.partida.sesion "suma el tiempo"
+  ama.shared.juego.busqueda -> ama.core.partida.sesion "busca"
+  ama.shared.juego.entrada -> ama.core.tablero.board "consulta"
+  ama.shared.juego.tableroVista -> ama.core.tablero.board "dibuja"
+  ama.shared.juego.tableroVista -> ama.shared.diseno.piezas "dibuja"
+  ama.shared.juego.tableroVista -> ama.shared.diseno.animaciones "anima"
+  ama.shared.juego.tableroVista -> ama.shared.diseno.temasTablero "colorea"
+  ama.shared.juego.resumenVista -> ama.shared.juego.compartir "escribe"
+  ama.shared.juego.resumenVista -> ama.core.partida.resumen "muestra"
+
+  ama.shared.biblioteca.listaPartidas -[principal]-> ama.shared.biblioteca.tarjeta "muestra"
+  ama.shared.biblioteca.listaPartidas -> ama.shared.diseno.dialogos "pregunta"
+  ama.shared.biblioteca.tarjeta -> ama.shared.biblioteca.indice "sale de una fila"
+  ama.shared.biblioteca.tarjeta -> ama.shared.biblioteca.desafio "nombra al rival"
+  ama.shared.biblioteca.indice -[principal]-> ama.shared.puertos.partidas "lee todas"
+  ama.shared.biblioteca.indice -> ama.core.partida.formato "decodifica"
+  ama.shared.biblioteca.comparar -> ama.shared.biblioteca.elegirRival "pide el ganador"
+  ama.shared.biblioteca.comparar -> ama.core.partida.comparacion "muestra"
+  ama.shared.biblioteca.elegirRival -> ama.shared.biblioteca.indice "busca"
+  ama.shared.biblioteca.visor -> ama.shared.juego.tableroVista "dibuja"
+  ama.shared.biblioteca.visor -> ama.core.partida.repeticion "recorre"
+  ama.shared.biblioteca.visor -> ama.core.tablero.notacion "escribe la jugada"
+
+  ama.shared.menu.menuVista -> ama.shared.menu.arena "muestra al esperar"
+  ama.shared.menu.menuVista -> ama.shared.rincon.versionPersonal "consulta"
+  ama.shared.menu.musica -> ama.shared.rincon.versionPersonal "consulta"
+  ama.shared.menu.musica -> ama.shared.puertos.reproductor "reproduce"
+  ama.shared.menu.ajustesVista -[principal]-> ama.shared.menu.pestanas "muestra las filas"
+  ama.shared.menu.ajustesVista -> ama.shared.menu.niveles "nombra"
+  ama.shared.menu.ajustesVista -[principal]-> ama.core.ajustes.opciones "cambia"
+  ama.shared.menu.ajustesVista -> ama.core.ajustes.textosViaje "muestra lo cerrado"
+  ama.shared.menu.pestanas -> ama.core.ajustes.opciones "lee"
+  ama.shared.menu.avanzada -> ama.core.ajustes.nivelLog "cambia"
+  ama.shared.menu.avanzada -> ama.shared.puertos.dispositivo "muestra"
+  ama.shared.menu.avanzada -> ama.shared.diseno.dialogos "pregunta"
+  ama.shared.menu.ayuda -> ama.core.ajustes.ejemplos "muestra"
+  ama.shared.menu.ayuda -> ama.shared.juego.tableroVista "dibuja"
+  ama.shared.menu.niveles -> ama.core.generacion.dificultad "nombra"
+
+  ama.shared.progreso.estadisticasVista -> ama.core.progreso.estadisticas "muestra"
+  ama.shared.progreso.medallasVista -> ama.core.progreso.medallas "muestra"
+  ama.shared.progreso.viajeVista -> ama.core.progreso.viaje "muestra"
+  ama.shared.progreso.viajeVista -> ama.core.ajustes.textosViaje "escribe"
+  ama.shared.progreso.viajeVista -> ama.shared.juego.tableroVista "enseña los temas"
+  ama.shared.rincon.rinconVista -> ama.shared.estado.rinconEstado "lee"
+  ama.shared.rincon.rinconVista -> ama.shared.rincon.versionPersonal "consulta"
+  ama.shared.rincon.rinconVista -> ama.shared.diseno.adornos "usa sus botones"
+  ama.shared.rincon.rinconVista -> ama.core.rincon.puzle "muestra"
+
+  ama.shared.diseno.tema -> ama.shared.diseno.tokens "toma los colores"
+  ama.shared.diseno.tema -> ama.shared.diseno.foco "aplica el anillo"
+  ama.shared.diseno.temasTablero -> ama.shared.diseno.tokens "toma los colores"
+  ama.shared.diseno.temasTablero -> ama.core.progreso.viaje "según lo ganado"
+  ama.shared.diseno.piezas -> ama.shared.diseno.tokens "toma los colores"
+  ama.shared.diseno.animaciones -> ama.shared.diseno.tokens "toma los colores"
+  ama.shared.diseno.adornos -> ama.shared.diseno.piezas "dibuja"
+  ama.shared.diseno.adornos -> ama.shared.diseno.tema "usa"
+  ama.shared.diseno.dialogos -> ama.shared.diseno.tema "usa"
+  ama.shared.puertos.reproductor -> ama.shared.diseno.sonidos "toca"
+  ama.shared.puertos.registro -> ama.core.ajustes.nivelLog "filtra"
+  ama.shared.puertos.dispositivo -> ama.shared.puertos.registro "anota el arranque"
+  ama.shared.puertos.funciones -> ama.core.generacion.diario "da la fecha"
+
+  ama.shared.androidMain.ficherosAndroid -[implementa]-> ama.shared.puertos.ficherosJuego "implementa"
+  ama.shared.androidMain.ficherosAndroid -> ama.shared.puertos.entrante "controla el fichero"
+  ama.shared.androidMain.bibliotecaAndroid -[implementa]-> ama.shared.puertos.partidas "implementa"
+  ama.shared.androidMain.bibliotecaAndroid -> ama.shared.androidMain.textosAndroid "escribe con"
+  ama.shared.androidMain.textosAndroid -[implementa]-> ama.shared.puertos.textos "implementa"
+  ama.shared.androidMain.sonidoAndroid -[implementa]-> ama.shared.puertos.reproductor "implementa"
+  ama.shared.androidMain.vibracionAndroid -[implementa]-> ama.shared.puertos.vibracion "implementa"
+  ama.shared.androidMain.registroAndroid -[implementa]-> ama.shared.puertos.registro "implementa"
+  ama.shared.androidMain.funcionesAndroid -[implementa]-> ama.shared.puertos.funciones "implementa"
+  ama.shared.jvmMain.ficherosEscritorio -[implementa]-> ama.shared.puertos.ficherosJuego "implementa"
+  ama.shared.jvmMain.ficherosEscritorio -> ama.shared.puertos.entrante "controla el fichero"
+  ama.shared.jvmMain.bibliotecaEscritorio -[implementa]-> ama.shared.puertos.partidas "implementa"
+  ama.shared.jvmMain.bibliotecaEscritorio -> ama.shared.jvmMain.textosEscritorio "escribe con"
+  ama.shared.jvmMain.textosEscritorio -[implementa]-> ama.shared.puertos.textos "implementa"
+  ama.shared.jvmMain.sonidoEscritorio -[implementa]-> ama.shared.puertos.reproductor "implementa"
+  ama.shared.jvmMain.registroEscritorio -[implementa]-> ama.shared.puertos.registro "implementa"
+  ama.shared.jvmMain.funcionesEscritorio -[implementa]-> ama.shared.puertos.funciones "implementa"
+  ama.shared.jvmMain.funcionesEscritorio -> ama.shared.jvmMain.teclado "usa"
+  ama.shared.jvmMain.teclado -> ama.shared.diseno.foco "mueve"
+  ama.shared.androidMain.funcionesAndroid -> ama.shared.puertos.dispositivo "da los datos"
+  ama.shared.jvmMain.funcionesEscritorio -> ama.shared.puertos.dispositivo "da los datos"
+
+  ama.shared.androidMain.textosAndroid -[principal]-> ficheros "lee y guarda"
+  ama.shared.androidMain.bibliotecaAndroid -[principal]-> ficheros "lee y guarda"
+  ama.shared.androidMain.registroAndroid -> ficheros "lee y guarda"
+  ama.shared.jvmMain.textosEscritorio -[principal]-> ficheros "lee y guarda"
+  ama.shared.jvmMain.bibliotecaEscritorio -[principal]-> ficheros "lee y guarda"
+  ama.shared.jvmMain.registroEscritorio -> ficheros "lee y guarda"
+
+  ama.core.tablero.board -> ama.core.tablero.forma "usa sus rayos"
+  ama.core.tablero.board -> ama.core.tablero.jugada "aplica"
+  ama.core.tablero.board -> ama.core.tablero.pieza "coloca"
+  ama.core.tablero.forma -> ama.core.tablero.casilla "contiene"
+  ama.core.tablero.jugada -> ama.core.tablero.casilla "va de una a otra"
+  ama.core.tablero.notacion -> ama.core.tablero.jugada "escribe"
+  ama.core.tablero.notacion -> ama.core.tablero.board "consulta"
+  ama.core.generacion.generador -[principal]-> ama.core.generacion.azar "sortea"
+  ama.core.generacion.generador -[principal]-> ama.core.generacion.solver "pide los tableros por mínimo"
+  ama.core.generacion.generador -> ama.core.generacion.config "lee los rangos"
+  ama.core.generacion.generador -[principal]-> ama.core.generacion.juego "crea"
+  ama.core.generacion.diario -> ama.core.generacion.generador "da la semilla"
+  ama.core.generacion.config -> ama.core.generacion.dificultad "según el nivel"
+  ama.core.generacion.solver -> ama.core.generacion.largos "guarda los visitados"
+  ama.core.generacion.solver -> ama.core.tablero.board "explora"
+  ama.core.generacion.juego -> ama.core.tablero.board "contiene"
+  ama.core.partida.sesion -[principal]-> ama.core.partida.guardada "es su estado"
+  ama.core.partida.sesion -> ama.core.partida.formato "valida al reanudar"
+  ama.core.partida.sesion -> ama.core.partida.resumen "calcula"
+  ama.core.partida.sesion -> ama.core.partida.tiempo "consulta el límite"
+  ama.core.partida.sesion -[principal]-> ama.core.tablero.board "mueve"
+  ama.core.partida.sesion -> ama.core.generacion.solver "pide la pista"
+  ama.core.partida.sesion -> ama.core.generacion.juego "juega"
+  ama.core.partida.formato -[principal]-> ama.core.partida.guardada "lee y escribe"
+  ama.core.partida.formato -> ama.core.partida.repeticion "repite el historial"
+  ama.core.partida.formato -> ama.core.generacion.solver "comprueba cada mínimo"
+  ama.core.partida.guardada -> ama.core.partida.tiempo "respeta el límite"
+  ama.core.partida.guardada -> ama.core.generacion.juego "guarda sus retos"
+  ama.core.partida.repeticion -> ama.core.tablero.board "mueve"
+  ama.core.partida.resumen -> ama.core.partida.guardada "resume"
+  ama.core.partida.comparacion -> ama.core.partida.resumen "compara dos"
+  ama.core.progreso.estadisticas -[principal]-> ama.core.partida.guardada "copia el resultado"
+  ama.core.progreso.estadisticas -> ama.core.progreso.medallas "cuenta"
+  ama.core.progreso.estadisticas -> ama.core.progreso.viaje "suma estrellas"
+  ama.core.progreso.medallas -> ama.core.generacion.diario "premia las rachas"
+  ama.core.progreso.viaje -> ama.core.partida.resumen "usa las estrellas"
+  ama.core.rincon.puzle -> ama.core.generacion.azar "desordena"
+  ama.core.rincon.fechas -> ama.core.generacion.diario "usa DayDate"
+  ama.core.ajustes.opciones -> ama.core.ajustes.nivelLog "incluye"
+  ama.core.ajustes.opciones -> ama.core.generacion.dificultad "incluye"
+  ama.core.ajustes.opciones -> ama.core.progreso.viaje "respeta lo cerrado"
+  ama.core.ajustes.textosViaje -> ama.core.progreso.viaje "describe"
+  ama.core.ajustes.ejemplos -> ama.core.tablero.board "muestra"
+  ama.core.ajustes.fundido -> ama.core.tablero.board "ordena las piezas"
+}
+
+// ---------------------------------------------------------------- Vistas
+
+views "Vista general" {
+  view index {
+    title "Contexto"
+    description "Quién usa AMA y qué entra y sale. No hay servidor: todo ocurre en el dispositivo."
+    include jugador, ama, otro, ficheros
+    include ama -> ficheros with { title "lee y guarda" }
+    autoLayout TopBottom 90 70
+  }
+
+  view modulos of ama {
+    title "Módulos"
+    description "Las dos aplicaciones solo arrancan la interfaz común. core no depende de nadie."
+    include ama.androidApp, ama.desktopApp, ama.shared, ama.core, ficheros
+    include ama.androidApp -> ama.shared with { title "abre App()" }
+    include ama.desktopApp -> ama.shared with { title "abre App()" }
+    include ama.shared -> ama.core with { title "usa las reglas" }
+    include ama.shared -> ficheros with { title "lee y guarda" }
+    autoLayout TopBottom 80 70
+  }
+
+  view capas {
+    title "Capas"
+    description "Cada capa usa las de abajo. Las reglas no conocen la interfaz ni la plataforma."
+    group "PANTALLAS" { color marino
+      include ama.shared.estado.app, ama.shared.juego.disposicion, ama.shared.juego.tableroVista
+    }
+    group "ESTADO" { color turquesa
+      include ama.shared.estado.appState, ama.shared.juego.gameState
+    }
+    group "REGLAS" { color granate
+      include ama.core.partida.sesion, ama.core.partida.formato, ama.core.generacion.generador, ama.core.tablero.board
+    }
+    group "INTERFACES" { color violeta
+      include ama.shared.puertos.partidas, ama.shared.puertos.textos
+    }
+    group "PLATAFORMA" { color jade
+      include ama.shared.androidMain, ama.shared.jvmMain
+    }
+    include ficheros
+    exclude ama, ama.shared, ama.core, ama.shared.estado, ama.shared.juego, ama.shared.puertos, ama.core.partida, ama.core.generacion, ama.core.tablero
+    autoLayout TopBottom 80 50
+  }
+
+  view componentes {
+    title "Componentes principales"
+    description "Las piezas más importantes de cada módulo y el camino de una partida."
+    include ama.androidApp, ama.desktopApp, ama.shared, ama.core, ficheros
+    include ama.shared.estado.app, ama.shared.estado.appState, ama.shared.juego.gameState, ama.shared.puertos, ama.shared.androidMain, ama.shared.jvmMain
+    include ama.core.partida.sesion, ama.core.generacion.generador, ama.core.partida.formato, ama.core.generacion.azar, ama.core.generacion.solver, ama.core.tablero.board
+    include ama.shared.estado.appState -> ama.shared.puertos with { title "guarda y envía" }
+    include ama.shared.androidMain -> ama.shared.puertos with { title "implementa" }
+    include ama.shared.jvmMain -> ama.shared.puertos with { title "implementa" }
+    include ama.desktopApp -> ama.shared.jvmMain with { title "crea" }
+    exclude ama, ama.shared.estado, ama.shared.juego, ama.core.partida, ama.core.generacion, ama.core.tablero
+    autoLayout TopBottom 90 50
+  }
+}
+
+views "core" {
+  view core of ama.core {
+    title "core · Áreas"
+    description "Las reglas del juego, en Kotlin puro. Pulse un área para ver sus clases."
+    include ama.core, ama.core.*
+    include ama.core.generacion -> ama.core.tablero with { title "busca tableros" }
+    include ama.core.ajustes -> ama.core.tablero with { title "muestra ejemplos" }
+    include ama.core.partida -> ama.core.generacion with { title "usa el solver y los retos" }
+    include ama.core.rincon -> ama.core.generacion with { title "azar y fechas" }
+    include ama.core.progreso -> ama.core.partida with { title "lee los resultados" }
+    include ama.core.ajustes -> ama.core.progreso with { title "respeta lo cerrado" }
+    autoLayout TopBottom 90 70
+  }
+
+  view core_tablero of ama.core.tablero {
+    title "core · Tablero"
+    description "Casillas, piezas y movimientos legales."
+    include ama.core.tablero, ama.core.tablero.*
+    autoLayout TopBottom 70 50
+  }
+
+  view core_generacion of ama.core.generacion {
+    title "core · Solver y generador"
+    description "Crea partidas con solución a partir de una semilla."
+    include ama.core.generacion, ama.core.generacion.*
+    include ama.core.tablero
+    autoLayout TopBottom 70 50
+  }
+
+  view core_partida of ama.core.partida {
+    title "core · Partida y guardado"
+    description "La partida en juego y su fichero JSON."
+    include ama.core.partida, ama.core.partida.*
+    include ama.core.tablero, ama.core.generacion.solver
+    autoLayout TopBottom 70 50
+  }
+
+  view core_progreso of ama.core.progreso {
+    title "core · Progreso"
+    description "Estadísticas, medallas y viaje."
+    include ama.core.progreso, ama.core.progreso.*
+    include ama.core.partida, ama.core.generacion.diario
+    autoLayout TopBottom 70 50
+  }
+
+  view core_rincon of ama.core.rincon {
+    title "core · Rincón secreto"
+    description "Carta, puzle y fechas."
+    include ama.core.rincon, ama.core.rincon.*
+    include ama.core.generacion.azar, ama.core.generacion.diario
+    autoLayout LeftRight 90 30
+  }
+
+  view core_ajustes of ama.core.ajustes {
+    title "core · Ajustes y ayudas"
+    description "Opciones del jugador y reglas de los avisos."
+    include ama.core.ajustes, ama.core.ajustes.*
+    include ama.core.tablero, ama.core.generacion.dificultad, ama.core.progreso.viaje
+    autoLayout LeftRight 90 30
+  }
+}
+
+views "shared" {
+  view shared of ama.shared {
+    title "shared · Áreas"
+    description "La interfaz común y el acceso a cada plataforma. Pulse un área para ver sus clases."
+    include ama.shared, ama.shared.*
+    include ama.shared.estado -> ama.shared.juego with { title "abre la partida" }
+    include ama.shared.estado -> ama.shared.biblioteca with { title "abre y busca" }
+    include ama.shared.estado -> ama.shared.menu with { title "abre" }
+    include ama.shared.estado -> ama.shared.rincon with { title "abre y lee" }
+    include ama.shared.estado -> ama.shared.puertos with { title "guarda, envía y recibe" }
+    include ama.shared.juego -> ama.shared.diseno with { title "dibuja y suena" }
+    include ama.shared.menu -> ama.shared.puertos with { title "música y datos" }
+    include ama.shared.androidMain -> ama.shared.puertos with { title "implementa" }
+    include ama.shared.jvmMain -> ama.shared.puertos with { title "implementa" }
+    autoLayout TopBottom 90 60
+  }
+
+  view shared_estado of ama.shared.estado {
+    title "shared · Navegación y estado"
+    description "Qué pantalla se ve y qué partida está abierta."
+    include ama.shared.estado, ama.shared.estado.*
+    include ama.shared.juego.gameState, ama.shared.puertos, ama.core
+    include ama.shared.estado.appState -> ama.shared.puertos with { title "guarda, envía y recibe" }
+    include ama.shared.estado.appState -> ama.core with { title "crea, valida y guarda" }
+    include ama.shared.estado.rinconEstado -> ama.core with { title "carta y puzle" }
+    exclude ama.shared.puertos -> ama.core
+    autoLayout TopBottom 70 50
+  }
+
+  view shared_juego of ama.shared.juego {
+    title "shared · Pantalla de juego"
+    description "Los dos tableros, el reloj y el resumen."
+    include ama.shared.juego, ama.shared.juego.*
+    include ama.core.partida.sesion, ama.core.tablero.board, ama.core.partida.reloj
+    autoLayout TopBottom 70 50
+  }
+
+  view shared_biblioteca of ama.shared.biblioteca {
+    title "shared · Mis partidas y visor"
+    description "Partidas guardadas, visor y comparación."
+    include ama.shared.biblioteca, ama.shared.biblioteca.*
+    include ama.shared.puertos.partidas, ama.core.partida, ama.shared.juego.tableroVista
+    autoLayout TopBottom 70 50
+  }
+
+  view shared_menu of ama.shared.menu {
+    title "shared · Menú, ajustes y ayuda"
+    description "Las pantallas alrededor de la partida."
+    include ama.shared.menu, ama.shared.menu.*
+    include ama.core.ajustes, ama.shared.puertos.dispositivo, ama.shared.puertos.reproductor
+    include ama.shared.menu.ajustesVista -> ama.core.ajustes with { title "cambia las opciones" }
+    autoLayout LeftRight 90 30
+  }
+
+  view shared_progreso of ama.shared.progreso {
+    title "shared · Progreso"
+    description "Estadísticas, medallas y viaje."
+    include ama.shared.progreso, ama.shared.progreso.*
+    include ama.core.progreso, ama.core.ajustes.textosViaje
+    autoLayout TopBottom 70 50
+  }
+
+  view shared_rincon of ama.shared.rincon {
+    title "shared · Rincón secreto"
+    description "Carta, fotos, vídeo y puzle."
+    include ama.shared.rincon, ama.shared.rincon.*
+    include ama.core.rincon, ama.shared.estado.rinconEstado
+    include ama.shared.estado.rinconEstado -> ama.core.rincon with { title "mueve el puzle y lee la carta" }
+    autoLayout TopBottom 70 50
+  }
+
+  view shared_diseno of ama.shared.diseno {
+    title "shared · Diseño y sonido"
+    description "Colores, letras, piezas, animaciones y sonidos."
+    include ama.shared.diseno, ama.shared.diseno.*
+    include ama.core.progreso.viaje
+    autoLayout LeftRight 90 30
+  }
+
+  view shared_puertos of ama.shared.puertos {
+    title "shared · Interfaces de plataforma"
+    description "Lo que cada plataforma tiene que dar."
+    include ama.shared.puertos, ama.shared.puertos.*
+    include ama.shared.androidMain, ama.shared.jvmMain
+    exclude ama.shared.puertos.dispositivo -> ama.shared.puertos.registro
+    autoLayout LeftRight 90 30
+  }
+
+  view shared_androidMain of ama.shared.androidMain {
+    title "shared · androidMain"
+    description "La parte de Android: cada clase implementa una interfaz. FileGameLibrary escribe con FileTextStore."
+    include ama.shared.androidMain, ama.shared.androidMain.*
+    include ama.shared.puertos.*
+    exclude ama.shared.androidMain.bibliotecaAndroid -> ama.shared.androidMain.textosAndroid
+    exclude ama.shared.puertos, ama.shared.puertos.dispositivo -> ama.shared.puertos.registro
+    autoLayout LeftRight 90 30
+  }
+
+  view shared_jvmMain of ama.shared.jvmMain {
+    title "shared · jvmMain"
+    description "La parte de escritorio: cada clase implementa una interfaz. FileGameLibrary escribe con FileTextStore, y las funciones actual usan DesktopBack."
+    include ama.shared.jvmMain, ama.shared.jvmMain.*
+    include ama.shared.puertos.*
+    exclude ama.shared.jvmMain.bibliotecaEscritorio -> ama.shared.jvmMain.textosEscritorio
+    exclude ama.shared.jvmMain.funcionesEscritorio -> ama.shared.jvmMain.teclado
+    exclude ama.shared.puertos, ama.shared.puertos.vibracion, ama.shared.puertos.dispositivo -> ama.shared.puertos.registro
+    autoLayout LeftRight 90 30
+  }
+}
