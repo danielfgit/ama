@@ -6,6 +6,15 @@ Hecho con Kotlin Multiplatform y Compose Multiplatform. Versión actual: **3.5.2
 AMA nació como un regalo del autor para sus padres, que juegan al ajedrez. Por eso la letra es grande, los botones son claros y no hay anuncios ni conexión a internet.
 Es también un proyecto de aprendizaje: Kotlin, Compose, desarrollo móvil y trabajo con un agente de IA (Claude Code).
 
+<p align="center">
+  <img src="docs/img/capturas/partida-3x3.jpg" alt="Partida en un tablero de 3x3: arriba el Reto, abajo el Juego, con una torre elegida, sus casillas posibles y las piezas en su sitio marcadas en verde" height="460">
+  <img src="docs/manual/img/tablero-4x4.png" alt="Partida en un tablero de 4x4 con un agujero, un peón y tiempo máximo" height="460">
+  <img src="docs/manual/img/viaje.png" alt="Pantalla Viaje con las estrellas, los temas de tablero y los premios que faltan" height="460">
+</p>
+<p align="center">
+  Partida en 3x3, partida en 4x4 y pantalla «Viaje». Hay más pantallas en el <a href="https://danielfgit.github.io/ama/">manual de usuario</a>.
+</p>
+
 ## Cómo se juega
 Hay dos tableros: el **Reto**, que solo se mira, y el **Juego**, donde se mueven las piezas con las reglas del ajedrez, sin capturas.
 Hay que dejar el Juego igual que el Reto con el menor número de movimientos. Siete retos encadenados forman una partida.

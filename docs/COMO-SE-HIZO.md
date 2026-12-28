@@ -20,6 +20,10 @@ Las fechas y las cifras salen de `git log` y de los documentos de `docs/`.
 A los padres del autor les gusta mucho el ajedrez. Los dos juegan en un móvil Android.
 El autor quiso hacerles un juego propio: sencillo, con letra grande, sin anuncios y sin internet.
 
+<img src="manual/img/menu.png" alt="Menú principal de AMA con la imagen del tablero y los botones" height="420">
+
+*El menú de la versión 3.5.2, sin contenido personal.*
+
 **La idea cabía en una hoja.** Dos tableros de 3x3 con 5 piezas. Uno es el reto y no se toca. En el otro se mueven las piezas, con las reglas del ajedrez.
 El jugador debe copiar el reto con el menor número de movimientos. Siete retos encadenados forman una partida.
 La misma hoja ya pedía mejoras: deshacer, tiempo, varias partidas, el mínimo de jugadas, resolver paso a paso y jugar entre varias personas.
