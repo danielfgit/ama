@@ -65,6 +65,7 @@ Read only what the task needs:
 - Every rule in `docs/GUIA.md` should have a test in `core` that cites it.
 - Write tests first for `core` logic, then run `./gradlew test` and report the real output.
 - Report failures honestly, and never claim something works without running it.
+- When you add, move or delete a class of `core` or `shared`, or change which class uses which, update `docs/diagramas/ama.c4` and run `./gradlew diagramas diagramasImagenes` (`docs/TECNOLOGIA.md`, «Diagramas»).
 - One commit per finished phase or version step. Do not commit or push unless asked.
 - Merge a branch into `main` with `git merge --no-ff`, so the history shows the branch returning. Do not fast-forward or rebase into `main`. Merge stacked branches in order, oldest first, and push once at the end so CI runs once.
 - When a version is closed, check that this file is still true. Keep stable rules and links here; keep rules of the game and status in `docs/`.

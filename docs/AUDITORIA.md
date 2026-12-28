@@ -114,6 +114,7 @@ Después comprueban que ese nombre no aparece en el registro.
 ## 7. Entradas externas revisadas (fase 8)
 
 La fase 8 (antes 8c) revisó todo lo que entra desde fuera de la app ([PLAN.md](PLAN.md), fase 8; [COMO-SE-HIZO.md](COMO-SE-HIZO.md), sección 6.5).
+El diagrama [abrir una partida recibida](https://danielfgit.github.io/ama/arquitectura/#/view/abrir/) muestra los controles en orden y cada rechazo.
 
 | Entrada | Riesgo | Medida | Estado |
 |---|---|---|---|
@@ -153,6 +154,7 @@ Las versiones están fijadas en [`gradle/libs.versions.toml`](../gradle/libs.ver
 | Gradle (wrapper) | Compilación. Descarga con suma SHA-256 fijada | No |
 | JUnit 5, JUnit 4 y AndroidX Test Runner | Tests | No |
 | AsciidoctorJ y `asciidoctorj-pdf` | Manual de usuario | No |
+| LikeC4 (Node.js), con las versiones de `package-lock.json` | Diagramas de arquitectura | No |
 
 - `core` solo depende de la biblioteca estándar de Kotlin y de `kotlinx-serialization-json`.
 - No hay bibliotecas de red, analítica, anuncios ni informes de fallos.

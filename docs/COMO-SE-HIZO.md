@@ -195,6 +195,19 @@ Estos son algunos ejemplos:
 
 El verificador independiente de la fase 3 sí se conserva en el repositorio, en `tools/solver-check/`.
 
+### Comparar herramientas antes de elegir
+El 28-12-2026 el autor necesitaba diagramas para explicar la arquitectura. Solo conocía Mermaid y quería algo más actual.
+No eligió por la descripción de cada herramienta, sino por su resultado con el mismo encargo:
+
+1. **Pedir opciones.** El agente buscó herramientas y propuso candidatas, con sus ventajas y sus límites.
+2. **Un encargo real y pequeño.** Las mismas dos vistas en LikeC4, D2, Mermaid y Archify: los módulos con sus componentes, y qué pasa al mover una pieza. Los datos salieron del código.
+3. **Sin compromiso.** Todo se hizo en `tmp/`, sin instalar programas en el sistema y sin commits.
+4. **Verlas juntas.** Una galería mostraba las ocho figuras. El agente dijo lo mejor y lo peor de cada herramienta, también los fallos de sus propias figuras.
+5. **Mirar la fuente.** El autor pidió los ficheros de origen antes de decidir. El aspecto se ve un día; la fuente se mantiene siempre.
+6. **Decidir.** El agente recomendó D2 para la memoria y Archify para la defensa. El autor eligió LikeC4 (motivos en la sección 5).
+
+**Lo aprendido:** un prototipo pequeño con datos reales decide mejor que una lista de características. La recomendación del agente ayuda, pero decide el autor.
+
 ### Ramas y worktrees
 - Una rama por fase, versión, revisión o experimento de diseño.
 - De la 1.3 a la 2.1, las ramas se apilaron: cada versión salía de la anterior y esperaba a su revisión. Costó: un arreglo en la 1.3 debía pasar a las siguientes.
@@ -222,6 +235,7 @@ El verificador independiente de la fase 3 sí se conserva en el repositorio, en 
 | Sin datos personales en el repositorio | Un portafolio presentable y la intimidad de la familia. La dedicatoria y el contenido personal viven fuera de Git |
 | 4x4 con un límite de 2 s por partida en el móvil | Una persona mayor no debe esperar. Por eso hay conjuntos de piezas excluidos en los niveles altos |
 | Ajustes con pestañas | La lista había crecido tanto que costaba encontrar una opción |
+| Diagramas con LikeC4, y no con D2, Archify o Mermaid | Todo está en un solo fichero, más simple que los demás y casi igual de bonito. Los menús de la web para cambiar de diagrama y exportar son prácticos. El autor prefiere C4 a UML |
 
 ---
 

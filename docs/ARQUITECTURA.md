@@ -10,16 +10,20 @@ Estado (26-12-2026, versión 3.5.2, la que se entregó a los padres): `core` tie
 - La interfaz vive en `shared` (Compose). Usa `core` desde la fase 6.
 - `androidApp` y `desktopApp` son solo "cáscaras": arrancan `shared` en cada plataforma.
 
-```
-androidApp ──┐
-             ├──> shared ──> core
-desktopApp ──┘
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="diagramas/img/oscuro/capas.png">
+    <img src="diagramas/img/claro/capas.png" alt="Las capas de AMA: las pantallas usan el estado, el estado usa las reglas de core y las interfaces de plataforma, y cada plataforma implementa esas interfaces" width="900">
+  </picture>
+</p>
 
-Las flechas indican "depende de". `core` no depende de nadie. Por eso se prueba rápido y sin móvil.
+Las flechas indican quién usa a quién. `core` no depende de nadie. Por eso se prueba rápido y sin móvil.
 `shared` depende de `core` desde `commonMain` (fase 6).
 
+Todos los diagramas están en la [web de diagramas](https://danielfgit.github.io/ama/arquitectura/). Cada caja enlaza su fichero de código. También se generan en local, sin GitHub, con `./gradlew diagramas` (`TECNOLOGIA.md`, «Diagramas»).
+
 ## 2. Módulos
+Diagramas: [módulos](https://danielfgit.github.io/ama/arquitectura/#/view/modulos/) y [componentes principales](https://danielfgit.github.io/ama/arquitectura/#/view/componentes/).
 
 | Módulo | Tipo | Responsabilidad |
 |---|---|---|
@@ -50,6 +54,7 @@ Raíz: `app.zor.ama` (`zor` hace de "compañía", `ama` es el proyecto).
 El solver, el generador, la notación y el guardado están en el mismo paquete (el módulo es pequeño).
 
 ## 4. El módulo `core`
+Diagrama: [áreas de `core`](https://danielfgit.github.io/ama/arquitectura/#/view/core/), con sus clases.
 
 ### Clases
 
@@ -195,6 +200,7 @@ Los tiempos en el móvil están en la sección 10.
 **Restricción.** El orden de los sucesores no puede cambiar. El BFS descubre los tableros en ese orden y el generador elige por índice. Si el orden cambia, la misma semilla da otra partida y falla el test golden de la semilla 1. `BoardTest` fija el orden con un ejemplo.
 
 ## 4b. El módulo `shared`
+Diagrama: [áreas de `shared`](https://danielfgit.github.io/ama/arquitectura/#/view/shared/), con sus clases.
 
 Ficheros en `shared/src/commonMain/kotlin/app/zor/ama/`. Tests en `shared/src/jvmTest/kotlin/app/zor/ama/`.
 
@@ -307,6 +313,8 @@ Consecuencias:
 Coste: no se puede decir "esta torre se movió". Si la interfaz necesita animar una pieza concreta, usará el par `from → to` del movimiento, no una identidad.
 
 ## 6. Cómo se calculan los movimientos
+Diagrama: [mover una pieza](https://danielfgit.github.io/ama/arquitectura/#/view/jugada/), del toque al fichero guardado.
+
 Dos familias, en `Board.legalMoves`:
 
 - **Saltos** (rey y caballo): se suman unos desplazamientos fijos `(dc, dr)` a la casilla de origen. Se descartan las casillas fuera del tablero y las ocupadas.
@@ -421,6 +429,8 @@ El color de las piezas solo es estético (`GUIA.md` §2). El generador lo sigue 
 - Hay retos sin solución: un alfil no cambia de color y un caballo en `b2` no se mueve.
 
 ## 7b. El generador
+Diagrama: [generar una partida](https://danielfgit.github.io/ama/arquitectura/#/view/generar/).
+
 - `GameGenerator.generate(seed, config)` usa un único `SeededRandom` en orden fijo: piezas, color, primer Juego y, por cada reto, el mínimo y el tablero.
 - Piezas: se elige una de las combinaciones válidas de 5 piezas (`GeneratorConfig.pieceSets`, construida una vez a partir de `pieceTypes`), todas con la misma probabilidad.
 - Primer Juego: las 5 piezas en 5 casillas al azar.

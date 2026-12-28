@@ -45,6 +45,7 @@ Requisitos:
 | Compilar el APK de depuración | `./gradlew :androidApp:assembleDebug` |
 | Compilar el APK de demostración (sin firmar) | `./gradlew :androidApp:assembleDemo` |
 | Generar el manual de usuario (HTML y PDF) | `./gradlew manual` |
+| Generar los diagramas de arquitectura (necesita Node.js) | `./gradlew diagramas` |
 | Crear un instalador de escritorio | `./gradlew packageDeb`, `packageMsi` o `packageDmg` (cada uno en su sistema) |
 
 No hay servicios externos, variables de entorno ni claves. Sin la carpeta `personal/`, la compilación usa el contenido de ejemplo de `personal-ejemplo/`.
@@ -61,6 +62,17 @@ tools/         Verificación independiente del solver (Python) y generador de fo
 docs/          Documentación
 .github/       Workflows de GitHub Actions
 ```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/img/oscuro/modulos.png">
+    <img src="docs/diagramas/img/claro/modulos.png" alt="Módulos de AMA: androidApp y desktopApp abren la interfaz de shared. shared usa las reglas de core, y lee y guarda los ficheros locales" width="520">
+  </picture>
+</p>
+<p align="center">
+  Los módulos de AMA. El <a href="https://danielfgit.github.io/ama/arquitectura/">diagrama interactivo</a> llega hasta cada clase y muestra los flujos principales.
+</p>
+
 Ideas clave de diseño:
 - `core` no depende de la interfaz ni de la plataforma.
 - La partida es **determinista** a partir de una semilla. Por eso el reto del día y el desafío funcionan sin red.
@@ -83,7 +95,7 @@ El proyecto se construyó dirigiendo a un agente de IA. El autor decide y revisa
 - [Manual de usuario](https://danielfgit.github.io/ama/) en la web, también en [PDF](https://danielfgit.github.io/ama/ama-manual.pdf). La fuente es [manual.adoc](docs/manual/manual.adoc) y `./gradlew manual` lo genera en HTML y PDF.
 - [Reglas del juego](docs/GUIA.md)
 - [Tecnología y versiones](docs/TECNOLOGIA.md)
-- [Arquitectura](docs/ARQUITECTURA.md)
+- [Arquitectura](docs/ARQUITECTURA.md) y sus [diagramas interactivos](https://danielfgit.github.io/ama/arquitectura/). La fuente es [ama.c4](docs/diagramas/ama.c4).
 - [Diseño visual](docs/DISENO.md)
 - [Plan de construcción](docs/PLAN.md) y [historial de versiones](CHANGELOG.md)
 - [Workflows de GitHub Actions](docs/WORKFLOWS.md)
