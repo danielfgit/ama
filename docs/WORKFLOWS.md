@@ -205,6 +205,6 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 - `preview.yml`: probado, con descarga sin sesión y sumas correctas.
 - `release.yml`: probada la prueba negativa (una etiqueta que no es la versión falla en `check`). La prueba con una etiqueta correcta es la entrega.
 - `manual.yml`: probado en `develop`, en verde. El artifact lleva el PDF y el HTML.
-- `pages.yml`: probado en `main`, en verde, solo con el manual. La página y el PDF publicados son iguales a los generados en local.
-- `diagrams.yml` y los diagramas en `pages.yml`: **sin ejecutar todavía en GitHub.** Sus comandos están probados en local.
+- `pages.yml`: probado en `main`, en verde, con el manual y los diagramas. El manual publicado es igual al generado en local. En el PDF solo cambian las fechas de creación.
+- `diagrams.yml`: probado en `develop` y desde `pages.yml`, en verde. La web publicada tiene las 27 vistas y no carga nada de fuera.
 - El manual en `preview.yml` y `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueba en la próxima vista previa o Release.
