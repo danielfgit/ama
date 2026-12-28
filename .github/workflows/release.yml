@@ -1,5 +1,5 @@
 # Draft Release, made when the author pushes a tag vX.Y.Z. The author reviews and publishes it by hand.
-# The installers are the demo ones (no personal content). The parents' installer is built locally.
+# The installers are the demo ones (no personal content). The user manual goes with them. The parents' installer is built locally.
 # See docs/WORKFLOWS.md.
 name: release
 
@@ -38,8 +38,14 @@ jobs:
     with:
       retention_days: 1
 
+  manual:
+    needs: check
+    uses: ./.github/workflows/manual.yml
+    with:
+      retention_days: 1
+
   draft:
-    needs: [check, build]
+    needs: [check, build, manual]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -74,6 +80,8 @@ jobs:
         run: |
           cat > notes.md <<EOF
           Instaladores de demostración de AMA ${VERSION}, sin datos personales y sin firmar. El instalador de los padres se compila en local.
+
+          Manual de usuario: \`ama-manual-${VERSION}.pdf\`, o el \`.html\` para leerlo en el navegador.
           EOF
           gh release create "$TAG" out/* \
             --repo "$GITHUB_REPOSITORY" \

@@ -19,8 +19,13 @@ jobs:
     with:
       retention_days: 1
 
+  manual:
+    uses: ./.github/workflows/manual.yml
+    with:
+      retention_days: 1
+
   publish:
-    needs: build
+    needs: [build, manual]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -61,6 +66,7 @@ jobs:
           - macOS: el \`.dmg\`, solo para Mac con Apple Silicon. Sin probar por el autor.
           - Linux: el paquete \`.deb\`.
           - Android: el \`.apk\` no está firmado y no se instala hasta que alguien lo firme.
+          - Manual de usuario: \`ama-manual-${version}.pdf\`, o el \`.html\` para leerlo en el navegador.
 
           Compilado desde el commit ${SHA}. Comprueba los ficheros con \`SHA256SUMS.txt\`.
           EOF

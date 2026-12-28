@@ -1,0 +1,42 @@
+/* Style of the HTML manual. The manualHtml task puts the fonts inside, in place of the url(...) of each file. */
+@font-face { font-family: Nunito; src: url(nunito_regular.ttf); font-weight: 400; }
+@font-face { font-family: Nunito; src: url(nunito_bold.ttf); font-weight: 700; }
+@font-face { font-family: Playfair; src: url(playfair_display_bold.ttf); font-weight: 700; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0 auto; max-width: 860px; padding: 24px; background: #fffdf7; color: #1a2140; font: 400 21px/1.55 Nunito, sans-serif; }
+h1, h2, h3, #toctitle { font-family: Playfair, serif; font-weight: 700; color: #14246b; line-height: 1.2; }
+h1 { font-size: 2.3em; margin: .4em 0 .1em; }
+h2 { font-size: 1.75em; margin: 2.2em 0 .6em; padding-top: .5em; border-top: 3px solid #b8892b; }
+h3 { font-size: 1.3em; margin: 1.6em 0 .4em; }
+a { color: #14246b; }
+#subtitle, .subtitle { font-size: 1.2em; color: #7a5a12; }
+.details { margin-bottom: 1em; }
+.details br { display: none; }
+#toc { background: #fff8e7; border: 1px solid #b8892b; border-radius: 14px; padding: 8px 24px 16px; margin: 24px 0; }
+#toctitle { font-size: 1.4em; margin: .4em 0; }
+#toc ul { list-style: none; margin: 0; padding-left: 0; }
+#toc ul ul { padding-left: 1.2em; }
+#toc a { display: inline-block; padding: 5px 0; }
+img { max-width: 100%; height: auto; }
+.imageblock { text-align: center; margin: 12px 0; }
+.imageblock.pantalla img { border: 1px solid #b8892b; border-radius: 14px; }
+.imageblock .title { font-size: .9em; margin-top: 4px; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+td, th { padding: 8px 12px; vertical-align: top; text-align: left; }
+table.grid-all td, table.grid-all th { border: 1px solid #d9c79a; }
+th { background: #f3e6c4; }
+p.tableblock { margin: 0; }
+.admonitionblock table { background: #fff8e7; border: 1px solid #b8892b; border-radius: 10px; border-collapse: separate; }
+.admonitionblock td.icon { width: 6em; font-weight: 700; color: #7a5a12; }
+.admonitionblock .paragraph p { margin: 0; }
+li p { margin: .3em 0; }
+#footer { margin-top: 3em; font-size: .8em; color: #4a4f66; }
+/* On a phone, the picture and its text go one under the other. */
+@media (max-width: 640px) {
+  body { padding: 16px; font-size: 20px; }
+  table.lado, table.lado tbody, table.lado tr, table.lado td { display: block; width: 100%; padding: 0; }
+  table.lado colgroup { display: none; }
+  table.lado .imageblock.pantalla img { max-width: 300px; }
+}
+@media print { h2 { break-after: avoid; } table.lado { break-inside: avoid; } }

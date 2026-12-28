@@ -35,6 +35,7 @@ Requisitos:
 | Pasar los tests de tiempo | `./gradlew :core:performanceTest` |
 | Compilar el APK de depuración | `./gradlew :androidApp:assembleDebug` |
 | Compilar el APK de demostración (sin firmar) | `./gradlew :androidApp:assembleDemo` |
+| Generar el manual de usuario (HTML y PDF) | `./gradlew manual` |
 | Crear un instalador de escritorio | `./gradlew packageDeb`, `packageMsi` o `packageDmg` (cada uno en su sistema) |
 
 No hay servicios externos, variables de entorno ni claves. Sin la carpeta `personal/`, la compilación usa el contenido de ejemplo de `personal-ejemplo/`.
@@ -60,7 +61,7 @@ Ideas clave de diseño:
 ## Tests y CI
 - Cada regla de `docs/GUIA.md` tiene un test en `core` que la cita.
 - Un segundo solver independiente, escrito en Python sin ver el código de `core`, coincide en 600 casos (`tools/solver-check/`).
-- GitHub Actions repite los tests en Linux y genera instaladores de demostración. Ver [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
+- GitHub Actions repite los tests en Linux, genera instaladores de demostración y publica el manual de usuario. Ver [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
 
 ## Trabajo con IA
 El proyecto se construyó dirigiendo a un agente de IA. El autor decide y revisa.
@@ -70,6 +71,7 @@ El proyecto se construyó dirigiendo a un agente de IA. El autor decide y revisa
 - [docs/COMO-SE-HIZO.md](docs/COMO-SE-HIZO.md) cuenta la historia del proyecto, con sus errores y lecciones.
 
 ## Documentación
+- [Manual de usuario](https://danielfgit.github.io/ama/) en la web, también en [PDF](https://danielfgit.github.io/ama/ama-manual.pdf). La fuente es [manual.adoc](docs/manual/manual.adoc) y `./gradlew manual` lo genera en HTML y PDF.
 - [Reglas del juego](docs/GUIA.md)
 - [Tecnología y versiones](docs/TECNOLOGIA.md)
 - [Arquitectura](docs/ARQUITECTURA.md)

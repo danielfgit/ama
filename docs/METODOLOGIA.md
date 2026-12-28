@@ -79,6 +79,7 @@ Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 | `docs/METODOLOGIA.md` | Normas de método. |
 | `docs/COMO-SE-HIZO.md` | Historia, cifras, errores y lecciones. |
 | `docs/GLOSARIO.md` | Términos del proyecto. |
+| `docs/manual/manual.adoc` | Manual de usuario, sin datos personales. Sale de `GUIA.md`. |
 | `docs/APRENDER_KOTLIN.md` | Kotlin y Android explicados con el propio código. |
 | `.claude/skills/` | Skills del proyecto. Hoy, `compose-ui`. |
 | `notas/` | Notas personales del autor y seguimiento de las fases. Fuera de Git. |

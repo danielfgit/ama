@@ -19,7 +19,7 @@ Cada fase termina con algo que se puede probar.
 | 8 | Seguridad y registro de errores (antes 8c) | Hecha |
 | 9 | Mejoras estéticas: 9a textos cortados en móviles grandes (antes 8b), 9b ajustes con pestañas (antes 8d), 9c escritorio y versión visible | Hecha |
 | 10 | Entrega a los padres (antes 8) | Hecha: versión 3.5.2, APK, 24-12-2026 |
-| 12 | Instrucciones para el usuario, con capturas y letra grande | Sin empezar |
+| 12 | Instrucciones para el usuario, con capturas y letra grande | Hecha: manual en HTML y PDF, 28-12-2026 |
 
 La fase 11 es un plan personal del autor y no forma parte del repositorio.
 Las fases 5b y 5c no estaban en el plan inicial. Salieron de problemas reales: tests lentos y una revisión con muchos hallazgos.
@@ -49,6 +49,7 @@ El 20-12-2026 se renumeraron las fases. Las ramas y los commits antiguos conserv
 
 ## Fase 12 — Instrucciones para el usuario
 - Escribirlas a partir de `GUIA.md`, con capturas y en un lenguaje sencillo y letra grande.
+- La fuente es [manual/manual.adoc](manual/manual.adoc). `./gradlew manual` genera el HTML y el PDF (ver [TECNOLOGIA.md](TECNOLOGIA.md), «Manual de usuario»).
 
 ## Versiones y mejoras
 Las mejoras tienen un número fijo en `GUIA.md` §10, con su estado. Se agruparon en versiones por dependencia y por impacto visual:

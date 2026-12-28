@@ -7,6 +7,10 @@ Los términos van en orden alfabético.
 
 **Definición.** Fichero que un workflow de GitHub Actions guarda para descargarlo, como un instalador. Caduca. Para descargarlo hace falta una cuenta de GitHub.
 
+## GitHub Pages
+
+**Definición.** Servicio de GitHub que publica páginas web de un repositorio. En este proyecto publica el manual de usuario. La página es pública.
+
 ## Pre-release
 
 **Definición.** Página pública de descarga de GitHub marcada como provisional. En este proyecto sirve para la demostración (etiqueta móvil `preview`). No es la release de los padres.
