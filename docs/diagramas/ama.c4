@@ -39,7 +39,7 @@ model {
     style { icon md:person }
   }
   otro = persona "Otro jugador" {
-    description "Recibe una partida o un resultado"
+    description "Envía y recibe partidas y resultados"
     style { icon md:group }
   }
   ficheros = almacen "Ficheros locales" {
@@ -1067,5 +1067,94 @@ views "shared" {
     exclude ama.shared.jvmMain.funcionesEscritorio -> ama.shared.jvmMain.teclado
     exclude ama.shared.puertos, ama.shared.puertos.vibracion, ama.shared.puertos.dispositivo -> ama.shared.puertos.registro
     autoLayout LeftRight 90 30
+  }
+}
+
+// ---- Flujos. Los nombres de las flechas son funciones reales del código.
+
+views "Flujos" {
+  dynamic view jugada {
+    title "Mover una pieza"
+    description "Del toque en la pantalla al fichero guardado. La partida se guarda después de cada jugada."
+    variant sequence
+    jugador -[principal]-> ama.shared.juego.tableroVista "toca la casilla de destino"
+    ama.shared.juego.tableroVista -[principal]-> ama.shared.juego.gameState "onTap(casilla)"
+    ama.shared.juego.gameState -[principal]-> ama.core.partida.sesion "legalMoves(origen)"
+    ama.shared.juego.gameState <- ama.core.partida.sesion "destinos legales" { color jade line dashed }
+    alt {
+      when 'la casilla es un destino legal' {
+        ama.shared.juego.gameState -[principal]-> ama.core.partida.sesion "play(origen, destino)"
+        ama.core.partida.sesion -[principal]-> ama.core.tablero.board "move(origen, destino)"
+        ama.shared.juego.gameState <- ama.core.partida.sesion "true: tablero nuevo e historial" { color jade line dashed }
+        ama.shared.juego.gameState -[principal]-> ama.shared.estado.appState "onSave()"
+        ama.shared.estado.appState -[principal]-> ama.core.partida.formato "encode(partida)"
+        ama.shared.estado.appState <- ama.core.partida.formato "texto JSON" { color jade line dashed }
+        ama.shared.estado.appState -[principal]-> ama.shared.puertos.partidas "save(id, texto)"
+        ama.shared.juego.tableroVista <- ama.shared.juego.gameState "tablero nuevo, sonido y vibración" { color jade line dashed }
+        jugador <- ama.shared.juego.tableroVista "la pieza se desliza" { color jade line dashed }
+      }
+      else 'no es un destino legal' {
+        ama.shared.juego.tableroVista <- ama.shared.juego.gameState "«Esa casilla no vale» y un sonido" { color jade line dashed }
+      }
+    }
+  }
+
+  dynamic view generar {
+    title "Generar una partida"
+    description "La misma semilla da siempre la misma partida. El azar no se reinicia entre intentos."
+    variant sequence
+    ama.shared.estado.appState -[principal]-> ama.core.generacion.generador "generate(semilla, opciones)"
+    ama.core.generacion.generador -[principal]-> ama.core.generacion.azar "sortea piezas, color y agujeros"
+    loop 'hasta 1000 intentos' {
+      ama.core.generacion.generador -[principal]-> ama.core.generacion.azar "baraja las casillas: primer tablero"
+      ama.core.generacion.generador -> ama.core.tablero.forma "hasFrozenGroup(tablero)"
+      ama.core.generacion.generador -> ama.core.generacion.generador "si una pieza no se mueve nunca, descarta el intento"
+      loop 'para cada reto' {
+        ama.core.generacion.generador -[principal]-> ama.core.generacion.solver "levelCodes(tablero, máximo)"
+        ama.core.generacion.generador <- ama.core.generacion.solver "tableros por mínimo de jugadas" { color jade line dashed }
+        ama.core.generacion.generador -> ama.core.generacion.generador "si no queda ningún tablero sin usar, descarta el intento"
+        ama.core.generacion.generador -[principal]-> ama.core.generacion.azar "sortea el mínimo y el tablero"
+        ama.core.generacion.generador -[principal]-> ama.core.generacion.juego "Challenge(inicio, objetivo, mínimo)"
+      }
+    }
+    ama.core.generacion.generador -[principal]-> ama.core.generacion.juego "Game(semilla, piezas, color, retos)"
+    ama.shared.estado.appState <- ama.core.generacion.generador "la partida, siempre con solución" { color jade line dashed }
+  }
+
+  dynamic view abrir {
+    title "Abrir una partida recibida"
+    description "Un fichero de otra aplicación pasa varios controles antes de abrirse. En el escritorio, el camino empieza en DesktopGameFiles."
+    variant sequence
+    otro -[principal]-> ama.androidApp "comparte un fichero .ama"
+    ama.androidApp -> ama.shared.puertos.entrante "isReadableSource(dirección)"
+    ama.androidApp -> ama.androidApp "si no es content:// de otra aplicación, no lo lee"
+    ama.androidApp -[principal]-> ama.shared.androidMain.ficherosAndroid "received(uri)"
+    ama.shared.androidMain.ficherosAndroid -[principal]-> ama.shared.estado.app "events.received"
+    ama.shared.estado.app -[principal]-> ama.shared.estado.appState "received(leer)"
+    ama.shared.estado.appState -[principal]-> ama.shared.androidMain.ficherosAndroid "lee en segundo plano"
+    ama.shared.androidMain.ficherosAndroid -> ama.shared.puertos.entrante "checkFile(nombre, tamaño)"
+    ama.shared.androidMain.ficherosAndroid -> ama.shared.puertos.entrante "readBounded: 1 MB como máximo"
+    alt {
+      when 'muy grande, otra extensión o ilegible' {
+        ama.shared.estado.appState <- ama.shared.androidMain.ficherosAndroid "OpenedFile.Error" { color jade line dashed }
+        ama.shared.estado.app <- ama.shared.estado.appState "dice por qué no se abre" { color jade line dashed }
+      }
+      else 'se puede leer' {
+        ama.shared.estado.appState <- ama.shared.androidMain.ficherosAndroid "OpenedFile.Text" { color jade line dashed }
+        ama.shared.estado.appState -[principal]-> ama.core.partida.formato "decode(texto) y restore(partida)"
+        ama.core.partida.formato -> ama.core.generacion.solver "solve: comprueba cada mínimo"
+        ama.core.partida.formato -> ama.core.partida.repeticion "repite el historial"
+        alt {
+          when 'no cumple las reglas' {
+            ama.shared.estado.appState <- ama.core.partida.formato "SaveException" { color jade line dashed }
+            ama.shared.estado.app <- ama.shared.estado.appState "«Ese fichero no es una partida de AMA»" { color jade line dashed }
+          }
+          else 'es una partida correcta' {
+            ama.shared.estado.appState -[principal]-> ama.shared.puertos.partidas "save(id, texto)"
+            ama.shared.estado.app <- ama.shared.estado.appState "abre la partida" { color jade line dashed }
+          }
+        }
+      }
+    }
   }
 }
