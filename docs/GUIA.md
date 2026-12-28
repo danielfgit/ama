@@ -13,6 +13,10 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - En 4x4 puede haber **agujeros** (mejora 29): casillas que no existen en el tablero.
 - Dos tableros en pantalla: **Reto** (fijo, solo se mira) y **Juego** (interactivo).
 
+<img src="img/capturas/partida-3x3.jpg" alt="Partida en un tablero de 3x3: arriba el Reto, abajo el Juego, con una torre elegida, sus casillas posibles y las piezas en su sitio marcadas en verde" height="420">
+
+*Arriba, el Reto. Abajo, el Juego.*
+
 ## 2. Piezas
 - Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones por defecto.** El peón (P) es opcional: entra en el sorteo solo con la opción «Peones» de los ajustes (mejora 7, §10).
 - Máximo por tipo: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos y, con la opción «Peones», 2 peones.
@@ -493,6 +497,9 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.29 Tableros grandes (mejora 29)
 **Tableros grandes** (decidido el 29-11-2026, versión 3.0).
+
+<img src="manual/img/tablero-4x4.png" alt="Partida en un tablero de 4x4 con un agujero, un peón y tiempo máximo" height="420">
+
 - **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas. El 4x4, las 6 piezas y los agujeros se ganan en el Viaje (32).
 - **Piezas:** 5 en los dos tableros. En 3x3 se puede elegir 6, con la opción de ajustes «Piezas» (5 o 6; 5 por defecto). Mismos máximos por tipo (§2). La opción «Peones» sigue en los dos tableros. Con 4x4 la fila «Piezas» no sale y las partidas tienen 5.
 - **Retos en 4x4:** los fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto. Con «Personalizado» solo se elige el tiempo máximo. Una partida «Personalizado» no cuenta para medallas (mejora 11).
@@ -539,6 +546,9 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.32 Viaje con premios (mejora 32)
 **Viaje con premios** (decidido el 29-11-2026, versión 3.2; desbloqueos en la 3.2.2; temas nuevos en la 3.2.3).
+
+<img src="manual/img/viaje.png" alt="Pantalla Viaje con las estrellas, los temas de tablero y los premios que faltan" height="420">
+
 - Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas y una sola escalera con todos los premios.
 - **Estrellas del viaje:** la suma de las estrellas (14) de las partidas que cuentan para las medallas (11): ganadas, de un paquete de nivel o reto del día, y no repetidas. Se calculan desde las estadísticas (21), como las medallas. No hay fichero nuevo, y borrar una partida no las quita.
 - **Premios** (decidido el 29-11-2026). Son temas de tablero y variantes del juego:
