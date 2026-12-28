@@ -1,13 +1,13 @@
 # AMA — Workflows de GitHub Actions
 
-Este documento describe los cuatro workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
+Este documento describe los cinco workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
 Los términos de GitHub Actions (artifact, runner, workflow, pre-release) están en el [glosario](GLOSARIO.md).
 
 Reglas comunes a todos:
 - No usan secrets, ni claves de firma, ni `personal/`. Compilan con `personal-ejemplo/` y sin dedicatoria.
 - Solo usan acciones de `actions/*` y `gradle/*`, fijadas por SHA, con la versión en un comentario. La Release usa `gh`.
 - Leen `ama.version` de `gradle.properties`. Nunca escriben una versión.
-- Sirven solo para tests e instaladores de demostración. Primero se compila y se prueba en local.
+- Sirven solo para tests, instaladores de demostración y el manual de usuario. Primero se compila y se prueba en local.
 - Permisos de solo lectura. Solo los jobs que publican tienen `contents: write`.
 - No se ejecutan en ramas de trabajo, en cada commit ni en pull requests.
 - El APK y el instalador de los padres se compilan en local. Nunca en GitHub.
@@ -20,6 +20,7 @@ Reglas comunes a todos:
 | `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` sin firmar |
 | `preview.yml` | Dar los instaladores a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
 | `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
+| `manual.yml` | Generar el manual de usuario y comprobarlo | Push a `develop` que cambia el manual; a mano; lo llaman otros workflows | Artifact: el manual en PDF y HTML |
 
 `preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y publican lo que sale.
 
@@ -30,6 +31,8 @@ push a main (gradle.properties) ─┐
 Run workflow (a mano) ───────────┼──► installers.yml ──► artifacts
 preview.yml (a mano) ──► installers.yml ──► pre-release "preview"
 release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrador
+push a develop (manual) ─┐
+Run workflow (a mano) ───┴──► manual.yml ──► artifact
 ```
 
 ## 1. `ci.yml` — Tests
@@ -108,7 +111,31 @@ release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrado
 - Publicarla no avisa a nadie ni instala nada.
 
 
-## 5. `dependabot.yml`
+## 5. `manual.yml` — Manual de usuario
+
+**Qué hace.** Ejecuta `./gradlew manual` en Linux y sube el PDF y el HTML como un artifact. La fuente y el estilo están en `docs/manual/` (`TECNOLOGIA.md`, «Manual de usuario»).
+
+**Para qué.** Avisa si un cambio rompe el manual. También da los ficheros a los workflows que publican.
+
+**Cuándo se ejecuta.**
+1. En un push a `develop` que cambia `docs/manual/`, las letras de la aplicación, `build.gradle.kts`, `gradle/`, `gradle.properties` (la versión sale en el manual) o el propio workflow.
+2. A mano, con «Run workflow». Solo aparece cuando el fichero está en `main`. Guarda el artifact 30 días.
+3. Cuando lo llama otro workflow. Guarda el artifact 1 día.
+
+**Qué comprueba.**
+- No falta ninguna imagen: la tarea de Gradle falla con cualquier aviso de Asciidoctor.
+- La versión del HTML es `ama.version`.
+- El HTML no carga nada de internet y lleva las letras dentro.
+- El PDF es un PDF y lleva las imágenes (tamaño mínimo de 1 MB).
+
+**Qué produce.** Un artifact `ama-manual-<versión>` con `ama-manual-<versión>.pdf` y `ama-manual-<versión>.html`. Por defecto caduca a los 7 días.
+
+**Detalles.**
+- Está aparte de `ci.yml`: corregir una frase del manual no lanza los tests.
+- No instala el SDK de Android. Las tareas del manual no lo necesitan.
+- No comprueba el texto ni las capturas. Si cambia una pantalla, el autor revisa el manual.
+
+## 6. `dependabot.yml`
 
 No es un workflow. Cada semana propone subir las versiones de las acciones (y su SHA) como pull requests a `develop`.
 
@@ -119,6 +146,7 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 | Los tests en una máquina limpia | Pestaña Actions → `ci` → Run workflow (solo si está en `main`) |
 | Instaladores de demostración | Pestaña Actions → `installers` → Run workflow (solo si está en `main`) |
 | Una vista previa pública | Pestaña Actions → `preview` → Run workflow (solo si está en `main`) |
+| El manual de usuario en PDF y HTML | Pestaña Actions → `manual` → Run workflow (solo si está en `main`) |
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
