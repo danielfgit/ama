@@ -1,4 +1,4 @@
-# User manual on GitHub Pages: https://danielfgit.github.io/ama/
+# User manual on GitHub Pages: https://danielfgit.github.io/ama/, with the diagrams in /arquitectura/.
 # Pages must be on: Settings, Pages, Source "GitHub Actions". See docs/WORKFLOWS.md.
 name: pages
 
@@ -6,14 +6,17 @@ on:
   push:
     branches:
       - main
-    # The same list as manual.yml.
+    # The lists of manual.yml and diagrams.yml.
     paths:
       - 'docs/manual/**'
+      - 'docs/diagramas/**'
+      - '!docs/diagramas/img/**'
       - 'shared/src/commonMain/composeResources/font/**'
       - 'build.gradle.kts'
       - 'gradle/**'
       - 'gradle.properties'
       - '.github/workflows/manual.yml'
+      - '.github/workflows/diagrams.yml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -31,9 +34,14 @@ jobs:
     with:
       retention_days: 1
 
+  diagrams:
+    uses: ./.github/workflows/diagrams.yml
+    with:
+      retention_days: 1
+
   publish:
-    needs: manual
-    # By hand on another branch: the manual is built, but not published.
+    needs: [manual, diagrams]
+    # By hand on another branch: everything is built, but nothing is published.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -51,10 +59,11 @@ jobs:
       # Names without the version, so the links do not change.
       - name: Prepare the site
         run: |
-          mkdir site
+          mkdir -p site/arquitectura
           find dist -name 'ama-manual-*.html' -exec cp {} site/index.html \;
           find dist -name 'ama-manual-*.pdf' -exec cp {} site/ama-manual.pdf \;
-          ls -l site/index.html site/ama-manual.pdf
+          find dist -name 'ama-diagramas.html' -exec cp {} site/arquitectura/index.html \;
+          ls -l site/index.html site/ama-manual.pdf site/arquitectura/index.html
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

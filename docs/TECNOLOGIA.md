@@ -32,6 +32,8 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 | JUnit | **5.14.4** (`junit-bom`) | Tests de `core` y de escritorio de `shared`. |
 | `kotlinx-serialization-json` | **1.13.0** | Guardado JSON en `core`. |
 | AsciidoctorJ / `asciidoctorj-pdf` | **3.1.0 / 2.3.28** | Solo para generar el manual. No entran en la aplicación. |
+| LikeC4 | **1.62.0** (`docs/diagramas/package.json`) | Solo para generar los diagramas. No entra en la aplicación. |
+| Node.js | **22.24** o posterior | Solo para ejecutar LikeC4. |
 
 ### Qué se ha comprobado
 - **Con un build real:** `:core:test`, `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.9.1 y AGP 9.5.1 sobre JDK 25. Gradle 9.9.1 emite un aviso de funciones obsoletas (incompatibles con Gradle 10), sin errores.
@@ -40,12 +42,12 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 - **Subir el wrapper con checksum:** `./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum <sha>`. El checksum se descarga de `https://services.gradle.org/distributions/gradle-X-bin.zip.sha256`. Sin él, el comando falla porque el fichero ya lleva uno.
 
 ### Qué falta por comprobar
-- El MSI en Windows. El APK en el móvil real de los padres está probado (20-11-2026).
+- El DMG en un Mac. Ya están probados el MSI en un Windows real y el APK en el móvil real de los padres (20-11-2026).
 - Ninguna página oficial dice "soporta JDK 25" para KGP, AGP o Compose. El umbral documentado es JDK 17, que JDK 25 supera. Un arreglo de AGP 9.5 trata un aviso con JDK 25.
 - Gradle 9.9.1 y AGP 9.5.1 con Kotlin 2.4.21 quedan por encima del rango probado. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos o funciones que no funcionen. No hay incompatibilidad documentada, pero tampoco garantía.
 - Compose Multiplatform 1.12.2 con Kotlin 2.4.21. JetBrains dice que la última versión de Compose es compatible con la última de Kotlin. El plugin del compilador de Compose debe tener la misma versión que Kotlin.
 
-**La combinación se da por buena hasta que se compruebe en Windows y en el móvil real.**
+**La combinación se da por buena: el MSI funciona en Windows y el APK en el móvil real.**
 
 ### Plan B si la Fase 1 falla
 Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
@@ -106,6 +108,16 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - GitHub Actions genera el manual, lo añade a la vista previa y a la Release, y lo publica en GitHub Pages (`WORKFLOWS.md` §5 y §6).
 - Las tareas están en el `build.gradle.kts` raíz. Ejecutan el Asciidoctor de Ruby sobre el JRuby de AsciidoctorJ, sin instalar Ruby. La línea de comandos de AsciidoctorJ no sirve: no tiene `--failure-level` y termina con 0 después de un error. Una imagen que falta detiene la tarea.
 - Las capturas son de «AMA demo» (contenido de ejemplo), sin las barras del sistema. Si cambia un texto o una pantalla de la aplicación, se revisan el manual y su captura.
+
+## Diagramas
+- La fuente es un solo fichero, `docs/diagramas/ama.c4`. Contiene el modelo C4 de la aplicación y sus vistas, en el lenguaje de [LikeC4](https://likec4.dev). El estilo está en `estilo.css`.
+- `./gradlew diagramas` comprueba la fuente y genera la web en `build/diagramas/ama-diagramas.html`. Es un solo fichero, con las letras dentro. No necesita red ni GitHub.
+- `./gradlew diagramasVer` abre la web en local y la actualiza al guardar la fuente. Se detiene con Ctrl+C.
+- `./gradlew diagramasImagenes` dibuja las imágenes de los documentos en `docs/diagramas/img/`, en claro y oscuro. Entran en Git, porque GitHub no dibuja ficheros `.c4`. Hay que ejecutarla si cambia una de esas vistas: ningún workflow lo comprueba.
+- **Node.js** no se instala con el proyecto. La tarea lo busca en `ama.node.home` de `local.properties` y después en el `PATH`. Solo hace falta para los diagramas.
+- La primera ejecución necesita red: descarga LikeC4 y, para las imágenes, un navegador. Todo queda en `build/diagramas/`.
+- **Comprobaciones.** Un error o un aviso de LikeC4 detiene la tarea. También la detiene un enlace a un fichero del repositorio que no existe. Un fichero `.kt` de `core` o `shared` sin diagrama solo da un aviso, en `build/diagramas/sin-diagrama.txt`.
+- Las flechas no se comprueban solas. Si cambia una dependencia entre clases, se corrige a mano.
 
 ## Estructura de módulos
 AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plugin de aplicación Android. La plantilla del asistente de JetBrains (kmp.jetbrains.com) ya genera la estructura correcta; hay que partir de ella.

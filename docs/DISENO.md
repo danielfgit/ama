@@ -9,6 +9,8 @@ Este documento fija el aspecto. Las reglas del juego siguen en `GUIA.md`. Si las
 - **Tono:** elegante y cálido. Nada de neón, nada de colores chillones.
 - **Prioridad:** primero se lee, después se admira. Un adorno que resta legibilidad se quita.
 
+<img src="manual/img/menu.png" alt="Menú principal de AMA con la imagen del tablero y los botones" height="420">
+
 ## 2. Luz
 - Una sola luz, **arriba a la izquierda**.
 - Brillos: arriba y a la izquierda de cada objeto.
@@ -78,6 +80,10 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Con Alto contraste, las piezas son planas, como antes.
 - Las imágenes se guardan en memoria por tipo y color (`PieceIcons`): no se construyen en cada fotograma.
 
+<img src="img/capturas/partida-3x3.jpg" alt="Partida con las piezas granates sobre casillas azules y de marfil" height="420">
+
+*Piezas granates.*
+
 ## 5 ter. Fondo, tarjetas, botones y banner
 - Fondo de la pantalla de juego (`amaBackground`): degradado de la paleta, una luz suave detrás de los tableros y una viñeta en los bordes. Noche: luz azul y viñeta `NavyDeep`. Día: luz blanca y viñeta de oro muy tenue.
 - Tarjetas (`amaCard`): pergamino con la parte alta más clara, borde de oro con degradado y sombra de 3 dp. También el botón redondo «otra vez».
@@ -99,6 +105,10 @@ Los colores con significado no cambian: verde = en su sitio y destino, oro = ele
 - Diálogos: la cinta del banner (degradado y borde de oro).
 - La imagen del menú lleva marco de oro redondeado y sombra.
 - Se quedan planas a propósito: la partida dañada y la medalla que falta (gris), para que se distingan.
+
+<img src="manual/img/ajustes-aspecto.png" alt="Pestaña Aspecto de los ajustes en modo claro" height="420">
+
+*Ajustes en modo claro.*
 
 ## 6. Tipografía
 - **Títulos y mensajes** («¡Reto completado!», nombre de la pantalla): *Playfair Display* negrita y negrita cursiva (decidido el 29-11-2026). Licencia OFL.

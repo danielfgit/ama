@@ -20,6 +20,10 @@ Las fechas y las cifras salen de `git log` y de los documentos de `docs/`.
 A los padres del autor les gusta mucho el ajedrez. Los dos juegan en un móvil Android.
 El autor quiso hacerles un juego propio: sencillo, con letra grande, sin anuncios y sin internet.
 
+<img src="manual/img/menu.png" alt="Menú principal de AMA con la imagen del tablero y los botones" height="420">
+
+*El menú de la versión 3.5.2, sin contenido personal.*
+
 **La idea cabía en una hoja.** Dos tableros de 3x3 con 5 piezas. Uno es el reto y no se toca. En el otro se mueven las piezas, con las reglas del ajedrez.
 El jugador debe copiar el reto con el menor número de movimientos. Siete retos encadenados forman una partida.
 La misma hoja ya pedía mejoras: deshacer, tiempo, varias partidas, el mínimo de jugadas, resolver paso a paso y jugar entre varias personas.
@@ -173,6 +177,37 @@ También se usaron para analizar las mejoras de `GUIA.md` §10 y como buscadores
 - `adaptive` y `android-cli` (de Google) se instalaron, pero no se invocaron como skill. No se copian al repositorio.
 - La memoria del agente guarda decisiones y estado entre sesiones, fuera de Git.
 
+### Scripts de apoyo
+El agente escribió scripts cortos para medir y comprobar. Vivían en `tmp/`, fuera de Git, y muchos se borraron al terminar su tarea.
+Estos son algunos ejemplos:
+
+| Script | Para qué sirvió |
+|---|---|
+| `tap_text.py` | Buscar un texto en el árbol de accesibilidad del móvil y tocarlo con `adb`. Así el toque no depende de coordenadas fijas |
+| `wp-tour.sh` y `cb-tour.sh` | Recorrer las pantallas en dos móviles con varios tamaños de letra y guardar una captura de cada una. Ayudaron a revisar los textos cortados (sección 6.3) |
+| `medir.py` y `serie.py` | Medir el color de las piezas granates en capturas y fotogramas del móvil. Sirvió para comprobar el fundido de «Mirar» en la 3.2.6 |
+| `release.sh` | Compilar una sonda de `core` en release y medir tiempos en el móvil, sin instalar la aplicación |
+| `Drive.java` y `run2.sh` | Abrir la versión de escritorio en una pantalla virtual (Xephyr), enviarle teclas y guardar capturas. Usaban una carpeta personal aparte, para no tocar las partidas reales |
+| `sum.py` | Sumar los tests, fallos y errores de los informes XML de JUnit |
+| `check_apk.py` | Listar los ficheros de contenido personal que lleva un APK |
+| `render.py` | Dibujar propuestas de temas de tablero para compararlas |
+| `manual-img.py` | Recortar y reducir las capturas del móvil para el manual |
+
+El verificador independiente de la fase 3 sí se conserva en el repositorio, en `tools/solver-check/`.
+
+### Comparar herramientas antes de elegir
+El 28-12-2026 el autor necesitaba diagramas para explicar la arquitectura. Solo conocía Mermaid y quería algo más actual.
+No eligió por la descripción de cada herramienta, sino por su resultado con el mismo encargo:
+
+1. **Pedir opciones.** El agente buscó herramientas y propuso candidatas, con sus ventajas y sus límites.
+2. **Un encargo real y pequeño.** Las mismas dos vistas en LikeC4, D2, Mermaid y Archify: los módulos con sus componentes, y qué pasa al mover una pieza. Los datos salieron del código.
+3. **Sin compromiso.** Todo se hizo en `tmp/`, sin instalar programas en el sistema y sin commits.
+4. **Verlas juntas.** Una galería mostraba las ocho figuras. El agente dijo lo mejor y lo peor de cada herramienta, también los fallos de sus propias figuras.
+5. **Mirar la fuente.** El autor pidió los ficheros de origen antes de decidir. El aspecto se ve un día; la fuente se mantiene siempre.
+6. **Decidir.** El agente recomendó D2 para la memoria y Archify para la defensa. El autor eligió LikeC4 (motivos en la sección 5).
+
+**Lo aprendido:** un prototipo pequeño con datos reales decide mejor que una lista de características. La recomendación del agente ayuda, pero decide el autor.
+
 ### Ramas y worktrees
 - Una rama por fase, versión, revisión o experimento de diseño.
 - De la 1.3 a la 2.1, las ramas se apilaron: cada versión salía de la anterior y esperaba a su revisión. Costó: un arreglo en la 1.3 debía pasar a las siguientes.
@@ -200,6 +235,7 @@ También se usaron para analizar las mejoras de `GUIA.md` §10 y como buscadores
 | Sin datos personales en el repositorio | Un portafolio presentable y la intimidad de la familia. La dedicatoria y el contenido personal viven fuera de Git |
 | 4x4 con un límite de 2 s por partida en el móvil | Una persona mayor no debe esperar. Por eso hay conjuntos de piezas excluidos en los niveles altos |
 | Ajustes con pestañas | La lista había crecido tanto que costaba encontrar una opción |
+| Diagramas con LikeC4, y no con D2, Archify o Mermaid | Todo está en un solo fichero, más simple que los demás y casi igual de bonito. Los menús de la web para cambiar de diagrama y exportar son prácticos. El autor prefiere C4 a UML |
 
 ---
 

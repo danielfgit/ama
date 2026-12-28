@@ -1,0 +1,77 @@
+# Architecture diagrams (docs/diagramas/) as one interactive HTML page. See docs/WORKFLOWS.md.
+name: diagrams
+
+on:
+  push:
+    branches:
+      - develop
+    # What changes the page: the source, the fonts and the Gradle tasks. The pictures are not part of it.
+    paths:
+      - 'docs/diagramas/**'
+      - '!docs/diagramas/img/**'
+      - 'shared/src/commonMain/composeResources/font/**'
+      - 'build.gradle.kts'
+      - 'gradle/**'
+      - '.github/workflows/diagrams.yml'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Days to keep the diagrams
+        type: number
+        default: 30
+  workflow_call:
+    inputs:
+      retention_days:
+        description: Days to keep the diagrams
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  diagrams:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.4'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Open-source cache. The default ("enhanced") is proprietary and has its own terms of use.
+          cache-provider: basic
+
+      # LikeC4 runs on Node.js. The versions of its packages are in docs/diagramas/package-lock.json.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+
+      # A warning of LikeC4 or a link to a file that does not exist fails the task.
+      - name: Generate the diagrams
+        run: ./gradlew diagramas
+
+      - name: Check the page
+        run: |
+          html=build/diagramas/ama-diagramas.html
+          ls -l "$html"
+          grep -q '<title>AMA · Arquitectura</title>' "$html" || { echo "The page has no title"; exit 1; }
+          # The page must work without a network: no remote files, and the fonts are inside. Links are allowed.
+          if grep -oiE '<(img|script|link|iframe)[^>]+(src|href)="(https?:)?//[^"]*|url\(["'"'"']?(https?:)?//[^)]*' "$html"; then
+            echo "The page loads the files above from outside"; exit 1
+          fi
+          grep -q 'font-family:Nunito' "$html" || { echo "The page has no fonts inside"; exit 1; }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ama-diagramas
+          path: build/diagramas/ama-diagramas.html
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 7 }}

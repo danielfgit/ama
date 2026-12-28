@@ -1,0 +1,13 @@
+{
+  "name": "ama-diagramas",
+  "private": true,
+  "description": "LikeC4, only to generate the architecture diagrams. Run it with ./gradlew diagramas.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "devDependencies": {
+    "likec4": "1.62.0"
+  }
+}
