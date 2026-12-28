@@ -1,6 +1,7 @@
 # Piezas 3D renderizadas — estado para continuar
 
 Fecha: 29-11-2026. Carpeta movida de `notas/diseno/piezas-3d/` y `tmp/piezas-3d/` a `docs/piezas-3d/` el mismo día. Estado: **en pausa tras el piloto del peón**. El autor no está seguro de que el 3D quede mejor que «plano premium» (opción A).
+Actualización (28-12-2026): estudio con la versión 3.5.2 en [VIABILIDAD.md](VIABILIDAD.md). El resto del arte está abierto a contribuciones en el [issue #1](https://github.com/danielfgit/ama/issues/1).
 El juego no ha cambiado. `docs/PLAN.md` (fase 6, «tablero sin imágenes») y `docs/DISENO.md` siguen igual.
 
 ## Dónde está cada cosa
