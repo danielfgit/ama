@@ -77,7 +77,7 @@ Run workflow (a mano) ───┴──► pages.yml ──► manual.yml ─�
 
 **Detalles.**
 - El APK no se instala: hay que firmarlo en local, con una clave distinta de la de los padres (`TECNOLOGIA.md`).
-- El MSI y el DMG se generan, pero el MSI no se ha probado en un Windows real y el DMG no lo ha probado nadie con un Mac.
+- El MSI está probado en un Windows real. El DMG se genera, pero nadie lo ha probado con un Mac.
 
 ## 3. `preview.yml` — Vista previa pública
 
