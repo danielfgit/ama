@@ -108,6 +108,11 @@ android {
     buildFeatures {
         compose = true
     }
+    // AGP creates a Compose Preview task for each variant. It fails without the Android resources in the unit tests,
+    // and then Gradle cannot create the full task list (IDE sync). See also gradle.properties.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
     sourceSets.getByName("main").res.srcDir(personalIconDir.get().asFile)
 }
 
