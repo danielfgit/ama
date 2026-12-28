@@ -1,0 +1,96 @@
+# Theme of the PDF manual: large letters for easy reading. The fonts are the ones of the application (pdf-fontsdir).
+extends: default
+font:
+  catalog:
+    merge: true
+    Nunito:
+      normal: nunito_regular.ttf
+      bold: nunito_bold.ttf
+      italic: nunito_semibold.ttf
+      bold_italic: nunito_bold.ttf
+    Playfair:
+      normal: playfair_display_bold.ttf
+      bold: playfair_display_bold.ttf
+      italic: playfair_display_bold_italic.ttf
+      bold_italic: playfair_display_bold_italic.ttf
+page:
+  size: A4
+  margin: [18mm, 18mm, 20mm, 18mm]
+base:
+  font-family: Nunito
+  font-color: '1A2140'
+  font-size: 15
+  line-height: 1.3
+  text-align: left
+title-page:
+  text-align: center
+  logo:
+    top: 12%
+  title:
+    top: 52%
+    font-family: Playfair
+    font-size: 44
+    font-color: '14246B'
+  subtitle:
+    font-family: Playfair
+    font-size: 22
+    font-color: '7A5A12'
+    font-style: normal
+  revision:
+    font-size: 15
+    margin-top: 12
+heading:
+  font-family: Playfair
+  font-color: '14246B'
+  h2-font-size: 28
+  h3-font-size: 21
+  h4-font-size: 17
+  min-height-after: 80
+  chapter:
+    break-before: auto
+codespan:
+  font-color: '1A2140'
+link:
+  font-color: '14246B'
+list:
+  indent: 22
+  item-spacing: 5
+table:
+  font-size: 15
+  border-color: 'B8892B'
+  grid-color: 'D9C79A'
+  head:
+    background-color: 'F3E6C4'
+    font-style: bold
+  cell:
+    padding: 6
+image:
+  border-width: 0
+admonition:
+  background-color: 'FFF8E7'
+  border-color: 'B8892B'
+  border-width: 0.75
+  border-radius: 6
+  column-rule-color: 'B8892B'
+  padding: [8, 12, 8, 12]
+  label:
+    font-style: bold
+    font-color: '7A5A12'
+    text-transform: none
+toc:
+  font-size: 15
+  line-height: 1.5
+  title:
+    font-size: 28
+footer:
+  font-size: 11
+  recto:
+    left:
+      content: AMA · Manual de usuario
+    right:
+      content: '{page-number}'
+  verso:
+    left:
+      content: AMA · Manual de usuario
+    right:
+      content: '{page-number}'

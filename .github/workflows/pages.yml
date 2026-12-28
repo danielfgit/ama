@@ -1,0 +1,65 @@
+# User manual on GitHub Pages: https://danielfgit.github.io/ama/
+# Pages must be on: Settings, Pages, Source "GitHub Actions". See docs/WORKFLOWS.md.
+name: pages
+
+on:
+  push:
+    branches:
+      - main
+    # The same list as manual.yml.
+    paths:
+      - 'docs/manual/**'
+      - 'shared/src/commonMain/composeResources/font/**'
+      - 'build.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - '.github/workflows/manual.yml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publication at a time. The second waits.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  manual:
+    uses: ./.github/workflows/manual.yml
+    with:
+      retention_days: 1
+
+  publish:
+    needs: manual
+    # By hand on another branch: the manual is built, but not published.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: # Only this job publishes. It needs nothing else, not even the code.
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+
+      # Names without the version, so the links do not change.
+      - name: Prepare the site
+        run: |
+          mkdir site
+          find dist -name 'ama-manual-*.html' -exec cp {} site/index.html \;
+          find dist -name 'ama-manual-*.pdf' -exec cp {} site/ama-manual.pdf \;
+          ls -l site/index.html site/ama-manual.pdf
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
