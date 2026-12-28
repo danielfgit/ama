@@ -1,0 +1,12 @@
+/* The style of the web and of the pictures. The font is the one of the application: LikeC4 takes IBM Plex Sans by default. */
+@font-face { font-family: 'Nunito'; font-weight: 400; src: url('../../shared/src/commonMain/composeResources/font/nunito_regular.ttf') format('truetype'); }
+@font-face { font-family: 'Nunito'; font-weight: 500 600; src: url('../../shared/src/commonMain/composeResources/font/nunito_semibold.ttf') format('truetype'); }
+@font-face { font-family: 'Nunito'; font-weight: 700; src: url('../../shared/src/commonMain/composeResources/font/nunito_bold.ttf') format('truetype'); }
+
+:root {
+  --likec4-app-font: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --likec4-app-font-default: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The icons take the colour of the title. By default they are black in the light theme, also on dark boxes. */
+.likec4-element-node .likec4-element-icon { color: var(--likec4-palette-hiContrast, #ffffff); }

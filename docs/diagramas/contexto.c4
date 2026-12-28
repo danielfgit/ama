@@ -1,0 +1,72 @@
+// Contexto y módulos: las cajas de primer nivel.
+model {
+  jugador = persona "Jugador" {
+    description "Juega en el móvil o en el ordenador"
+    style { icon md:person }
+  }
+  otro = persona "Otro jugador" {
+    description "Recibe una partida o un resultado"
+    style { icon md:group }
+  }
+
+  ama = sistema "AMA" {
+    description "Puzles de ajedrez en 3x3 y 4x4. Sin internet, sin cuentas y sin servidor"
+    link https://github.com/danielfgit/ama "Código en GitHub"
+    style { icon md:extension; size lg }
+
+    androidApp = aplicacion "androidApp" {
+      technology "Android"
+      description "MainActivity abre App()"
+      link https://github.com/danielfgit/ama/blob/main/androidApp/src/main/kotlin/app/zor/ama/MainActivity.kt
+      style { icon md:android }
+    }
+    desktopApp = aplicacion "desktopApp" {
+      technology "Windows · Linux · macOS"
+      description "main() abre una ventana con App()"
+      link https://github.com/danielfgit/ama/blob/main/desktopApp/src/main/kotlin/app/zor/ama/main.kt
+      style { icon md:desktop-windows }
+    }
+    shared = modulo "shared" {
+      technology "Kotlin Multiplatform · Compose"
+      description "Pantallas, estado y acceso a cada plataforma"
+      link https://github.com/danielfgit/ama/tree/main/shared/src
+      style { icon md:grid-view }
+    }
+    core = modulo "core" {
+      technology "Kotlin puro"
+      description "Reglas, solver, generador y guardado"
+      link https://github.com/danielfgit/ama/tree/main/core/src/main/kotlin/app/zor/ama/core
+      style { icon md:psychology; color granate }
+    }
+
+    androidApp -[principal]-> shared "abre App()"
+    desktopApp -[principal]-> shared "abre App()"
+    shared -[principal]-> core "usa las reglas"
+  }
+
+  ficheros = almacen "Ficheros locales" {
+    technology "JSON"
+    description "Partidas, ajustes, estadísticas y registro"
+    style { icon md:save }
+  }
+
+  jugador -[principal]-> ama "resuelve retos"
+  ama -> otro "envía una partida .ama o el resultado"
+  ama.shared -> ficheros "lee y guarda"
+}
+
+views {
+  view index {
+    title "Contexto"
+    description "Quién usa AMA y qué entra y sale. No hay servidor: todo ocurre en el dispositivo."
+    include jugador, ama, otro, ficheros
+    autoLayout TopBottom 90 70
+  }
+
+  view modulos of ama {
+    title "Módulos"
+    description "Las dos aplicaciones solo arrancan la interfaz común. core no depende de nadie."
+    include androidApp, desktopApp, shared, core, ficheros
+    autoLayout TopBottom 80 70
+  }
+}
