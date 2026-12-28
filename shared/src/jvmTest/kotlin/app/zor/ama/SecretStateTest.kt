@@ -7,6 +7,9 @@ import app.zor.ama.core.LogLevel
 import app.zor.ama.core.SlidingPuzzle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
@@ -56,6 +59,23 @@ class SecretStateTest {
     private fun AppState.tapTimes(vararg times: Long) = times.forEach { secretTap(it) }
 
     private fun AppState.taps(count: Int, from: Long = 1000L) = repeat(count) { secretTap(from + it * 300L) }
+
+    @Test
+    fun `GUIA 10-33 the halo follows the taps and goes off with a pause or on leaving`() {
+        val s = state(personal())
+        assertEquals(0, s.secretTapCount)
+        s.taps(3)
+        assertEquals(3, s.secretTapCount)
+        s.secretTapsExpired()
+        assertEquals(0, s.secretTapCount)
+        s.taps(2, from = 10_000L)
+        s.openSettings()
+        assertEquals(0, s.secretTapCount)
+        s.backToMenu()
+        s.taps(7, from = 20_000L)
+        assertEquals(Screen.SECRET, s.screen)
+        assertEquals(0, s.secretTapCount)
+    }
 
     @Test
     fun `GUIA 10-33 seven taps on the dedication open the secret corner`() {
@@ -292,8 +312,86 @@ class SecretStateTest {
         assertEquals(emptyList(), noDay.greetings)
     }
 
+    @Test
+    fun `GUIA 10-35 an app that stays open until another day shows the surprise of that day`() = runBlocking {
+        val files = dates("24-12 ¡Feliz Nochebuena!\n25-12 ¡Feliz Navidad!")
+        val s = state(files)
+        s.loadSurprise(DayDate(2026, 12, 24))
+        s.greetingConfettiDone()
+        val saver = appStateSaver { state(files, restored = it) }
+        val back = saver.restore(with(saver) { SaverScope { true }.save(s) }!!)!!
+        for (app in listOf(s, back)) {
+            app.loadSurprise(DayDate(2026, 12, 25))
+            assertEquals(listOf("¡Feliz Navidad!"), app.greetings)
+            assertTrue(app.greetingConfetti, "the confetti of the new day")
+            app.greetingConfettiDone()
+            app.loadSurprise(DayDate(2026, 12, 26))
+            assertEquals(emptyList(), app.greetings)
+            assertFalse(app.greetingConfetti)
+        }
+    }
+
+    /** Files that never finish reading, as when the player leaves the screen first. */
+    private object EndlessPersonal : PersonalFiles {
+        override suspend fun read(path: String): ByteArray = awaitCancellation()
+    }
+
+    @Test
+    fun `GUIA 10-25 leaving a screen while it reads its files is not an error in the log`() = runBlocking {
+        val log = RecordingLog()
+        val s = state(EndlessPersonal, log = log)
+        for (read in listOf<suspend () -> Unit>({ s.secret.loadLetter() }, { s.secret.loadPhotos() }, { s.loadSurprise(DayDate(2026, 12, 25)) })) {
+            launch(Dispatchers.Unconfined) { read() }.cancelAndJoin()
+        }
+        assertEquals(emptyList(), log.errors)
+    }
+
+    @Test
+    fun `GUIA 10-34 leaving the corner while the photos are read opens no puzzle`() {
+        val s = state(EndlessPersonal)
+        s.taps(7)
+        s.openPuzzle()
+        assertTrue(s.busy)
+        s.backToMenu()
+        assertFalse(s.busy)
+        assertEquals(Screen.MENU, s.screen)
+    }
+
     private fun turn(old: AppState): AppState {
         val saver = appStateSaver { state(restored = it) }
         val texts = with(saver) { SaverScope { true }.save(old) }!!
         return saver.restore(texts)!!
-    }}
+    }
+    // GUIA.md section 10, improvement 37: the personal video.
+    @Test
+    fun videoIsReadOnlyWhenThePhoneCanPlayIt() = runBlocking {
+        val withVideo = state(FakePersonal(mapOf("video.mp4" to byteArrayOf(1, 2, 3)))).secret
+        // Before it is read the video is Loading, so turning the phone on the video screen shows no error.
+        assertIs<VideoState.Loading>(withVideo.video)
+        withVideo.checkVideo(supported = true)
+        assertIs<VideoState.Ready>(withVideo.video)
+
+        val noPlayer = state(FakePersonal(mapOf("video.mp4" to byteArrayOf(1)))).secret
+        noPlayer.checkVideo(supported = false)
+        assertIs<VideoState.Absent>(noPlayer.video)
+    }
+
+    @Test
+    fun aMissingVideoGivesNoButtonAndNoLog() = runBlocking {
+        val log = RecordingLog()
+        val secret = state(personal("a.jpg"), log = log).secret
+        secret.checkVideo(supported = true)
+        assertIs<VideoState.Absent>(secret.video)
+        assertTrue(log.errors.isEmpty())
+    }
+
+    @Test
+    fun aVideoThatCannotBePlayedLogsOnlyTheCode() = runBlocking {
+        val log = RecordingLog()
+        val secret = state(FakePersonal(mapOf("video.mp4" to byteArrayOf(1))), log = log).secret
+        secret.checkVideo(supported = true)
+        secret.videoFailed()
+        assertIs<VideoState.Failed>(secret.video)
+        assertEquals(listOf(LogEvent.READ_PERSONAL), log.errors)
+    }
+}

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,7 +47,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .amaVerticalScroll(reading = true)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -56,7 +55,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
         Text("Medallas", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 32.sp, fontWeight = FontWeight.Bold)
         if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
         Text(medalCountText(earned.size), color = p.onBackground, fontSize = 22.sp)
-        val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+        val rows = Modifier.fillWidthUpTo(640.dp)
         Text(MEDALS_NOTE, color = p.onBackground, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = rows)
         for (group in MedalGroup.entries) {
             Text(
@@ -69,7 +68,7 @@ fun MedalsScreen(earned: Map<Medal, MedalTier>, onBack: () -> Unit, message: Str
             )
             for (medal in Medal.entries.filter { it.group == group }) MedalCard(medal, earned[medal] ?: medal.tier, medal in earned, rows, marks[medal].orEmpty())
         }
-        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillWidthUpTo(420.dp, 0.7f))
     }
 }
 

@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.Painter
 import org.jetbrains.compose.resources.painterResource
 
-/** The app picture (chess pieces on a 3x3 board). The desktop window also uses it as its icon. */
+/** The picture of the menu (chess pieces on a 3x3 board, or the personal one: GUIA.md section 10, improvement 38). */
 @Composable
 fun appPicture(): Painter = painterResource(Res.drawable.presentation)
 
@@ -71,11 +71,9 @@ fun App(
         // High contrast is black, so the icons of the status bar are light (improvement 20).
         LaunchedEffect(settings.lightMode, settings.highContrast) { onLightModeChange(isLightBackground(settings.lightMode, settings.highContrast)) }
         // The song plays in the menu and the settings, not in a game, and only with Sound on.
-        MenuMusic(sounds, enabled = settings.sound && state.game == null)
+        MenuMusic(sounds, enabled = settings.sound && state.game == null && state.screen != Screen.VIDEO)
 
         LaunchedEffect(Unit) { state.migrate() }
-        // The greeting of today, if fechas.txt has one (GUIA.md section 10, improvement 35).
-        LaunchedEffect(Unit) { state.loadSurprise(runCatching { today() }.getOrNull()) }
         // Before the received file, which is a newer operation and wins.
         LaunchedEffect(Unit) { state.resumeCreation() }
         LaunchedEffect(events.exitRequested) {
@@ -98,7 +96,7 @@ fun App(
                 state.compare.key != null -> ComparisonRoute(state, palette)
                 current != null -> GameRoute(state, current, palette, settings, files, sounds, haptics)
                 else -> when (state.screen) {
-                    Screen.MENU -> MenuRoute(state, settings)
+                    Screen.MENU -> MenuRoute(state, settings, deviceInfo)
                     Screen.LIBRARY -> LibraryRoute(state)
                     Screen.REPLAY -> ReplayRoute(state, palette, settings)
                     Screen.SETTINGS -> SettingsRoute(state, haptics)
@@ -111,6 +109,7 @@ fun App(
                     Screen.PUZZLE_PICK -> PhotoPickRoute(state)
                     Screen.PUZZLE -> PuzzleRoute(state, palette, settings, sounds)
                     Screen.HELP -> HelpRoute(state, deviceInfo)
+                    Screen.VIDEO -> VideoRoute(state)
                 }
             }
         }

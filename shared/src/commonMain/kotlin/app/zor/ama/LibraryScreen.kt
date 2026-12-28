@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -81,12 +82,16 @@ fun LibraryScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(24.dp),
                     )
-                    else -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(cards, key = { it.id }) { card -> LibraryCardView(card, enabled = !busy) { selectedId = card.id } }
+                    else -> {
+                        val listState = rememberLazyListState()
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().amaLazyScroll(listState),
+                            state = listState,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(cards, key = { it.id }) { card -> LibraryCardView(card, enabled = !busy) { selectedId = card.id } }
+                        }
                     }
                 }
             }
@@ -125,7 +130,7 @@ fun LibraryScreen(
                 topButtons(Modifier.widthIn(max = 640.dp).fillMaxWidth())
                 error()
                 list(Modifier.weight(1f).fillMaxWidth())
-                AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+                AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillWidthUpTo(420.dp, 0.7f))
             }
         }
     }

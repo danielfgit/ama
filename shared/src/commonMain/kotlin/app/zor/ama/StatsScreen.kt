@@ -5,10 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -64,14 +62,14 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .amaVerticalScroll(reading = true)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("Estadísticas", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 32.sp, fontWeight = FontWeight.Bold)
         if (message != null) Text(message, color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)
-        val rows = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+        val rows = Modifier.fillWidthUpTo(640.dp)
         if (statistics.gamesFinished == 0 && statistics.gamesLost == 0) {
             Text(
                 "Todavía no has terminado ninguna partida.\nCuando termines una, saldrá aquí.",
@@ -101,6 +99,6 @@ fun StatsScreen(statistics: Statistics, onBack: () -> Unit, message: String? = n
             }
         }
         if (statistics.gamesFinished > 0) Text(MEDALS_NOTE, color = p.onBackground, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = rows)
-        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillWidthUpTo(420.dp, 0.7f))
     }
 }

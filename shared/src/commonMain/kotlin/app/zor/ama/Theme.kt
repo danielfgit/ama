@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -102,7 +104,7 @@ class AmaPalette(
 }
 
 object AmaPalettes {
-    /** Navy background with gold and cream cards, as in `tmp/ama_tablero.png`. Needs light status bar icons. */
+    /** Navy background with gold and cream cards. Needs light status bar icons. */
     val Noche = AmaPalette(
         name = "Noche",
         backgroundTop = Color(0xFF14246B),
@@ -295,7 +297,7 @@ fun AmaButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction),
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).amaFocusRing(interaction),
         interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = horizontalPadding),
         // A button with the card colour gets the gold border of the cards: in light mode a white button on cream
@@ -348,7 +350,7 @@ fun AmaIconButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).semantics { contentDescription = description },
+        modifier = modifier.heightIn(min = height).amaRaised(p, container, content, polish, interaction).amaFocusRing(interaction).semantics { contentDescription = description },
         interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = 4.dp),
         // [outline] (for example the chosen level) wins over the gold border of the cards.
@@ -510,3 +512,10 @@ private fun Modifier.amaRaised(p: AmaPalette, container: Color, content: Color, 
 
 /** The lit top of a polished banner (DISENO.md, step 4). Its texts keep their contrast on it (PaletteTest). */
 fun bannerTop(p: AmaPalette): Color = lerp(p.banner, Color.White, 0.08f)
+
+/**
+ * [fraction] of the width, but never more than [max], centred in that space. `fillMaxWidth(f).widthIn(max)` does not limit
+ * anything: the first one fixes the width, and a fixed width ignores a smaller maximum.
+ */
+internal fun Modifier.fillWidthUpTo(max: Dp, fraction: Float = 1f): Modifier =
+    fillMaxWidth(fraction).wrapContentWidth().widthIn(max = max).fillMaxWidth()

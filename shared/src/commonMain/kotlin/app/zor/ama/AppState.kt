@@ -19,6 +19,7 @@ import app.zor.ama.core.SlidingPuzzle
 import app.zor.ama.core.summary
 import app.zor.ama.core.StatsFormat
 import app.zor.ama.core.StatsRecord
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +30,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 
 /** The screens that are not a game. A game, when there is one, is shown instead of them. */
-internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY, SECRET, LETTER, PUZZLE_PICK, PUZZLE, HELP }
+internal enum class Screen { MENU, SETTINGS, ADVANCED, LIBRARY, STATS, MEDALS, REPLAY, JOURNEY, SECRET, LETTER, PUZZLE_PICK, PUZZLE, HELP, VIDEO }
 
 /** Message when a file is not a game of AMA (GUIA.md section 8: a file that breaks the rules does not load). */
 internal const val NOT_A_GAME = "Ese fichero no es una partida de AMA"
@@ -70,7 +71,8 @@ internal class Restored(
     val puzzlePhoto: String? = null,
     val puzzle: SlidingPuzzle? = null,
     val puzzleMoves: Int = 0,
-    val surpriseShown: Boolean = false,
+    /** The last day whose surprise was shown (improvement 35), or null. */
+    val surpriseDay: DayDate? = null,
 )
 
 /**
@@ -126,16 +128,23 @@ internal class AppState(
     /** The taps on the dedication (improvement 33). Only in memory: turning the phone or leaving the menu forgets them. */
     private val secretTaps = SecretTaps()
 
+    /** The taps in a row so far, for the halo of the dedication (improvement 33). */
+    var secretTapCount by mutableStateOf(0)
+        private set
+
     /** The greetings of today from fechas.txt (improvement 35), shown in the menu. Empty on any other day. */
     var greetings by mutableStateOf<List<String>>(emptyList())
         private set
 
-    /** True while the menu must let the confetti of a greeting fall (improvement 35). Once per start of the app. */
+    /** True while the menu must let the confetti of a greeting fall (improvement 35). Once per day. */
     var greetingConfetti by mutableStateOf(false)
         private set
 
-    /** The confetti of this start of the app already fell (or there was none): turning the phone does not repeat it. */
-    private var surpriseShown = initial.surpriseShown
+    /** The day whose confetti already fell (or that had none): turning the phone or going back to the menu does not repeat it. */
+    private var surpriseDay = initial.surpriseDay
+
+    /** The day of [greetings], or null before the first reading. Not kept when the phone turns: the file is read again. */
+    private var greetingsDay: DayDate? = null
 
     private val personalFiles = personal
 
@@ -150,7 +159,7 @@ internal class AppState(
     private val statsText: String? = log.attempt(LogEvent.READ_STATS) { statsStore.load() ?: "" }
 
     /** The statistics could not be read: the journey is unknown, so no saved setting is put back at its default. */
-    private val statsUnreadable: Boolean = statsText == null
+    private var statsUnreadable: Boolean = statsText == null
 
     /** The statistics of the finished games (improvement 21). A missing or broken file gives none. */
     var stats by mutableStateOf(StatsFormat.decode(statsText ?: ""))
@@ -187,6 +196,12 @@ internal class AppState(
     /** The operation that is running (see [launchWork]), or null. */
     private var work: Job? = null
 
+    /**
+     * What the screen on show asked for and is not ready yet: opening a game of Mis partidas, the photos of the puzzle, the
+     * view of the log. Leaving that screen cancels it, so nothing opens over the menu.
+     */
+    private var screenWork: Job? = null
+
     /** The game that "Jugar otra vez" is making in the viewer. Leaving the viewer cancels it, so no game appears out of nowhere. */
     private var viewerAgain: Job? = null
 
@@ -220,8 +235,16 @@ internal class AppState(
         return job
     }
 
+    /** Cancels [job], asked for by the screen the player leaves. Another operation (a received file, for example) goes on. */
+    private fun drop(job: Job?) {
+        if (job == null || job !== work) return
+        job.cancel()
+        work = null
+        busy = false
+    }
+
     /** What to keep when the phone turns. */
-    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab, creatingGame, secret.photo, secret.puzzle, secret.moves, surpriseShown)
+    fun toRestored() = Restored(game, screen, replay.id, compare.key, settingsTab, creatingGame, secret.photo, secret.puzzle, secret.moves, surpriseDay)
 
     /** A new game that was being made when the phone turned. [resumeCreation] makes it. */
     private var pendingCreation = initial.creatingGame
@@ -332,20 +355,38 @@ internal class AppState(
     fun recordFinished(g: GameState) {
         // A game lost before the first event is not saved (GUIA.md section 8), so it is not counted either.
         if (g.lost && !g.hasEvents) return
+        val readable = readStatsAgain()
         // The day it ended decides if a daily challenge counts for the streaks (improvement 11).
-        // A game with a seed already won, or a received challenge, is repeated: no medals (improvement 11).
-        val seen = stats.records.filter { !it.lost }.map { it.seed }.toSet()
+        // A game with a seed already in the statistics (won or lost), or a received challenge, is repeated: no medals (improvement 11).
+        val seen = stats.records.map { it.seed }.toSet()
         val record = StatsRecord.of(g.id, g.toSaved(), nowMillis(), runCatching { today() }.getOrNull(), seen) ?: return
         val updated = stats.add(record)
         if (updated === stats) return
         stats = updated
         logFinished(g, updated)
+        if (!readable) {
+            // The file is there and cannot be read: writing now would erase every game before this one.
+            g.showError(STATS_NOT_SAVED)
+            return
+        }
         try {
             statsStore.save(StatsFormat.encode(updated))
         } catch (e: Exception) {
             log.error(LogEvent.SAVE_STATS, e)
-            g.showError("No se pudieron guardar las estadísticas")
+            g.showError(STATS_NOT_SAVED)
         }
+    }
+
+    /**
+     * Reads again a statistics file that could not be read when the app opened, before anything is written over it. The
+     * games finished meanwhile are added to it. False if it still cannot be read.
+     */
+    private fun readStatsAgain(): Boolean {
+        if (!statsUnreadable) return true
+        val text = log.attempt(LogEvent.READ_STATS) { statsStore.load() ?: "" } ?: return false
+        stats = stats.records.fold(StatsFormat.decode(text)) { all, record -> all.add(record) }
+        statsUnreadable = false
+        return true
     }
 
     /** The medals that the game won (INFO) and how it ended (DEBUG). Only codes and numbers: never a name (GUIA.md section 10, improvement 25). */
@@ -403,12 +444,8 @@ internal class AppState(
     // ---- Navigation and actions of the screens. ----
 
     fun closeGame() {
-        // A game that was being made for "Jugar otra vez" is dropped: the player left. Another operation is not ours.
-        gameAgain?.takeIf { it === work }?.let {
-            it.cancel()
-            work = null
-            busy = false
-        }
+        // A game that was being made for "Jugar otra vez" is dropped: the player left.
+        drop(gameAgain)
         gameAgain = null
         game = null
     }
@@ -441,27 +478,33 @@ internal class AppState(
     private fun go(to: Screen) {
         message = null
         screen = to
-        secretTaps.reset()
+        secretTapsExpired()
     }
 
     // ---- The secret corner (GUIA.md section 10, improvements 33 and 34). Nothing of it is saved or counted. ----
 
     /**
      * Reads fechas.txt away from the main thread and keeps the greetings of [day] (GUIA.md section 10, improvement 35).
-     * The first time in this start of the app, a greeting also brings confetti. A file that cannot be read gives no surprise.
+     * The menu calls it each time it shows and each time the app comes back, because Android can keep the app open from one
+     * day to the next; the file is read once per day. The first time in a day, a greeting also brings confetti. A file that
+     * cannot be read gives no surprise.
      */
     suspend fun loadSurprise(day: DayDate?) {
+        if (day != null && day == greetingsDay) return
         val texts = if (day == null) emptyList() else withContext(background) {
             try {
                 SurpriseDates.parse(personalFiles.read(PersonalPaths.DATES).decodeToString()).forDay(day)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 log.error(LogEvent.READ_PERSONAL, e)
                 emptyList()
             }
         }
         greetings = texts
-        if (!surpriseShown && texts.isNotEmpty()) greetingConfetti = true
-        surpriseShown = true
+        greetingsDay = day
+        greetingConfetti = texts.isNotEmpty() && (greetingConfetti || day != surpriseDay)
+        surpriseDay = day
     }
 
     /** The confetti of the greeting has fallen (or Animaciones is off). */
@@ -471,15 +514,27 @@ internal class AppState(
 
     /** A tap on the dedication of the menu (or on its picture). The 7th tap in a row opens the secret corner. */
     fun secretTap(nowMillis: Long = nowMillis()) {
-        if (screen == Screen.MENU && game == null && secretTaps.tap(nowMillis)) go(Screen.SECRET)
+        if (screen != Screen.MENU || game != null) return
+        val opens = secretTaps.tap(nowMillis)
+        secretTapCount = secretTaps.count
+        if (opens) go(Screen.SECRET)
+    }
+
+    /** Too long without a tap, or the menu was left: the count starts again and the halo goes off. */
+    fun secretTapsExpired() {
+        secretTaps.reset()
+        secretTapCount = 0
     }
 
     fun openLetter() = go(Screen.LETTER)
 
+    /** "Vídeo": the personal video, if the corner has one (GUIA.md section 10, improvement 37). */
+    fun openVideo() = go(Screen.VIDEO)
+
     /** "Puzle": the photos to choose from, the puzzle itself with only one photo, or a notice with none. */
     fun openPuzzle() {
         message = null
-        launchWork {
+        screenWork = launchWork {
             val photos = secret.loadPhotos()
             when (photos.size) {
                 0 -> message = "No hay fotos para el puzle"
@@ -510,6 +565,7 @@ internal class AppState(
     fun openAdvanced() = go(Screen.ADVANCED)
 
     fun leaveAdvanced() {
+        drop(screenWork)
         logView = null
         go(Screen.SETTINGS)
     }
@@ -525,7 +581,7 @@ internal class AppState(
 
     /** "Ver registro": shows the last [LOG_VIEW_LINES] lines of the log. It is read away from the main thread. */
     fun viewLog() {
-        launchWork { logView = withContext(background) { log.tail(LOG_VIEW_LINES) } }
+        screenWork = launchWork { logView = withContext(background) { log.tail(LOG_VIEW_LINES) } }
     }
 
     fun hideLog() {
@@ -553,7 +609,10 @@ internal class AppState(
 
     fun openLibrary() { libraryState.clearCards(); go(Screen.LIBRARY) }
 
-    fun backToMenu() = go(Screen.MENU)
+    fun backToMenu() {
+        drop(screenWork)
+        go(Screen.MENU)
+    }
 
     fun backToLibrary() = go(Screen.LIBRARY)
 
@@ -576,7 +635,7 @@ internal class AppState(
 
     fun openFromLibrary(id: String) {
         message = null
-        launchWork {
+        screenWork = launchWork {
             val loaded = withContext(background) { log.attempt(LogEvent.OPEN_SAVED) { library.load(id)?.let { openSave(it, id, onDisk = true, log = log) } } }
             if (loaded == null) message = "La partida guardada no se puede abrir" else game = loaded
         }
@@ -590,7 +649,7 @@ internal class AppState(
     fun againFromLibrary(id: String) {
         message = null
         val player = playerNameOf(settings)
-        launchWork {
+        screenWork = launchWork {
             val saved = withContext(background) {
                 log.attempt(LogEvent.OPEN_SAVED) { library.load(id)?.let(SaveFormat::decode) }
             }
@@ -625,13 +684,8 @@ internal class AppState(
     }
 
     fun replayBack() {
-        // A game that was being made for "Jugar otra vez" is dropped: the player left. Another operation (a received
-        // file, for example) is not the viewer's and goes on.
-        viewerAgain?.takeIf { it === work }?.let {
-            it.cancel()
-            work = null
-            busy = false
-        }
+        // A game that was being made for "Jugar otra vez" is dropped: the player left.
+        drop(viewerAgain)
         viewerAgain = null
         replay.clear()
         go(Screen.LIBRARY)
@@ -707,6 +761,8 @@ internal fun openSave(text: String, id: String, onDisk: Boolean = false, log: Ap
     null
 }
 
+private const val STATS_NOT_SAVED = "No se pudieron guardar las estadísticas"
+
 /** How many lines of the log "Ver registro" shows. */
 internal const val LOG_VIEW_LINES = 100
 
@@ -746,7 +802,7 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
             // After the others, so the indexes of the older texts do not change.
             (restored.game?.stuckReleasedAtMillis ?: 0L).toString(),
             restored.puzzlePhoto.orEmpty(), restored.puzzle?.encode().orEmpty(), restored.puzzleMoves.toString(),
-            restored.surpriseShown.toString(),
+            restored.surpriseDay?.let(DailyChallenge::seed)?.toString().orEmpty(),
         )
     },
     restore = { texts ->
@@ -761,7 +817,7 @@ internal fun appStateSaver(create: (Restored) -> AppState): Saver<AppState, List
                 puzzlePhoto = texts.getOrNull(10)?.takeIf { it.isNotEmpty() },
                 puzzle = texts.getOrNull(11)?.let(SlidingPuzzle::decode),
                 puzzleMoves = texts.getOrNull(12)?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
-                surpriseShown = texts.getOrNull(13).toBoolean(),
+                surpriseDay = texts.getOrNull(13)?.toLongOrNull()?.let(DailyChallenge::dateOf),
             ),
         )
     },

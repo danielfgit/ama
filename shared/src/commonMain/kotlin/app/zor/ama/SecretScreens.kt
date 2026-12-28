@@ -15,16 +15,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -90,7 +93,7 @@ private fun SecretTitle(text: String) {
 }
 
 /** The width of the big buttons, as in the menu. */
-private val BUTTONS = Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp)
+private val BUTTONS = Modifier.fillWidthUpTo(420.dp, 0.7f)
 
 /** Reads the photo [name] once for this place of the screen. */
 @Composable
@@ -105,13 +108,28 @@ private fun ImageBitmap.centreSquare(): Pair<IntOffset, Int> {
     return IntOffset((width - side) / 2, (height - side) / 2) to side
 }
 
-/** The secret corner (improvement 33): «Carta», «Puzle» and «Volver». */
+/** The personal build ([PERSONAL_BUILD]) gives the corner its own labels (GUIA.md section 10, improvement 33). */
+private val LETTER_LABEL = if (PERSONAL_BUILD) "Mensaje" else "Carta"
+private val VIDEO_LABEL = if (PERSONAL_BUILD) "Mi pequeño homenaje" else "Vídeo"
+
+/**
+ * The secret corner (improvements 33 and 37): «Carta», «Puzle», «Vídeo» (only with a video) and «Volver». In the personal
+ * build the labels change ([LETTER_LABEL], [VIDEO_LABEL]) and, unless high contrast is on, the buttons are rococo.
+ */
 @Composable
-fun SecretScreen(message: String?, busy: Boolean, onLetter: () -> Unit, onPuzzle: () -> Unit, onBack: () -> Unit) {
+fun SecretScreen(
+    message: String?,
+    busy: Boolean,
+    showVideo: Boolean,
+    onLetter: () -> Unit,
+    onPuzzle: () -> Unit,
+    onVideo: () -> Unit,
+    onBack: () -> Unit,
+) {
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     Column(
-        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().amaVerticalScroll().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
@@ -125,28 +143,44 @@ fun SecretScreen(message: String?, busy: Boolean, onLetter: () -> Unit, onPuzzle
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        AmaButton("Carta", onLetter, p.hint, p.onHint, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
-        AmaButton("Puzle", onPuzzle, p.undo, p.onUndo, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+        // With high contrast (not polished) the plain buttons: the ornaments would get in the way.
+        if (PERSONAL_BUILD && p.polished) {
+            SealedLetterButton(LETTER_LABEL, onLetter, enabled = !busy)
+            OrnateButton("Puzle", onPuzzle, Velvet.Emerald, enabled = !busy)
+            if (showVideo) OrnateButton(VIDEO_LABEL, onVideo, Velvet.Plum, enabled = !busy)
+        } else {
+            AmaButton(LETTER_LABEL, onLetter, p.hint, p.onHint, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+            AmaButton("Puzle", onPuzzle, p.undo, p.onUndo, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+            if (showVideo) AmaButton(VIDEO_LABEL, onVideo, p.card, p.onCard, BUTTONS, enabled = !busy, height = 80.dp, fontSize = 26.sp)
+        }
         AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS)
     }
 }
 
-/** A photo of the letter, as wide as the text, with its own proportions. A photo that cannot be read is not shown. */
+/**
+ * A photo of the letter, as wide as the text, with its own proportions. A photo that cannot be read is not shown. [ratios]
+ * keeps the proportions of the photos already seen: the list reads a photo again when it comes back to the screen, and with
+ * its real height from the start the text does not jump.
+ */
 @Composable
-private fun LetterPhoto(name: String, load: suspend (String) -> PhotoState) {
+private fun LetterPhoto(name: String, load: suspend (String) -> PhotoState, ratios: MutableMap<String, Float>) {
     val p = LocalAmaPalette.current
-    val frame = Modifier.fillMaxWidth().widthIn(max = 560.dp)
+    val frame = Modifier.fillWidthUpTo(560.dp)
     when (val photo = rememberPhoto(name, load)) {
-        is PhotoState.Ready -> Image(
-            photo.image,
-            contentDescription = "Foto",
-            contentScale = ContentScale.Fit,
-            modifier = frame
-                .aspectRatio(photo.image.width.toFloat() / photo.image.height.coerceAtLeast(1))
-                .clip(PHOTO_SHAPE)
-                .border(3.dp, goldBorderBrush(p), PHOTO_SHAPE),
-        )
-        PhotoState.Loading -> Box(frame.aspectRatio(4f / 3f))
+        is PhotoState.Ready -> {
+            val ratio = photo.image.width.toFloat() / photo.image.height.coerceAtLeast(1)
+            SideEffect { ratios[name] = ratio }
+            Image(
+                photo.image,
+                contentDescription = "Foto",
+                contentScale = ContentScale.Fit,
+                modifier = frame
+                    .aspectRatio(ratio)
+                    .clip(PHOTO_SHAPE)
+                    .border(3.dp, goldBorderBrush(p), PHOTO_SHAPE),
+            )
+        }
+        PhotoState.Loading -> Box(frame.aspectRatio(ratios[name] ?: (4f / 3f)))
         PhotoState.Failed -> Unit
     }
 }
@@ -157,13 +191,16 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
     val p = LocalAmaPalette.current
     PlatformBackHandler(enabled = true, onBack = onBack)
     // The photos are only read while they are on the screen (a lazy list), so a long letter does not fill the memory.
+    val listState = rememberLazyListState()
+    val ratios = remember { mutableMapOf<String, Float>() }
     LazyColumn(
-        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize(),
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().amaLazyScroll(listState, reading = true),
+        state = listState,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        item { SecretTitle("Carta") }
+        if (!PERSONAL_BUILD) item { SecretTitle(LETTER_LABEL) }
         when (letter) {
             LetterState.Loading -> Unit
             LetterState.Failed -> item {
@@ -176,13 +213,40 @@ fun LetterScreen(letter: LetterState, loadPhoto: suspend (String) -> PhotoState,
                         color = p.onBackground,
                         fontSize = 22.sp,
                         lineHeight = 32.sp,
-                        modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
+                        modifier = Modifier.fillWidthUpTo(640.dp),
                     )
-                    is LetterPart.Photo -> LetterPhoto(part.name, loadPhoto)
+                    is LetterPart.Photo -> LetterPhoto(part.name, loadPhoto, ratios)
                 }
             }
         }
         item { AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS.padding(top = 8.dp)) }
+    }
+}
+
+/** The personal video (GUIA.md section 10, improvement 37). It plays inside the app; «Volver» goes back to the corner. */
+@Composable
+fun VideoScreen(video: VideoState, onFailed: () -> Unit, onBack: () -> Unit) {
+    val p = LocalAmaPalette.current
+    PlatformBackHandler(enabled = true, onBack = onBack)
+    Column(
+        modifier = Modifier.amaBackground(p).safeDrawingPadding().fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SecretTitle(VIDEO_LABEL)
+        when (video) {
+            is VideoState.Ready -> PersonalVideo(video.bytes, onFailed, Modifier.fillMaxWidth().weight(1f))
+            // Still being read (for example after turning the phone): nothing yet, never the error.
+            VideoState.Loading -> Spacer(Modifier.weight(1f))
+            VideoState.Absent, VideoState.Failed -> Text(
+                "El vídeo no se puede abrir",
+                color = p.onBackground,
+                fontSize = 22.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        AmaButton("Volver", onBack, p.back, p.onBack, BUTTONS)
     }
 }
 
@@ -197,9 +261,11 @@ fun PhotoPickScreen(photos: List<String>?, loadPhoto: suspend (String) -> PhotoS
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SecretTitle("Elija una foto")
+        val gridState = rememberLazyGridState()
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = 900.dp),
+            state = gridState,
+            modifier = Modifier.weight(1f).fillWidthUpTo(900.dp).amaLazyScroll(gridState),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -309,11 +375,11 @@ private fun PuzzleBoard(
     }
     val confetti = remember { Animatable(0f) }
     LaunchedEffect(celebrate) {
+        // Also when a new shuffle cuts the celebration: a cancelled animation keeps its last value, and the confetti
+        // would stay still over the new puzzle.
+        confetti.snapTo(0f)
         if (!celebrate) return@LaunchedEffect
-        if (animations) {
-            confetti.snapTo(0f)
-            confetti.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing))
-        }
+        if (animations) confetti.animateTo(1f, tween(CONFETTI_MILLIS, easing = LinearEasing))
         onCelebrated()
     }
     val image = (photo as? PhotoState.Ready)?.image
@@ -404,7 +470,7 @@ fun PuzzleScreen(
             Row(modifier = Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 board(Modifier.fillMaxHeight())
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f).fillMaxHeight().amaVerticalScroll(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 ) {
@@ -413,22 +479,22 @@ fun PuzzleScreen(
                         model()
                         status()
                     }
-                    buttons(Modifier.fillMaxWidth().widthIn(max = 420.dp))
+                    buttons(Modifier.fillWidthUpTo(420.dp))
                 }
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                modifier = Modifier.fillMaxSize().amaVerticalScroll().padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SecretTitle("Puzle")
-                board(Modifier.fillMaxWidth().widthIn(max = 560.dp))
+                board(Modifier.fillWidthUpTo(560.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     model()
                     status()
                 }
-                buttons(Modifier.fillMaxWidth().widthIn(max = 560.dp))
+                buttons(Modifier.fillWidthUpTo(560.dp))
             }
         }
     }

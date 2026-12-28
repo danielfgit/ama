@@ -2,6 +2,7 @@
 
 Este documento contiene las normas de método: cómo se planifica, se ejecuta, se prueba y se revisa un trabajo.
 Las obligaciones de todas las sesiones están en [AGENTS.md](../AGENTS.md) y no se repiten aquí.
+La historia del proyecto y el origen de estas normas están en [COMO-SE-HIZO.md](COMO-SE-HIZO.md).
 
 ## 1. Ciclo de una sesión
 1. **Contexto limpio.** Sesión nueva o `/clear` al empezar cada tarea.
@@ -32,7 +33,7 @@ Una sesión de preguntas no toca código.
 - **Tests primero en `core`.** Cada regla de `GUIA.md` tiene un test que la cita.
 - **Test dorado.** La partida de la semilla 1 no puede cambiar sin querer.
 - **Interfaz.** `PaletteTest` comprueba el contraste WCAG de cada paleta. `DesignShots` (en `desktopApp`) dibuja las pantallas en PNG, sin ejecutar la aplicación.
-- **Móvil real.** El emulador no basta: cada móvil real encontró algo distinto.
+- **Móvil real.** El emulador no basta: cada móvil real encontró algo distinto. Antes de cambiar los ajustes del móvil, se copian los datos de la app. Al terminar, se restauran.
 - **Verificación independiente.** Un algoritmo crítico se comprueba con otro, escrito sin ver el código (`tools/solver-check/`).
 
 ## 5. Revisiones de código
@@ -46,7 +47,7 @@ Una sesión de preguntas no toca código.
 
 ## 6. Medir antes de programar
 Si un cambio puede afectar a la memoria o al tiempo, primero se mide con una sonda de un solo uso, en el PC y en un móvil real.
-La decisión y las medidas van a [ARQUITECTURA.md](ARQUITECTURA.md).
+La decisión y las medidas van a [ARQUITECTURA.md](ARQUITECTURA.md). Las del tablero 4x4 están en su sección 10.
 
 ## 7. Modelos y límites de uso
 
@@ -71,9 +72,14 @@ Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 | `docs/GUIA.md` | Reglas del juego. **Manda sobre el código.** |
 | `docs/ARQUITECTURA.md` | Módulos, paquetes, clases y decisiones técnicas medidas. |
 | `docs/TECNOLOGIA.md` | Stack, versiones fijadas, JDK y bytecode. |
+| `docs/WORKFLOWS.md` | Los workflows de GitHub Actions. |
 | `docs/DISENO.md` | Diseño visual. |
 | `docs/PLAN.md` | Hoja de ruta: fases y versiones. |
+| `CHANGELOG.md` | Las versiones tal como ocurrieron. |
 | `docs/METODOLOGIA.md` | Normas de método. |
+| `docs/COMO-SE-HIZO.md` | Historia, cifras, errores y lecciones. |
 | `docs/GLOSARIO.md` | Términos del proyecto. |
+| `docs/manual/manual.adoc` | Manual de usuario, sin datos personales. Sale de `GUIA.md`. |
 | `docs/APRENDER_KOTLIN.md` | Kotlin y Android explicados con el propio código. |
+| `.claude/skills/` | Skills del proyecto. Hoy, `compose-ui`. |
 | `notas/` | Notas personales del autor y seguimiento de las fases. Fuera de Git. |

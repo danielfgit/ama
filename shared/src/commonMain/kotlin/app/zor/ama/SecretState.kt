@@ -21,6 +21,19 @@ sealed interface LetterState {
     data object Failed : LetterState
 }
 
+/** The personal video (GUIA.md section 10, improvement 37): not read yet, none, ready to play, or unable to play. */
+sealed interface VideoState {
+    /** Not read yet ([SecretState.checkVideo]): no button, and the video screen shows no error. */
+    data object Loading : VideoState
+
+    /** No video in personal/, or it cannot be read: the corner has no «Vídeo» button. */
+    data object Absent : VideoState
+
+    class Ready(val bytes: ByteArray) : VideoState
+
+    data object Failed : VideoState
+}
+
 /** A photo of the secret corner: still being read, ready, or it cannot be read (then it is not shown). */
 sealed interface PhotoState {
     data object Loading : PhotoState
@@ -66,12 +79,46 @@ internal class SecretState(
     var justSolved by mutableStateOf(false)
         private set
 
+    /** The personal video, read once by [checkVideo]. */
+    var video by mutableStateOf<VideoState>(VideoState.Loading)
+        private set
+
+    /**
+     * Reads personal/video.mp4 once, if the phone can play it ([supported]). A missing or unreadable video is
+     * [VideoState.Absent]: no button and no log, as with a missing song.
+     */
+    suspend fun checkVideo(supported: Boolean = canPlayVideo) {
+        if (video !is VideoState.Loading) return
+        if (!supported) {
+            video = VideoState.Absent
+            return
+        }
+        video = withContext<VideoState>(background) {
+            try {
+                VideoState.Ready(files.read(PersonalPaths.VIDEO))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                VideoState.Absent
+            }
+        }
+    }
+
+    /** The player cannot play the video: the screen says so. The log gets the event code only (improvement 25). */
+    fun videoFailed() {
+        if (video !is VideoState.Ready) return
+        video = VideoState.Failed
+        log.error(LogEvent.READ_PERSONAL, null)
+    }
+
     /** Reads the list of photos once. A list that cannot be read gives no photos. */
     suspend fun loadPhotos(): List<String> {
         photos?.let { return it }
         val read = withContext(background) {
             try {
                 SecretLetter.photoList(files.read(PersonalPaths.PHOTOS).decodeToString())
+            } catch (e: CancellationException) {
+                throw e // The player left the screen: it is not a failure, so nothing goes to the log.
             } catch (e: Exception) {
                 log.error(LogEvent.READ_PERSONAL, e)
                 emptyList()
@@ -89,6 +136,8 @@ internal class SecretState(
             try {
                 val text = files.read(PersonalPaths.LETTER).decodeToString()
                 if (text.isBlank()) LetterState.Failed else LetterState.Ready(SecretLetter.parse(text, names))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 log.error(LogEvent.READ_PERSONAL, e)
                 LetterState.Failed

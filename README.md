@@ -1,28 +1,96 @@
 # AMA — Ajedrez Maestro y Aprendiz
 
-Juego de puzles de ajedrez en un tablero de 3x3 o de 4x4, para Android, Windows y Linux. Hecho con Kotlin Multiplatform y Compose Multiplatform.
+Juego de puzles de ajedrez en un tablero de 3x3 o de 4x4, para Android, Windows y Linux.
+Hecho con Kotlin Multiplatform y Compose Multiplatform. Versión actual: **3.5.2**.
 
-## Documentación
-- [Reglas del juego](docs/GUIA.md)
-- [Tecnología y versiones](docs/TECNOLOGIA.md)
-- [Plan de construcción](docs/PLAN.md)
-- [Arquitectura](docs/ARQUITECTURA.md)
-- [Seguimiento del plan](docs/SEGUIMIENTO.md)
-- [Glosario](docs/GLOSARIO.md)
-- [Guía de aprendizaje de Kotlin y Android](docs/APRENDER_KOTLIN.md)
-- [Metodología de trabajo](docs/METODOLOGIA.md)
+AMA nació como un regalo del autor para sus padres, que juegan al ajedrez. Por eso la letra es grande, los botones son claros y no hay anuncios ni conexión a internet.
+Es también un proyecto de aprendizaje: Kotlin, Compose, desarrollo móvil y trabajo con un agente de IA (Claude Code).
+
+<p align="center">
+  <img src="docs/img/capturas/partida-3x3.jpg" alt="Partida en un tablero de 3x3: arriba el Reto, abajo el Juego, con una torre elegida, sus casillas posibles y las piezas en su sitio marcadas en verde" height="460">
+  <img src="docs/manual/img/tablero-4x4.png" alt="Partida en un tablero de 4x4 con un agujero, un peón y tiempo máximo" height="460">
+  <img src="docs/manual/img/viaje.png" alt="Pantalla Viaje con las estrellas, los temas de tablero y los premios que faltan" height="460">
+</p>
+<p align="center">
+  Partida en 3x3, partida en 4x4 y pantalla «Viaje». Hay más pantallas en el <a href="https://danielfgit.github.io/ama/">manual de usuario</a>.
+</p>
+
+## Cómo se juega
+Hay dos tableros: el **Reto**, que solo se mira, y el **Juego**, donde se mueven las piezas con las reglas del ajedrez, sin capturas.
+Hay que dejar el Juego igual que el Reto con el menor número de movimientos. Siete retos encadenados forman una partida.
+Cada reto tiene solución: el generador lo comprueba con una búsqueda en anchura (BFS).
+Las reglas completas están en [docs/GUIA.md](docs/GUIA.md).
+
+## Funciones principales
+- Tableros 3x3 y 4x4 (con agujeros opcionales), 5 o 6 piezas y peones opcionales.
+- Cuatro niveles de dificultad, tiempo máximo opcional y número de retos configurable.
+- Pista, pista suave, deshacer, rehacer y «jugadas que faltan». Reto a ciegas.
+- Medallas, estrellas y un Viaje con premios que desbloquea temas de tablero.
+- Reto del día y desafío entre dos personas, por WhatsApp o correo, sin servidor.
+- Varias partidas guardadas, estadísticas y visor para repetir una partida.
+- Modo claro y oscuro, alto contraste, sonido y animaciones opcionales.
+- Un rincón secreto con una carta, un puzle y felicitaciones en fechas. Su contenido personal no está en el repositorio.
+
+## Instalación y ejecución
+Requisitos:
+- JDK 25 (Temurin) para ejecutar Gradle. Se indica con `org.gradle.java.home` en `~/.gradle/gradle.properties`, o con `JAVA_HOME`.
+- El SDK de Android, referenciado en `local.properties` (`sdk.dir=…`), para compilar la parte Android.
+- Siempre se usa el Gradle Wrapper (`./gradlew`).
+
+| Quiero… | Comando |
+|---|---|
+| Ejecutar el juego en el escritorio | `./gradlew :desktopApp:run` |
+| Pasar los tests | `./gradlew test` |
+| Pasar los tests de tiempo | `./gradlew :core:performanceTest` |
+| Compilar el APK de depuración | `./gradlew :androidApp:assembleDebug` |
+| Compilar el APK de demostración (sin firmar) | `./gradlew :androidApp:assembleDemo` |
+| Generar el manual de usuario (HTML y PDF) | `./gradlew manual` |
+| Crear un instalador de escritorio | `./gradlew packageDeb`, `packageMsi` o `packageDmg` (cada uno en su sistema) |
+
+No hay servicios externos, variables de entorno ni claves. Sin la carpeta `personal/`, la compilación usa el contenido de ejemplo de `personal-ejemplo/`.
+Los detalles de versiones y de compilación están en [docs/TECNOLOGIA.md](docs/TECNOLOGIA.md).
 
 ## Estructura
-- `docs/`: documentación del proyecto.
-- `tools/solver-check/`: verificación independiente del solver (no forma parte del juego).
-- `tools/board-probe/`: sonda de los tableros 4x4 para el estudio de la versión 3 (no forma parte del juego).
-- `docs/revisiones/`: informes de las revisiones de código.
-- `notas/`: notas personales del autor. No se publican (`.gitignore`); algunos documentos las citan.
+```
+core/          Kotlin puro: tablero, movimientos, solver BFS, generador con semilla, notación y guardado JSON
+shared/        Interfaz Compose Multiplatform y estado de la aplicación
+androidApp/    Aplicación Android (cáscara de shared)
+desktopApp/    Aplicación de escritorio (cáscara de shared) e instaladores
+build-logic/   Plugin de Gradle que fija el bytecode en 17 para todos los módulos JVM
+tools/         Verificación independiente del solver (Python) y generador de fotos de ejemplo
+docs/          Documentación
+.github/       Workflows de GitHub Actions
+```
+Ideas clave de diseño:
+- `core` no depende de la interfaz ni de la plataforma.
+- La partida es **determinista** a partir de una semilla. Por eso el reto del día y el desafío funcionan sin red.
+- El tablero es un `Long` (16 casillas de 3 bits). El BFS cabe en la memoria de un móvil.
+- Las piezas son vectores dibujados en código, no símbolos Unicode ni imágenes.
 
-## Origen
-AMA nació como un regalo del autor para sus padres, que juegan al ajedrez. Por eso la letra es grande, los botones son claros y no hay anuncios ni conexión a internet.
+## Tests y CI
+- Cada regla de `docs/GUIA.md` tiene un test en `core` que la cita.
+- Un segundo solver independiente, escrito en Python sin ver el código de `core`, coincide en 600 casos (`tools/solver-check/`).
+- GitHub Actions repite los tests en Linux, genera instaladores de demostración y publica el manual de usuario. Ver [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
 
-## Dedicatoria
+## Trabajo con IA
+El proyecto se construyó dirigiendo a un agente de IA. El autor decide y revisa.
+- [AGENTS.md](AGENTS.md) (y `CLAUDE.md`) recogen las reglas para cualquier agente.
+- [.claude/skills/compose-ui](.claude/skills/compose-ui/SKILL.md) es una skill de Claude Code para la interfaz Compose.
+- [docs/METODOLOGIA.md](docs/METODOLOGIA.md) contiene las normas de método: planes, ramas, pruebas y revisiones de código.
+- [docs/COMO-SE-HIZO.md](docs/COMO-SE-HIZO.md) cuenta la historia del proyecto, con sus errores y lecciones.
+
+## Documentación
+- [Manual de usuario](https://danielfgit.github.io/ama/) en la web, también en [PDF](https://danielfgit.github.io/ama/ama-manual.pdf). La fuente es [manual.adoc](docs/manual/manual.adoc) y `./gradlew manual` lo genera en HTML y PDF.
+- [Reglas del juego](docs/GUIA.md)
+- [Tecnología y versiones](docs/TECNOLOGIA.md)
+- [Arquitectura](docs/ARQUITECTURA.md)
+- [Diseño visual](docs/DISENO.md)
+- [Plan de construcción](docs/PLAN.md) y [historial de versiones](CHANGELOG.md)
+- [Workflows de GitHub Actions](docs/WORKFLOWS.md)
+- [Glosario](docs/GLOSARIO.md)
+- [Guía de aprendizaje de Kotlin y Android](docs/APRENDER_KOTLIN.md)
+
+## Dedicatoria y contenido personal
 El menú puede mostrar una dedicatoria. Se escribe en `local.properties`, que Git no guarda:
 
 ```properties
@@ -30,6 +98,11 @@ ama.dedication=Para ...
 ```
 
 Sin ese valor, el menú no muestra la dedicatoria.
+La carta, las fotos, las fechas y la canción del rincón secreto viven en la carpeta `personal/`, que Git ignora. El formato está en [personal-ejemplo/LEEME.md](personal-ejemplo/LEEME.md).
+
+## Créditos
+- Letras: Nunito y Playfair Display, con licencia SIL Open Font License 1.1 (`docs/licencias/`).
+- La imagen de presentación la creó el autor con una herramienta de IA generativa. La canción provisional del menú se genera con un script.
 
 ## Licencia
 GNU Affero General Public License v3.0 o posterior (`AGPL-3.0-or-later`). El texto completo está en [LICENSE](LICENSE).

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -87,7 +86,7 @@ internal object HelpText {
 }
 
 /** The width of the text of the help: long lines are hard to read on a desktop window. */
-private val CONTENT = Modifier.fillMaxWidth().widthIn(max = 680.dp)
+private val CONTENT = Modifier.fillWidthUpTo(680.dp)
 
 /**
  * The help and "Acerca de" (GUIA.md section 10, improvement 27): how to play, with a mini board per piece, the aids, a
@@ -110,7 +109,7 @@ fun HelpScreen(
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .amaVerticalScroll(reading = true)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -171,7 +170,7 @@ fun HelpScreen(
             }
             Body("Letras: Nunito y Playfair Display, con licencia SIL Open Font License 1.1.")
         }
-        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillMaxWidth(0.7f).widthIn(max = 420.dp))
+        AmaButton("Volver", onBack, p.back, p.onBack, Modifier.fillWidthUpTo(420.dp, 0.7f))
     }
 }
 

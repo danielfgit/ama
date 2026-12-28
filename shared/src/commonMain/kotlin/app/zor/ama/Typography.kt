@@ -6,9 +6,11 @@ import ama.shared.generated.resources.nunito_regular
 import ama.shared.generated.resources.nunito_semibold
 import ama.shared.generated.resources.playfair_display_bold
 import ama.shared.generated.resources.playfair_display_bold_italic
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -72,8 +74,15 @@ private fun buildTypography(text: FontFamily, title: FontFamily): Typography {
     )
 }
 
-/** The Material theme of AMA: the typography of [amaTypography]. [App] and the design pictures (DesignShots) use it. */
+/**
+ * The Material theme of AMA: the typography of [amaTypography]. [App] and the design pictures (DesignShots) use it. With
+ * [LocalFocusRing] (desktop) it also gives the focus ring. It must be inside: MaterialTheme sets its own LocalIndication.
+ */
 @Composable
 fun AmaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(typography = amaTypography(), content = content)
+    val keyboard = LocalFocusRing.current
+    MaterialTheme(typography = amaTypography()) {
+        if (keyboard == null) content()
+        else CompositionLocalProvider(LocalIndication provides FocusRingIndication(keyboard, pill = false), content = content)
+    }
 }

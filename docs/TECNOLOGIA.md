@@ -6,12 +6,13 @@ Kotlin Multiplatform + Compose Multiplatform.
 | Destino | Plataforma | Salida |
 |---|---|---|
 | Android | Móvil de los padres (Android 15) | APK, enviado por WhatsApp |
-| Windows | PC de los padres | Instalador MSI |
+| Windows | Escritorio. El MSI es de demostración (GitHub Actions); no se entregó a los padres | Instalador MSI |
 | Linux | Desarrollo | `./gradlew :desktopApp:run` |
+| macOS | Demostración, sin probar por el autor | DMG generado solo en GitHub Actions |
 
 ## Por qué
 - Un solo código para los tres destinos, con Kotlin e IntelliJ, que ya conoces.
-- Sin CI ni servidores: todo se compila en local.
+- Sin servidores. Se compila y se prueba en local. GitHub Actions solo repite los tests y genera instaladores de demostración (`WORKFLOWS.md`).
 - Compose unifica ratón y dedo.
 - Las piezas son vectores dibujados en código (`PieceIcons`), no símbolos Unicode ni imágenes. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Un vector admite cualquier tamaño y cualquier color de partida, y los gráficos se pueden mejorar sin tocar la lógica.
 
@@ -30,6 +31,7 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 | Plataforma de Android SDK | **android-37** | Instalada junto a android-36. Build-tools 36.0.0, que AGP 9.5.1 usa por defecto. |
 | JUnit | **5.14.4** (`junit-bom`) | Tests de `core` y de escritorio de `shared`. |
 | `kotlinx-serialization-json` | **1.13.0** | Guardado JSON en `core`. |
+| AsciidoctorJ / `asciidoctorj-pdf` | **3.1.0 / 2.3.28** | Solo para generar el manual. No entran en la aplicación. |
 
 ### Qué se ha comprobado
 - **Con un build real:** `:core:test`, `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.9.1 y AGP 9.5.1 sobre JDK 25. Gradle 9.9.1 emite un aviso de funciones obsoletas (incompatibles con Gradle 10), sin errores.
@@ -38,12 +40,12 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 - **Subir el wrapper con checksum:** `./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum <sha>`. El checksum se descarga de `https://services.gradle.org/distributions/gradle-X-bin.zip.sha256`. Sin él, el comando falla porque el fichero ya lleva uno.
 
 ### Qué falta por comprobar
-- El MSI en Windows. El APK en el móvil real de los padres está probado (20-11-2026).
+- El DMG en un Mac. Ya están probados el MSI en un Windows real y el APK en el móvil real de los padres (20-11-2026).
 - Ninguna página oficial dice "soporta JDK 25" para KGP, AGP o Compose. El umbral documentado es JDK 17, que JDK 25 supera. Un arreglo de AGP 9.5 trata un aviso con JDK 25.
 - Gradle 9.9.1 y AGP 9.5.1 con Kotlin 2.4.21 quedan por encima del rango probado. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos o funciones que no funcionen. No hay incompatibilidad documentada, pero tampoco garantía.
 - Compose Multiplatform 1.12.2 con Kotlin 2.4.21. JetBrains dice que la última versión de Compose es compatible con la última de Kotlin. El plugin del compilador de Compose debe tener la misma versión que Kotlin.
 
-**La combinación se da por buena hasta que se compruebe en Windows y en el móvil real.**
+**La combinación se da por buena: el MSI funciona en Windows y el APK en el móvil real.**
 
 ### Plan B si la Fase 1 falla
 Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
@@ -84,13 +86,26 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
   - Android 15 puede usar páginas de memoria de 16 KB. El proyecto no lleva código nativo propio, así que no debería afectar.
 - Comprobar con el móvil real de los padres (o un emulador con API 35) antes de dar el APK por bueno.
 
-## Compilación (todo local)
+## Compilación (local; demostración en GitHub Actions)
+- **GitHub Actions:** `ci.yml` ejecuta los tests en Linux al fusionar en `develop` o `main`. `installers.yml` genera el `.deb`, el `.msi`, el `.dmg` y un APK sin firmar de demostración (sin `personal/` y sin dedicatoria). El APK y los instaladores de los padres se compilan en local.
+- **Vista previa y Release (GitHub Actions):** `preview.yml` (a mano) publica la pre-release `preview` con los instaladores y `SHA256SUMS.txt`, para descargarlos sin cuenta de GitHub. `release.yml` crea una Release **en borrador** al subir una etiqueta `vX.Y.Z` igual a `ama.version`; el autor la revisa y la publica. Las dos usan `gh` y no llevan secrets. Los ficheros salen de `personal-ejemplo/`, sin datos personales.
 - Linux: desarrollo y pruebas con `./gradlew :desktopApp:run` y `./gradlew test`.
 - Android: `./gradlew assembleRelease`. APK firmado con una clave propia, que se guarda fuera del repo para poder actualizar la app.
+- **APK de demostración (GitHub Actions, sin firmar):** `./gradlew :androidApp:assembleDemo` da `androidApp/build/outputs/apk/demo/androidApp-demo-unsigned.apk`. Su `applicationId` es `app.zor.ama.demo` y su etiqueta es «AMA demo». Convive con la app de los padres (`release`, `app.zor.ama`). Para instalarlo, el autor lo firma en local con una clave de demostración, distinta de la de los padres: `zipalign -p 4 <apk-sin-firmar> alineado.apk`, `apksigner sign --ks <clave-de-demostración> --out ama-demo.apk alineado.apk` y `apksigner verify ama-demo.apk`. Las dos apps declaran el mismo tipo MIME para los ficheros `.ama`: riesgo conocido. Ver `WORKFLOWS.md` §2.
 - Windows: `./gradlew packageMsi`, ejecutado en el PC Windows (jpackage no compila cruzado). El instalador sin firmar muestra el aviso de SmartScreen.
+- macOS: `./gradlew packageDmg`, solo en un Mac (jpackage no compila cruzado). El autor no tiene Mac: el DMG sale de GitHub Actions (`macos-15`, Apple Silicon) y lo prueba un tercero (una persona con Mac). El icono `desktopApp/icons/ama.icns` no está en Git: `iconutil` solo existe en macOS, así que el workflow lo genera desde `ama.png` antes del build. El workflow monta el DMG, comprueba la app y su versión, y revisa la firma (sin firma de desarrollador, solo la «ad hoc»). La app se llama «AMA» (`packageName`, desde la 3.5.1; antes `app.zor.ama`). **Sin comprobar:** el nombre nuevo dentro del DMG y que Gatekeeper deje abrirla.
 - **Tiempos en el móvil (hallazgo 12):** con el móvil o el emulador conectado, `./gradlew :shared:connectedAndroidDeviceTest` y después `adb logcat -d -s AmaTiming`. El test (`CoreTimingTest`) no tiene límites de tiempo: solo mide. Es una compilación debug, así que la app final será igual o más rápida. `core` ya es dependencia de `commonMain` de `shared` (fase 6), así que el test la usa igual que la interfaz.
-- **Versión de la aplicación:** una sola línea, `ama.version` en `gradle.properties` (1.6.0 desde el 20-11-2026). `desktopApp` la usa como `packageVersion` (MSI y deb). `androidApp` la usa como `versionName` y calcula `versionCode = mayor*10000 + menor*100 + parche` (1.0.0 da 10000; 1.2.3 da 10203). Cada número va de 0 a 99; otro formato detiene el build. Para publicar otra versión se cambia solo esa línea.
+- **Versión de la aplicación:** una sola línea, `ama.version` en `gradle.properties` (3.5.2 en la versión entregada a los padres). `desktopApp` la usa como `packageVersion` (MSI y deb). `androidApp` la usa como `versionName` y calcula `versionCode = mayor*10000 + menor*100 + parche` (1.0.0 da 10000; 1.2.3 da 10203). Cada número va de 0 a 99; otro formato detiene el build. Para publicar otra versión se cambia solo esa línea.
 - El MSI necesita el WiX Toolset. `jpackage` lo exige (WiX 3.0 o posterior; desde el JDK 24 acepta también WiX 4 y 5, y usa el más nuevo que encuentre). Según foros de Compose, el plugin puede descargar WiX 3.11 por sí solo. **Sin comprobar:** esta máquina es Linux. Se comprueba la primera vez que se ejecute `packageMsi` en el PC Windows. Si falla por WiX, instalar WiX 3.14 y ponerlo en el `PATH`.
+
+## Manual de usuario
+- La fuente es `docs/manual/manual.adoc` (AsciiDoc). El estilo está en `estilo.css` (HTML) y `tema-pdf.yml` (PDF). Las capturas están en `docs/manual/img/`.
+- `./gradlew manual` genera `build/manual/ama-manual.html` y `build/manual/ama-manual.pdf`. También existen `manualHtml` y `manualPdf`. Los ficheros generados no entran en Git.
+- El HTML es un solo fichero, con las imágenes y las letras dentro. No necesita red.
+- La versión sale de `ama.version`. No se escribe en el texto.
+- GitHub Actions genera el manual, lo añade a la vista previa y a la Release, y lo publica en GitHub Pages (`WORKFLOWS.md` §5 y §6).
+- Las tareas están en el `build.gradle.kts` raíz. Ejecutan el Asciidoctor de Ruby sobre el JRuby de AsciidoctorJ, sin instalar Ruby. La línea de comandos de AsciidoctorJ no sirve: no tiene `--failure-level` y termina con 0 después de un error. Una imagen que falta detiene la tarea.
+- Las capturas son de «AMA demo» (contenido de ejemplo), sin las barras del sistema. Si cambia un texto o una pantalla de la aplicación, se revisan el manual y su captura.
 
 ## Estructura de módulos
 AGP 9 no admite el plugin de Kotlin Multiplatform en el mismo módulo que el plugin de aplicación Android. La plantilla del asistente de JetBrains (kmp.jetbrains.com) ya genera la estructura correcta; hay que partir de ella.
@@ -116,7 +131,7 @@ Uso en AMA (Fase 3, módulo `core`):
 - El primer nivel que contiene el objetivo da el **mínimo de movimientos**. `docs/GUIA.md` exige ese mínimo para cada reto.
 - Si el BFS agota todos los tableros sin encontrar el objetivo, el reto no tiene solución. El generador lo descarta.
 - El BFS también devuelve la solución paso a paso.
-- En 3x3 el espacio de búsqueda es pequeño y el BFS termina casi al instante. En 4x4 es mucho mayor: ver `ESTUDIO-RIESGOS-3.0.md`.
+- En 3x3 el espacio de búsqueda es pequeño y el BFS termina casi al instante. En 4x4 es mucho mayor: ver `ARQUITECTURA.md`, sección 10.
 
 Requisitos para `Board`:
 - `equals` y `hashCode` deben ser correctos y estables, porque los tableros vistos van en un `Set`.
@@ -130,7 +145,7 @@ Requisitos para `Board`:
 - El BFS ya usa la representación compacta. Si vuelve a ser lento, mide primero con `./gradlew :core:performanceTest`, que imprime los tiempos. Esa tarea no forma parte de `./gradlew test`, porque un tiempo depende de la máquina. El número de tableros alcanzables (12.930) sí se comprueba en `./gradlew test` (`SolverTest`).
 
 ## Específico por plataforma
-- **Guardar y cargar (fase 7):** una partida guardada en un fichero. Android: almacenamiento privado de la app (`filesDir`). Escritorio: `%APPDATA%\AMA` en Windows y `$XDG_DATA_HOME/ama` (o `~/.local/share/ama`) en Linux.
+- **Guardar y cargar (fase 7):** una partida guardada en un fichero. Android: almacenamiento privado de la app (`filesDir`). Escritorio: `%APPDATA%\AMA` en Windows, `~/Library/Application Support/AMA` en Mac y `$XDG_DATA_HOME/ama` (o `~/.local/share/ama`) en Linux.
 - **Enviar partida (fase 7):** Android usa el menú Compartir con `GameFileProvider` (un `FileProvider`) y abre un fichero recibido con el selector de ficheros o con "Abrir con" (filtros `VIEW` y `SEND` para `application/vnd.zor.ama+json`; el fichero es `.ama` con JSON dentro). Escritorio guarda y abre un fichero con los diálogos de AWT (`FileDialog`).
 - **Botón Atrás de Android:** `BackHandler` de `androidx.activity:activity-compose` (1.13.0, ya en el catálogo), en `androidMain` de `shared`.
 - **Reloj:** el ciclo de vida de `lifecycle-runtime-compose` (`LocalLifecycleOwner`) en las dos plataformas.

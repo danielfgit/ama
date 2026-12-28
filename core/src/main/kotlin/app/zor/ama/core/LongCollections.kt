@@ -1,6 +1,6 @@
 package app.zor.ama.core
 
-// Compact collections of board codes for the search (docs/ESTUDIO-RIESGOS-3.0.md section 4.1). A 4x4 search visits
+// Compact collections of board codes for the search (docs/ARQUITECTURA.md, section 10). A 4x4 search visits
 // hundreds of thousands of boards: a HashSet of Board objects does not fit in the memory of a phone.
 
 /** A growable list of Longs. */

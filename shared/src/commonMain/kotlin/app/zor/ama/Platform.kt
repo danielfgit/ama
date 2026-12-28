@@ -1,9 +1,17 @@
 package app.zor.ama
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import app.zor.ama.core.DayDate
 
-/** The Android back button or gesture calls [onBack] while [enabled]. Desktop has no back button: it does nothing. */
+/** True where the phone can play the personal video (GUIA.md section 10, improvement 37). Desktop has no player: no button. */
+expect val canPlayVideo: Boolean
+
+/** Plays [bytes], the personal video, inside the app. [onError] runs if the video cannot be played. */
+@Composable
+expect fun PersonalVideo(bytes: ByteArray, onError: () -> Unit, modifier: Modifier)
+
+/** The Android back button or gesture calls [onBack] while [enabled]. On desktop the Esc key calls it (GUIA.md section 10, improvement 39). */
 @Composable
 expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
 

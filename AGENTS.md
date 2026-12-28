@@ -3,7 +3,7 @@
 Guidance for AI coding agents working in this repository.
 
 ## Project
-AMA ("Ajedrez Maestro y Aprendiz") is a solo chess-puzzle game on a 3x3 or 4x4 board, a gift for the author's parents (elderly, casual users). Targets: Android 15 phone, Windows, Linux. Not commercial, not distributed.
+AMA ("Ajedrez Maestro y Aprendiz") is a solo chess-puzzle game on a 3x3 or 4x4 board, a gift for the author's parents (elderly, casual users). Targets: Android 15 phone, Windows, Linux. macOS is best effort: built only in CI, never tested by the author. Not commercial; demo installers are public.
 
 ## Source of truth
 The documents in `docs/` are in Spanish. `docs/GUIA.md` holds the game rules, and **it wins over the code**. That does not mean that you read it in full.
@@ -13,9 +13,10 @@ Read only what the task needs:
 - **Bug:** the code, its test, and the rule that they cite in `docs/GUIA.md`. If the code breaks the rule, correct the code. If the rule is wrong or missing, treat the task as a rule change.
 - **Feature or rule change:** the improvement in `docs/GUIA.md`, the sections that it cites, and the rows of `docs/ARQUITECTURA.md` for the classes that you touch. Change the document first, then the code.
 - **Code review:** the diff, the rules that it cites, and section 5 of `docs/METODOLOGIA.md`.
-- **User interface:** also the sections of `docs/DISENO.md` that apply. It fixes contrast, sizes, colours and movement.
+- **User interface:** also the `compose-ui` skill (`.claude/skills/compose-ui/SKILL.md`) and the sections of `docs/DISENO.md` that apply. It fixes contrast, sizes, colours and movement.
 - **Build or dependencies:** `docs/TECNOLOGIA.md`.
-- **New phase or version:** `docs/PLAN.md` and `docs/METODOLOGIA.md`. Work one phase or one version step at a time.
+- **CI, installers or release:** `docs/WORKFLOWS.md`.
+- **New phase or version:** `docs/PLAN.md`, `docs/METODOLOGIA.md` and the last versions in `CHANGELOG.md`. Work one phase or one version step at a time.
 
 ### How to read
 - Find the section first, then read only that section. The code cites rules as "GUIA.md section N" or "improvement N", and test names as "GUIA N". Improvement N is the heading `### 10.N` of `docs/GUIA.md`: `grep -n '^### 10.25 ' docs/GUIA.md`.
@@ -28,11 +29,9 @@ Read only what the task needs:
 - Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
 - Always use `./gradlew`, never a system Gradle.
 - Gradle runs on JDK 25 (`/opt/java/jdk-25`). The user sets `org.gradle.java.home` in `~/.gradle/gradle.properties`, never in the repo. That file already exists. If it is missing, run Gradle with `JAVA_HOME` set for that command only.
-- `kotlinx-serialization-json` is the JSON library for the save format in `core`.
 - The Android SDK is at `~/Android/Sdk`, referenced from the git-ignored `local.properties`.
 - All JVM modules get `jvmTarget = 17` from the convention plugin `ama.jvm17` (`build-logic/`). The same plugin passes `-Xjdk-release=17`, so a JDK 18+ API does not compile. Do not set `jvmTarget` in a module. **Never use `jvmToolchain(25)`**: Android cannot load that bytecode.
 - Handle edge-to-edge insets with `safeDrawingPadding()`, never `safeContentPadding()`: the latter adds the gesture margins, and some phones (WP56) declare 45 dp on each side even with three-button navigation.
-- No CI, no servers. Everything is built locally.
 - If an upgrade breaks the build, go back to the last working versions and see plan B in `docs/TECNOLOGIA.md`.
 
 ### Tests
@@ -41,12 +40,15 @@ Read only what the task needs:
 - Write tests with `kotlin.test`. They run on JUnit 5. Android device tests stay on JUnit 4 (`AndroidJUnitRunner`).
 
 ### Personal data
-- The menu dedication is `ama.dedication` in the git-ignored `local.properties` (`shared/build.gradle.kts` generates `DEDICATION`). Never write a real name in the repo.
-- The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, no real names). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
+- The menu dedication is `ama.dedication` in the git-ignored `local.properties` (`shared/build.gradle.kts` generates `DEDICATION`). First names may appear in the repo. Never write data that locates a person: full names with surnames together, emails, phone numbers, postal addresses, school or workplace, ID numbers, or photos of people.
+- The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, fictional content only). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
 
-### Versions and releases
-- The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module.
-- Versions in `docs/PLAN.md` (1.1, 2.0, 2.1…) are organisation milestones, not releases. Nobody has installed an intermediate version, and no user has saved games from one. We use the word "release" only when the app goes to the parents (phase 8) and we must protect installations and saved games. Until then: no git tags for milestones, and never lower `ama.version` (a phone may refuse a lower number).
+### Versions, releases and CI
+- The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module or in a workflow.
+- Versions before 3.5.2 are organisation milestones, not releases: nobody installed them. Version 3.5.2 went to the parents on 24-12-2026 and is the first release. From now on protect installations and saved games, and never lower `ama.version` (a phone may refuse a lower number).
+- A tag `vX.Y.Z` marks a release and triggers `release.yml`. Create tags only when the author asks, and never move one (the exception is the moving `preview` tag of the demo pre-release).
+- Build and test locally first. The APK and the installers for the parents are built and signed locally, never in GitHub Actions.
+- Workflows have no secrets, no signing keys and no personal content. The other workflow rules are in `docs/WORKFLOWS.md`.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
@@ -64,7 +66,7 @@ Read only what the task needs:
 - Write tests first for `core` logic, then run `./gradlew test` and report the real output.
 - Report failures honestly, and never claim something works without running it.
 - One commit per finished phase or version step. Do not commit or push unless asked.
-- Merge a branch into `main` with `git merge --no-ff`, so the history shows the branch returning. Do not fast-forward or rebase into `main`. Merge stacked branches in order, oldest first.
+- Merge a branch into `main` with `git merge --no-ff`, so the history shows the branch returning. Do not fast-forward or rebase into `main`. Merge stacked branches in order, oldest first, and push once at the end so CI runs once.
 - When a version is closed, check that this file is still true. Keep stable rules and links here; keep rules of the game and status in `docs/`.
 - Never put signing keys or passwords in the repo (`*.jks`, `*.keystore`, `keystore.properties` and `local.properties` are git-ignored). Machine paths that already appear in documents (for example in this file and `TECNOLOGIA.md`) stay as they are, by the author's decision. This rule limits where the agent writes files: never outside the repository. Scratch files go in `tmp/`.
 - Do not change game rules, pinned versions or the module structure without asking the user.

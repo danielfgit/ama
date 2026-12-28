@@ -9,6 +9,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.Settings
 
@@ -74,8 +77,14 @@ internal fun GameRoute(
 }
 
 @Composable
-internal fun MenuRoute(state: AppState, settings: Settings) {
+internal fun MenuRoute(state: AppState, settings: Settings, info: DeviceInfo) {
     LaunchedEffect(state.libraryState.version) { state.libraryState.refreshContinue() }
+    // The greeting of today, if fechas.txt has one (GUIA.md section 10, improvement 35). Again when the app comes back: the
+    // next day it can still be open.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { state.loadSurprise(runCatching { today() }.getOrNull()) }
+    }
     // The presentation appears when the app starts and each time the player comes back (improvement 9).
     Box(modifier = Modifier.fillMaxSize().appear(Unit, settings.animations)) {
         MenuScreen(
@@ -91,10 +100,13 @@ internal fun MenuRoute(state: AppState, settings: Settings) {
             onJourney = state::openJourney,
             onHelp = state::openHelp,
             onSecretTap = { state.secretTap() },
+            secretTapCount = state.secretTapCount,
+            onSecretTapsExpired = state::secretTapsExpired,
             greetings = state.greetings,
             confetti = state.greetingConfetti && state.screen == Screen.MENU,
             animations = settings.animations,
             onConfettiDone = state::greetingConfettiDone,
+            appVersion = info.appVersion,
         )
     }
 }
@@ -200,7 +212,23 @@ internal fun HelpRoute(state: AppState, info: DeviceInfo) {
 
 @Composable
 internal fun SecretRoute(state: AppState) {
-    SecretScreen(state.message, state.busy, onLetter = state::openLetter, onPuzzle = state::openPuzzle, onBack = state::backToMenu)
+    // The personal video is looked for once: its button shows only when there is one (GUIA.md section 10, improvement 37).
+    LaunchedEffect(Unit) { state.secret.checkVideo() }
+    SecretScreen(
+        state.message,
+        state.busy,
+        showVideo = state.secret.video.let { it is VideoState.Ready || it is VideoState.Failed },
+        onLetter = state::openLetter,
+        onPuzzle = state::openPuzzle,
+        onVideo = state::openVideo,
+        onBack = state::backToMenu,
+    )
+}
+
+@Composable
+internal fun VideoRoute(state: AppState) {
+    LaunchedEffect(Unit) { state.secret.checkVideo() }
+    VideoScreen(state.secret.video, onFailed = state.secret::videoFailed, onBack = state::backToSecret)
 }
 
 @Composable

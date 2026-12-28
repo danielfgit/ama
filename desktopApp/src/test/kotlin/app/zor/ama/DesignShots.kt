@@ -404,7 +404,7 @@ class DesignShots {
         libraryShot("$d-mis-partidas-claro.png", 1080, 2340, sampleCards, lightMode = true)
         medalsShot("$d-medallas.png", 1080, 2340, medals)
         medalsShot("$d-medallas-claro.png", 1080, 2340, medals, lightMode = true)
-        // Distintivos (NOTAS-REDISENO-3.0 §1) with sample data: no mark, one, the two, and a medal without a mark.
+        // Distintivos (GUIA.md section 10, improvements 11 and 29) with sample data: no mark, one, the two, and a medal without a mark.
         val marked = mapOf(Medal.PERFECT_EASY to MedalTier.BRONZE, Medal.PERFECT_NORMAL to MedalTier.SILVER, Medal.PERFECT_HARD to MedalTier.GOLD, Medal.PERFECT_EXPERT to MedalTier.PLATINUM)
         val sampleMarks = mapOf(Medal.PERFECT_NORMAL to listOf("4x4"), Medal.PERFECT_HARD to listOf("Peón"), Medal.PERFECT_EXPERT to listOf("4x4", "Peón"))
         medalsShot("$d-medallas-distintivos.png", 1080, 2340, marked, marks = sampleMarks)
@@ -465,8 +465,8 @@ class DesignShots {
             app.zor.ama.core.SecretLetter.parse(File("../personal-ejemplo/carta.txt").readText(), photos),
         )
         val load: suspend (String) -> PhotoState = { examplePhoto(it) }
-        screenShot("$d/rincon.png", 1080, 2340) { SecretScreen(null, false, {}, {}, {}) }
-        screenShot("$d/rincon-claro.png", 1080, 2340, lightMode = true) { SecretScreen("No hay fotos para el puzle", false, {}, {}, {}) }
+        screenShot("$d/rincon.png", 1080, 2340) { SecretScreen(null, false, showVideo = true, onLetter = {}, onPuzzle = {}, onVideo = {}, onBack = {}) }
+        screenShot("$d/rincon-claro.png", 1080, 2340, lightMode = true) { SecretScreen("No hay fotos para el puzle", false, showVideo = true, onLetter = {}, onPuzzle = {}, onVideo = {}, onBack = {}) }
         screenShot("$d/carta.png", 1080, 2340) { LetterScreen(letter, load, {}) }
         screenShot("$d/carta-claro.png", 1080, 2340, lightMode = true) { LetterScreen(letter, load, {}) }
         screenShot("$d/carta-fallo.png", 1080, 2340) { LetterScreen(LetterState.Failed, load, {}) }
@@ -484,6 +484,12 @@ class DesignShots {
         }
         screenShot("$d/menu-felicitacion-apaisado.png", 2340, 1080) {
             MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, greetings = listOf("¡Feliz Navidad!"))
+        }
+        // The halo of the secret corner after some taps (improvement 33).
+        for ((name, taps, light) in listOf(Triple("halo-2", 2, false), Triple("halo-6", 6, false), Triple("halo-6-claro", 6, true))) {
+            screenShot("$d/menu-$name.png", 1080, 2340, lightMode = light) {
+                MenuScreen(hasSave = true, busy = false, message = null, onNew = {}, onContinue = {}, onDaily = {}, onLibrary = {}, onSettings = {}, animations = false, secretTapCount = taps)
+            }
         }
         screenShot("$d/puzle-sin-foto.png", 1080, 2340) { PuzzleScreen("rota.jpg", shown, 0, false, false, load, {}, {}, {}, {}, {}) }
     }

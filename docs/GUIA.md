@@ -5,13 +5,17 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 
 ## Índice
 - **Reglas básicas:** §1 Tablero · §2 Piezas · §3 Movimientos · §4 Retos · §5 Generación de retos · §6 Interacción · §7 Puntuación · §8 Guardar y salir · §9 Notación
-- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas · 10.36 Piezas rivales
+- **Mejoras (§10).** La mejora N está en el apartado 10.N: 10.1 Mínimo de jugadas del reto · 10.2 Tiempo máximo y número de retos · 10.3 Varias partidas («Mis partidas») · 10.4 Ver y repetir partidas · 10.5 Desafío entre dos personas · 10.6 Piezas vectoriales · 10.7 Peones · 10.8 Tutorial y primeros pasos · 10.9 Sonido y animaciones · 10.10 Sonidos del tiempo · 10.11 Medallas · 10.12 Número reservado · 10.13 Modo claro · 10.14 Estrellas por reto · 10.15 Marcar las piezas en su sitio · 10.16 Reto del día · 10.17 Compartir el resultado · 10.18 Reiniciar el reto · 10.19 Jugadas que faltan · 10.20 Accesibilidad · 10.21 Estadísticas · 10.22 Rehacer · 10.23 Dedicatoria · 10.24 Guardado automático · 10.25 Pantalla de ajustes · 10.26 Menú principal · 10.27 Ayuda y acerca de · 10.28 Dificultad · 10.29 Tableros grandes · 10.30 Reto a ciegas · 10.31 Pista suave · 10.32 Viaje con premios · 10.33 Rincón secreto y carta · 10.34 Puzle deslizante · 10.35 Sorpresa en fechas · 10.36 Piezas rivales · 10.37 Vídeo en el Rincón secreto · 10.38 Imagen personal · 10.39 Escritorio y versión visible
 - **Pendiente:** §11 Pendiente de confirmar
 
 ## 1. Tablero
 - Dos tamaños, siempre cuadrados (mejora 29, §10): **3x3** (por defecto; columnas a–c, filas 1–3) y **4x4** (columnas a–d, filas 1–4). `a1` abajo a la izquierda.
 - En 4x4 puede haber **agujeros** (mejora 29): casillas que no existen en el tablero.
 - Dos tableros en pantalla: **Reto** (fijo, solo se mira) y **Juego** (interactivo).
+
+<img src="img/capturas/partida-3x3.jpg" alt="Partida en un tablero de 3x3: arriba el Reto, abajo el Juego, con una torre elegida, sus casillas posibles y las piezas en su sitio marcadas en verde" height="420">
+
+*Arriba, el Reto. Abajo, el Juego.*
 
 ## 2. Piezas
 - Piezas posibles: Rey (R), Dama (D), Torre (T), Alfil (A), Caballo (C). **Sin peones por defecto.** El peón (P) es opcional: entra en el sorteo solo con la opción «Peones» de los ajustes (mejora 7, §10).
@@ -102,20 +106,20 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Tocar una pieza resalta sus casillas legales. Tocar un destino la mueve. También se puede arrastrar.
 - Casillas ilegales: no pasa nada y se muestra un aviso breve.
 - **Soltar una pieza encima de otra** (decidido el 1-12-2026, versión 3.4). Si el jugador arrastra una pieza y la suelta en una casilla ocupada, el aviso breve dice «Las piezas no se comen. Elija una casilla libre.» (§3: no hay capturas). Tocar otra pieza con una pieza elegida no cambia: si esa pieza se puede mover, pasa a ser la elegida; si no, el aviso dice «Esa casilla no vale».
-- **Deshacer** (v1): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
-- **Devolver la pieza a mano es deshacer** (v1). Si el jugador mueve la misma pieza desde la casilla de destino de la última jugada aplicada hasta su casilla de origen, esa jugada cuenta como deshacer: se registra como deshacer y tiene el mismo efecto en el contador. Así, quien no usa el botón Deshacer no paga más. Ejemplo: `a1-c2` y después `c2-a1` deja el contador como estaba. Si la última jugada aplicada vino de una pista, devolverla a mano no cambia el contador, igual que el botón.
+- **Deshacer** (alcance inicial): restaura la posición anterior. Queda constancia en el historial: deshacer es un evento propio, no borra ni marca la jugada anterior. Si la jugada deshecha es del jugador, **resta** 1 al contador. Si la jugada deshecha vino de una pista, el contador **no cambia** (pedir la pista y deshacerla cuesta 1).
+- **Devolver la pieza a mano es deshacer** (alcance inicial). Si el jugador mueve la misma pieza desde la casilla de destino de la última jugada aplicada hasta su casilla de origen, esa jugada cuenta como deshacer: se registra como deshacer y tiene el mismo efecto en el contador. Así, quien no usa el botón Deshacer no paga más. Ejemplo: `a1-c2` y después `c2-a1` deja el contador como estaba. Si la última jugada aplicada vino de una pista, devolverla a mano no cambia el contador, igual que el botón.
 - **Rehacer** (mejora 22, §10; decidido el 20-11-2026): vuelve a aplicar la última jugada deshecha. Es un evento propio del historial (`>`). Solo se puede justo después de deshacer: una jugada, una pista o un reinicio nuevos lo anulan, y también la anulan los reinicios (tras reiniciar no hay nada que rehacer). «Mirar» (`?`) y la pista suave (`~`) no lo anulan, porque no cambian el tablero (mejoras 30 y 31). Varios deshacer seguidos se rehacen de uno en uno, la última deshecha primero. Contador: rehacer una jugada del jugador **suma** 1; rehacer una pista **no cambia** el contador (ni el de pistas), igual que deshacerla. Devolver a mano la pieza de una jugada rehecha es deshacer, como con cualquier última jugada aplicada.
 - **Con el reto resuelto** (esperando "Siguiente"), la partida terminada o la partida perdida por tiempo no se puede jugar, deshacer, rehacer, reiniciar ni pedir pista. Solo queda pulsar "Siguiente", si hay más retos, o pulsar el aviso de partida terminada o perdida para abrir el resumen.
-- **Pista** (v1): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
+- **Pista** (alcance inicial): el juego hace la siguiente jugada de una solución con el mínimo de jugadas desde el Juego actual (el BFS ya la calcula). Esa jugada suma 1 al contador, como una jugada normal. Si el jugador pide pistas seguidas, el reto se resuelve paso a paso.
 - **La pista es determinista:** si hay varias jugadas óptimas, se elige siempre la misma. Es la primera que encuentra el BFS, que recorre las jugadas en un orden fijo. Desde el mismo tablero y con el mismo Reto, la pista es siempre la misma, en cualquier dispositivo.
-- **Contador de pistas** (v1): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
+- **Contador de pistas** (alcance inicial): el juego cuenta aparte las pistas usadas y lo muestra. Deshacer una jugada de pista no lo cambia. Así, un reto resuelto con pistas se distingue de uno resuelto sin ayuda.
 - **Pista suave** (mejora 31, §10): con esa opción, «Pista» primero señala la pieza y no mueve nada. Es un evento propio del historial (`~`).
 - **Mirar** (mejora 30, §10): solo en una partida a ciegas. Enseña el Reto y suma 1 jugada. Es un evento propio del historial (`?`).
 - **Contador e historial:** el contador de jugadas ya no coincide con el número de jugadas que siguen aplicadas. Cada jugada del historial indica si vino de una pista, y el contador y el de pistas se calculan a partir del historial, así que nunca lo contradicen.
 
 ## 7. Puntuación
 - Total = suma de movimientos de todos los retos (menos es mejor). Se guarda también el mínimo posible de cada reto.
-- **Resumen con pistas aparte** (v1). Cada jugada de pista suma 1, como una jugada normal. Por eso el total no distingue la ayuda: resolver un reto solo con pistas da justo el mínimo. El resumen de cada reto y el resumen final muestran también las pistas usadas. El resumen final indica cuántos retos se resolvieron sin ninguna pista.
+- **Resumen con pistas aparte** (alcance inicial). Cada jugada de pista suma 1, como una jugada normal. Por eso el total no distingue la ayuda: resolver un reto solo con pistas da justo el mínimo. El resumen de cada reto y el resumen final muestran también las pistas usadas. El resumen final indica cuántos retos se resolvieron sin ninguna pista.
 - **Estrellas por reto** (mejora 14, §10).
 - **Mejor y peor reto** (decidido el 20-11-2026, versión 1.6). La tabla del resumen marca una fila como «Mejor» y otra como «Peor». Se ordenan los retos resueltos por jugadas de más (movimientos − mínimo) y, a igual valor, por pistas. Mejor = el menor; peor = el mayor; empate: el primero. No se marca nada con menos de 2 retos resueltos, si todos valen lo mismo o si la partida se perdió por tiempo. La marca lleva la palabra, además del color. No se marca una jugada suelta: con el solver cada jugada cambia la distancia al reto en +1, 0 o −1 y habría muchos empates. **Hecho** en la versión 1.6 (`Highlights.kt`): borde y fondo de color con las palabras «Mejor reto» y «Peor reto».
 - Se registra el tiempo por reto aunque no haya límite.
@@ -178,7 +182,7 @@ Este documento es la fuente de verdad de las **reglas**. De aquí salen los test
 - Por ejemplo, el reto del documento original se escribe `Ta1 Ca2 Ab2 Db3 Rc1`.
 - Al leer un tablero escrito, cualquier espacio de Unicode separa las piezas. También separan el espacio de ancho cero (U+200B) y las marcas de dirección (U+200E, U+200F), que aparecen al pegar texto desde mensajes. Al leer un guardado, una marca de orden de bytes UTF-8 (U+FEFF) al principio del texto se ignora.
 
-## 10. Mejoras (después de la v1)
+## 10. Mejoras (después del alcance inicial)
 
 ### 10.1 Mínimo de jugadas del reto (mejora 1)
 Mostrar el mínimo de jugadas del reto en curso. Da información, así que es una opción del jugador en la pantalla de ajustes (25), **desactivada por defecto** (decidido el 20-11-2026). **Hecho** en la versión 1.1: una línea «Mínimo: N» dentro de la tarjeta Movimientos.
@@ -230,7 +234,7 @@ Multijugador. Decidido el 20-11-2026: se hace como **desafío**, sin perfiles (v
 - El guardado lleva dos campos opcionales: `player` y `challengeFrom` (§8).
 
 ### 10.6 Piezas vectoriales (mejora 6)
-Gráficos bonitos en lugar de símbolos Unicode. **Hecho** el 19-11-2026: las cinco piezas de la v1 son dibujos vectoriales (`PLAN.md`). El peón se dibuja con la mejora 7.
+Gráficos bonitos en lugar de símbolos Unicode. **Hecho** el 19-11-2026: las cinco piezas son dibujos vectoriales. El peón se dibuja con la mejora 7.
 
 ### 10.7 Peones (mejora 7)
 Peones como variante. Reglas decididas el 19-11-2026:
@@ -246,7 +250,7 @@ Peones como variante. Reglas decididas el 19-11-2026:
 - La versión del generador no cambia: sin peones, la misma semilla da la misma partida.
 
 ### 10.8 Tutorial y primeros pasos (mejora 8)
-Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con los padres (fase 8), si hace falta (decidido el 1-12-2026).
+Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con los padres (fase 10), si hace falta (decidido el 1-12-2026).
 - **Primeros pasos** (decidido el 30-11-2026, versión 3.2.4). Casi nadie sabía qué hacer en la pantalla de juego: los tableros no tienen texto y nada dice que el Reto es el modelo. Se adelanta esta parte. La ayuda (27) llega en la 3.4.
 - **Explicación en 3 pasos.** Sale al abrir la primera partida en este aparato, en el reto 1 sin ningún evento. Una capa oscura deja ver solo lo que se explica, con un globo de texto grande y un botón. Los pasos, uno cada vez:
   1. Ilumina el Reto: «Este es el modelo. No se toca.» Botón «Siguiente».
@@ -260,7 +264,7 @@ Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con
 **Sonido y animaciones.** Incluye la antigua mejora 12 (unidas el 20-11-2026). Decidido el 20-11-2026:
 - Los sonidos se generan en código (tonos sintetizados), sin ficheros. La única excepción es la canción de la pantalla de presentación.
 - Sonidos: al mover (también al deshacer y con la pista), de casilla ilegal (junto al aviso breve), de reto resuelto, de reto resuelto con 3 estrellas (más bonito, mejora 14) y de partida terminada (el más vistoso).
-- Canción: suena entera y en bucle en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. La aporta el autor (la de su padre). Desde la 3.3, la canción definitiva es `cancion.wav` del contenido personal (33); sin ella suena la provisional.
+- Canción: suena entera en la pantalla de presentación y para al empezar a jugar o al pasar la aplicación a segundo plano. Criterio: con `ama.dedication` (la versión personal) suena una sola vez por arranque; sin él, en bucle (decidido el 20-12-2026). Una vez por arranque: suena la primera vez que puede sonar y cuenta como sonada desde que empieza. Volver al menú, girar el móvil, pasar a segundo plano o activar otra vez Sonido no la repiten. La carpeta del contenido personal no decide nada: siempre hay una, aunque sea la de ejemplo. La aporta el autor (la de su padre). Desde la 3.3, la canción definitiva es `cancion.wav` del contenido personal (33); sin ella suena la provisional.
 - Animaciones: al arrancar, al empezar cada reto, al resolver un reto y al terminar la partida. La pieza se desliza hasta su destino al tocar, al deshacer y con la pista; al arrastrar no, porque ya sigue al dedo.
 - Dos opciones de ajustes (25): **Sonido** (todos los sonidos y la canción) y **Animaciones** (todas, también el deslizamiento). Las dos están **activadas** por defecto. Con una desactivada no queda nada de lo suyo: las animaciones cambian al instante.
 
@@ -277,7 +281,7 @@ Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con
 - **Acumuladas:** partidas terminadas 1 («Primera partida», con metal según su nivel, ver abajo), 10 y 50; retos de oro (3 estrellas) 1, 10, 50 y 100; estrellas 50, 100 y 250. No hay medalla propia por reto: las estrellas (14) ya son eso.
 - **Reto del día** (16): «Reto del día completado» y rachas de 3 y 7 días. Racha = días seguidos con un reto del día ganado **el mismo día de su fecha**. La fecha del reto sale de la semilla; el día en que se terminó sale de la fecha local del dispositivo al terminar. Jugar otra vez un reto viejo, o un desafío hecho con él, no suma. El registro de estadísticas lleva un campo opcional `dailyOnDay`; un registro sin él (anterior a la versión 2.1) cuenta por la semilla.
 - **Solo cuentan las partidas de un paquete de nivel:** los retos y el tiempo del paquete de Fácil, Normal, Difícil o Experto (§5), o un reto del día **con la configuración diaria** (7 retos Difícil y sin tiempo; una semilla con forma de fecha y otra configuración no cuenta). Una partida con «Personalizado» activado no da medallas ni cuenta en ellas, aunque deje los retos y el tiempo de su nivel (decidido el 1-12-2026, versión 3.2.6; antes contaba si no cambiaba nada). Se guarda en el campo `custom` (§8); una partida guardada sin él cuenta por sus retos y su tiempo. El registro de estadísticas lleva un campo opcional `levelPack`; un registro sin él (anterior a la versión 2.1.2) cuenta. Lleva también un campo opcional `level` (el nivel de la partida, que sale de sus retos); un registro sin él cuenta como Fácil para el metal.
-- **Partidas repetidas** (decidido el 24-11-2026). No dan medallas ni cuentan en ellas: una partida hecha con una semilla que ya está en las estadísticas («Jugar otra vez», también desde el visor) y un desafío recibido (`challengeFrom`). El registro de estadísticas lleva un campo opcional `repeated`; un registro sin él cuenta. Siguen contando en los totales de Estadísticas (21).
+- **Partidas repetidas** (decidido el 24-11-2026). No dan medallas ni cuentan en ellas: una partida hecha con una semilla que ya está en las estadísticas («Jugar otra vez», también desde el visor) y un desafío recibido (`challengeFrom`). También se repite una partida que se perdió por tiempo: el jugador ya conoce los retos (confirmado el 22-12-2026). El registro de estadísticas lleva un campo opcional `repeated`; un registro sin él cuenta. Siguen contando en los totales de Estadísticas (21).
 - **Peones** (decidido el 24-11-2026): no cambian la medalla. Una partida con peones cuenta igual que una sin ellos. Desde la 3.0 solo añaden el distintivo «Peón» (abajo).
 - **Tableros grandes** (decidido el 29-11-2026, mejora 29): las medallas y sus totales cuentan en 3x3 y en 4x4, y con 6 piezas. En 4x4, los retos y el tiempo de un paquete de nivel son los de su nivel (el tiempo, con el 25 % de más de la mejora 2). El registro de estadísticas lleva tres campos opcionales: el tamaño del tablero, el número de piezas y si la partida tenía algún peón. Un registro sin ellos es de 3x3, 5 piezas y sin peón.
 - Se calculan a partir de las estadísticas (21), sin fichero nuevo. Borrar una partida no quita medallas. Una partida perdida por tiempo no da medallas ni cuenta en ellas.
@@ -322,7 +326,7 @@ Hacer un tutorial o modo demo. El modo demo queda para después de la prueba con
 Unida a la mejora 9. El número se conserva para no cambiar las referencias.
 
 ### 10.13 Modo claro (mejora 13)
-Botón para cambiar entre modo oscuro y modo claro. La v1 es siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
+Botón para cambiar entre modo oscuro y modo claro. La primera versión era siempre oscura (azul marino con dorado, decidido el 20-11-2026). **Hecho** en la versión 1.1: opción «Modo claro» en los ajustes, desactivada por defecto. Paleta `Dia` (fondo crema, tarjetas blancas, texto azul marino); los tableros y las piezas no cambian. Todo texto tiene un contraste de 4,5:1 o más en los dos modos.
 
 ### 10.14 Estrellas por reto (mejora 14)
 **Estrellas por reto** (decidido el 20-11-2026). Al resolver un reto se dan de 1 a 3 estrellas según las jugadas del contador:
@@ -396,7 +400,7 @@ AMA · Reto del día 20-11-2026 · Maica
 **Dedicatoria** en la pantalla de inicio. **Hecho** en la versión 1.1 (`MenuScreen.kt`). Desde la 2.1.9 el texto sale de `ama.dedication` en `local.properties`, que Git no guarda: el código público no lleva nombres. Sin ese valor, o vacío, el menú no muestra la línea de la dedicatoria. Siete toques en ella abren el Rincón secreto (33).
 
 ### 10.24 Guardado automático (mejora 24)
-**Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera de la v1 (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
+**Guardado automático** tras cada jugada. En Android el sistema puede cerrar la aplicación sin aviso, y la regla "al salir se ofrece guardar" no llegaba a aplicarse. Fuera del alcance inicial (decidido el 20-11-2026). **Hecho** en la versión 1.4: se quitan la pregunta «¿Guardar la partida antes de salir?» y el aviso de reemplazar. Reglas en §8.
 
 ### 10.25 Pantalla de ajustes (mejora 25)
 **Pantalla de ajustes** (propuesta del 20-11-2026). Un solo sitio para las opciones del jugador:
@@ -469,7 +473,7 @@ AMA · Reto del día 20-11-2026 · Maica
   6. Botón **«Ver los primeros pasos otra vez»**. Vuelve a activar la explicación de primeros pasos (8), como la fila «Explicación» de Ajustes. Debajo, mientras está activada, dice «Saldrán en la próxima partida».
   7. **Acerca de.** «AMA · Ajedrez Maestro y Aprendiz», «Versión» con el valor de `ama.version`, la dedicatoria (23) si existe y «Letras: Nunito y Playfair Display, con licencia SIL Open Font License 1.1.» (`docs/licencias/`). No hay más créditos.
 - **Los mini tableros salen de las reglas** (`HelpExamples` en `core`), no se dibujan a mano: las casillas marcadas son las jugadas legales de la pieza. Se dibujan con el tema de tablero del jugador (32) y no se pueden tocar. El lector de pantalla lee cada uno como una frase, por ejemplo «Torre en a1. Puede ir a a2, a3, b1 y c1.».
-- El modo demo (8) queda para después de la prueba con los padres (fase 8), si hace falta.
+- El modo demo (8) queda para después de la prueba con los padres (fase 10), si hace falta.
 
 ### 10.28 Dificultad (mejora 28)
 **Dificultad** (decidido el 20-11-2026). Opción de ajustes (25) para las partidas nuevas, porque el juego era demasiado fácil para los padres. Cada nivel es un paquete:
@@ -493,10 +497,13 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.29 Tableros grandes (mejora 29)
 **Tableros grandes** (decidido el 29-11-2026, versión 3.0).
+
+<img src="manual/img/tablero-4x4.png" alt="Partida en un tablero de 4x4 con un agujero, un peón y tiempo máximo" height="420">
+
 - **Tamaños:** 3x3 (por defecto) y 4x4, siempre cuadrados (§1). Son una opción de ajustes (25), «Tablero». Solo afecta a las partidas nuevas. El 4x4, las 6 piezas y los agujeros se ganan en el Viaje (32).
 - **Piezas:** 5 en los dos tableros. En 3x3 se puede elegir 6, con la opción de ajustes «Piezas» (5 o 6; 5 por defecto). Mismos máximos por tipo (§2). La opción «Peones» sigue en los dos tableros. Con 4x4 la fila «Piezas» no sale y las partidas tienen 5.
 - **Retos en 4x4:** los fija el nivel: 7 en Fácil y Normal, 10 en Difícil y Experto. Con «Personalizado» solo se elige el tiempo máximo. Una partida «Personalizado» no cuenta para medallas (mejora 11).
-- **Conjuntos en 4x4:** Difícil y Experto excluyen además `RDTCC`, `RDTAC` y `RDTTC` (§2). Alcanzan casi el doble de tableros que los demás y crear la partida tardaba de 2,6 a 3,6 s (medido antes de programar).
+- **Conjuntos en 4x4:** Difícil y Experto excluyen además `RDTCC`, `RDTAC` y `RDTTC` (§2). Alcanzan casi el doble de tableros que los demás y crear la partida tardaba de 2,6 a 3,6 s (medido antes de programar: [ARQUITECTURA.md](ARQUITECTURA.md), sección 10).
 - **Límite:** crear una partida debe tardar menos de 2 s en el móvil.
 - **Agujeros** (§3): de 0 a 2, solo en 4x4. Son una opción de ajustes, «Agujeros» (0 por defecto). Los sortea la semilla, una vez por partida, entre las 16 casillas (§5).
 - **Primer Juego, rangos y orden del sorteo:** §4 y §5.
@@ -539,6 +546,9 @@ AMA · Reto del día 20-11-2026 · Maica
 
 ### 10.32 Viaje con premios (mejora 32)
 **Viaje con premios** (decidido el 29-11-2026, versión 3.2; desbloqueos en la 3.2.2; temas nuevos en la 3.2.3).
+
+<img src="manual/img/viaje.png" alt="Pantalla Viaje con las estrellas, los temas de tablero y los premios que faltan" height="420">
+
 - Pantalla «Viaje», con botón en el menú (26). Enseña las estrellas conseguidas y una sola escalera con todos los premios.
 - **Estrellas del viaje:** la suma de las estrellas (14) de las partidas que cuentan para las medallas (11): ganadas, de un paquete de nivel o reto del día, y no repetidas. Se calculan desde las estadísticas (21), como las medallas. No hay fichero nuevo, y borrar una partida no las quita.
 - **Premios** (decidido el 29-11-2026). Son temas de tablero y variantes del juego:
@@ -573,9 +583,11 @@ AMA · Reto del día 20-11-2026 · Maica
 - **Cómo se abre.** 7 toques seguidos en la dedicatoria del menú (23) abren la pantalla «Rincón secreto». Entre dos toques pasan como mucho 2 s. Si pasan más, la cuenta empieza otra vez desde ese toque.
 - Sin dedicatoria, los toques van a la imagen del menú.
 - El contador vive en memoria: no se guarda. Salir del menú o girar el móvil lo pone a cero.
-- Nada avisa antes de abrir: ni un dibujo, ni un sonido, ni una vibración. El lector de pantalla no presenta la dedicatoria como un botón. Es un secreto.
+- **Halo** (decidido el 20-12-2026). Sin tocar, no se ve nada. Cada toque enciende más un halo dorado detrás de la dedicatoria (o de la imagen), que además crece un poco. El halo está completo en el toque 6; el 7 abre el Rincón. Si pasan más de 2 s sin tocar, el halo se apaga. Se ve todo el año. Sin Animaciones (9), cambia sin transición.
+- No hay sonido ni vibración. El lector de pantalla no presenta la dedicatoria como un botón.
 - **Rincón secreto.** Título «Rincón secreto» y dos botones grandes: «Carta» y «Puzle» (34). «Volver» y Atrás vuelven al menú. Desde la carta y el puzle, «Volver» y Atrás vuelven al Rincón.
-- **Carta.** Un texto del autor con fotos, que se desplaza. Una línea en blanco separa dos párrafos.
+- **Carta.** Un texto del autor con fotos, que se desplaza. La pantalla tiene el título «Carta». Una línea en blanco separa dos párrafos.
+- **Textos con dedicatoria** (decidido el 20-12-2026). Si `ama.dedication` (23) tiene un valor, el botón «Carta» dice «Mensaje» y la pantalla de la carta no tiene título. El botón «Vídeo» (37) y el título de su pantalla dicen «Mi pequeño homenaje». En el resto de este documento, «Carta» y «Vídeo» nombran esos botones. Además, los botones del Rincón son de estilo rococó. El de «Mensaje» es un sobre lacrado, con un caballo en el sello y sin texto (el lector de pantalla dice «Mensaje»). «Puzle» y «Mi pequeño homenaje» son de terciopelo, con doble marco dorado, volutas y letra con adornos. «Volver» no cambia. Con alto contraste son los botones normales.
 - Un párrafo que solo dice `[foto: nombre.jpg]` pone esa foto en ese sitio. Si la carta tiene alguno, solo salen las fotos nombradas así. Un nombre que no es una foto no se ve.
 - Sin ninguno, salen todas las fotos, en orden alfabético, repartidas por igual entre los párrafos: la foto número *j* (de 1 a *F*) va detrás del párrafo número *j* × *P* ÷ (*F* + 1), redondeado hacia abajo y como mínimo 1 (*P* párrafos y *F* fotos). Con 6 párrafos y 2 fotos, detrás del 2 y del 4.
 - **Contenido personal.** La carta, las fotos, las fechas (35) y la canción (9) no están en el repositorio. Están en la carpeta `personal/`, que Git ignora. Sin ella, la aplicación lleva un contenido de ejemplo, sin nombres reales (`personal-ejemplo/`). El formato está en `personal-ejemplo/LEEME.md`.
@@ -599,15 +611,43 @@ AMA · Reto del día 20-11-2026 · Maica
 - Las fechas están en el fichero `fechas.txt` del contenido personal (33). Una línea por fecha: día y mes (`dd-mm`), un espacio y el texto de la felicitación. Por ejemplo: `25-12 ¡Feliz Navidad!`.
 - Las líneas vacías y las que empiezan por `#` no cuentan. El día y el mes pueden tener una o dos cifras (`5-1`). Una línea mal escrita (una fecha que no existe, o sin texto) se ignora. El 29-02 vale: solo sale en los años bisiestos.
 - Si la fecha de hoy (la fecha local del aparato, como en el reto del día, 16) está en el fichero, el menú muestra el texto encima de la dedicatoria. Si la fecha está en varias líneas, muestra todos sus textos, uno debajo de otro, en el orden del fichero.
-- Al abrir la aplicación, cae confeti sobre el menú una vez (2 s). Girar el móvil o volver al menú no lo repite. Con Animaciones desactivadas (9), solo se ve el texto.
+- Al abrir la aplicación, cae confeti sobre el menú una vez (2 s). Girar el móvil o volver al menú el mismo día no lo repite. Si el día cambia con la aplicación abierta, el texto y el confeti son los del día nuevo: salen la primera vez que el jugador vuelve al menú o a la aplicación ese día (decidido el 22-12-2026). Con Animaciones desactivadas (9), solo se ve el texto.
 - Si el fichero no se puede leer, no hay sorpresa y el menú sigue igual.
 - El reto con forma de corazón queda fuera (decidido el 1-12-2026).
 
 ### 10.36 Piezas rivales (mejora 36)
 **Piezas rivales** (idea del 1-12-2026, sin versión). 1 o 2 piezas de otro color que sí se pueden capturar y dan más puntos. **Abierta:** cambia §3 (hoy no hay capturas), el generador (§5), el BFS y la puntuación (§7). Se estudia después de la entrega a los padres.
 
+### 10.37 Vídeo en el Rincón secreto (mejora 37)
+**Vídeo en el Rincón secreto** (decidido el 20-12-2026; versión 3.5).
+- **Botón.** El Rincón secreto (33) tiene un tercer botón grande, «Vídeo», junto a «Carta» y «Puzle». Con dedicatoria cambian los textos (33). Sin el fichero `personal/video.mp4`, el botón no sale.
+- **Reproducción.** El vídeo se reproduce dentro de la aplicación, sin programas ni dependencias nuevas. La música del menú para mientras suena el vídeo. «Volver» y Atrás vuelven al Rincón. Al tocar el vídeo salen los controles (pausa y barra de tiempo).
+- **Contenido.** El vídeo es `personal/video.mp4` (H.264 y AAC; recomendado 720p). Dura 1 minuto. `preparePersonal` lo copia junto al resto del contenido personal (33).
+- **Escritorio.** De momento, el botón no sale en escritorio.
+- **Errores.** Si el vídeo no se puede abrir, la pantalla dice «El vídeo no se puede abrir». El registro de errores (25) solo apunta el código del fallo, nunca un nombre de fichero.
+- El vídeo no cuenta para nada: ni estadísticas (21), ni medallas (11), ni Viaje (32).
+
+### 10.38 Imagen personal (mejora 38)
+**Imagen personal como icono y pantalla principal** (decidido el 20-12-2026; versión 3.5).
+- **Fichero.** La imagen es `personal/imagen.png`, que Git ignora. Sin ella, la aplicación usa la imagen y el icono de siempre.
+- **Pantalla principal.** La imagen sustituye a la del menú principal, la que sale en la pantalla de presentación (`presentation.png`).
+- **Icono de Android.** La compilación genera el icono adaptativo desde la misma imagen, en cada densidad (108 dp de capa, con la imagen al 90 % y sin deformar: una imagen que no es cuadrada se centra). El fondo sigue siendo el azul marino de `ama_navy`.
+- **Escritorio.** Fuera de esta versión. El icono de escritorio no cambia.
+- **Sin nombres en Git.** La imagen tiene los nombres de la familia. Nunca entra en Git, ni en `personal-ejemplo/`, ni en los recursos de `commonMain`.
+- **Errores.** Si la imagen no se puede leer, la compilación falla con un aviso sin nombre de fichero.
+
+### 10.39 Escritorio y versión visible (mejora 39)
+**Escritorio y versión visible** (decidido el 21-12-2026; versión 3.5.1).
+- **Título de la ventana.** «AMA: Ajedrez Maestro y Aprendiz — » y la versión (en desarrollo, «desarrollo»). Si `ama.title.names` existe en `local.properties` (git-ignorado), el título es «AMA: Ajedrez » seguido de esos nombres, y la versión. Los nombres nunca se escriben en el repositorio.
+- **Instalador de escritorio.** Se llama «AMA» (el paquete de Linux, «ama»). La identidad interna `app.zor.ama` y el `upgradeUuid` no cambian.
+- **Versión en el menú.** Una línea pequeña al final del menú: «Versión X.Y.Z». Sale en Android y en escritorio.
+- **Ventana.** Tamaño inicial de 1100 x 800 dp como mucho (el 90 % de la pantalla si es menor), centrada. Tiene un tamaño mínimo para que el menú no se corte.
+- **Tecla Esc (escritorio).** Hace lo mismo que el botón Atrás de Android. Con una pregunta abierta, cierra solo la pregunta. En el menú no hace nada y nunca cierra la aplicación.
+- **Teclas de desplazamiento (escritorio).** Flechas arriba y abajo, Re Pág, Av Pág, Inicio y Fin desplazan las pantallas con barra. Cada pantalla que se desplaza muestra una barra visible a la derecha. En las pantallas de lectura (Ayuda, Estadísticas, Medallas, Carta, resumen y comparación), las flechas desplazan primero el texto. En Android no hay barra.
+- **Flechas y selección (escritorio).** Las flechas mueven el foco entre botones; Intro y Espacio pulsan. En el tablero, las flechas mueven un cursor de casilla; Intro o Espacio hacen lo mismo que tocar esa casilla (`GameState.onTap`). El botón o la casilla con el foco tiene un anillo dorado. El anillo solo se ve después de usar una flecha o el tabulador, y se quita con un clic. En el borde del tablero, una flecha sin nada en esa dirección no mueve el cursor.
+
 ### Orden de implementación
-Las versiones que agrupan estas mejoras están en `PLAN.md`.
+Las versiones que agrupan estas mejoras están en `CHANGELOG.md`.
 El número de cada mejora es su identificador y no cambia. Esta tabla da el orden de trabajo. Criterios: primero lo visual y sencillo, después las dependencias y el aporte al juego. La 6 está hecha y la 12 está unida a la 9. Las mejoras 25 a 27 son las pantallas de menú, ajustes y ayuda.
 
 | Orden | Mejora | Motivo |
@@ -640,6 +680,8 @@ El número de cada mejora es su identificador y no cambia. Esta tabla da el orde
 | — | 28. Dificultad | Pedida por el autor tras jugar la 1.6. Versión 2.0, con los peones. |
 | — | 33, 34 y 35. Sorpresas | Versión 3.3. El regalo personal: carta, puzle con fotos y fechas. El contenido personal queda fuera del repositorio. |
 | — | 36. Piezas rivales | Idea sin versión. Se estudia después de la entrega a los padres. |
+| — | 37. Vídeo en el Rincón | Versión 3.5. Botón en el Rincón secreto (33). Sin `personal/video.mp4` no sale. |
+| — | 38. Imagen personal | Versión 3.5. `personal/imagen.png` sustituye a la imagen del menú y genera el icono de Android. |
 
 ## 11. Pendiente de confirmar
 - Valores de la tabla de dificultad: se ajustan con muestras reales.

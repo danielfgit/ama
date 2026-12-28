@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SolverTest {
-    // Example from notas/AMA.txt.
+    // Example from docs/GUIA.md section 9.
     private val exampleStart = board("Ca1 Da2 Rb1 Tc2 Ac3")
 
     /** Applies every move with Board.move, which throws on an illegal move. */
@@ -19,7 +19,7 @@ class SolverTest {
 
     @Test
     fun `GUIA 5 example from the notes needs 8 moves`() {
-        // Hand check (docs/SEGUIMIENTO.md, phase 3): lower bound 3 (knight) + 2 (rook) + 1 + 1 + 1 = 8.
+        // Hand check: lower bound 3 (knight) + 2 (rook) + 1 + 1 + 1 = 8.
         assertEquals(8, assertNotNull(Solver.solve(exampleStart, EXAMPLE_CHALLENGE)).minMoves)
     }
 
