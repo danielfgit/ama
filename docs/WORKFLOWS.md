@@ -16,7 +16,7 @@ Reglas comunes a todos:
 
 | Workflow | Para qué | Cuándo se ejecuta | Qué produce |
 |---|---|---|---|
-| `ci.yml` | Comprobar que el código pasa los tests | Push a `develop` o `main` que cambia código | Nada (solo un verde o un rojo) |
+| `ci.yml` | Comprobar que el código pasa los tests | Push a `develop` o `main` que cambia código; a mano | Nada (solo un verde o un rojo) |
 | `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` sin firmar |
 | `preview.yml` | Dar los instaladores a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
 | `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
@@ -25,6 +25,7 @@ Reglas comunes a todos:
 
 ```
 push a develop/main (código) ──► ci.yml
+Run workflow (a mano) ────────► ci.yml
 push a main (gradle.properties) ─┐
 Run workflow (a mano) ───────────┼──► installers.yml ──► artifacts
 preview.yml (a mano) ──► installers.yml ──► pre-release "preview"
@@ -37,7 +38,9 @@ release.yml (etiqueta vX.Y.Z) ─► installers.yml ──► Release en borrado
 
 **Para qué.** Es una máquina limpia que repite lo que el autor ya probó en local. Detecta fallos que dependen de tu equipo.
 
-**Cuándo se ejecuta.** En un push a `develop` o a `main`, **solo si cambia código**: `core/`, `shared/`, `desktopApp/`, `androidApp/`, `build-logic/`, `gradle/`, `personal-ejemplo/`, los `*.kts`, `gradlew`, `gradle.properties` o `.github/`. Un push que solo cambia documentos no ejecuta nada.
+**Cuándo se ejecuta.**
+1. En un push a `develop` o a `main`, **solo si cambia código**: `core/`, `shared/`, `desktopApp/`, `androidApp/`, `build-logic/`, `gradle/`, `personal-ejemplo/`, los `*.kts`, `gradlew`, `gradle.properties` o `.github/`. Un push que solo cambia documentos no ejecuta nada.
+2. A mano, con «Run workflow», en la rama que elijas. Solo aparece cuando el fichero está en `main`.
 
 **Detalles.**
 - Un push nuevo en la misma rama cancela la ejecución anterior (`concurrency`).
@@ -113,6 +116,7 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 
 | Quiero… | Hago… |
 |---|---|
+| Los tests en una máquina limpia | Pestaña Actions → `ci` → Run workflow (solo si está en `main`) |
 | Instaladores de demostración | Pestaña Actions → `installers` → Run workflow (solo si está en `main`) |
 | Una vista previa pública | Pestaña Actions → `preview` → Run workflow (solo si está en `main`) |
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
