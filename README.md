@@ -35,6 +35,7 @@ Requisitos:
 | Pasar los tests de tiempo | `./gradlew :core:performanceTest` |
 | Compilar el APK de depuración | `./gradlew :androidApp:assembleDebug` |
 | Compilar el APK de demostración (sin firmar) | `./gradlew :androidApp:assembleDemo` |
+| Generar el manual de usuario (HTML y PDF) | `./gradlew manual` |
 | Crear un instalador de escritorio | `./gradlew packageDeb`, `packageMsi` o `packageDmg` (cada uno en su sistema) |
 
 No hay servicios externos, variables de entorno ni claves. Sin la carpeta `personal/`, la compilación usa el contenido de ejemplo de `personal-ejemplo/`.
@@ -70,6 +71,7 @@ El proyecto se construyó dirigiendo a un agente de IA. El autor decide y revisa
 - [docs/COMO-SE-HIZO.md](docs/COMO-SE-HIZO.md) cuenta la historia del proyecto, con sus errores y lecciones.
 
 ## Documentación
+- [Manual de usuario](docs/manual/manual.adoc) (`./gradlew manual` lo genera en HTML y PDF)
 - [Reglas del juego](docs/GUIA.md)
 - [Tecnología y versiones](docs/TECNOLOGIA.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
