@@ -48,7 +48,7 @@ class DifficultyTest {
     @Test
     fun `GUIA 10-28 the packages of each level`() {
         assertEquals(listOf(7, 7, 10, 10), Difficulty.entries.map { it.packChallenges })
-        assertEquals(listOf(null, null, TimeLimit.RELAXED, TimeLimit.NORMAL), Difficulty.entries.map { it.packTime })
+        assertEquals(listOf(null, TimeLimit.RELAXED, TimeLimit.NORMAL, TimeLimit.HARD), Difficulty.entries.map { it.packTime })
         assertEquals(listOf(20, 15, 12, 10), Difficulty.entries.map { it.maxChallenges })
     }
 

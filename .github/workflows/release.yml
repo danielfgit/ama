@@ -1,0 +1,92 @@
+# Draft Release, made when the author pushes a tag vX.Y.Z. The author reviews and publishes it by hand.
+# The installers are the demo ones (no personal content). The user manual goes with them. The parents' installer is built locally.
+# See docs/WORKFLOWS.md.
+name: release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The tag must be the app version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')
+          echo "tag $TAG, ama.version $version"
+          test "${TAG#v}" = "$version"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    uses: ./.github/workflows/installers.yml
+    with:
+      retention_days: 1
+
+  manual:
+    needs: check
+    uses: ./.github/workflows/manual.yml
+    with:
+      retention_days: 1
+
+  draft:
+    needs: [check, build, manual]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # Only this job publishes.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+
+      - name: Check that nothing personal is inside
+        run: |
+          test ! -d personal
+          find dist -type f | sort
+
+      - name: Collect the files and the checksums
+        run: |
+          mkdir out
+          find dist -type f -exec cp {} out/ \;
+          cd out
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create the draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          Instaladores de demostración de AMA ${VERSION}, sin datos personales y sin firmar. El instalador de los padres se compila en local.
+
+          Manual de usuario: \`ama-manual-${VERSION}.pdf\`, o el \`.html\` para leerlo en el navegador.
+          EOF
+          gh release create "$TAG" out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --draft \
+            --generate-notes \
+            --title "AMA $VERSION" \
+            --notes-file notes.md

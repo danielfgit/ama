@@ -10,7 +10,7 @@ package app.zor.ama.core
 fun Move.toAlgebraic(board: Board): String {
     val type = requireNotNull(board.pieceAt(from)) { "No piece on $from" }
     require(to in board.legalMoves(from)) { "Illegal move: $this" }
-    val rivals = Square.ALL.filter { it != from && board.pieceAt(it) == type && to in board.legalMoves(it) }
+    val rivals = board.shape.squares.filter { it != from && board.pieceAt(it) == type && to in board.legalMoves(it) }
     val origin = when {
         rivals.isEmpty() -> ""
         rivals.none { it.col == from.col } -> "${'a' + from.col}"

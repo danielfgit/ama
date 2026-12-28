@@ -9,7 +9,7 @@ fun board(text: String): Board = Board.parse(text)
 
 // Boards that several test files share. Tests that check the text of a board (parsing, toString) keep their own literal.
 
-/** The example challenge of notas/AMA.txt (GUIA.md section 9). */
+/** The example challenge of GUIA.md section 9. */
 val EXAMPLE_CHALLENGE: Board = board("Ta1 Ca2 Ab2 Db3 Rc1")
 
 /** Two rooks, two bishops and a king. */

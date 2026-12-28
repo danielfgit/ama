@@ -51,6 +51,12 @@ enum class Medal(val id: String, val group: MedalGroup, val tier: MedalTier?, va
     val byLevel: Boolean get() = tier == null
 }
 
+/** A distintivo of a medal "Por partida perfecta": "you did it this way too" (GUIA.md section 10, improvement 11). */
+enum class MedalMark(val title: String) {
+    LARGE("4x4"),
+    PAWN("Peón"),
+}
+
 /** A medal with the metal it was earned with (the fixed one, or the one of the level). */
 data class EarnedMedal(val medal: Medal, val tier: MedalTier)
 
@@ -62,6 +68,31 @@ internal fun tierOfLevel(level: Difficulty?): MedalTier = when (level ?: Difficu
     Difficulty.EXPERT -> MedalTier.DIAMOND
 }
 
+/** The records that count for medals: won, finished from version 1.6 and not repeated. */
+internal fun counted(records: List<StatsRecord>) = records.filter { it.forMedals && !it.lost && it.countsForRanking }
+
+/** The medal "Por partida perfecta" that [r] earns, or null. A game whose level is not known counts as Fácil. */
+private fun perfectMedalOf(r: StatsRecord): Medal? = if (r.extraMoves != 0 || r.hints != 0) null else when (r.level ?: Difficulty.EASY) {
+    Difficulty.EASY -> Medal.PERFECT_EASY
+    Difficulty.NORMAL -> Medal.PERFECT_NORMAL
+    Difficulty.HARD -> Medal.PERFECT_HARD
+    Difficulty.EXPERT -> Medal.PERFECT_EXPERT
+}
+
+/** The distintivos of [records]: each one comes from a game that earns that medal. */
+internal fun medalMarksOf(records: List<StatsRecord>): Map<Medal, List<MedalMark>> {
+    val marks = linkedMapOf<Medal, MutableSet<MedalMark>>()
+    for (r in counted(records)) {
+        val medal = perfectMedalOf(r) ?: continue
+        val found = buildList {
+            if (r.side == BoardShape.LARGE_SIDE) add(MedalMark.LARGE)
+            if (r.pawns == true) add(MedalMark.PAWN)
+        }
+        if (found.isNotEmpty()) marks.getOrPut(medal) { mutableSetOf() }.addAll(found)
+    }
+    return marks.mapValues { (_, set) -> set.sorted() }
+}
+
 /**
  * The medals of [records] with their metal (GUIA.md section 10, improvement 11). Only the games that were won and
  * finished from version 1.6 count ([StatsRecord.forMedals]): older records and games lost by time give no medal and add
@@ -69,19 +100,11 @@ internal fun tierOfLevel(level: Difficulty?): MedalTier = when (level ?: Difficu
  * are in the order the games ended.
  */
 internal fun medalTiersOf(records: List<StatsRecord>): Map<Medal, MedalTier> {
-    val counted = records.filter { it.forMedals && !it.lost && it.countsForRanking }
+    val counted = counted(records)
     val tiers = linkedMapOf<Medal, MedalTier>()
     // The group "Por partida perfecta": one medal per level, for a game of that level with the minimum of moves and no
-    // hint. A game whose level is not known counts as Fácil. The metal is the fixed one of the medal.
-    val perfect = mapOf(
-        Difficulty.EASY to Medal.PERFECT_EASY, Difficulty.NORMAL to Medal.PERFECT_NORMAL,
-        Difficulty.HARD to Medal.PERFECT_HARD, Difficulty.EXPERT to Medal.PERFECT_EXPERT,
-    )
-    for (r in counted) {
-        if (r.extraMoves != 0 || r.hints != 0) continue
-        val medal = perfect.getValue(r.level ?: Difficulty.EASY)
-        tiers[medal] = medal.tier!!
-    }
+    // hint. The metal is the fixed one of the medal.
+    for (r in counted) perfectMedalOf(r)?.let { tiers[it] = it.tier!! }
 
     fun reached(value: Int, vararg steps: Pair<Int, Medal>) = steps.filter { value >= it.first }.forEach { tiers[it.second] = it.second.tier!! }
     // "Primera partida": the metal is the level of the first counted game.

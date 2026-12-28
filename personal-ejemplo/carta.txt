@@ -1,0 +1,13 @@
+Querida familia:
+
+Esta es una carta de ejemplo. La aplicación la enseña cuando no hay una carta personal.
+
+Cada párrafo va separado por una línea en blanco. Las fotos de la carpeta «fotos» aparecen entre los párrafos.
+
+[foto: atardecer.jpg]
+
+Una línea con la forma [foto: nombre.jpg] coloca esa foto en ese sitio. Sin ninguna línea así, las fotos se reparten solas entre los párrafos.
+
+Gracias por jugar. Que disfrutéis mucho de cada reto.
+
+Un abrazo muy fuerte.

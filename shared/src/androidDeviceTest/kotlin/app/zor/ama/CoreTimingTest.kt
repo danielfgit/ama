@@ -2,9 +2,11 @@ package app.zor.ama
 
 import android.os.Build
 import android.util.Log
+import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.SaveFormat
+import app.zor.ama.core.Settings
 import app.zor.ama.core.Solver
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -59,7 +61,56 @@ class CoreTimingTest {
         log(summary("solve (hint from the challenge start)", solveTimes))
     }
 
+    /**
+     * GUIA.md section 10, improvement 29: making a game takes less than 2 s on the phone. 4x4 is the slow case, and
+     * Difícil and Experto the slowest levels. It also measures the hint and "Continuar" on those games.
+     */
+    @Test
+    fun measureLargeBoardTimes() {
+        for (level in Difficulty.entries) for (pawns in listOf(false, true)) {
+            val config = Settings(boardSize = 4, difficulty = level, pawns = pawns).newGameConfig()
+            val games = ArrayList<app.zor.ama.core.Game>()
+            val generate = (1L..LARGE_SEEDS).map { seed ->
+                val (game, time) = measureTimedValue { GameGenerator.generate(seed, config) }
+                games += game
+                time
+            }
+            val name = "4x4 $level" + if (pawns) " pawns" else ""
+            log(summary("$name generate", generate))
+            val restore = games.take(5).map { game ->
+                val text = SaveFormat.encode(GameSession.start(game).toSaved())
+                measureTime { GameSession.resume(SaveFormat.decode(text)) }
+            }
+            log(summary("$name decode + restore", restore))
+            val solve = games.take(5).flatMap { g -> g.challenges.map { c -> measureTime { Solver.solve(c.start, c.target) } } }
+            log(summary("$name solve", solve))
+        }
+    }
+
+    /**
+     * Review 3.0 point 3 and review 3.1 point 8: "Faltan", the soft hint mark and the viewer run `Solver.solve` on
+     * Dispatchers.Default (`BackgroundSearch.kt`), and a tap on "Pista" runs it too, from wherever the player is. The slow case is a board far from the Reto: the deepest level reachable from
+     * the start of each challenge. The same cases as `PerformanceTest` in core. The limit decided is 50 ms on the phone.
+     */
+    @Test
+    fun measureFarBoardTimes() {
+        val cases = buildList {
+            for (level in Difficulty.entries) for (holes in 0..2) for (pawns in listOf(false, true)) {
+                val config = Settings(boardSize = 4, holes = holes, difficulty = level, pawns = pawns).newGameConfig()
+                for (seed in 1L..2L) {
+                    val challenge = GameGenerator.generate(seed, config).challenges.first()
+                    for (far in Solver.levels(challenge.start).last().take(2)) add(far to challenge.target)
+                }
+            }
+        }
+        cases.take(3).forEach { (far, target) -> Solver.solve(far, target) } // warm-up
+        val times = cases.map { (far, target) -> measureTime { Solver.solve(far, target) } }
+        val sorted = times.sorted()
+        log(summary("4x4 solve from far boards", times) + ", p95 ${sorted[sorted.size * 95 / 100]}")
+    }
+
     private companion object {
+        const val LARGE_SEEDS = 25L
         const val TAG = "AmaTiming"
         const val SEEDS = 20L
     }

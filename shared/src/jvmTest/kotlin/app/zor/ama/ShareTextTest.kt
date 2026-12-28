@@ -37,6 +37,12 @@ class ShareTextTest {
     }
 
     @Test
+    fun aGameOn4x4SaysItsBoard() {
+        // GUIA.md section 10, improvements 17 and 29.
+        assertEquals("AMA · Partida 4x4 de 7 retos · Ángel", resultText(summary(), null, "Ángel", side = 4).lines().first())
+    }
+
+    @Test
     fun aNormalGameSaysHowManyChallengesItHad() {
         val first = resultText(summary(), null, "Ángel").lines().first()
         assertEquals("AMA · Partida de 7 retos · Ángel", first)

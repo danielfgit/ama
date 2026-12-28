@@ -28,9 +28,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.zor.ama.core.Prize
 import app.zor.ama.core.DayDate
 import app.zor.ama.core.Difficulty
 import app.zor.ama.core.GameSummary
+import app.zor.ama.core.Medal
 import app.zor.ama.core.MAX_STARS
 import app.zor.ama.core.EarnedMedal
 import app.zor.ama.core.bestChallenge
@@ -54,11 +56,15 @@ fun SummaryContent(
     onCompare: (() -> Unit)? = null,
     notice: String? = null,
     countsForMedals: Boolean = true,
+    newMarks: Map<Medal, List<String>> = emptyMap(),
+    marksOfOlderMedals: Map<Medal, List<String>> = emptyMap(),
+    side: Int = 3,
+    newPrizes: List<Prize> = emptyList(),
 ) {
     val p = LocalAmaPalette.current
     var shareNote by remember { mutableStateOf<String?>(null) }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().amaVerticalScroll(reading = true),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -71,7 +77,8 @@ fun SummaryContent(
             textAlign = TextAlign.Center,
         )
         // A daily challenge has its date; a normal game tells its level (GUIA.md section 10, improvement 28).
-        (dailyLine(dailyDate) ?: challengeLine(challengeFrom) ?: levelLine(level))?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
+        val origin = dailyLine(dailyDate) ?: challengeLine(challengeFrom) ?: levelLine(level)
+        listOfNotNull(origin, boardLabel(side)?.let { "Tablero $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Text(it, color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center) }
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -117,7 +124,11 @@ fun SummaryContent(
             Text(starsLine(summary), color = p.onBackground, fontSize = 22.sp, textAlign = TextAlign.Center)
         }
         // The medals this game earned (GUIA.md section 10, improvement 11).
-        if (newMedals.isNotEmpty()) NewMedals(newMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+        if (newMedals.isNotEmpty()) NewMedals(newMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth(), newMarks)
+        // A distintivo added to a medal that was already earned. A new medal shows its own above.
+        if (marksOfOlderMedals.isNotEmpty()) NewMarks(marksOfOlderMedals, Modifier.widthIn(max = 560.dp).fillMaxWidth())
+        // The prizes its stars earned (improvement 32).
+        if (newPrizes.isNotEmpty()) NewPrizes(newPrizes, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         // A Personalizado or repeated game gives no medals: say it, so the player knows why (improvement 11).
         if (!countsForMedals && summary.finished) {
             Text("Esta partida no cuenta para las medallas.", color = p.onBackground, fontSize = 20.sp, textAlign = TextAlign.Center)

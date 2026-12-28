@@ -36,6 +36,15 @@ class PerformanceTest {
     private fun exploreAll(): Int = SAMPLE_STARTS.sumOf { start -> Solver.levels(start).sumOf { it.size } }
 
     @Test
+    fun `GUIA 10-34 the BFS table of the sliding puzzle stays within the time limit`() {
+        SlidingPuzzle.computeDistances() // warm-up
+        val times = List(3) { measureTime { SlidingPuzzle.computeDistances() } }
+        val best = times.min()
+        println("Sliding puzzle BFS table: best of 3 runs $best (limit $PUZZLE_LIMIT), times $times")
+        assertTrue(best < PUZZLE_LIMIT, "Sliding puzzle BFS too slow: $best, limit $PUZZLE_LIMIT")
+    }
+
+    @Test
     fun `generating 5 games stays within the time limit`() {
         GameGenerator.generate(1000) // warm-up
         val time = measureTime { for (seed in 1L..5L) GameGenerator.generate(seed) }
@@ -52,6 +61,40 @@ class PerformanceTest {
         val time = measureTime { for (seed in 1L..20L) GameGenerator.generate(seed, config) }
         println("Generating 20 games of 20 challenges: $time (limit $LONG_GAME_LIMIT)")
         assertTrue(time < LONG_GAME_LIMIT, "Generating 20 games of 20 challenges took $time, limit is $LONG_GAME_LIMIT")
+    }
+
+    @Test
+    fun `GUIA 10-29 generating 4x4 games stays within the time limit`() {
+        // The slowest case of the phone limit of 2 s: Experto on 4x4. This is the PC, so the limit is for large regressions.
+        val config = Settings(boardSize = 4, difficulty = Difficulty.EXPERT).newGameConfig()
+        GameGenerator.generate(1000, config) // warm-up
+        val time = measureTime { for (seed in 1L..5L) GameGenerator.generate(seed, config) }
+        println("Generating 5 games of 4x4 Experto: $time (limit $LARGE_LIMIT)")
+        assertTrue(time < LARGE_LIMIT, "Generating 5 4x4 games took $time, limit is $LARGE_LIMIT")
+    }
+
+    @Test
+    fun `GUIA 10-29 games with holes need few discarded attempts`() {
+        for (level in Difficulty.entries) for (pawns in listOf(false, true)) for (holes in 1..2) {
+            val config = Settings(boardSize = 4, holes = holes, difficulty = level, pawns = pawns).newGameConfig()
+            val attempts = IntArray(60)
+            for (i in attempts.indices) {
+                val random = SeededRandom(1000L + i)
+                val pieces = GameGenerator.drawPieces(random, config)
+                random.nextInt(PieceColor.entries.size)
+                val shape = GameGenerator.drawShape(random, config)
+                var n = 1
+                while (GameGenerator.attempt(random, pieces, config, shape) == null) {
+                    n++
+                    assertTrue(n <= 1000, "$level holes $holes seed ${1000 + i}: no game after 1000 attempts")
+                }
+                attempts[i] = n
+            }
+            attempts.sort()
+            val line = "4x4 $level holes=$holes pawns=$pawns: p50 ${attempts[30]}, max ${attempts.last()}"
+            println(line)
+            assertTrue(attempts.last() <= 40, line)
+        }
     }
 
     @Test
@@ -90,7 +133,7 @@ class PerformanceTest {
         // The replay of the history must be linear: it was quadratic when each step counted its own prefix.
         // It is built as a save, not by playing: every call of GameSession on a long history is linear on its own.
         val start = SavedGame.start(GameGenerator.generate(1L))
-        val from = Square.ALL.first { start.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { start.board.legalMoves(it).isNotEmpty() }
         val move = Move(from, start.board.legalMoves(from).first())
         val events = listOf<HistoryEvent>(HistoryEvent.Play(move)) + List(10_000) { listOf(HistoryEvent.Undo, HistoryEvent.Redo) }.flatten()
         val saved = SaveFormat.decode(SaveFormat.encode(start.copy(board = start.board.move(move), history = listOf(events))))
@@ -100,7 +143,35 @@ class PerformanceTest {
         assertTrue(time < RESTORE_LIMIT, "Restoring a long history took $time, limit is $RESTORE_LIMIT")
     }
 
+    /**
+     * Review 3.0 point 3 and review 3.1 point 8: "Faltan" and the soft hint mark run `Solver.solve` after every move,
+     * from wherever the player is (on Dispatchers.Default, `BackgroundSearch.kt`), and a tap on "Pista" runs it too. The slow case is a board far from the Reto: this takes the boards of the
+     * deepest level reachable from the start of each challenge (4x4, every level, 0 to 2 holes, with and without pawns).
+     */
+    @Test
+    fun `GUIA 10-19 solving from far boards of 4x4 stays within the time limit`() {
+        val cases = farBoardCases()
+        cases.take(3).forEach { (far, target) -> Solver.solve(far, target) } // warm-up
+        val times = cases.map { (far, target) -> measureTime { Solver.solve(far, target) } }.sorted()
+        println("Solve from far 4x4 boards: ${times.size} cases, median ${times[times.size / 2]}, p95 ${times[times.size * 95 / 100]}, max ${times.last()} (limit $FAR_LIMIT)")
+        assertTrue(times.last() < FAR_LIMIT, "Solving from a far 4x4 board took ${times.last()}, limit is $FAR_LIMIT")
+    }
+
+    private fun farBoardCases(): List<Pair<Board, Board>> = buildList {
+        for (level in Difficulty.entries) for (holes in 0..2) for (pawns in listOf(false, true)) {
+            val config = Settings(boardSize = 4, holes = holes, difficulty = level, pawns = pawns).newGameConfig()
+            for (seed in 1L..2L) {
+                val challenge = GameGenerator.generate(seed, config).challenges.first()
+                val deepest = Solver.levels(challenge.start).last()
+                for (far in deepest.take(2)) add(far to challenge.target)
+            }
+        }
+    }
+
     private companion object {
+        // Measured max about 26 ms for 96 far boards (29-11-2026); the limit is about 12 times that.
+        val FAR_LIMIT = 300.milliseconds
+        val LARGE_LIMIT = 6000.milliseconds
         // Linear replay: about 65 ms measured for 20001 events (21-11-2026); the review measured 4 s for the quadratic replay.
         val RESTORE_LIMIT = 1000.milliseconds
         // Measured at about 1 s for 56 games of 1 to 20 challenges; 20 games of 20 challenges get a generous limit.
@@ -108,5 +179,8 @@ class PerformanceTest {
         val LIMIT = 150.milliseconds
         // About 10 ms per game on the baseline machine (about 52 ms for 5 games), so the limit is about 10 times that.
         val GENERATION_LIMIT = 500.milliseconds
+
+        // GUIA.md section 10, improvement 34: the table of the puzzle is built once, before the first hint.
+        val PUZZLE_LIMIT = 500.milliseconds
     }
 }

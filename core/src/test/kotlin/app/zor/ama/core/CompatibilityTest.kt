@@ -27,7 +27,7 @@ class CompatibilityTest {
     /** A save with every event of the history and every optional field a version 1 save can have today. */
     private fun sampleSave(): SavedGame {
         val session = GameSession.start(GameGenerator.generate(1L), TimeLimit.NORMAL, "Prueba")
-        val from = Square.ALL.first { session.board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { session.board.legalMoves(it).isNotEmpty() }
         session.play(from, session.board.legalMoves(from).first())
         session.undo()
         session.redo()

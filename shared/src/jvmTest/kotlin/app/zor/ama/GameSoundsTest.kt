@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.Solver
@@ -55,7 +56,7 @@ class GameSoundsTest {
     fun anIllegalSquareMakesTheIllegalSound() {
         val state = newState()
         val move = solution(state).first()
-        val illegal = Square.ALL.first { it != move.from && it !in state.board.legalMoves(move.from) && state.board.pieceAt(it) == null }
+        val illegal = BoardShape.SMALL.squares.first { it != move.from && it !in state.board.legalMoves(move.from) && state.board.pieceAt(it) == null }
         state.onTap(move.from)
         state.onTap(illegal)
         assertEquals(listOf(Sound.ILLEGAL), heard)
@@ -64,7 +65,7 @@ class GameSoundsTest {
     @Test
     fun aPieceThatCannotMoveMakesTheIllegalSoundOnDragToo() {
         val state = newState()
-        val blocked = Square.ALL.firstOrNull { state.board.pieceAt(it) != null && state.board.legalMoves(it).isEmpty() }
+        val blocked = BoardShape.SMALL.squares.firstOrNull { state.board.pieceAt(it) != null && state.board.legalMoves(it).isEmpty() }
         if (blocked != null) {
             assertEquals(false, state.onDragStart(blocked))
             assertEquals(listOf(Sound.ILLEGAL), heard)

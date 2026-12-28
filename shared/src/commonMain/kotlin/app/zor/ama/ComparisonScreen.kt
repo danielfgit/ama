@@ -40,12 +40,12 @@ fun ComparisonScreen(comparison: Comparison, onBack: () -> Unit) {
             .amaBackground(p)
             .safeDrawingPadding()
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .amaVerticalScroll(reading = true)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Comparación", color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text("Comparación" + (boardLabel(comparison.side)?.let { " $it" } ?: ""), color = p.bannerTitle, fontFamily = AmaFonts.title(), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(winnerText(comparison), color = p.onBackground, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Column(
             modifier = Modifier

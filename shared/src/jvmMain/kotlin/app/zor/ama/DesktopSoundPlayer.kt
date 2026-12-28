@@ -24,12 +24,12 @@ class DesktopSoundPlayer : SoundPlayer {
         }
     }
 
-    override fun startMusic(wav: ByteArray) {
+    override fun startMusic(wav: ByteArray, loop: Boolean) {
         if (music != null) return
         try {
             val clip = AudioSystem.getClip()
             clip.open(AudioSystem.getAudioInputStream(ByteArrayInputStream(wav)))
-            clip.loop(Clip.LOOP_CONTINUOUSLY)
+            if (loop) clip.loop(Clip.LOOP_CONTINUOUSLY) else clip.start()
             music = clip
         } catch (e: Exception) {
             // Silent.

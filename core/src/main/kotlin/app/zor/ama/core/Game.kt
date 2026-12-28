@@ -24,4 +24,7 @@ data class Game(
     val color: PieceColor,
     val challenges: List<Challenge>,
     val ranges: List<IntRange>,
-)
+) {
+    /** The size of the board of the game. */
+    val shape: BoardShape get() = challenges.first().start.shape
+}

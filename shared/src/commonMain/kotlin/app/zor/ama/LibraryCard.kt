@@ -29,10 +29,14 @@ internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::forma
     val saved = row.saved
     val whenText = formatDate(row.modifiedMillis)
     if (saved == null) return LibraryCard(row.id, "Partida dañada", whenText, "Solo se puede borrar", finished = false, damaged = true)
-    val level = Difficulty.of(saved.ranges)?.let { " · ${difficultyName(it)}" } ?: ""
+    val size = boardLabel(saved.shape.side)
+    val level = (size?.let { " · $it" } ?: "") + (Difficulty.of(saved.ranges)?.let { " · ${difficultyName(it)}" } ?: "") +
+        (if (saved.blind) " · A ciegas" else "")
     // A daily challenge has its date; a game sent by someone says who (GUIA.md section 10, improvement 5).
     val title = DailyChallenge.dateOf(saved.seed)?.let { "Reto del día $it" }
         ?: (challengeLine(saved.challengeFrom)?.let { it + level } ?: ("Partida" + level))
+    // "Partida 4x4 · Experto" reads better than "Partida · 4x4 · Experto".
+    val shownTitle = if (size == null) title else title.replaceFirst("Partida · $size", "Partida $size")
     val lost = saved.status == GameStatus.LOST
     val finished = saved.status == GameStatus.FINISHED || lost
     val status = if (lost) {
@@ -43,7 +47,7 @@ internal fun libraryCard(row: LibraryRow, formatDate: (Long) -> String = ::forma
     } else {
         "Reto ${saved.currentChallenge} / ${saved.ranges.size}"
     }
-    return LibraryCard(row.id, title, whenText, status, finished, damaged = false, lost = lost, opponentId = opponentId)
+    return LibraryCard(row.id, shownTitle, whenText, status, finished, damaged = false, lost = lost, opponentId = opponentId)
 }
 
 /** What the player can do with a game of Mis partidas. */

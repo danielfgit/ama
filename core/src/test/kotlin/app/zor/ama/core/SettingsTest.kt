@@ -36,6 +36,28 @@ class SettingsTest {
     }
 
     @Test
+    fun `GUIA 10-29 the settings ask for 5 pieces by default`() {
+        assertEquals(5, Settings().pieceCount)
+        assertEquals(5, SettingsFormat.decode("""{"markPlaced": true}""").pieceCount)
+        assertEquals(6, SettingsFormat.decode(SettingsFormat.encode(Settings(pieceCount = 6))).pieceCount)
+        // A wrong number in the file takes a valid one.
+        assertEquals(6, SettingsFormat.decode("""{"pieceCount": 12}""").pieceCount)
+        assertEquals(6, Settings(pieceCount = 6).newGameConfig().pieceCount)
+        assertEquals(5, Settings().newGameConfig().pieceCount)
+    }
+
+    @Test
+    fun `GUIA 10-29 on 4x4 the level fixes the challenges even when custom`() {
+        assertEquals(3, Settings().boardSize)
+        assertEquals(3, SettingsFormat.decode("""{"markPlaced": true}""").boardSize)
+        assertEquals(3, SettingsFormat.decode("""{"boardSize": 9}""").boardSize)
+        assertEquals(4, SettingsFormat.decode(SettingsFormat.encode(Settings(boardSize = 4))).boardSize)
+        val custom = Settings(boardSize = 4, custom = true, challengeCount = 2, timeLimitOn = true, timeLimit = TimeLimit.HARD)
+        assertEquals(7, custom.newGameConfig().ranges.size)
+        assertEquals(TimeLimit.HARD, custom.newGameTimeLimit())
+    }
+
+    @Test
     fun theOptionsSurviveWritingAndReading() {
         val settings = Settings(markPlaced = true, showMinimum = false, lightMode = true, sound = false, animations = false, showMovesLeft = true)
         assertEquals(settings, SettingsFormat.decode(SettingsFormat.encode(settings)))
@@ -292,7 +314,10 @@ class SettingsTest {
 
     @Test
     fun theTimeLimitOfNewGamesIsThatOfTheLevelUnlessCustom() {
-        assertEquals(TimeLimit.RELAXED, Settings(difficulty = Difficulty.HARD, timeLimitOn = false).newGameTimeLimit())
+        assertNull(Settings(difficulty = Difficulty.EASY, timeLimitOn = true).newGameTimeLimit())
+        assertEquals(TimeLimit.RELAXED, Settings(difficulty = Difficulty.NORMAL, timeLimitOn = false).newGameTimeLimit())
+        assertEquals(TimeLimit.NORMAL, Settings(difficulty = Difficulty.HARD, timeLimitOn = false).newGameTimeLimit())
+        assertEquals(TimeLimit.HARD, Settings(difficulty = Difficulty.EXPERT).newGameTimeLimit())
         assertEquals(
             TimeLimit.HARD,
             Settings(difficulty = Difficulty.HARD, custom = true, timeLimitOn = true, timeLimit = TimeLimit.HARD).newGameTimeLimit(),

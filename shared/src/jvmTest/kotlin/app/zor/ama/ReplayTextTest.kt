@@ -1,5 +1,6 @@
 package app.zor.ama
 
+import app.zor.ama.core.BoardShape
 import app.zor.ama.core.GameGenerator
 import app.zor.ama.core.GameSession
 import app.zor.ama.core.HistoryEvent
@@ -15,7 +16,7 @@ class ReplayTextTest {
     private fun session() = GameSession.start(GameGenerator.generate(1L))
 
     private fun GameSession.anyMove(): Move {
-        val from = Square.ALL.first { board.legalMoves(it).isNotEmpty() }
+        val from = BoardShape.SMALL.squares.first { board.legalMoves(it).isNotEmpty() }
         return Move(from, board.legalMoves(from).first())
     }
 

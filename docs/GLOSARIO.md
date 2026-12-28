@@ -3,6 +3,18 @@
 Términos técnicos del proyecto AMA. Las reglas del juego están en `GUIA.md`; si algo no coincide, manda `GUIA.md`.
 Los términos van en orden alfabético.
 
+## Artifact
+
+**Definición.** Fichero que un workflow de GitHub Actions guarda para descargarlo, como un instalador. Caduca. Para descargarlo hace falta una cuenta de GitHub.
+
+## GitHub Pages
+
+**Definición.** Servicio de GitHub que publica páginas web de un repositorio. En este proyecto publica el manual de usuario. La página es pública.
+
+## Pre-release
+
+**Definición.** Página pública de descarga de GitHub marcada como provisional. En este proyecto sirve para la demostración (etiqueta móvil `preview`). No es la release de los padres.
+
 ## Rango
 
 **Definición.** Intervalo de números enteros, como `3..5`, que fija cuántas jugadas puede tener como mínimo un reto.
@@ -25,6 +37,10 @@ Hay que distinguir dos clases de rango:
 **Reglas que comprueba `GeneratorConfig`:** hay al menos un rango, cada rango empieza en 1 o más y no está vacío, y el máximo no baja de un rango al siguiente.
 
 **Dónde está.** `GUIA.md` §5, `core/.../GeneratorConfig.kt`, `core/.../GameGenerator.kt` y `core/.../SaveFormat.kt`.
+
+## Runner
+
+**Definición.** Máquina limpia de GitHub que ejecuta un job de un workflow. Cada runner tiene un sistema: Linux, Windows o macOS.
 
 ## Semilla
 
@@ -54,8 +70,12 @@ Por la misma razón no se usa `kotlin.random.Random`: su algoritmo puede cambiar
 
 **Definición.** En este proyecto, una **versión** (1.1, 2.0, 2.1…) es un hito de organización: agrupa mejoras de `GUIA.md` §10 en una rama. No es una **release**.
 
-**Release.** La entrega de la aplicación a los padres. A partir de ahí hay instalaciones y partidas guardadas que proteger, y se etiqueta en git. Hoy se prevé llamarla 1.0, pero el número lo decide el autor.
+**Release.** La entrega de la aplicación a los padres. A partir de ahí hay instalaciones y partidas guardadas que proteger. La primera release fue la 3.5.2, entregada a los padres el 24-12-2026.
 
 **Por qué importa.** Mientras no haya release, una versión intermedia no tiene usuarios: no hace falta revisarla por separado, etiquetarla ni mantener compatibilidad con ella. Sí hay que no bajar `ama.version`, porque un móvil con una versión instalada puede rechazar un número menor.
 
-**Dónde está.** `PLAN.md` ("Versiones después de la 1.0") y `AGENTS.md`.
+**Dónde está.** `CHANGELOG.md` y `AGENTS.md`.
+
+## Workflow
+
+**Definición.** Fichero YAML en `.github/workflows/` que dice cuándo se ejecuta GitHub Actions y qué hace.

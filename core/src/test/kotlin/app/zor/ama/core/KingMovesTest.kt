@@ -27,7 +27,7 @@ class KingMovesTest {
     @Test
     fun `GUIA 3 king reaches all 8 neighbours from the centre`() {
         assertEquals(
-            Square.ALL - sq("b2"),
+            BoardShape.SMALL.squares - sq("b2"),
             board("Rb2").legalMoves(sq("b2")),
         )
     }

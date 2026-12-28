@@ -33,6 +33,13 @@ class StatsTextTest {
     }
 
     @Test
+    fun aBestGameSaysSixPiecesAndPawns() {
+        // GUIA.md section 10, improvement 21.
+        val game = record(extra = 0).copy(pieceCount = 6, pawns = true)
+        assertEquals("1. Fácil · x · 36 jugadas (mínimo 36) · en el mínimo · 6 piezas · Peón", bestGameText(1, game, formatDate = { "x" }))
+    }
+
+    @Test
     fun theDateIsTheDayWithoutTheTime() {
         val day = dateOnly(1_795_181_477_119L)
         assertEquals(10, day.length, day)

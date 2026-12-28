@@ -5,6 +5,17 @@ import kotlin.test.assertEquals
 
 /** GUIA.md section 10, improvement 2: the time limit of a challenge, 60 s + 30 s per minimum move. */
 class TimeLimitTest {
+    @Test
+    fun `GUIA 10-2 a 4x4 challenge has a quarter more time`() {
+        assertEquals(150_000L, timeLimitMillis(2, TimeLimit.NORMAL, side = 4))
+        assertEquals(450_000L, timeLimitMillis(10, TimeLimit.NORMAL, side = 4))
+        assertEquals(900_000L, timeLimitMillis(10, TimeLimit.RELAXED, side = 4))
+        assertEquals(75_000L, timeLimitMillis(2, TimeLimit.HARD, side = 4))
+        assertEquals(360_000L, timeLimitMillis(10, TimeLimit.NORMAL, side = 3))
+        val game = GameSession.start(GameGenerator.generate(1L, GeneratorConfig.forLevel(Difficulty.EXPERT, 10, side = 4)), TimeLimit.NORMAL)
+        assertEquals(timeLimitMillis(game.challenge.minMoves, TimeLimit.NORMAL, side = 4), game.remainingMillis)
+    }
+
     private fun seconds(minMoves: Int, limit: TimeLimit) = timeLimitMillis(minMoves, limit) / 1000
 
     @Test
