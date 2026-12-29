@@ -18,7 +18,7 @@ Cada sección nombra su fuente. Lo que no está comprobado aparece como **por co
 | Datos que salen del dispositivo | Lo que el jugador envía a mano: una partida, un resultado o el registro. Además, la copia de seguridad de Android, si está activada (sección 4) |
 | Registro de errores | Local, sin nombres, sin rutas y sin el texto de las partidas |
 | Dependencias | Versiones directas fijadas en un catálogo. Wrapper de Gradle con suma SHA-256. Las bibliotecas de Gradle no tienen verificación de sumas (sección 11) |
-| GitHub | Repositorio público, con una Release de demostración. Siete workflows sin secrets, sin claves y sin contenido personal (sección 9) |
+| GitHub | Repositorio público, con una Release de demostración. Siete workflows sin contenido personal. Solo uno usa secrets: la clave de demostración (sección 9) |
 | Licencia | [`AGPL-3.0-or-later`](../LICENSE). Fuentes tipográficas con SIL Open Font License 1.1 ([licencias/](licencias/)) |
 
 ## 2. Permisos
@@ -176,10 +176,11 @@ El detalle de cada workflow está en [WORKFLOWS.md](WORKFLOWS.md).
 - **Repositorio público.** Todo lo que está en Git lo puede leer cualquiera.
 - **Ramas:** `main` y `develop` no tienen protección en GitHub (29-12-2026).
 - **Siete workflows:** `ci`, `installers`, `preview`, `release`, `manual`, `diagrams` y `pages`.
-- **Sin secrets, sin claves de firma y sin `personal/`.** `preview` y `release` comprueban que esa carpeta no existe antes de publicar. Usan el token temporal que da GitHub.
+- **Secrets:** solo la clave que firma el APK de demostración, en el *environment* `demo-signing`, limitado a `main` y a las etiquetas `v*`. La clave de los padres no está en GitHub.
+- **Sin `personal/`.** `preview` y `release` comprueban que esa carpeta no existe antes de publicar. Usan el token temporal que da GitHub.
 - **Permisos:** solo lectura por defecto. Solo los jobs que publican tienen más: `contents: write`, o `pages: write` e `id-token: write`.
 - **Acciones:** solo de `actions/*` y `gradle/*`, fijadas por SHA.
-- **Instaladores públicos:** son de demostración y llevan `SHA256SUMS.txt`. El APK no está firmado. El MSI no tiene firma y el DMG solo tiene firma «ad hoc».
+- **Instaladores públicos:** son de demostración y llevan `SHA256SUMS.txt`. El APK se firma con la clave de demostración, pero el de la Release 3.5.2 es anterior y no está firmado. El MSI no tiene firma y el DMG solo tiene firma «ad hoc».
 - **Release pública:** «AMA 3.5.2», del 28-12-2026, con `.apk`, `.deb`, `.dmg`, `.msi` y las sumas. No lleva el manual, porque es anterior a él. No hay ninguna vista previa publicada (29-12-2026).
 - **Manual de usuario y diagramas:** están publicados en GitHub Pages. No llevan datos personales ni cargan nada de internet.
 - **APK de los padres:** se compila y se firma en local. La clave está fuera del repositorio: se guarda en local y Git la ignora.

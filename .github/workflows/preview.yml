@@ -1,5 +1,5 @@
 # Public demo pre-release for people without a GitHub account (a Mac validator, for example).
-# It replaces the moving tag "preview". No personal content, no signing. See docs/WORKFLOWS.md.
+# It replaces the moving tag "preview". No personal content. Only the APK is signed, with the demo key. See docs/WORKFLOWS.md.
 name: preview
 
 on:
@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build:
     uses: ./.github/workflows/installers.yml
+    secrets: inherit # The demo key that signs the APK.
     with:
       retention_days: 1
 
@@ -60,12 +61,12 @@ jobs:
         run: |
           version=$(sed -n 's/^ama\.version=//p' gradle.properties | tr -d '\r')
           cat > notes.md <<EOF
-          Demostración de AMA ${version}. Sin datos personales. Sin firmar. Solo para pruebas.
+          Demostración de AMA ${version}. Sin datos personales. Solo para pruebas.
 
-          - Windows: el instalador \`.msi\`. SmartScreen avisará.
+          - Windows: el instalador \`.msi\`, sin firmar. SmartScreen avisará.
           - macOS: el \`.dmg\`, solo para Mac con Apple Silicon. Sin probar por el autor.
           - Linux: el paquete \`.deb\`.
-          - Android: el \`.apk\` no está firmado y no se instala hasta que alguien lo firme.
+          - Android: el \`.apk\`, firmado con una clave de demostración. Se instala como «AMA demo».
           - Manual de usuario: \`ama-manual-${version}.pdf\`, o el \`.html\` para leerlo en el navegador.
 
           Compilado desde el commit ${SHA}. Comprueba los ficheros con \`SHA256SUMS.txt\`.

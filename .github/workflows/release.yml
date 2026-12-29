@@ -35,6 +35,7 @@ jobs:
   build:
     needs: check
     uses: ./.github/workflows/installers.yml
+    secrets: inherit # The demo key that signs the APK.
     with:
       retention_days: 1
 
@@ -79,7 +80,7 @@ jobs:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           cat > notes.md <<EOF
-          Instaladores de demostración de AMA ${VERSION}, sin datos personales y sin firmar. El instalador de los padres se compila en local.
+          Instaladores de demostración de AMA ${VERSION}, sin datos personales. Solo el \`.apk\` está firmado, con una clave de demostración. El instalador de los padres se compila en local.
 
           Manual de usuario: \`ama-manual-${VERSION}.pdf\`, o el \`.html\` para leerlo en el navegador.
           EOF
