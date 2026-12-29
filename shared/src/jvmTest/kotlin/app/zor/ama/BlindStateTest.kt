@@ -37,7 +37,7 @@ class BlindStateTest {
 
     @Test
     fun aLookKeepsTheInvitingGlowUntilThePieceMoves() {
-        // Defect D4: the Juego glows until the first move. "Mirar" adds 1 move but moves nothing.
+        // The Juego glows until the first move. "Mirar" adds 1 move but moves nothing.
         val game = state()
         game.hideReto()
         game.look()

@@ -118,7 +118,7 @@ data class Settings(
         /** The sizes the player can choose for each log file, in KB (improvement 25). The second one is the default. */
         val LOG_SIZES = listOf(100, 200, 500, 1000)
 
-        /** The most characters of a name (GUIA.md section 10, improvements 17 and 25: defect D6 of phase 8b). */
+        /** The most characters of a name (GUIA.md section 10, improvements 17 and 25). */
         const val NAME_MAX = 10
 
         /** The letters of a name besides A-Z: the accented vowels, ñ and ü (GUIA.md section 10, improvement 25). */

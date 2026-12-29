@@ -72,7 +72,7 @@ class GameState(
 
     private val clock = GameClock(session, timeSource)
 
-    /** The last change of the board was a hint or a redo: its piece slides slowly ($1efect D$2, phase 9a). */
+    /** The last change of the board was a hint or a redo: its piece slides slowly. */
     var slowSlide by mutableStateOf(false)
         private set
 

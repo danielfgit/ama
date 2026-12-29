@@ -98,7 +98,7 @@ internal fun Portrait(game: GameState, onBack: () -> Unit, onSend: (() -> Unit)?
             val wanted = minOf(maxWidth, (maxHeight - gap) / (1f + RETO_SCALE * TOP_ROW_SCALE))
             val reto = minOf(wanted * RETO_SCALE, maxWidth * 0.55f)
             val rowWidth = maxOf(wanted, reto + gap + 120.dp).coerceAtMost(maxWidth)
-            // The Juego board is sized from the screen, not from what the cards leave ($1efect D$2, phase 9a): the top
+            // The Juego board is sized from the screen, not from what the cards leave: the top
             // row has a fixed height and the cards scroll inside it. With a big system font the cards grow, but the
             // boards keep their size.
             val topRow = reto * TOP_ROW_SCALE
@@ -299,7 +299,7 @@ private fun JuegoBoard(game: GameState, side: Dp) {
         board = game.board,
         pieceColor = game.pieceColor,
         highlighted = !game.locked,
-        // Before the first move of the game the frame glows more, so a new player sees where to tap (defect D4).
+        // Before the first move of the game the frame glows more, so a new player sees where to tap.
         inviting = !game.locked && game.challengeNumber == 1 && game.untouched,
         selected = game.selected,
         targets = game.targets,
@@ -338,7 +338,7 @@ private fun StatCards(game: GameState, pairInRow: Boolean, modifier: Modifier = 
         rememberMovesLeft(game, settings.showMovesLeft),
         settings.showMovesLeft,
     )
-    // The panel has a fixed height ($1efect D$2, phase 9a), so its text follows the system font only up to
+    // The panel has a fixed height, so its text follows the system font only up to
     // CARDS_MAX_FONT_SCALE. Past that the panel scrolls.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, CARDS_MAX_FONT_SCALE))) {

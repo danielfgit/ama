@@ -172,10 +172,12 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days || 7 }}
 
-  # Demonstration APK, unsigned. The parents' APK is built and signed locally. No secrets, no signing key.
+  # Demonstration APK, signed with the demo key. The parents' APK is built and signed locally, and its key is never here.
+  # The demo-signing environment holds the demo key. It accepts only main and the v* tags.
   apk:
     name: apk (android)
     runs-on: ubuntu-24.04
+    environment: demo-signing
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -217,12 +219,32 @@ jobs:
           grep "^package:" badging.txt
           grep -q "^package: name='app.zor.ama.demo' .*versionName='$VERSION'" badging.txt
           grep -q "^application-label:'AMA demo'" badging.txt
-          # The APK must have no signature.
+          # Gradle must not sign the APK: the next step does.
           if unzip -l "$apk" | grep -q 'META-INF/.*\.\(RSA\|DSA\|EC\)$'; then echo "The APK is signed"; exit 1; fi
+
+      # Only this step receives the secrets.
+      - name: Sign the APK
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          KEYSTORE_BASE64: ${{ secrets.DEMO_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.DEMO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The secrets of the demo-signing environment are missing. See docs/WORKFLOWS.md."
+            exit 1
+          fi
+          tools=$(dirname "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)")
+          keystore="$RUNNER_TEMP/demo.jks"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          "$tools/zipalign" -f -p 4 androidApp/build/outputs/apk/demo/*-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias demo --ks-pass env:KEYSTORE_PASSWORD \
+            --out "ama-demo-$VERSION.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "ama-demo-$VERSION.apk"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ama-demo-${{ steps.version.outputs.value }}-android-unsigned
-          path: androidApp/build/outputs/apk/demo/*-unsigned.apk
+          name: ama-demo-${{ steps.version.outputs.value }}-android
+          path: ama-demo-${{ steps.version.outputs.value }}.apk
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days || 7 }}

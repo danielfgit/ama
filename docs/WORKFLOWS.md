@@ -4,7 +4,8 @@ Este documento describe los siete workflows de `.github/workflows/`. Dice qué h
 Los términos de GitHub Actions (artifact, runner, workflow, pre-release) están en el [glosario](GLOSARIO.md).
 
 Reglas comunes a todos:
-- No usan secrets, ni claves de firma, ni `personal/`. Compilan con `personal-ejemplo/` y sin dedicatoria.
+- No usan `personal/`. Compilan con `personal-ejemplo/` y sin dedicatoria.
+- No usan secrets ni claves de firma, con una excepción: el job `apk` de `installers.yml` firma el APK de demostración (sección 2). La clave de los padres nunca está en GitHub.
 - Solo usan acciones de `actions/*` y `gradle/*`, fijadas por SHA, con la versión en un comentario. La Release usa `gh`.
 - Leen `ama.version` de `gradle.properties`. Nunca escriben una versión.
 - Sirven solo para tests, instaladores de demostración, el manual de usuario y los diagramas. Primero se compila y se prueba en local.
@@ -17,7 +18,7 @@ Reglas comunes a todos:
 | Workflow | Para qué | Cuándo se ejecuta | Qué produce |
 |---|---|---|---|
 | `ci.yml` | Comprobar que el código pasa los tests | Push a `develop` o `main` que cambia código; a mano | Nada (solo un verde o un rojo) |
-| `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` sin firmar |
+| `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` firmado con la clave de demostración |
 | `preview.yml` | Dar los instaladores y el manual a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
 | `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
 | `manual.yml` | Generar el manual de usuario y comprobarlo | Push a `develop` que cambia el manual; a mano; lo llaman `preview.yml`, `release.yml` y `pages.yml` | Artifact: el manual en PDF y HTML |
@@ -54,7 +55,7 @@ Diagrama interactivo: [integración continua y publicación](https://danielfgit.
 
 **Qué hace.** Tiene dos tipos de job:
 - `installer`: una matriz con Linux (`.deb`), Windows (`.msi`) y macOS (`.dmg`, solo Apple Silicon). En cada sistema pasa los tests de `shared` y `desktopApp`, construye el instalador, lo comprueba y lo sube como artifact.
-- `apk`: pasa los tests Android de `shared`, construye el APK de demostración y lo sube sin firmar.
+- `apk`: pasa los tests Android de `shared`, construye el APK de demostración, lo firma con la clave de demostración y lo sube.
 
 **Para qué.** Tener instaladores de los tres sistemas sin depender de las máquinas del autor. Es la única forma de generar el de macOS. Son **demostraciones**: sin datos personales y sin dedicatoria.
 
@@ -68,12 +69,17 @@ Diagrama interactivo: [integración continua y publicación](https://danielfgit.
 - `.deb`: la versión del paquete y el lanzador.
 - `.msi`: la versión en el nombre y un tamaño mínimo de 30 MB.
 - `.dmg`: lo monta, lee la versión del `Info.plist` y mira la firma (`jpackage` ya firma «ad hoc»).
-- `.apk`: el paquete `app.zor.ama.demo`, la etiqueta «AMA demo» y que no tiene firma.
+- `.apk`: el paquete `app.zor.ama.demo`, la etiqueta «AMA demo» y que Gradle no lo ha firmado. Después lo firma y verifica la firma con `apksigner`.
 
-**Qué produce.** Artifacts `ama-demo-<versión>-<sistema>-<arquitectura>` y `ama-demo-<versión>-android-unsigned`. Por defecto caducan a los 7 días. Duran unos 5 minutos.
+**Qué produce.** Artifacts `ama-demo-<versión>-<sistema>-<arquitectura>` y `ama-demo-<versión>-android`. Por defecto caducan a los 7 días. Duran unos 5 minutos.
 
 **Detalles.**
-- El APK no se instala: hay que firmarlo en local, con una clave distinta de la de los padres (`TECNOLOGIA.md`).
+- El APK se instala tal cual, como «AMA demo». Su clave es distinta de la de los padres.
+- **Clave de demostración:** está en el *environment* `demo-signing` de GitHub, en dos secrets: `DEMO_KEYSTORE_BASE64` (el fichero `ama-demo.jks` en base64) y `DEMO_KEYSTORE_PASSWORD`. El alias es `demo`. Solo el paso de firma los recibe.
+- **Ramas:** `demo-signing` solo admite `main` y las etiquetas `v*`. Desde otra rama, GitHub rechaza el job `apk` entero.
+- Sin los secrets, el paso de firma falla. Así nunca se publica un APK sin firmar.
+- `preview.yml` y `release.yml` llaman a este workflow con `secrets: inherit`. Sin esa línea, los secrets pueden llegar vacíos.
+- Si cambia la clave, el móvil rechaza la actualización: hay que desinstalar «AMA demo» y se pierden sus partidas.
 - El MSI está probado en un Windows real. El DMG se genera, pero nadie lo ha probado con un Mac.
 
 ## 3. `preview.yml` — Vista previa pública
@@ -84,12 +90,12 @@ Diagrama interactivo: [integración continua y publicación](https://danielfgit.
 
 **Cuándo se ejecuta.** Solo a mano, con «Run workflow». Solo aparece cuando el fichero está en `main`.
 
-**Qué produce.** La pre-release «Demostración de AMA (vista previa)», con el `.msi`, el `.dmg`, el `.deb`, el `.apk`, el manual (PDF y HTML) y `SHA256SUMS.txt`. El texto avisa: sin datos personales, sin firmar, solo para pruebas.
+**Qué produce.** La pre-release «Demostración de AMA (vista previa)», con el `.msi`, el `.dmg`, el `.deb`, el `.apk`, el manual (PDF y HTML) y `SHA256SUMS.txt`. El texto avisa: sin datos personales, solo para pruebas, y qué instaladores no están firmados.
 
 **Detalles.**
 - No es una versión del proyecto. La etiqueta `preview` se mueve.
 - Los ficheros son públicos mientras exista la pre-release. Se borra desde la web de GitHub (la Release y luego la etiqueta).
-- El APK de la pre-release no está firmado: nadie puede instalarlo tal cual.
+- El APK de la pre-release está firmado con la clave de demostración: cualquiera puede instalarlo.
 
 ## 4. `release.yml` — Release de una versión
 
@@ -198,13 +204,13 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
-## Estado (28-12-2026)
+## Estado (29-12-2026)
 
 - `ci.yml`: probado en `develop`, en verde.
 - `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.
 - `preview.yml`: probado, con descarga sin sesión y sumas correctas.
-- `release.yml`: probada la prueba negativa (una etiqueta que no es la versión falla en `check`). La prueba con una etiqueta correcta es la entrega.
+- `release.yml`: probado con una etiqueta que no es la versión (falla en `check`) y con `v3.5.2`, en verde. El autor publicó la Release «AMA 3.5.2» el 28-12-2026.
 - `manual.yml`: probado en `develop`, en verde. El artifact lleva el PDF y el HTML.
-- `pages.yml`: probado en `main`, en verde, solo con el manual. La página y el PDF publicados son iguales a los generados en local.
-- `diagrams.yml` y los diagramas en `pages.yml`: **sin ejecutar todavía en GitHub.** Sus comandos están probados en local.
+- `pages.yml`: probado en `main`, en verde, con el manual y los diagramas. El manual publicado es igual al generado en local. En el PDF solo cambian las fechas de creación.
+- `diagrams.yml`: probado en `develop` y desde `pages.yml`, en verde. La web publicada tiene las 27 vistas y no carga nada de fuera.
 - El manual en `preview.yml` y `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueba en la próxima vista previa o Release.

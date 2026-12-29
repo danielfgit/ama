@@ -233,7 +233,7 @@ class GameStateTest {
 
     @Test
     fun theHintAndTheRedoSlideSlowlyButAMoveAndAnUndoDoNot() {
-        // $1efect D$2, phase 9a: the piece of a hint or a redo moves slowly, so the player sees it.
+        // The piece of a hint or a redo moves slowly, so the player sees it.
         val state = newState()
         assertFalse(state.slowSlide)
         state.hint()

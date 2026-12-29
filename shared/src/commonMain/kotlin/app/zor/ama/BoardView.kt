@@ -125,7 +125,7 @@ const val RETO_DIM_ALPHA = 0.45f
 const val FRAME_PULSE_MILLIS = 1600
 const val FRAME_GLOW_ALPHA = 0.16f
 
-/** Glow of the Juego board before the first move, so a new player sees where to tap ($1efect D$2, phase 9a). */
+/** Glow of the Juego board before the first move, so a new player sees where to tap. */
 const val INVITE_GLOW_ALPHA = 0.55f
 val INVITE_GLOW_GROW = 7.dp
 
@@ -246,7 +246,7 @@ fun BoardView(
         slide = if (animations && !afterDrag) singleMove(lastBoard, board) else null
         lastBoard = board
     }
-    // The celebration of the pieces (defect D3): 0 at its start, 1 when it is over or when there is none. A board that
+    // The celebration of the pieces: 0 at its start, 1 when it is over or when there is none. A board that
     // already shows a solved challenge when it appears (turning the phone) does not celebrate again.
     val celebrateProgress = remember { Animatable(1f) }
     // The light of the celebration (DISENO.md, step 5): sparkles for a solved challenge, confetti for the end.
@@ -299,7 +299,7 @@ fun BoardView(
             }
             .drawBehind {
                 if (highlighted) {
-                    // Inviting ($1efect D$2, phase 9a): a wider, stronger glow that is also on without animations.
+                    // Inviting: a wider, stronger glow that is also on without animations.
                     val grow = (if (inviting) INVITE_GLOW_GROW else 4.dp).toPx()
                     val strength = if (inviting) 0.6f + 0.4f * pulse else pulse
                     val color = if (inviting) BoardColors.FrameActive else BoardColors.FrameGlow
