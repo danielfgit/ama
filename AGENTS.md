@@ -48,7 +48,7 @@ Read only what the task needs:
 - Versions before 3.5.2 are organisation milestones, not releases: nobody installed them. Version 3.5.2 went to the parents on 24-12-2026 and is the first release. From now on protect installations and saved games, and never lower `ama.version` (a phone may refuse a lower number).
 - A tag `vX.Y.Z` marks a release and triggers `release.yml`. Create tags only when the author asks, and never move one (the exception is the moving `preview` tag of the demo pre-release).
 - Build and test locally first. The APK and the installers for the parents are built and signed locally, never in GitHub Actions.
-- Workflows have no secrets, no signing keys and no personal content. The other workflow rules are in `docs/WORKFLOWS.md`.
+- Workflows have no secrets, no signing keys and no personal content. The only exception is the demo key: the `apk` job of `installers.yml` signs the demo APK with it, from the secrets of the `demo-signing` environment. Never put the parents' key in GitHub. The other workflow rules are in `docs/WORKFLOWS.md`.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
