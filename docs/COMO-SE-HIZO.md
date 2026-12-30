@@ -390,8 +390,34 @@ Datos del 26-12-2026, sobre la rama `develop`.
 | Tableros alcanzables en 4x4 con 5 piezas (por conjunto) | de 131 040 a 524 160 | `ARQUITECTURA.md` |
 | Partida 4x4 más lenta en el móvil (release) | 1,65 s, límite 2 s | sección 6.2 |
 | Versión de la aplicación | 3.5.2 | `gradle.properties` |
+| Duración estimada del proyecto | 62 h - 65 h, incluidas las pruebas y los despliegues en varios entornos | Medidas del autor y estimación a partir del historial de `git` |
 
 Las líneas cuentan todo, también comentarios y líneas vacías.
+
+**Consumo total de tokens.** AMA costó unos 4.000 millones de tokens. Así se reparten por modelo:
+
+| Modelo | Tokens (millones) | Parte | Salida (millones) |
+|---|---|---|---|
+| Sonnet 5.5 | 1.900 | 48 % | 17 |
+| Opus 5.5 | 1.520 | 39 % | 14 |
+| Haiku 5.5 | 420 | 11 % | 2 |
+| Fable 5.2 | 100 | 3 % | 4 |
+| Total | 3.950 | 100 % | 37 |
+
+### El coste: suscripción frente a API
+
+Con los precios de la API, los tokens de AMA habrían costado unos 4.000 $.
+Ese coste es inviable para un proyecto así, tanto para un producto como para aprender.
+
+Con una suscripción, el coste es aceptable. La suscripción costó 36 € y AMA usó la mitad, aproximadamente.
+Por apenas 20 €, es un método de aprendizaje bastante bueno.
+
+Además, buena parte de esos tokens se podría haber evitado:
+- Al principio, el autor no sabía cómo funcionaba la caché.
+- Algunas tareas se repitieron para comparar consumo, tiempo y calidad entre modelos y técnicas. Por ejemplo, la revisión de código se hizo con Fable, Opus y Sonnet.
+
+**Lo aprendido:** es muy importante llevar la cuenta del consumo y analizar las estadísticas.
+Así la manera de trabajar se adapta siempre a las novedades del *harness* (Claude Code) y del modelo en uso.
 
 ---
 
