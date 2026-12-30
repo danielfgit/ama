@@ -1,0 +1,45 @@
+# Sends the resolved Gradle dependencies to GitHub, for the Dependabot alerts. See docs/WORKFLOWS.md.
+name: dependency-submission
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'build-logic/**'
+      - 'gradle/**'
+      - '**/*.kts'
+      - 'gradle.properties'
+      - '.github/workflows/dependency-submission.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write # Required by the dependency submission API.
+
+concurrency:
+  group: dependency-submission-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true # The newest 25, not the one that the runner image has.
+
+      # compileSdk 37 may be missing on the runner image.
+      - name: Install the Android SDK platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Open-source cache. The default ("enhanced") is proprietary and has its own terms of use.
+          cache-provider: basic

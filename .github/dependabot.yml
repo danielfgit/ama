@@ -6,3 +6,26 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+  # Libraries, Gradle plugins and the wrapper. Versions that are less than 7 days old wait.
+  - package-ecosystem: gradle
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      # The Compose compiler plugin has the version of Kotlin: they move together.
+      kotlin-compose:
+        patterns:
+          - 'org.jetbrains.kotlin:*'
+          - 'org.jetbrains.kotlin.*'
+          - 'org.jetbrains.compose*'
+  # LikeC4, only for the diagrams.
+  - package-ecosystem: npm
+    directory: /docs/diagramas
+    target-branch: develop
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

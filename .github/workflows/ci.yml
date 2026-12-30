@@ -1,8 +1,26 @@
-# Tests on Linux after a merge into develop or main, or by hand. See docs/WORKFLOWS.md.
+# Tests on Linux after a merge into develop or main, for a pull request to them, or by hand. See docs/WORKFLOWS.md.
 name: ci
 
 on:
   push:
+    branches:
+      - develop
+      - main
+    # Allow list: a new file outside these paths runs nothing.
+    paths:
+      - 'core/**'
+      - 'shared/**'
+      - 'desktopApp/**'
+      - 'androidApp/**'
+      - 'build-logic/**'
+      - 'gradle/**'
+      - 'personal-ejemplo/**'
+      - '*.kts'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'gradle.properties'
+      - '.github/**'
+  pull_request: # Mostly the updates of Dependabot.
     branches:
       - develop
       - main
@@ -42,7 +60,8 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '25.0.4'
+          java-version: '25'
+          check-latest: true # The newest 25, not the one that the runner image has.
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:

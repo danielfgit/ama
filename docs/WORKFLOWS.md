@@ -1,6 +1,6 @@
 # AMA — Workflows de GitHub Actions
 
-Este documento describe los siete workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
+Este documento describe los ocho workflows de `.github/workflows/`. Dice qué hace cada uno, para qué sirve y cuándo se ejecuta.
 Los términos de GitHub Actions (artifact, runner, workflow, pre-release) están en el [glosario](GLOSARIO.md).
 
 Reglas comunes a todos:
@@ -8,22 +8,24 @@ Reglas comunes a todos:
 - No usan secrets ni claves de firma, con una excepción: el job `apk` de `installers.yml` firma el APK de demostración (sección 2). La clave de los padres nunca está en GitHub.
 - Solo usan acciones de `actions/*` y `gradle/*`, fijadas por SHA, con la versión en un comentario. La Release usa `gh`.
 - Leen `ama.version` de `gradle.properties`. Nunca escriben una versión.
-- Sirven solo para tests, instaladores de demostración, el manual de usuario y los diagramas. Primero se compila y se prueba en local.
-- Permisos de solo lectura. Solo los jobs que publican tienen más: `contents: write` (vista previa y Release) o `pages: write` e `id-token: write` (GitHub Pages).
-- No se ejecutan en ramas de trabajo, en cada commit ni en pull requests.
+- Sirven solo para tests, instaladores de demostración, el manual de usuario, los diagramas y las alertas de seguridad. Primero se compila y se prueba en local.
+- Permisos de solo lectura. Solo tienen más los jobs que publican, `contents: write` (vista previa y Release) o `pages: write` e `id-token: write` (GitHub Pages), y `dependency-submission.yml`, `contents: write`.
+- No se ejecutan en ramas de trabajo ni en cada commit. En un pull request solo se ejecuta `ci.yml`.
+- Usan el último JDK 25 (`java-version: '25'` y `check-latest: true`). Dos ejecuciones del mismo código pueden usar JDK distintos.
 - El APK y el instalador de los padres se compilan en local. Nunca en GitHub.
 
 ## Resumen
 
 | Workflow | Para qué | Cuándo se ejecuta | Qué produce |
 |---|---|---|---|
-| `ci.yml` | Comprobar que el código pasa los tests | Push a `develop` o `main` que cambia código; a mano | Nada (solo un verde o un rojo) |
+| `ci.yml` | Comprobar que el código pasa los tests | Push o pull request a `develop` o `main` que cambia código; a mano | Nada (solo un verde o un rojo) |
 | `installers.yml` | Generar los instaladores de demostración | Push a `main` que cambia `gradle.properties`; a mano; lo llaman `preview.yml` y `release.yml` | Artifacts: `.deb`, `.msi`, `.dmg`, `.apk` firmado con la clave de demostración |
 | `preview.yml` | Dar los instaladores y el manual a alguien sin cuenta de GitHub | Solo a mano | Pre-release pública `preview` |
 | `release.yml` | Preparar la Release de una versión | Al subir una etiqueta `vX.Y.Z` | Release **en borrador** |
 | `manual.yml` | Generar el manual de usuario y comprobarlo | Push a `develop` que cambia el manual; a mano; lo llaman `preview.yml`, `release.yml` y `pages.yml` | Artifact: el manual en PDF y HTML |
 | `diagrams.yml` | Generar los diagramas de arquitectura y comprobarlos | Push a `develop` que cambia los diagramas; a mano; lo llama `pages.yml` | Artifact: los diagramas en un HTML |
 | `pages.yml` | Publicar el manual y los diagramas en la web | Push a `main` que cambia el manual o los diagramas; a mano | Las páginas <https://danielfgit.github.io/ama/> y <https://danielfgit.github.io/ama/arquitectura/> |
+| `dependency-submission.yml` | Decir a GitHub qué librerías usa el proyecto | Push a `main` que cambia la compilación; a mano | La lista de dependencias, para las alertas |
 
 `preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y a `manual.yml`, y publican lo que sale.
 
@@ -45,6 +47,7 @@ Diagrama interactivo: [integración continua y publicación](https://danielfgit.
 **Cuándo se ejecuta.**
 1. En un push a `develop` o a `main`, **solo si cambia código**: `core/`, `shared/`, `desktopApp/`, `androidApp/`, `build-logic/`, `gradle/`, `personal-ejemplo/`, los `*.kts`, `gradlew`, `gradle.properties` o `.github/`. Un push que solo cambia documentos no ejecuta nada.
 2. A mano, con «Run workflow», en la rama que elijas. Solo aparece cuando el fichero está en `main`.
+3. En un pull request a `develop` o a `main` que cambia esos mismos ficheros. Así las subidas de Dependabot llegan probadas.
 
 **Detalles.**
 - Un push nuevo en la misma rama cancela la ejecución anterior (`concurrency`).
@@ -187,9 +190,36 @@ Diagrama interactivo: [integración continua y publicación](https://danielfgit.
 - **Un cambio de código no lo ejecuta.** Si se mueve una clase, el enlace roto aparece en la siguiente ejecución. Se comprueba antes en local, con `./gradlew diagramas`.
 - No comprueba que las imágenes de los documentos estén al día.
 
-## 8. `dependabot.yml`
+## 8. `dependency-submission.yml` — Dependencias para las alertas
 
-No es un workflow. Cada semana propone subir las versiones de las acciones (y su SHA) como pull requests a `develop`.
+**Qué hace.** Ejecuta Gradle, obtiene la lista completa de librerías y la envía a GitHub con `gradle/actions/dependency-submission`.
+
+**Para qué.** GitHub no ejecuta Gradle: leyendo los ficheros no ve las dependencias indirectas. Sin esta lista, las alertas de Dependabot quedan incompletas.
+
+**Cuándo se ejecuta.**
+1. En un push a `main` que cambia `build-logic/`, `gradle/`, algún `*.kts`, `gradle.properties` o el propio workflow.
+2. A mano, con «Run workflow».
+
+**Detalles.**
+- La lista incluye las herramientas de compilación y de test. Un aviso no siempre afecta a la aplicación.
+- Envía nombres y versiones de librerías. No envía código.
+- Pide `contents: write`, porque la API de GitHub lo exige. El job ejecuta la compilación con ese permiso.
+
+## 9. `dependabot.yml`
+
+No es un workflow. Propone subidas de versión como pull requests a `develop`:
+
+| Qué | Cada cuánto |
+|---|---|
+| Acciones de GitHub (y su SHA) | Semana |
+| Librerías, plugins y wrapper de Gradle | Mes |
+| LikeC4 (`docs/diagramas/`) | Mes |
+
+- Gradle y npm no proponen versiones con menos de 7 días.
+- Kotlin y Compose van en un mismo pull request.
+- GitHub lee este fichero en `main`. Un cambio en `develop` no tiene efecto hasta que llega a `main`.
+- Los pull requests **de seguridad** van siempre a `main`, la rama por defecto. Se usan como aviso: la subida se hace en `develop`.
+- Las alertas y los pull requests de seguridad se activan en la web: Settings → Advanced Security.
 
 ## Cómo lanzar uno a mano
 
@@ -201,10 +231,11 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 | El manual de usuario en PDF y HTML | Pestaña Actions → `manual` → Run workflow (solo si está en `main`) |
 | La web de diagramas en un fichero | Pestaña Actions → `diagrams` → Run workflow (solo si está en `main`) |
 | Publicar otra vez el manual y los diagramas en la web | Pestaña Actions → `pages` → Run workflow, en `main` |
+| Enviar las dependencias a GitHub | Pestaña Actions → `dependency-submission` → Run workflow, en `main` |
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
-## Estado (29-12-2026)
+## Estado (30-12-2026)
 
 - `ci.yml`: probado en `develop`, en verde.
 - `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.
@@ -215,3 +246,4 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 - `diagrams.yml`: probado en `develop` y desde `pages.yml`, en verde. La web publicada tiene las 27 vistas y no carga nada de fuera.
 - El manual en `preview.yml`: probado. La vista previa del 29-12-2026 lo lleva.
 - El manual y el APK firmado en `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueban en la próxima Release.
+- `dependency-submission.yml`, `ci.yml` en pull requests y el último JDK 25: **sin ejecutar todavía en GitHub.**
