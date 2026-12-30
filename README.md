@@ -6,6 +6,8 @@ Hecho con Kotlin Multiplatform y Compose Multiplatform. Versión actual: **3.5.2
 AMA nació como un regalo del autor para sus padres, que juegan al ajedrez. Por eso la letra es grande, los botones son claros y no hay anuncios ni conexión a internet.
 Es también un proyecto de aprendizaje: Kotlin, Compose, desarrollo móvil y trabajo con un agente de IA (Claude Code).
 
+**[Descargar](#descargar)** · **[Manual de usuario](https://danielfgit.github.io/ama/)** · **[Diagramas de arquitectura](https://danielfgit.github.io/ama/arquitectura/)**
+
 <p align="center">
   <img src="docs/img/capturas/partida-3x3.jpg" alt="Partida en un tablero de 3x3: arriba el Reto, abajo el Juego, con una torre elegida, sus casillas posibles y las piezas en su sitio marcadas en verde" height="460">
   <img src="docs/manual/img/tablero-4x4.png" alt="Partida en un tablero de 4x4 con un agujero, un peón y tiempo máximo" height="460">
@@ -30,6 +32,33 @@ Las reglas completas están en [docs/GUIA.md](docs/GUIA.md).
 - Varias partidas guardadas, estadísticas y visor para repetir una partida.
 - Modo claro y oscuro, alto contraste, sonido y animaciones opcionales.
 - Un rincón secreto con una carta, un puzle y felicitaciones en fechas. Su contenido personal no está en el repositorio.
+
+## Descargar
+La [vista previa](https://github.com/danielfgit/ama/releases/tag/preview) tiene los instaladores de demostración, sin datos personales, y el manual de usuario.
+
+| Sistema | Fichero | Qué saber |
+|---|---|---|
+| Android 8.0 o posterior | `ama-demo-<versión>.apk` | Firmado con una clave de demostración. Se instala como «AMA demo». Android pide permiso para instalar aplicaciones de fuera de la tienda |
+| Windows | `AMA-<versión>.msi` | Sin firma: SmartScreen muestra un aviso |
+| Linux (Debian o Ubuntu, 64 bits) | `ama_<versión>_amd64.deb` | |
+| macOS (Apple Silicon) | `AMA-<versión>.dmg` | El autor no lo ha probado |
+
+La [Release 3.5.2](https://github.com/danielfgit/ama/releases/tag/v3.5.2) corresponde a la etiqueta `v3.5.2`. Su APK no está firmado y Android no lo instala: para el móvil, usa la vista previa.
+
+AMA es una aplicación local y no tiene un servidor que desplegar. Publicar es generar los instaladores con [GitHub Actions](docs/WORKFLOWS.md). El manual y los diagramas están en GitHub Pages.
+
+## Stack tecnológico
+| Para qué | Tecnología | Motivo |
+|---|---|---|
+| Lenguaje | Kotlin (Kotlin Multiplatform) | Un solo código para todas las plataformas. El autor venía de Java e IntelliJ, sabía algo de Kotlin y quería profundizar |
+| Interfaz | Compose Multiplatform y Material 3 | La misma interfaz en Android y en el escritorio, con dedo o con ratón |
+| Guardado | Ficheros JSON con `kotlinx.serialization` | Sin base de datos ni servidor |
+| Compilación | Gradle Wrapper y un catálogo de versiones | La misma compilación en local y en GitHub |
+| Tests | `kotlin.test` sobre JUnit | |
+| Automatización | GitHub Actions, Dependabot y CodeQL | Tests, instaladores y avisos de seguridad |
+| Manual y diagramas | AsciiDoc y LikeC4 | Texto versionado junto al código |
+
+Las versiones y los motivos en detalle están en [docs/TECNOLOGIA.md](docs/TECNOLOGIA.md).
 
 ## Instalación y ejecución
 Requisitos:
@@ -94,6 +123,7 @@ El proyecto se construyó dirigiendo a un agente de IA. El autor decide y revisa
 ## Documentación
 - [Manual de usuario](https://danielfgit.github.io/ama/) en la web, también en [PDF](https://danielfgit.github.io/ama/ama-manual.pdf). La fuente es [manual.adoc](docs/manual/manual.adoc) y `./gradlew manual` lo genera en HTML y PDF.
 - [Reglas del juego](docs/GUIA.md)
+- [Resumen de seguridad](docs/AUDITORIA.md): permisos, red, datos y publicación en una tabla
 - [Tecnología y versiones](docs/TECNOLOGIA.md)
 - [Arquitectura](docs/ARQUITECTURA.md) y sus [diagramas interactivos](https://danielfgit.github.io/ama/arquitectura/). La fuente es [ama.c4](docs/diagramas/ama.c4).
 - [Diseño visual](docs/DISENO.md)

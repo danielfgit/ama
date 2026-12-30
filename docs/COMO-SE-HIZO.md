@@ -34,12 +34,20 @@ Esos textos no están en el repositorio: se escriben en `local.properties`, que 
 
 **Cuatro objetivos:**
 - Un regalo para los padres.
-- Aprender Kotlin y Compose Multiplatform. El autor venía de Java, TypeScript y Spring.
+- Aprender Kotlin y Compose Multiplatform. El autor venía de Java, TypeScript y Spring, y sabía algo de Kotlin.
 - Aprender desarrollo móvil: Android SDK, emulador, `adb`, APK y pruebas en móviles reales.
 - Aprender a dirigir un agente de IA (Claude Code): modelos, modo plan, subagentes, tareas programadas y límites de uso.
 
-**Restricciones.** Sin fines comerciales. Sin servidores propios: desde el 20-12-2026 solo GitHub Actions repite los tests y genera instaladores de demostración. Un presupuesto de IA muy limitado (plan Pro).
+**Restricciones.** Sin fines comerciales. Sin servidores propios: desde el 20-12-2026, GitHub Actions repite los tests y genera instaladores de demostración. Desde el 28-12-2026 publica también el manual y los diagramas en GitHub Pages. Un presupuesto de IA muy limitado (plan Pro).
 Esta última restricción explica muchas decisiones de método de la sección 4.
+
+**Las pruebas.** La hermana, el cuñado y las hijas del autor probaron el juego antes de la entrega.
+Las hijas aportaron además las fotos y otro material para el Rincón secreto.
+
+**La entrega.** El 24-12-2026, el padre del autor fue el primero en recibir el juego. No le prestó mucha atención hasta saber que era un regalo del autor, y lo miró rápido.
+La madre lo probó al día siguiente. Una pista le descubrió pronto el Rincón secreto, y se rio del padre, que también lo encontró.
+El padre se emocionó con el vídeo, y la madre con la carta. Desde entonces juegan todos los días.
+Casi todo lo que han pedido ya estaba en el juego, bloqueado hasta ganar medallas.
 
 ---
 
@@ -65,6 +73,10 @@ Todas las fechas son de 2026.
 | 21-12 | Fase 9c: escritorio y versión visible (3.5.1). Pruebas del autor en Linux y en el móvil |
 | 22-12 | Revisión de código de la 3.5.1 y versión 3.5.2 |
 | 24-12 | **Entrega a los padres:** APK firmado de la 3.5.2 |
+| 26-12 | Documentación reescrita para publicar el proyecto |
+| 28-12 | El repositorio vuelve a ser público. Manual de usuario, diagramas de arquitectura, guía para colaborar y Release 3.5.2 |
+| 29-12 | APK de demostración firmado en GitHub Actions, vista previa pública y roadmap |
+| 30-12 | Seguridad de dependencias: política de avisos, Dependabot y CodeQL. Se actualizan Gradle y AGP |
 
 ---
 
@@ -165,6 +177,10 @@ El `Co-Authored-By` de cada commit lleva el modelo activo al hacer el commit, no
 
 Con el plan Pro hay un límite por sesión de 5 horas y otro semanal, que Claude y Claude Code comparten. Ese límite marcó el ritmo. El trabajo pesado se programó para justo después de cada reinicio del límite.
 Muchas revisiones y tareas largas corrieron de noche, como tareas programadas, con los resultados escritos a disco.
+
+### Sesiones cortas o largas
+AMA llevó más de 100 sesiones de Claude Code. Al autor le costó aprender que rendían más muchas sesiones cortas que una larga.
+Con los modelos más recientes, su impresión ha cambiado: ahora una sesión larga le resulta más productiva. No lo ha medido.
 
 ### Subagentes
 Se usaron poco y con un fin claro. El caso más útil fue el **verificador independiente** de la fase 3.
@@ -371,13 +387,13 @@ El agente explicó cada hallazgo de revisión antes de que el autor decidiera.
 
 ## 7. Cifras
 
-Datos del 26-12-2026, sobre la rama `develop`.
+Datos del 31-12-2026, sobre la rama `develop`. El código Kotlin no cambia desde el 26-12-2026, salvo comentarios.
 
 | Dato | Valor | Fuente |
 |---|---|---|
 | Primer commit | 14-11-2026 | `git log` |
 | Entrega a los padres | 24-12-2026 | `CHANGELOG.md` |
-| Commits en `develop` | 364 (57 merges) en 19 días de trabajo | `git log` |
+| Commits en `develop` | 400 (63 merges) en 23 días de trabajo | `git log` |
 | Tests en `core` y en `shared` | 545 en `core` (más 9 de tiempo en `:core:performanceTest`), 463 en `shared` y 11 en `desktopApp`, 0 fallos | `./gradlew test` |
 | Suite de `core` al empezar la fase 5b | 96 tests en 47 s | historial de la fase 5b |
 | Líneas de Kotlin sin tests | unas 15 900 | `git ls-files` y `wc -l` |
@@ -423,4 +439,6 @@ Así la manera de trabajar se adapta siempre a las novedades del *harness* (Clau
 
 ## 8. Lo que viene
 
-- Las observaciones de los padres decidirán los siguientes cambios.
+- Las observaciones de los padres decidirán los siguientes cambios del juego.
+- Hay tres propuestas sin fecha: variantes del puzle, versión web y piezas 3D. Ver el [roadmap](../README.md#roadmap).
+- La versión web y las piezas 3D tienen una issue en GitHub. [CONTRIBUTING.md](../CONTRIBUTING.md) explica cómo colaborar.
