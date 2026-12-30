@@ -16,19 +16,19 @@ Kotlin Multiplatform + Compose Multiplatform.
 - Compose unifica ratón y dedo.
 - Las piezas son vectores dibujados en código (`PieceIcons`), no símbolos Unicode ni imágenes. Los símbolos cambian de aspecto entre sistemas y en Android pueden salir como emoji. Un vector admite cualquier tamaño y cualquier color de partida, y los gráficos se pueden mejorar sin tocar la lógica.
 
-## Versiones (estado a 19-11-2026)
+## Versiones (estado a 30-12-2026)
 El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.com). Esta tabla es el único sitio donde se listan las versiones; los demás documentos remiten aquí.
 
 | Pieza | Versión | Nota |
 |---|---|---|
 | Kotlin | **2.4.21** | Última estable. |
-| Gradle (wrapper) | **9.9.1** | Fuera del rango que Kotlin da por probado (Gradle ≤ 9.7.0). |
-| Android Gradle Plugin (AGP) | **9.5.1** | Fuera del rango probado (AGP ≤ 9.3.1). Pide Gradle ≥ 9.6.0 y JDK ≥ 17. |
+| Gradle (wrapper) | **9.9.4** | Fuera del rango que Kotlin da por probado (Gradle ≤ 9.7.0). |
+| Android Gradle Plugin (AGP) | **9.5.3** | Fuera del rango probado (AGP ≤ 9.3.1). Pide Gradle ≥ 9.6.0 y JDK ≥ 17. |
 | Compose Multiplatform | **1.12.2** | Última estable. Sin fila explícita para Kotlin 2.4.21. |
-| JDK que ejecuta Gradle | **25** (Temurin 25.0.4.1) | Solo para ejecutar Gradle y empaquetar. |
+| JDK que ejecuta Gradle | **25** (en local, Temurin 25.0.4.1; en GitHub, el último 25) | Solo para ejecutar Gradle y empaquetar. |
 | `jvmTarget` | **17** | Lo fija el plugin `ama.jvm17` (ver "JDK 25 y bytecode"). |
 | `compileSdk` / `targetSdk` / `minSdk` | **37 / 35 / 26** | Ver "Android 15". |
-| Plataforma de Android SDK | **android-37** | Instalada junto a android-36. Build-tools 36.0.0, que AGP 9.5.1 usa por defecto. |
+| Plataforma de Android SDK | **android-37** | Instalada junto a android-36. Build-tools 36.0.0, que AGP 9.5.3 usa por defecto. |
 | JUnit | **5.14.4** (`junit-bom`) | Tests de `core` y de escritorio de `shared`. |
 | `kotlinx-serialization-json` | **1.13.0** | Guardado JSON en `core`. |
 | AsciidoctorJ / `asciidoctorj-pdf` | **3.1.0 / 2.3.28** | Solo para generar el manual. No entran en la aplicación. |
@@ -36,7 +36,7 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 | Node.js | **22.24** o posterior | Solo para ejecutar LikeC4. |
 
 ### Qué se ha comprobado
-- **Con un build real:** `:core:test`, `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.9.1 y AGP 9.5.1 sobre JDK 25. Gradle 9.9.1 emite un aviso de funciones obsoletas (incompatibles con Gradle 10), sin errores.
+- **Con un build real:** `:core:test`, `:shared:jvmTest`, `:androidApp:assembleDebug` (genera el APK) y `:desktopApp:compileKotlin`. Todo correcto con Gradle 9.9.4 y AGP 9.5.3 sobre JDK 25 (también `:androidApp:assembleDemo` y `:desktopApp:packageDeb`). Gradle 9.9.4 emite un aviso de funciones obsoletas (incompatibles con Gradle 10), sin errores.
 - **A mano:** `./gradlew :desktopApp:run` abre la ventana en Linux. El APK se instala y arranca en un emulador con API 35.
 - **`compileSdk` es 37, no 36:** las librerías de AndroidX y Compose de la plantilla exigen compilar contra la API 37. Esto no cambia la compatibilidad con Android 15, que depende de `targetSdk` y `minSdk`.
 - **Subir el wrapper con checksum:** `./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum <sha>`. El checksum se descarga de `https://services.gradle.org/distributions/gradle-X-bin.zip.sha256`. Sin él, el comando falla porque el fichero ya lleva uno.
@@ -44,10 +44,10 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 ### Qué falta por comprobar
 - El DMG en un Mac. Ya están probados el MSI en un Windows real y el APK en el móvil real de los padres (20-11-2026).
 - Ninguna página oficial dice "soporta JDK 25" para KGP, AGP o Compose. El umbral documentado es JDK 17, que JDK 25 supera. Un arreglo de AGP 9.5 trata un aviso con JDK 25.
-- Gradle 9.9.1 y AGP 9.5.1 con Kotlin 2.4.21 quedan por encima del rango probado. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos o funciones que no funcionen. No hay incompatibilidad documentada, pero tampoco garantía.
+- Gradle 9.9.4 y AGP 9.5.3 con Kotlin 2.4.21 quedan por encima del rango probado. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos o funciones que no funcionen. No hay incompatibilidad documentada, pero tampoco garantía.
 - Compose Multiplatform 1.12.2 con Kotlin 2.4.21. JetBrains dice que la última versión de Compose es compatible con la última de Kotlin. El plugin del compilador de Compose debe tener la misma versión que Kotlin.
 
-**La combinación se da por buena: el MSI funciona en Windows y el APK en el móvil real.**
+**La combinación se da por buena: el MSI funciona en Windows y el APK en el móvil real.** Esas pruebas se hicieron con Gradle 9.9.1 y AGP 9.5.1. Con Gradle 9.9.4 y AGP 9.5.3, el APK todavía no se ha probado en el móvil.
 
 ### Plan B si la Fase 1 falla
 Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
@@ -55,6 +55,14 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - AGP **9.3.1** (el máximo probado). Comprobar su Gradle mínimo antes de fijarlo.
 - JDK **21** (el que ya tienes instalado) si JDK 25 da problemas.
 - Compose Multiplatform: la última estable que compile con Kotlin 2.4.21, o bajar Kotlin a la versión que ese Compose use.
+
+## Actualizaciones de seguridad
+- **Avisos.** Dependabot lee las dependencias de `main` y avisa de las vulnerables. Sus pull requests normales van a `develop` (`WORKFLOWS.md`, «`dependabot.yml`»). Las alertas se activan en la web: Settings → Advanced Security.
+- **Si el fallo está en una librería de la aplicación** y se puede explotar: corregir, probar en el móvil y publicar una versión.
+- **Si el fallo está solo en herramientas de compilación:** subirlas en la siguiente revisión. No hace falta publicar una versión. No forzar a mano las librerías que trae AGP.
+- **Kotlin y Compose** se suben juntos y en una versión planificada, con pruebas en el móvil y en el escritorio.
+- **JDK local.** Dependabot no lo actualiza. Temurin publica correcciones en enero, abril, julio y octubre, y a veces fuera de esas fechas.
+- **Escritorio.** El instalador lleva dentro el JDK que ejecutó Gradle. Un instalador ya hecho no cambia: hay que generar otro.
 
 ## JDK 25 y bytecode
 - Gradle se ejecuta con JDK 25 y el compilador de Kotlin corre sobre ese mismo JDK.
@@ -74,7 +82,7 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 
 ## Gradle Wrapper
 - El wrapper va en el repo: `gradlew`, `gradlew.bat` y `gradle/wrapper/`.
-- Fijar versión: `./gradlew wrapper --gradle-version 9.9.1`. Debe quedar en `gradle-wrapper.properties` como `distributionUrl=...gradle-9.9.1-bin.zip`.
+- Fijar versión: `./gradlew wrapper --gradle-version 9.9.4`. Debe quedar en `gradle-wrapper.properties` como `distributionUrl=...gradle-9.9.4-bin.zip`.
 - Siempre se usa `./gradlew` (o `gradlew.bat` en Windows). Nunca un Gradle instalado en el sistema.
 - Versiones de plugins en un catálogo `gradle/libs.versions.toml`, para tenerlas todas en un sitio.
 
