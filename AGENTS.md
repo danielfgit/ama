@@ -82,4 +82,5 @@ Read only what the task needs:
 - Talk to the user in Spanish. Answer in clear, technical Spanish: short sentences (maximum 20 words), active voice, one term for each concept, no ambiguity, no idioms and no unnecessary synonyms.
 - When the user asks for English, answer in English following ASD-STE100 (Simplified Technical English): approved simple vocabulary, one meaning per word, short sentences (maximum 20 words), active voice, and no ambiguous words or idioms.
 - User-facing documents (`docs/`, in-game text, user instructions) are in Spanish.
+- Exception: `SECURITY.md` and `CONTRIBUTING.md` are in English (ASD-STE100), because their readers can come from any country.
 - Code, identifiers, commit messages and this file are in English.

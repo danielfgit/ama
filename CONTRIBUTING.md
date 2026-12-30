@@ -1,55 +1,59 @@
-# Cómo contribuir a AMA
+# How to contribute to AMA
 
-Gracias por tu interés. AMA es un proyecto personal y pequeño: un regalo del autor para sus padres.
-Se aceptan contribuciones, pero el autor decide qué entra en el juego.
+Thank you for your interest. AMA is a small personal project: a present from the author to their parents.
+Contributions are welcome, but the author decides what goes into the game.
 
-## Antes de empezar
-- Busca un issue con la etiqueta [`help wanted`](https://github.com/danielfgit/ama/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). Son las tareas abiertas a cualquiera.
-- Escribe un comentario en el issue para decir que lo quieres hacer. Así nadie repite el trabajo.
-- Si tu idea no tiene issue, abre uno y espera la respuesta antes de programar. Un error pequeño se puede corregir directamente.
-- Si encuentras un fallo, indica la versión, el sistema y los pasos para repetirlo. No incluyas datos personales en las capturas.
+The game, its documents and the README are in Spanish.
 
-## Qué no entra
-- Anuncios, analíticas, conexión a internet o permisos nuevos de Android.
-- Cambios de reglas del juego, de versiones fijadas o de la estructura de módulos sin un issue aprobado.
-- Dependencias nuevas sin acuerdo previo. No se usan inyección de dependencias ni bases de datos.
+## Before you start
+- Find an issue with the label [`help wanted`](https://github.com/danielfgit/ama/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). Everybody can do these tasks.
+- Write a comment in the issue to say that you want to do it. Then nobody repeats your work.
+- If your idea has no issue, open one and wait for the answer before you write code. You can correct a small error directly.
+- If you find a bug, give the version, the system and the steps to repeat it. Do not include personal data in screenshots.
+- If the problem is a security vulnerability, do not open an issue. Follow [SECURITY.md](SECURITY.md).
 
-## Preparar el entorno
-Necesitas JDK 25 y el SDK de Android. El [README](README.md#instalación-y-ejecución) explica la configuración y los comandos.
-Usa siempre `./gradlew`. No necesitas la carpeta `personal/`: la compilación usa el contenido de ejemplo.
+## What is not accepted
+- Advertisements, analytics, internet connection or new Android permissions.
+- Changes to the game rules, the pinned versions or the module structure without an approved issue.
+- New dependencies without an agreement. The project uses no dependency injection and no database.
 
-## Hacer el cambio
-1. Haz un *fork* y crea una rama desde `develop`. Si el issue indica otra rama, usa esa.
-2. Lee la regla que afecta a tu cambio en [docs/GUIA.md](docs/GUIA.md). **La guía manda sobre el código.**
-3. Si cambia una regla, cambia primero el documento y después el código.
-4. En `core`, escribe primero el test. Cada regla tiene un test que la cita. `core` es Kotlin puro, sin interfaz ni plataforma.
-5. Si cambia la interfaz, sigue [docs/DISENO.md](docs/DISENO.md). El contraste y los tamaños son obligatorios: los jugadores son personas mayores.
-6. Si creas, mueves o borras una clase, cambia también [docs/diagramas/ama.c4](docs/diagramas/ama.c4). Si no puedes ejecutar `./gradlew diagramas`, dilo en el pull request.
-7. Ejecuta `./gradlew test`. Debe terminar sin fallos.
+## Set up the environment
+You need JDK 25 and the Android SDK. The [README](README.md#instalación-y-ejecución) explains the configuration and the commands.
+Always use `./gradlew`. You do not need the `personal/` folder: the build uses the example content.
 
-La estructura del código está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+## Make the change
+1. Fork the repository and create a branch from `develop`. If the issue names another branch, use that branch.
+2. Read the rule for your change in [docs/GUIA.md](docs/GUIA.md). **The guide wins over the code.**
+3. If a rule changes, change the document first and then the code.
+4. In `core`, write the test first. Each rule has a test that cites it. `core` is pure Kotlin, with no user interface and no platform code.
+5. If the user interface changes, follow [docs/DISENO.md](docs/DISENO.md). The contrast and the sizes are mandatory: the players are elderly.
+6. If you create, move or delete a class, also change [docs/diagramas/ama.c4](docs/diagramas/ama.c4). If you cannot run `./gradlew diagramas`, say it in the pull request.
+7. Run `./gradlew test`. All tests must pass.
 
-## Abrir el pull request
-- El destino es `develop`, nunca `main`. Si el issue indica otra rama, usa esa.
-- Un pull request contiene un solo cambio. Enlaza el issue.
-- Explica qué cambia y cómo lo has probado. Copia el resultado de `./gradlew test`: los workflows no se ejecutan en los pull requests.
-- Si cambia la interfaz, añade capturas de antes y después, en modo claro y oscuro.
-- Di también lo que no has podido probar, por ejemplo en un móvil real.
-- No cambies `ama.version` ni crees etiquetas. Las versiones las publica el autor.
+[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) describes the structure of the code.
 
-## Idioma
-- Documentos y textos del juego: español.
-- Código, identificadores y mensajes de commit: inglés.
-- Issues y pull requests: español o inglés.
+## Open the pull request
+- The target is `develop`, never `main`. If the issue names another branch, use that branch.
+- One pull request contains one change. Link the issue.
+- Explain what changes and how you tested it. Copy the result of `./gradlew test`.
+- The `ci` workflow runs the tests again when your pull request changes code. The author may need to approve the run.
+- If the user interface changes, add screenshots from before and after, in light and dark mode.
+- Also say what you could not test, for example on a real phone.
+- Do not change `ama.version` and do not create tags. The author publishes the versions.
 
-## Datos personales y claves
-El repositorio es público. No subas nombres completos, correos, teléfonos, direcciones, fotos de personas, claves ni contraseñas.
-No subas nunca `personal/`, `local.properties` ni ficheros de firma.
+## Language
+- Documents in `docs/`, the README and game texts: Spanish.
+- `SECURITY.md`, this file, code, identifiers and commit messages: English.
+- Issues and pull requests: Spanish or English.
 
-## Uso de IA
-Puedes usar herramientas de IA. Las reglas para los agentes están en [AGENTS.md](AGENTS.md).
-Tú respondes del resultado: revisa el código, entiéndelo y pruébalo antes de enviarlo.
+## Personal data and keys
+The repository is public. Do not upload full names, email addresses, phone numbers, postal addresses, photos of people, keys or passwords.
+Never upload `personal/`, `local.properties` or signing files.
 
-## Licencia
-El proyecto usa la licencia [AGPL-3.0-or-later](LICENSE). Al enviar una contribución, aceptas publicarla con esa misma licencia.
-Las imágenes, sonidos, letras y modelos de otras personas necesitan una licencia compatible, por ejemplo CC0 u OFL. Añade su texto y su origen en `docs/licencias/`.
+## Use of AI
+You can use AI tools. [AGENTS.md](AGENTS.md) contains the rules for the agents.
+You are responsible for the result: review the code, understand it and test it before you send it.
+
+## License
+The project uses the [AGPL-3.0-or-later](LICENSE) license. When you send a contribution, you agree to publish it under the same license.
+Images, sounds, fonts and models from other people need a compatible license, for example CC0 or OFL. Add the license text and the source in `docs/licencias/`.

@@ -47,7 +47,7 @@ El proyecto compila con la plantilla del asistente de JetBrains (kmp.jetbrains.c
 - Gradle 9.9.4 y AGP 9.5.3 con Kotlin 2.4.21 quedan por encima del rango probado. Kotlin dice que se pueden usar versiones más nuevas, con posibles avisos o funciones que no funcionen. No hay incompatibilidad documentada, pero tampoco garantía.
 - Compose Multiplatform 1.12.2 con Kotlin 2.4.21. JetBrains dice que la última versión de Compose es compatible con la última de Kotlin. El plugin del compilador de Compose debe tener la misma versión que Kotlin.
 
-**La combinación se da por buena: el MSI funciona en Windows y el APK en el móvil real.** Esas pruebas se hicieron con Gradle 9.9.1 y AGP 9.5.1. Con Gradle 9.9.4 y AGP 9.5.3, el APK todavía no se ha probado en el móvil.
+**La combinación se da por buena: el MSI funciona en Windows y el APK en el móvil real.** Esas pruebas se hicieron con Gradle 9.9.1 y AGP 9.5.1. Con Gradle 9.9.4 y AGP 9.5.3, el autor también probó el MSI en Windows y el APK en el móvil (confirmado el 31-12-2026).
 
 ### Plan B si la Fase 1 falla
 Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
@@ -57,10 +57,15 @@ Combinación totalmente dentro del rango probado de Kotlin 2.4.21:
 - Compose Multiplatform: la última estable que compile con Kotlin 2.4.21, o bajar Kotlin a la versión que ese Compose use.
 
 ## Actualizaciones de seguridad
+Qué está activado en GitHub y por qué está en [SECURITY.md](../SECURITY.md).
+
 - **Avisos.** Dependabot lee las dependencias de `main` y avisa de las vulnerables. Sus pull requests normales van a `develop` (`WORKFLOWS.md`, «`dependabot.yml`»). Las alertas se activan en la web: Settings → Advanced Security.
 - **Si el fallo está en una librería de la aplicación** y se puede explotar: corregir, probar en el móvil y publicar una versión.
 - **Si el fallo está solo en herramientas de compilación:** subirlas en la siguiente revisión. No hace falta publicar una versión. No forzar a mano las librerías que trae AGP.
 - **Kotlin y Compose** se suben juntos y en una versión planificada, con pruebas en el móvil y en el escritorio.
+- **Antes de subirlos**, mirar dos límites (comprobados el 30-12-2026):
+  - Compose 1.13.0 exige `compileSdk` 37.1 o posterior. Hay que cambiar el catálogo y los workflows, e instalar la plataforma.
+  - CodeQL admite Kotlin hasta 2.4.2x. Con un Kotlin posterior, su análisis puede fallar.
 - **JDK local.** Dependabot no lo actualiza. Temurin publica correcciones en enero, abril, julio y octubre, y a veces fuera de esas fechas.
 - **Escritorio.** El instalador lleva dentro el JDK que ejecutó Gradle. Un instalador ya hecho no cambia: hay que generar otro.
 

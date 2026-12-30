@@ -10,7 +10,7 @@ Reglas comunes a todos:
 - Leen `ama.version` de `gradle.properties`. Nunca escriben una versión.
 - Sirven solo para tests, instaladores de demostración, el manual de usuario, los diagramas y las alertas de seguridad. Primero se compila y se prueba en local.
 - Permisos de solo lectura. Solo tienen más los jobs que publican, `contents: write` (vista previa y Release) o `pages: write` e `id-token: write` (GitHub Pages), y `dependency-submission.yml`, `contents: write`.
-- No se ejecutan en ramas de trabajo ni en cada commit. En un pull request solo se ejecuta `ci.yml`.
+- No se ejecutan en ramas de trabajo ni en cada commit. En un pull request solo se ejecutan `ci.yml` y CodeQL (sección 10).
 - Usan el último JDK 25 (`java-version: '25'` y `check-latest: true`). Dos ejecuciones del mismo código pueden usar JDK distintos.
 - El APK y el instalador de los padres se compilan en local. Nunca en GitHub.
 
@@ -26,6 +26,7 @@ Reglas comunes a todos:
 | `diagrams.yml` | Generar los diagramas de arquitectura y comprobarlos | Push a `develop` que cambia los diagramas; a mano; lo llama `pages.yml` | Artifact: los diagramas en un HTML |
 | `pages.yml` | Publicar el manual y los diagramas en la web | Push a `main` que cambia el manual o los diagramas; a mano | Las páginas <https://danielfgit.github.io/ama/> y <https://danielfgit.github.io/ama/arquitectura/> |
 | `dependency-submission.yml` | Decir a GitHub qué librerías usa el proyecto | Push a `main` que cambia la compilación; a mano | La lista de dependencias, para las alertas |
+| CodeQL (sin fichero) | Buscar fallos de seguridad en el código | Push o pull request a `main`; cada semana | Alertas en «Security and quality» |
 
 `preview.yml` y `release.yml` no construyen nada por su cuenta: llaman a `installers.yml` y a `manual.yml`, y publican lo que sale.
 
@@ -36,7 +37,7 @@ Reglas comunes a todos:
   </picture>
 </p>
 
-Diagrama interactivo: [integración continua y publicación](https://danielfgit.github.io/ama/arquitectura/#/view/ci/). No dibuja que todos, menos `release.yml`, se lanzan también a mano.
+Diagrama interactivo: [integración continua y publicación](https://danielfgit.github.io/ama/arquitectura/#/view/ci/). No dibuja CodeQL, ni que todos los workflows con fichero, menos `release.yml`, se lanzan también a mano.
 
 ## 1. `ci.yml` — Tests
 
@@ -221,6 +222,23 @@ No es un workflow. Propone subidas de versión como pull requests a `develop`:
 - Los pull requests **de seguridad** van siempre a `main`, la rama por defecto. Se usan como aviso: la subida se hace en `develop`.
 - Las alertas y los pull requests de seguridad se activan en la web: Settings → Advanced Security.
 
+## 10. CodeQL — Análisis del código
+
+No tiene fichero en `.github/workflows/`: GitHub lo genera. Se activa en la web, en Settings → Advanced Security → CodeQL analysis → «Default setup».
+
+**Qué hace.** Analiza los workflows, el código Kotlin y los scripts Python. Para Kotlin compila el proyecto (`autobuild`).
+
+**Para qué.** Avisa de fallos de seguridad en el código propio. Dependabot solo mira las librerías.
+
+**Cuándo se ejecuta.** En un push o un pull request a `main` (o a otra rama protegida) y una vez por semana. Un push a `develop` no lo ejecuta.
+
+**Qué produce.** Alertas en «Security and quality» → Code scanning. La lista de ficheros analizados está en «Tools».
+
+**Detalles.**
+- No sigue las reglas comunes de este documento: GitHub elige sus acciones y permisos.
+- La primera ejecución analizó 167 de 241 ficheros Kotlin.
+- El límite de versión de Kotlin está en `TECNOLOGIA.md`, «Actualizaciones de seguridad».
+
 ## Cómo lanzar uno a mano
 
 | Quiero… | Hago… |
@@ -235,9 +253,9 @@ No es un workflow. Propone subidas de versión como pull requests a `develop`:
 | Una Release en borrador | `git tag v3.5.2` sobre `main` y `git push origin v3.5.2` |
 | Borrar la vista previa | En la web: Releases → Delete, y luego Tags → Delete tag |
 
-## Estado (30-12-2026)
+## Estado (31-12-2026)
 
-- `ci.yml`: probado en `develop`, en verde.
+- `ci.yml`: probado en `develop` y en pull requests de Dependabot. Detectó la subida de Kotlin y Compose que no compila.
 - `installers.yml`: probado en Linux, Windows, macOS y Android. El APK está probado en el móvil.
 - `preview.yml`: probado, con descarga sin sesión y sumas correctas.
 - `release.yml`: probado con una etiqueta que no es la versión (falla en `check`) y con `v3.5.2`, en verde. El autor publicó la Release «AMA 3.5.2» el 28-12-2026.
@@ -246,4 +264,6 @@ No es un workflow. Propone subidas de versión como pull requests a `develop`:
 - `diagrams.yml`: probado en `develop` y desde `pages.yml`, en verde. La web publicada tiene las 27 vistas y no carga nada de fuera.
 - El manual en `preview.yml`: probado. La vista previa del 29-12-2026 lo lleva.
 - El manual y el APK firmado en `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueban en la próxima Release.
-- `dependency-submission.yml`, `ci.yml` en pull requests y el último JDK 25: **sin ejecutar todavía en GitHub.**
+- `dependency-submission.yml`: probado en `main`, en verde. Las alertas aparecen en GitHub.
+- Último JDK 25: probado con `installers.yml` el 30-12-2026, en verde. Windows usó el JDK 25.0.5.1. El autor probó el MSI en Windows y el APK en el móvil.
+- CodeQL: primera ejecución en `main`, en verde y sin alertas.
