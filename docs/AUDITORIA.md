@@ -181,7 +181,7 @@ El detalle de cada workflow está en [WORKFLOWS.md](WORKFLOWS.md).
 - **Permisos:** solo lectura por defecto. Solo los jobs que publican tienen más: `contents: write`, o `pages: write` e `id-token: write`.
 - **Acciones:** solo de `actions/*` y `gradle/*`, fijadas por SHA.
 - **Instaladores públicos:** son de demostración y llevan `SHA256SUMS.txt`. El APK se firma con la clave de demostración, pero el de la Release 3.5.2 es anterior y no está firmado. El MSI no tiene firma y el DMG solo tiene firma «ad hoc».
-- **Release pública:** «AMA 3.5.2», del 28-12-2026, con `.apk`, `.deb`, `.dmg`, `.msi` y las sumas. No lleva el manual, porque es anterior a él. No hay ninguna vista previa publicada (29-12-2026).
+- **Release pública:** «AMA 3.5.2», del 28-12-2026, con `.apk`, `.deb`, `.dmg`, `.msi` y las sumas. No lleva el manual, porque es anterior a él. La vista previa `preview`, del 29-12-2026, sí lo lleva, y su APK está firmado.
 - **Manual de usuario y diagramas:** están publicados en GitHub Pages. No llevan datos personales ni cargan nada de internet.
 - **APK de los padres:** se compila y se firma en local. La clave está fuera del repositorio: se guarda en local y Git la ignora.
 
@@ -218,7 +218,7 @@ El detalle de cada workflow está en [WORKFLOWS.md](WORKFLOWS.md).
 
 **Por confirmar**
 - El DMG en un Mac: nadie lo ha probado.
-- El manual dentro de `preview` y `release`: esos workflows no se han ejecutado desde que lo incluyen.
+- El manual y el APK firmado dentro de `release`: ese workflow no se ha ejecutado desde que los incluye.
 
 **Sin hacer**
 - No hay verificación de dependencias de Gradle (`verification-metadata.xml`). Solo el wrapper lleva suma SHA-256.

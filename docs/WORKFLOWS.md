@@ -213,4 +213,5 @@ No es un workflow. Cada semana propone subir las versiones de las acciones (y su
 - `manual.yml`: probado en `develop`, en verde. El artifact lleva el PDF y el HTML.
 - `pages.yml`: probado en `main`, en verde, con el manual y los diagramas. El manual publicado es igual al generado en local. En el PDF solo cambian las fechas de creación.
 - `diagrams.yml`: probado en `develop` y desde `pages.yml`, en verde. La web publicada tiene las 27 vistas y no carga nada de fuera.
-- El manual en `preview.yml` y `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueba en la próxima vista previa o Release.
+- El manual en `preview.yml`: probado. La vista previa del 29-12-2026 lo lleva.
+- El manual y el APK firmado en `release.yml`: **sin ejecutar todavía en GitHub.** Se comprueban en la próxima Release.
