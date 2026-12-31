@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
         deliver(intent)
     }
 
-    /** Gives the file of the intent, if any, to the app. [App] asks to save first if the open game has changes. */
+    /** Gives the file of the intent, if any, to the app. [App] opens it without asking: the open game is already saved. */
     private fun deliver(intent: Intent?) {
         receivedFile(intent)?.let(files::received)
     }
