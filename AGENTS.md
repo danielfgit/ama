@@ -44,11 +44,12 @@ Read only what the task needs:
 - The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, fictional content only). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
 
 ### Versions, releases and CI
-- The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module or in a workflow.
-- Versions before 3.5.2 are organisation milestones, not releases: nobody installed them. Version 3.5.2 went to the parents on 24-12-2026 and is the first release. From now on protect installations and saved games, and never lower `ama.version` (a phone may refuse a lower number).
-- A tag `vX.Y.Z` marks a release and triggers `release.yml`. Create tags only when the author asks, and never move one (the exception is the moving `preview` tag of the demo pre-release).
-- Build and test locally first. The APK and the installers for the parents are built and signed locally, never in GitHub Actions.
-- Workflows have no secrets, no signing keys and no personal content. The only exception is the demo key: the `apk` job of `installers.yml` signs the demo APK with it, from the secrets of the `demo-signing` environment. Never put the parents' key in GitHub. The other workflow rules are in `docs/WORKFLOWS.md`.
+- The app version is `ama.version` in `gradle.properties`. Never write a version in a module or in a workflow.
+- Version 3.5.2 is installed at the parents' home. Protect installations and saved games, and never lower `ama.version`.
+- Create tags only when the author asks, and never move one.
+- Build and test locally first. Build and sign the parents' APK and installers locally, never in GitHub Actions.
+- Workflows have no secrets, signing keys or personal content; the only exception is the demo key. Never put the parents' key in GitHub.
+- The details are in `docs/WORKFLOWS.md`.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.
