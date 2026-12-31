@@ -76,7 +76,7 @@ Cada dato vive en un solo sitio. Los demás documentos lo enlazan.
 | Documento | Contenido |
 |---|---|
 | `AGENTS.md` | Obligaciones de todas las sesiones y qué leer en cada tarea. `CLAUDE.md` solo lo incluye. |
-| `docs/GUIA.md` | Reglas del juego. **Manda sobre el código.** |
+| `docs/GUIA.md` | Reglas del juego. **Manda sobre el código.** Sin fechas de decisión ni «hecho en la versión X»: eso va en `CHANGELOG.md`. |
 | `docs/ARQUITECTURA.md` | Módulos, paquetes, clases y decisiones técnicas medidas. |
 | `docs/TECNOLOGIA.md` | Stack, versiones fijadas, JDK y bytecode. |
 | `docs/WORKFLOWS.md` | Los workflows de GitHub Actions. |

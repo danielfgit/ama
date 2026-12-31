@@ -117,7 +117,41 @@ Las versiones, con su fecha y su contenido, están en el [CHANGELOG](../CHANGELO
 | 3.3 y 3.4 | Sorpresas, ayuda y «Acerca de» |
 | 3.5 | Vídeo personal, escritorio y correcciones de la entrega |
 
-Las mejoras tienen un número fijo en `GUIA.md` §10. El orden de trabajo siguió un criterio simple: primero lo visual y sencillo, después las dependencias.
+Las mejoras tienen un número fijo en `GUIA.md` §10. El orden de trabajo siguió un criterio simple: primero lo visual y sencillo, después las dependencias y el aporte al juego.
+Esta es la tabla con la que se trabajó, con el motivo de cada puesto. Se escribió antes de hacer las mejoras.
+
+| Orden | Mejora | Motivo |
+|---|---|---|
+| 1 | 26. Menú principal | Visual. Es la puerta de entrada de todo lo demás. Continuar, Nueva partida y Abrir partida ya están (fase 7). |
+| 2 | 23. Dedicatoria | Visual y trivial. Va en el menú. |
+| 3 | 25. Pantalla de ajustes | Visual. Las demás opciones cuelgan de ella. Se construye junto a la primera opción (15). |
+| 4 | 15. Piezas en su sitio | Visual y sencilla. Primera opción de la pantalla de ajustes. Desactivada por defecto. |
+| 5 | 1. Mínimo del reto | Sencilla: el reto ya lleva su mínimo (`Challenge.minMoves`). |
+| 6 | 14. Estrellas | Visual. Se calcula con el contador y el mínimo. |
+| 7 | 13. Modo claro y oscuro | Visual. `Theme.kt` ya tiene los colores. Segunda opción de ajustes y base del alto contraste (20). |
+| 8 | 9. Sonido y animaciones | Visual. Usa las estrellas para el sonido del mínimo. El sonido necesita código por plataforma. |
+| 9 | 19. Jugadas que faltan | Sencilla: un BFS desde el Juego actual. Opción de ajustes. |
+| 10 | 16. Reto del día | Sencilla: semilla a partir de la fecha. Da mucho valor a dos jugadores sin red. Entra en el menú. |
+| 11 | 17. Compartir resultado | Completa la 16. Reutiliza el menú Compartir de §8. Incluye las estrellas. |
+| 12 | 18. Reiniciar el reto | Regla del contador decidida. |
+| 13 | 24. Guardado automático | Base de la 3, la 21 y la 4. |
+| 14 | 3. Varias partidas | Necesita el guardado automático. Añade Mis partidas al menú. |
+| 15 | 21. Estadísticas | Necesita varias partidas guardadas. |
+| 16 | 4. Ver y repetir partidas | Necesita varias partidas guardadas. |
+| 17 | 2. Tiempo y número de retos | Opciones de ajustes. La fórmula del tiempo está decidida. |
+| 18 | 10. Aviso de tiempo | Necesita la 2 y la 9. |
+| 19 | 20. Accesibilidad | Opciones de ajustes. Reutiliza los temas de la 13. |
+| 20 | 22. Rehacer | Poco aporte. |
+| 21 | 11. Medallas | Necesita las estrellas (14) y las estadísticas (21). |
+| 22 | 27. Ayuda y acerca de | Aporta poco. Sencilla: reutiliza el texto de las reglas. Con ella el menú gana el botón Ayuda. |
+| 23 | 8. Tutorial | Mucho aporte, pero enseña la interfaz. Se hace cuando la interfaz ya no cambia mucho. |
+| 24 | 7. Peones | Cambia el `core`: generador, guardado y dibujo. Es independiente, pero grande. |
+| 25 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. Se hace como «desafío» sin perfiles. |
+| — | 28. Dificultad | Pedida por el autor tras jugar la 1.6. Versión 2.0, con los peones. |
+| — | 33, 34 y 35. Sorpresas | Versión 3.3. El regalo personal: carta, puzle con fotos y fechas. El contenido personal queda fuera del repositorio. |
+| — | 36. Piezas rivales | Idea sin versión. Se estudia después de la entrega a los padres. |
+| — | 37. Vídeo en el Rincón | Versión 3.5. Botón en el Rincón secreto (33). Sin `personal/video.mp4` no sale. |
+| — | 38. Imagen personal | Versión 3.5. `personal/imagen.png` sustituye a la imagen del menú y genera el icono de Android. |
 
 ---
 
