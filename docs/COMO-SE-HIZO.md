@@ -197,6 +197,30 @@ No existe una norma equivalente en español, así que se copiaron sus reglas de 
 **Un dato sobre esa regla.** En una prueba del 20-11-2026, la misma pregunta dio una respuesta un 29 % más corta con la regla.
 Fue una sola medida, así que es una pista y no una prueba.
 
+### El contexto de cada sesión
+El agente no recuerda las sesiones anteriores: lee lo que se le manda leer. Hasta diciembre, `AGENTS.md` obligaba a leer 8 documentos, unas 36.600 palabras, también para un bug pequeño.
+Se cambió en cuatro pasos, terminados el 31-12-2026:
+- **Lectura por tarea.** Una lista dice qué leer para un bug, una función nueva o una revisión. El agente busca la sección y lee solo esa.
+- **Seguimiento archivado.** El fichero de seguimiento, fuera de Git, conserva lo abierto. Las fases cerradas van a un archivo.
+- **Reglas sin historial.** `GUIA.md` dice cómo es el juego hoy. Las versiones y sus fechas están en el [CHANGELOG](../CHANGELOG.md).
+- **Arquitectura más corta.** `ARQUITECTURA.md` dice qué hace cada clase. El detalle está en los comentarios del código.
+
+| Lectura, en tokens | Antes | Después |
+|---|---|---|
+| Documentos obligatorios y `AGENTS.md` | 65.000 | 3.000, más lo que pida la tarea |
+| Sesión de un bug, con código | unos 72.000 | 13.000 |
+| Fichero de seguimiento | 31.000 | 3.600 |
+| `GUIA.md` entera | 27.700 | 25.400 |
+| `ARQUITECTURA.md` entera | 20.600 | 17.300 |
+| Filas de 11 clases principales de `ARQUITECTURA.md` | 2.600 | 960 |
+
+Son estimaciones, a 3,5 caracteres por token. No se han medido en sesiones reales.
+
+Casi todo el ahorro viene de los dos primeros pasos. Los otros dos dieron otra ganancia: al contrastar los documentos con el código aparecieron errores.
+Por ejemplo, `ARQUITECTURA.md` decía que el nombre del jugador admite 20 caracteres, y el límite es 10. Un agente que confía en un dato falso escribe código incorrecto.
+
+**Lo aprendido:** no se trata de dar más contexto al agente, sino el adecuado y sin errores.
+
 ### Modelos y presupuesto
 Hasta el 20-11-2026, la sesión principal usó cuatro modelos según la tarea:
 
