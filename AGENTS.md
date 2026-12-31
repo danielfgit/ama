@@ -19,11 +19,11 @@ Read only what the task needs:
 - **New phase or version:** `docs/PLAN.md`, `docs/METODOLOGIA.md` and the last versions in `CHANGELOG.md`. Work one phase or one version step at a time.
 
 ### How to read
-- Find the section first, then read only that section. The code cites rules as "GUIA.md section N" or "improvement N", and test names as "GUIA N". Improvement N is the heading `### 10.N` of `docs/GUIA.md`: `grep -n '^### 10.25 ' docs/GUIA.md`.
+- Find the section first, then read only that section. The code cites rules as "GUIA.md section N" or "improvement N", and test names as "GUIA N", or "GUIA 10-N" for improvement N (`git grep -n '10-25' -- '*.kt'`). Improvement N is the heading `### 10.N` of `docs/GUIA.md`: `grep -n '^### 10.25 ' docs/GUIA.md`.
 - Read more when a rule cites another rule, when two sources disagree, or when you are not sure. Do not guess a rule.
 - Read `docs/GUIA.md` in full only to review a complete version or to write the user instructions.
 - `docs/GLOSARIO.md` defines the project terms. Look up a term when you need it.
-- `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user. Exception: `notas/SEGUIMIENTO.md` holds the status of each phase and version; update it when a step closes.
+- `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user. Exception: `notas/SEGUIMIENTO.md` holds the status of each phase and version; update it when a step closes. Read only "Pendiente", "Estado general" and the section of the open phase. The closed phases are in `notas/archivo/SEGUIMIENTO-FASES-CERRADAS.md`: search there and never read it in full. When a phase closes, move its section there.
 
 ## Stack
 - Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
