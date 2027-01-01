@@ -18,6 +18,6 @@ Este documento reúne en una tabla lo que un auditor necesita saber. El detalle 
 | Contenido personal del autor | No está en Git ni en los instaladores públicos. En el APK de los padres va sin cifrar y se puede extraer; por eso no se publica | [personal-ejemplo/](../personal-ejemplo/LEEME.md) |
 | Dependencias | Versiones directas fijadas. Sin verificación de sumas ni bloqueo de las transitivas. Dependabot y CodeQL avisan de fallos | [Actualizaciones de seguridad](TECNOLOGIA.md#actualizaciones-de-seguridad) |
 | GitHub | Repositorio público. Solo la firma del APK de demostración usa secrets. `main` y `develop` no tienen protección | [Workflows](WORKFLOWS.md) |
-| Instaladores públicos | De demostración, con sumas SHA-256. El MSI no tiene firma y el DMG no se ha probado. El APK de la Release 3.5.2 no está firmado; el de la vista previa, sí | [Descargar](../README.md#descargar) |
+| Instaladores públicos | De demostración, con sumas SHA-256. El MSI no tiene firma y el DMG no se ha probado. El APK está firmado con la clave de demostración | [Descargar](../README.md#descargar) |
 | Avisar de una vulnerabilidad | En privado, desde GitHub | [SECURITY.md](../SECURITY.md) |
 | Licencia | `AGPL-3.0-or-later`. Fuentes tipográficas con SIL Open Font License 1.1 | [LICENSE](../LICENSE), [licencias/](licencias/) |

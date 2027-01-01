@@ -43,7 +43,7 @@ La [vista previa](https://github.com/danielfgit/ama/releases/tag/preview) tiene 
 | Linux (Debian o Ubuntu, 64 bits) | `ama_<versión>_amd64.deb` | |
 | macOS (Apple Silicon) | `AMA-<versión>.dmg` | El autor no lo ha probado |
 
-La [Release 3.5.2](https://github.com/danielfgit/ama/releases/tag/v3.5.2) corresponde a la etiqueta `v3.5.2`. Su APK no está firmado y Android no lo instala: para el móvil, usa la vista previa.
+La [última Release](https://github.com/danielfgit/ama/releases/latest) tiene los instaladores de la versión publicada.
 
 AMA es una aplicación local y no tiene un servidor que desplegar. Publicar es generar los instaladores con [GitHub Actions](docs/WORKFLOWS.md). El manual y los diagramas están en GitHub Pages.
 
