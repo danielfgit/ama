@@ -79,7 +79,7 @@ Por la misma razón no se usa `kotlin.random.Random`: su algoritmo puede cambiar
 
 **Por qué importa.** Mientras no haya release, una versión intermedia no tiene usuarios: no hace falta revisarla por separado, etiquetarla ni mantener compatibilidad con ella. Sí hay que no bajar `ama.version`, porque un móvil con una versión instalada puede rechazar un número menor.
 
-**Dónde está.** `CHANGELOG.md` y `AGENTS.md`.
+**Dónde está.** `CHANGELOG.md` y `WORKFLOWS.md`, «Versiones y etiquetas».
 
 ## Workflow
 

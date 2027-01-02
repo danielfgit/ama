@@ -64,8 +64,9 @@ import kotlin.math.sin
 
 /**
  * Colours of the screen around the boards (phase 6 design). The boards, pieces and frames do not change with the
- * palette ([BoardColors]). Two palettes: [AmaPalettes.Noche] (dark, the default) and [AmaPalettes.Dia] (light), chosen in
- * the settings (GUIA.md section 10, improvement 13). Every "on" colour is the text on the colour of the same name.
+ * palette ([BoardColors]). Three palettes: [AmaPalettes.Noche] (dark, the default), [AmaPalettes.Dia] (light) and
+ * [AmaPalettes.AltoContraste] (high contrast), chosen in the settings (GUIA.md section 10, improvements 13 and 20).
+ * Every "on" colour is the text on the colour of the same name.
  */
 class AmaPalette(
     val name: String,

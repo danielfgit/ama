@@ -19,11 +19,11 @@ Read only what the task needs:
 - **New phase or version:** `docs/PLAN.md`, `docs/METODOLOGIA.md` and the last versions in `CHANGELOG.md`. Work one phase or one version step at a time.
 
 ### How to read
-- Find the section first, then read only that section. The code cites rules as "GUIA.md section N" or "improvement N", and test names as "GUIA N". Improvement N is the heading `### 10.N` of `docs/GUIA.md`: `grep -n '^### 10.25 ' docs/GUIA.md`.
+- Find the section first, then read only that section. The code cites rules as "GUIA.md section N" or "improvement N", and test names as "GUIA N", or "GUIA 10-N" for improvement N (`git grep -n '10-25' -- '*.kt'`). Improvement N is the heading `### 10.N` of `docs/GUIA.md`: `grep -n '^### 10.25 ' docs/GUIA.md`.
 - Read more when a rule cites another rule, when two sources disagree, or when you are not sure. Do not guess a rule.
 - Read `docs/GUIA.md` in full only to review a complete version or to write the user instructions.
 - `docs/GLOSARIO.md` defines the project terms. Look up a term when you need it.
-- `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user. Exception: `notas/SEGUIMIENTO.md` holds the status of each phase and version; update it when a step closes.
+- `notas/`: the author's personal notes. They are informal and not part of the deliverable. Do not treat them as specification. Edit them only when the user asks; if other changes make them wrong, tell the user. Exception: `notas/SEGUIMIENTO.md` holds the status of each phase and version; update it when a step closes. Read only "Pendiente", "Estado general" and the section of the open phase. The closed phases are in `notas/archivo/SEGUIMIENTO-FASES-CERRADAS.md`: search there and never read it in full. When a phase closes, move its section there.
 
 ## Stack
 - Kotlin, Compose Multiplatform and Gradle. The versions are in `gradle/libs.versions.toml` and the Gradle Wrapper, and `docs/TECNOLOGIA.md` explains them. Do not repeat a version in another document.
@@ -44,11 +44,12 @@ Read only what the task needs:
 - The personal content of the secret corner (letter, photos, dates, song; `docs/GUIA.md` §10, improvements 33-35) lives in the git-ignored `personal/`. Without it, the build uses `personal-ejemplo/` (in Git, fictional content only). Never commit `personal/`, never copy its content into tracked files, and never log a file name or text of it.
 
 ### Versions, releases and CI
-- The app version is `ama.version` in `gradle.properties` (MAJOR.MINOR.PATCH, each 0-99). Android and the desktop installers read it. Never write a version in a module or in a workflow.
-- Versions before 3.5.2 are organisation milestones, not releases: nobody installed them. Version 3.5.2 went to the parents on 24-12-2026 and is the first release. From now on protect installations and saved games, and never lower `ama.version` (a phone may refuse a lower number).
-- A tag `vX.Y.Z` marks a release and triggers `release.yml`. Create tags only when the author asks, and never move one (the exception is the moving `preview` tag of the demo pre-release).
-- Build and test locally first. The APK and the installers for the parents are built and signed locally, never in GitHub Actions.
-- Workflows have no secrets, no signing keys and no personal content. The only exception is the demo key: the `apk` job of `installers.yml` signs the demo APK with it, from the secrets of the `demo-signing` environment. Never put the parents' key in GitHub. The other workflow rules are in `docs/WORKFLOWS.md`.
+- The app version is `ama.version` in `gradle.properties`. Never write a version in a module or in a workflow.
+- Version 3.5.2 is installed at the parents' home. Protect installations and saved games, and never lower `ama.version`.
+- Create tags only when the author asks, and never move one.
+- Build and test locally first. Build and sign the parents' APK and installers locally, never in GitHub Actions.
+- Workflows have no secrets, signing keys or personal content; the only exception is the demo key. Never put the parents' key in GitHub.
+- The details are in `docs/WORKFLOWS.md`.
 
 ## Architecture rules
 - `core` is pure Kotlin with no UI or platform dependencies: board model, legal moves, BFS solver, seeded game generator, notation, JSON save format.

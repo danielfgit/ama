@@ -14,6 +14,17 @@ Reglas comunes a todos:
 - Usan el último JDK 25 (`java-version: '25'` y `check-latest: true`). Dos ejecuciones del mismo código pueden usar JDK distintos.
 - El APK y el instalador de los padres se compilan en local. Nunca en GitHub.
 
+## Versiones y etiquetas
+
+- La versión de la aplicación es `ama.version`, en `gradle.properties`. El formato es MAJOR.MINOR.PATCH, con cada número de 0 a 99.
+- La leen Android y los instaladores de escritorio.
+- Las versiones anteriores a la 3.5.2 son hitos de organización, no releases: nadie las instaló.
+- La 3.5.2 es la primera release. Los padres la recibieron el 24-12-2026.
+- Desde esa entrega hay que proteger las instalaciones y las partidas guardadas.
+- `ama.version` nunca baja: un móvil puede rechazar un número menor.
+- Una etiqueta `vX.Y.Z` marca una release y lanza `release.yml`. Solo se crea si el autor la pide, y nunca se mueve.
+- La excepción es la etiqueta `preview`: la mueve la vista previa (sección 3).
+
 ## Resumen
 
 | Workflow | Para qué | Cuándo se ejecuta | Qué produce |
@@ -117,7 +128,7 @@ Diagrama interactivo: [integración continua y publicación](https://danielfgit.
 
 **Qué implica.**
 - Deja una etiqueta pública en el repositorio.
-- Desde la entrega a los padres, `ama.version` no se baja y hay que proteger instalaciones y partidas guardadas (`AGENTS.md`).
+- Desde la entrega a los padres, `ama.version` no se baja y hay que proteger instalaciones y partidas guardadas («Versiones y etiquetas»).
 - No incluye el APK ni el instalador de los padres, que se compilan en local.
 - Publicarla no avisa a nadie ni instala nada.
 

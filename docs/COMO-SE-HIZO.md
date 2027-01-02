@@ -34,12 +34,20 @@ Esos textos no están en el repositorio: se escriben en `local.properties`, que 
 
 **Cuatro objetivos:**
 - Un regalo para los padres.
-- Aprender Kotlin y Compose Multiplatform. El autor venía de Java, TypeScript y Spring.
+- Aprender Kotlin y Compose Multiplatform. El autor venía de Java, TypeScript y Spring, y sabía algo de Kotlin.
 - Aprender desarrollo móvil: Android SDK, emulador, `adb`, APK y pruebas en móviles reales.
 - Aprender a dirigir un agente de IA (Claude Code): modelos, modo plan, subagentes, tareas programadas y límites de uso.
 
-**Restricciones.** Sin fines comerciales. Sin servidores propios: desde el 20-12-2026 solo GitHub Actions repite los tests y genera instaladores de demostración. Un presupuesto de IA muy limitado (plan Pro).
+**Restricciones.** Sin fines comerciales. Sin servidores propios: desde el 20-12-2026, GitHub Actions repite los tests y genera instaladores de demostración. Desde el 28-12-2026 publica también el manual y los diagramas en GitHub Pages. Un presupuesto de IA muy limitado (plan Pro).
 Esta última restricción explica muchas decisiones de método de la sección 4.
+
+**Las pruebas.** La hermana, el cuñado y las hijas del autor probaron el juego antes de la entrega.
+Las hijas aportaron además las fotos y otro material para el Rincón secreto.
+
+**La entrega.** El 24-12-2026, el padre del autor fue el primero en recibir el juego. No le prestó mucha atención hasta saber que era un regalo del autor, y lo miró rápido.
+La madre lo probó al día siguiente. Una pista le descubrió pronto el Rincón secreto, y se rio del padre, que también lo encontró.
+El padre se emocionó con el vídeo, y la madre con la carta. Desde entonces juegan todos los días.
+Casi todo lo que han pedido ya estaba en el juego, bloqueado hasta ganar medallas.
 
 ---
 
@@ -65,6 +73,10 @@ Todas las fechas son de 2026.
 | 21-12 | Fase 9c: escritorio y versión visible (3.5.1). Pruebas del autor en Linux y en el móvil |
 | 22-12 | Revisión de código de la 3.5.1 y versión 3.5.2 |
 | 24-12 | **Entrega a los padres:** APK firmado de la 3.5.2 |
+| 26-12 | Documentación reescrita para publicar el proyecto |
+| 28-12 | El repositorio vuelve a ser público. Manual de usuario, diagramas de arquitectura, guía para colaborar y Release 3.5.2 |
+| 29-12 | APK de demostración firmado en GitHub Actions, vista previa pública y roadmap |
+| 30-12 | Seguridad de dependencias: política de avisos, Dependabot y CodeQL. Se actualizan Gradle y AGP |
 
 ---
 
@@ -105,7 +117,41 @@ Las versiones, con su fecha y su contenido, están en el [CHANGELOG](../CHANGELO
 | 3.3 y 3.4 | Sorpresas, ayuda y «Acerca de» |
 | 3.5 | Vídeo personal, escritorio y correcciones de la entrega |
 
-Las mejoras tienen un número fijo en `GUIA.md` §10. El orden de trabajo siguió un criterio simple: primero lo visual y sencillo, después las dependencias.
+Las mejoras tienen un número fijo en `GUIA.md` §10. El orden de trabajo siguió un criterio simple: primero lo visual y sencillo, después las dependencias y el aporte al juego.
+Esta es la tabla con la que se trabajó, con el motivo de cada puesto. Se escribió antes de hacer las mejoras.
+
+| Orden | Mejora | Motivo |
+|---|---|---|
+| 1 | 26. Menú principal | Visual. Es la puerta de entrada de todo lo demás. Continuar, Nueva partida y Abrir partida ya están (fase 7). |
+| 2 | 23. Dedicatoria | Visual y trivial. Va en el menú. |
+| 3 | 25. Pantalla de ajustes | Visual. Las demás opciones cuelgan de ella. Se construye junto a la primera opción (15). |
+| 4 | 15. Piezas en su sitio | Visual y sencilla. Primera opción de la pantalla de ajustes. Desactivada por defecto. |
+| 5 | 1. Mínimo del reto | Sencilla: el reto ya lleva su mínimo (`Challenge.minMoves`). |
+| 6 | 14. Estrellas | Visual. Se calcula con el contador y el mínimo. |
+| 7 | 13. Modo claro y oscuro | Visual. `Theme.kt` ya tiene los colores. Segunda opción de ajustes y base del alto contraste (20). |
+| 8 | 9. Sonido y animaciones | Visual. Usa las estrellas para el sonido del mínimo. El sonido necesita código por plataforma. |
+| 9 | 19. Jugadas que faltan | Sencilla: un BFS desde el Juego actual. Opción de ajustes. |
+| 10 | 16. Reto del día | Sencilla: semilla a partir de la fecha. Da mucho valor a dos jugadores sin red. Entra en el menú. |
+| 11 | 17. Compartir resultado | Completa la 16. Reutiliza el menú Compartir de §8. Incluye las estrellas. |
+| 12 | 18. Reiniciar el reto | Regla del contador decidida. |
+| 13 | 24. Guardado automático | Base de la 3, la 21 y la 4. |
+| 14 | 3. Varias partidas | Necesita el guardado automático. Añade Mis partidas al menú. |
+| 15 | 21. Estadísticas | Necesita varias partidas guardadas. |
+| 16 | 4. Ver y repetir partidas | Necesita varias partidas guardadas. |
+| 17 | 2. Tiempo y número de retos | Opciones de ajustes. La fórmula del tiempo está decidida. |
+| 18 | 10. Aviso de tiempo | Necesita la 2 y la 9. |
+| 19 | 20. Accesibilidad | Opciones de ajustes. Reutiliza los temas de la 13. |
+| 20 | 22. Rehacer | Poco aporte. |
+| 21 | 11. Medallas | Necesita las estrellas (14) y las estadísticas (21). |
+| 22 | 27. Ayuda y acerca de | Aporta poco. Sencilla: reutiliza el texto de las reglas. Con ella el menú gana el botón Ayuda. |
+| 23 | 8. Tutorial | Mucho aporte, pero enseña la interfaz. Se hace cuando la interfaz ya no cambia mucho. |
+| 24 | 7. Peones | Cambia el `core`: generador, guardado y dibujo. Es independiente, pero grande. |
+| 25 | 5. Multijugador | La más grande. Necesita la 3, la 16, la 17 y la 21. Se hace como «desafío» sin perfiles. |
+| — | 28. Dificultad | Pedida por el autor tras jugar la 1.6. Versión 2.0, con los peones. |
+| — | 33, 34 y 35. Sorpresas | Versión 3.3. El regalo personal: carta, puzle con fotos y fechas. El contenido personal queda fuera del repositorio. |
+| — | 36. Piezas rivales | Idea sin versión. Se estudia después de la entrega a los padres. |
+| — | 37. Vídeo en el Rincón | Versión 3.5. Botón en el Rincón secreto (33). Sin `personal/video.mp4` no sale. |
+| — | 38. Imagen personal | Versión 3.5. `personal/imagen.png` sustituye a la imagen del menú y genera el icono de Android. |
 
 ---
 
@@ -151,6 +197,30 @@ No existe una norma equivalente en español, así que se copiaron sus reglas de 
 **Un dato sobre esa regla.** En una prueba del 20-11-2026, la misma pregunta dio una respuesta un 29 % más corta con la regla.
 Fue una sola medida, así que es una pista y no una prueba.
 
+### El contexto de cada sesión
+El agente no recuerda las sesiones anteriores: lee lo que se le manda leer. Hasta diciembre, `AGENTS.md` obligaba a leer 8 documentos, unas 36.600 palabras, también para un bug pequeño.
+Se cambió en cuatro pasos, terminados el 31-12-2026:
+- **Lectura por tarea.** Una lista dice qué leer para un bug, una función nueva o una revisión. El agente busca la sección y lee solo esa.
+- **Seguimiento archivado.** El fichero de seguimiento, fuera de Git, conserva lo abierto. Las fases cerradas van a un archivo.
+- **Reglas sin historial.** `GUIA.md` dice cómo es el juego hoy. Las versiones y sus fechas están en el [CHANGELOG](../CHANGELOG.md).
+- **Arquitectura más corta.** `ARQUITECTURA.md` dice qué hace cada clase. El detalle está en los comentarios del código.
+
+| Lectura, en tokens | Antes | Después |
+|---|---|---|
+| Documentos obligatorios y `AGENTS.md` | 65.000 | 3.000, más lo que pida la tarea |
+| Sesión de un bug, con código | unos 72.000 | 13.000 |
+| Fichero de seguimiento | 31.000 | 3.600 |
+| `GUIA.md` entera | 27.700 | 25.400 |
+| `ARQUITECTURA.md` entera | 20.600 | 17.300 |
+| Filas de 11 clases principales de `ARQUITECTURA.md` | 2.600 | 960 |
+
+Son estimaciones, a 3,5 caracteres por token. No se han medido en sesiones reales.
+
+Casi todo el ahorro viene de los dos primeros pasos. Los otros dos dieron otra ganancia: al contrastar los documentos con el código aparecieron errores.
+Por ejemplo, `ARQUITECTURA.md` decía que el nombre del jugador admite 20 caracteres, y el límite es 10. Un agente que confía en un dato falso escribe código incorrecto.
+
+**Lo aprendido:** no se trata de dar más contexto al agente, sino el adecuado y sin errores.
+
 ### Modelos y presupuesto
 Hasta el 20-11-2026, la sesión principal usó cuatro modelos según la tarea:
 
@@ -165,6 +235,10 @@ El `Co-Authored-By` de cada commit lleva el modelo activo al hacer el commit, no
 
 Con el plan Pro hay un límite por sesión de 5 horas y otro semanal, que Claude y Claude Code comparten. Ese límite marcó el ritmo. El trabajo pesado se programó para justo después de cada reinicio del límite.
 Muchas revisiones y tareas largas corrieron de noche, como tareas programadas, con los resultados escritos a disco.
+
+### Sesiones cortas o largas
+AMA llevó más de 100 sesiones de Claude Code. Al autor le costó aprender que rendían más muchas sesiones cortas que una larga.
+Con los modelos más recientes, su impresión ha cambiado: ahora una sesión larga le resulta más productiva. No lo ha medido.
 
 ### Subagentes
 Se usaron poco y con un fin claro. El caso más útil fue el **verificador independiente** de la fase 3.
@@ -371,13 +445,13 @@ El agente explicó cada hallazgo de revisión antes de que el autor decidiera.
 
 ## 7. Cifras
 
-Datos del 26-12-2026, sobre la rama `develop`.
+Datos del 31-12-2026, sobre la rama `develop`. El código Kotlin no cambia desde el 26-12-2026, salvo comentarios.
 
 | Dato | Valor | Fuente |
 |---|---|---|
 | Primer commit | 14-11-2026 | `git log` |
 | Entrega a los padres | 24-12-2026 | `CHANGELOG.md` |
-| Commits en `develop` | 364 (57 merges) en 19 días de trabajo | `git log` |
+| Commits en `develop` | 400 (63 merges) en 23 días de trabajo | `git log` |
 | Tests en `core` y en `shared` | 545 en `core` (más 9 de tiempo en `:core:performanceTest`), 463 en `shared` y 11 en `desktopApp`, 0 fallos | `./gradlew test` |
 | Suite de `core` al empezar la fase 5b | 96 tests en 47 s | historial de la fase 5b |
 | Líneas de Kotlin sin tests | unas 15 900 | `git ls-files` y `wc -l` |
@@ -423,4 +497,6 @@ Así la manera de trabajar se adapta siempre a las novedades del *harness* (Clau
 
 ## 8. Lo que viene
 
-- Las observaciones de los padres decidirán los siguientes cambios.
+- Las observaciones de los padres decidirán los siguientes cambios del juego.
+- Hay tres propuestas sin fecha: variantes del puzle, versión web y piezas 3D. Ver el [roadmap](../README.md#roadmap).
+- La versión web y las piezas 3D tienen una issue en GitHub. [CONTRIBUTING.md](../CONTRIBUTING.md) explica cómo colaborar.
